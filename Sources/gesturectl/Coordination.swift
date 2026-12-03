@@ -1,0 +1,166 @@
+import Foundation
+import Darwin
+import GestureKit
+import SimBridge
+
+// 에이전트 여럿이 같은 기기를 함께 쓰지 않게 하는 명령(lease, protect, pool)과 공용 도우미.
+
+/// 이 명령을 부른 에이전트 이름. GESTUREHUB_AGENT > --owner > 부모 프로세스 이름.
+func agentName(_ option: String?) -> String {
+    if let option, !option.isEmpty { return option }
+    if let env = ProcessInfo.processInfo.environment["GESTUREHUB_AGENT"], !env.isEmpty { return env }
+    let parent = processName(getppid()) ?? "?"
+    return "gesturectl(\(parent))"
+}
+
+func processName(_ pid: Int32) -> String? {
+    var info = kinfo_proc()
+    var size = MemoryLayout<kinfo_proc>.stride
+    var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+    guard sysctl(&mib, 4, &info, &size, nil, 0) == 0, size > 0 else { return nil }
+    return withUnsafePointer(to: &info.kp_proc.p_comm) {
+        $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXCOMLEN) + 1) { String(cString: $0) }
+    }
+}
+
+func leaseJSON(_ lease: DeviceLease, device: GHSimDeviceInfo? = nil) -> [String: Any] {
+    var out: [String: Any] = [
+        "udid": lease.udid, "token": lease.token, "owner": lease.owner, "kind": lease.kind.rawValue,
+        "pid": lease.pid, "expiresIn": Int(max(0, lease.remaining)),
+        "acquiredAt": ISO8601DateFormatter().string(from: lease.acquiredAt),
+    ]
+    if let purpose = lease.purpose { out["purpose"] = purpose }
+    if let device {
+        out["name"] = device.name
+        out["runtime"] = device.runtimeName
+        out["family"] = DeviceFamily(device: device).label
+    }
+    return out
+}
+
+func printJSON(_ object: Any) {
+    let data = (try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])) ?? Data()
+    print(String(decoding: data, as: UTF8.self))
+}
+
+func describe(_ lease: DeviceLease) -> String {
+    let kind: String
+    switch lease.kind {
+    case .agent: kind = "에이전트"
+    case .command: kind = "명령"
+    case .human: kind = "사람"
+    }
+    return "\(lease.owner) [\(kind)] \(lease.purpose ?? "")  남은 \(Int(max(0, lease.remaining)))초  token=\(lease.token)"
+}
+
+/// lease / protect / unprotect / pool 명령. 처리했으면 true.
+func runCoordinationCommand(_ command: String, hub: SimulatorHub, udidOption: String?, owner: String,
+                            json: Bool, ttl: Double?, wait: Double?, purpose: String?, token: String?,
+                            boot: Bool, create: Bool, force: Bool, pidOption: Int32?,
+                            name: String?, runtime: String?, family: String?, note: String?) throws -> Bool {
+    let store = LeaseStore.shared
+    func device(_ udid: String) -> GHSimDeviceInfo? { hub.devices().first { $0.udid == udid } }
+
+    switch command {
+    case "lease":
+        let sub = args.isEmpty ? "list" : args.removeFirst()
+        switch sub {
+        case "acquire":
+            var request = LeaseStore.Request(udid: udidOption ?? "", owner: owner, purpose: purpose, kind: .agent,
+                                             ttl: ttl ?? 900, pid: pidOption ?? 0, wait: wait ?? 0)
+            let lease: DeviceLease
+            if let udidOption {
+                request.udid = udidOption
+                if boot, device(udidOption)?.isBooted == false {
+                    lease = try store.acquire(request)
+                    try DevicePool.boot(udid: udidOption)
+                } else {
+                    lease = try store.acquire(request)
+                }
+            } else {
+                let query = DeviceQuery(name: name, runtime: runtime, family: family)
+                lease = try DevicePool.acquire(hub: hub, store: store, query: query, template: request,
+                                               options: .init(boot: boot, create: create),
+                                               log: { if !json { print("▸ \($0)") } })
+            }
+            if json {
+                printJSON(leaseJSON(lease, device: device(lease.udid)))
+            } else {
+                let d = device(lease.udid)
+                print("빌림: \(d?.name ?? lease.udid) (\(d?.runtimeName ?? "")) \(lease.udid)")
+                print("token: \(lease.token)")
+                print("이후 명령에 --lease \(lease.token) 또는 GESTUREHUB_LEASE=\(lease.token)를 주세요. 다 쓰면 gesturectl lease release --lease \(lease.token)")
+            }
+        case "release":
+            if let token {
+                let lease = try store.release(token: token)
+                if json { printJSON(["released": lease != nil, "token": token]) }
+                else { print(lease == nil ? "이미 풀린 임대입니다: \(token)" : "풀었습니다: \(lease!.udid)") }
+            } else if let udidOption, force {
+                let lease = try store.forceRelease(udid: udidOption)
+                if json { printJSON(["released": lease != nil, "udid": udidOption]) }
+                else { print(lease == nil ? "임대가 없었습니다" : "강제로 풀었습니다: \(describe(lease!))") }
+            } else {
+                throw CLIError(description: "lease release에는 --lease <token>, 또는 --udid <UDID> --force가 필요합니다")
+            }
+        case "renew":
+            guard let token else { throw CLIError(description: "lease renew에는 --lease <token>이 필요합니다") }
+            let lease = try store.renew(token: token, ttl: ttl ?? 900)
+            if json { printJSON(leaseJSON(lease)) } else { print("늘렸습니다: 남은 \(Int(lease.remaining))초") }
+        case "status":
+            guard let udid = udidOption ?? token.flatMap({ store.lease(token: $0)?.udid }) else {
+                throw CLIError(description: "lease status에는 --udid 또는 --lease가 필요합니다")
+            }
+            let lease = store.lease(for: udid)
+            if json {
+                printJSON(["udid": udid, "leased": lease != nil, "protected": store.isProtected(udid),
+                           "waiting": store.waiting(for: udid), "lease": lease.map { leaseJSON($0) } ?? NSNull()])
+            } else {
+                print(lease.map(describe) ?? (store.isProtected(udid) ? "보호 기기" : "비어 있음"))
+            }
+        case "list":
+            let leases = store.leases()
+            if json {
+                printJSON(leases.map { leaseJSON($0, device: device($0.udid)) })
+            } else if leases.isEmpty {
+                print("빌린 기기가 없습니다")
+            } else {
+                for lease in leases { print("\(device(lease.udid)?.name ?? lease.udid)\t\(describe(lease))") }
+            }
+        default:
+            throw CLIError(description: "lease 하위 명령: acquire | release | renew | status | list")
+        }
+        return true
+
+    case "protect", "unprotect":
+        guard let udid = udidOption ?? args.first else { throw CLIError(description: "\(command)에는 --udid <UDID>가 필요합니다") }
+        if command == "protect" { try store.protect(udid: udid, note: note) } else { try store.unprotect(udid: udid) }
+        if json { printJSON(["udid": udid, "protected": command == "protect"]) }
+        else { print(command == "protect" ? "보호 기기로 지정했습니다. 에이전트는 이 기기를 빌릴 수 없습니다: \(udid)" : "보호를 풀었습니다: \(udid)") }
+        return true
+
+    case "pool":
+        let sub = args.isEmpty ? "list" : args.removeFirst()
+        switch sub {
+        case "list":
+            let pool = store.poolDevices()
+            if json { printJSON(pool.map { ["udid": $0.udid, "name": $0.name, "createdBy": $0.createdBy] }) }
+            else if pool.isEmpty { print("GestureHub가 만든 풀 기기가 없습니다") }
+            else { for p in pool { print("\(p.name)\t\(p.udid)\t만든 이: \(p.createdBy)") } }
+        case "prune":
+            let removed = try DevicePool.prune(hub: hub, store: store)
+            if json { printJSON(removed.map { $0.udid }) } else { print("지운 풀 기기 \(removed.count)대") }
+        default:
+            throw CLIError(description: "pool 하위 명령: list | prune")
+        }
+        return true
+
+    default:
+        return false
+    }
+}
+
+/// 이 명령이 기기를 조작하는지(임대가 필요한지).
+func commandNeedsLease(_ command: String) -> Bool {
+    !["screenshot", "displays", "list", "devices"].contains(command)
+}

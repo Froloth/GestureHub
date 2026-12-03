@@ -1,0 +1,58 @@
+#!/bin/zsh
+# GestureHub.app 번들을 만든다.
+#   - release 빌드한 GestureHub, gesturectl을 묶고
+#   - iOS 검증 앱 GestureLab.app을 Resources에 넣고
+#   - ad-hoc 서명한다(개인 개발용. 배포하려면 Developer ID로 다시 서명할 것).
+#
+#   ./scripts/build-app.sh            # build/GestureHub.app 생성
+#   ./scripts/build-app.sh --open     # 만든 뒤 실행
+set -euo pipefail
+
+ROOT=${0:A:h:h}
+cd "$ROOT"
+OUT="$ROOT/build"
+APP="$OUT/GestureHub.app"
+
+echo "▸ GestureLab(iOS 검증 앱) 빌드"
+"$ROOT/GestureLab/build.sh" >/dev/null
+
+echo "▸ 시뮬레이터 안 도우미(GestureHubSimHelper) 빌드"
+"$ROOT/SimHelper/build.sh" >/dev/null
+
+echo "▸ GestureHub, gesturectl release 빌드"
+swift build -c release --product GestureHub
+swift build -c release --product gesturectl
+BIN=$(swift build -c release --show-bin-path)
+
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN/GestureHub" "$APP/Contents/MacOS/GestureHub"
+cp "$BIN/gesturectl" "$APP/Contents/MacOS/gesturectl"
+cp -R "$ROOT/GestureLab/build/GestureLab.app" "$APP/Contents/Resources/GestureLab.app"
+cp "$ROOT/SimHelper/build/GestureHubSimHelper" "$APP/Contents/Resources/GestureHubSimHelper"
+cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
+# SwiftPM 리소스 번들(인스펙터 아이콘 SVG 등). 앱은 Contents/Resources 안에서 찾는다.
+if [[ -d "$BIN/GestureHub_GestureHub.bundle" ]]; then
+  cp -R "$BIN/GestureHub_GestureHub.bundle" "$APP/Contents/Resources/GestureHub_GestureHub.bundle"
+fi
+# 번들에 넣은 서드파티 아이콘의 라이선스 고지.
+cp "$ROOT/THIRD_PARTY_NOTICES.md" "$APP/Contents/Resources/THIRD_PARTY_NOTICES.md"
+
+echo "▸ 앱 아이콘(Icon Composer 형식) 컴파일"
+# macOS 26의 레이어 아이콘(Assets.car)과 이전 방식 대체본(AppIcon.icns)을 함께 만든다.
+xcrun actool "$ROOT/Resources/AppIcon.icon" --compile "$APP/Contents/Resources" \
+  --platform macosx --minimum-deployment-target 26.0 --app-icon AppIcon \
+  --output-partial-info-plist "$OUT/icon-partial.plist" >/dev/null
+
+# 안쪽부터 서명한다. GestureLab은 시뮬레이터용이라 build.sh에서 이미 서명했다.
+codesign --force --sign - --timestamp=none "$APP/Contents/MacOS/gesturectl"
+codesign --force --sign - --timestamp=none "$APP"
+cp "$BIN/gesturectl" "$OUT/gesturectl"
+cp "$ROOT/SimHelper/build/GestureHubSimHelper" "$OUT/GestureHubSimHelper"
+
+echo "✓ $APP"
+echo "✓ $OUT/gesturectl"
+
+if [[ "${1:-}" == "--open" ]]; then
+  open "$APP"
+fi

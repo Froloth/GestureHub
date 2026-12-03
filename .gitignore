@@ -1,0 +1,8 @@
+.build/
+build/
+GestureLab/build/
+.swiftpm/
+*.xcuserstate
+SimHelper/build/
+_context/
+.DS_Store

@@ -1,0 +1,1358 @@
+import SwiftUI
+import AppKit
+import GestureKit
+import SimBridge
+import UniformTypeIdentifiers
+import Carbon
+
+enum InspectorTab: String, CaseIterable, Identifiable {
+    case gesture
+    case scenario
+    case test
+    case device
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .gesture: return "제스처"
+        case .scenario: return "시나리오"
+        case .test: return "테스트"
+        case .device: return "기기"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .gesture: return "hand.draw"
+        case .scenario: return "list.bullet.rectangle"
+        case .test: return "checkmark.seal"
+        case .device: return "iphone"
+        }
+    }
+}
+
+/// 화면 위에서 마우스로 무엇을 하는지.
+enum PointerMode: String, CaseIterable, Identifiable {
+    /// 마우스로 직접 터치한다(⇧클릭으로 손가락 고정).
+    case touch
+    /// 클릭으로 손가락을 고정·이동·삭제만 한다(터치는 보내지 않음).
+    case pin
+    /// 클릭한 위치를 제스처의 시작점(⇧클릭은 끝점)으로 지정한다.
+    case pick
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .touch: return "직접 터치"
+        case .pin: return "손가락 배치"
+        case .pick: return "제스처 위치 지정"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .touch: return "hand.point.up.left.fill"
+        case .pin: return "hand.raised.fingers.spread.fill"
+        case .pick: return "scope"
+        }
+    }
+}
+
+/// 자주 바뀌는 값(손가락 위치, 마우스 좌표). 화면 전체가 다시 그려지지 않게 모델과 분리한다.
+final class LiveState: ObservableObject {
+    @Published var touches: [NPoint] = []
+    @Published var hover: NPoint?
+    @Published var hoverEdge: ScreenEdge?
+    /// 지금 마우스·조합키 상태에서 무엇을 하게 되는지 알려 주는 안내 문구.
+    @Published var hint: String = ""
+}
+
+struct Toast: Identifiable, Equatable {
+    let id = UUID()
+    let text: String
+    let isError: Bool
+}
+
+struct LogLine: Identifiable, Hashable {
+    let id = UUID()
+    let time = Date()
+    let text: String
+    let isError: Bool
+}
+
+/// 직접 조작 터치를 순서대로 보내는 큐. 마우스 이동이 전송보다 빠르면 중간 이동은 합친다.
+final class DirectTouchSender: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "gesturehub.direct-touch")
+    private let lock = NSLock()
+    private var pendingMove: TouchSample?
+    private var draining = false
+    private let controller: DeviceController
+    var onError: ((Error) -> Void)?
+
+    init(controller: DeviceController) {
+        self.controller = controller
+    }
+
+    func submit(_ sample: TouchSample) {
+        if sample.phase == .moved {
+            lock.lock()
+            pendingMove = sample
+            let shouldSchedule = !draining
+            draining = true
+            lock.unlock()
+            if shouldSchedule { queue.async { self.drainMoves() } }
+        } else {
+            queue.async {
+                self.drainMoves()
+                self.deliver(sample)
+            }
+        }
+    }
+
+    private func drainMoves() {
+        lock.lock()
+        let move = pendingMove
+        pendingMove = nil
+        draining = false
+        lock.unlock()
+        if let move { deliver(move) }
+    }
+
+    private func deliver(_ sample: TouchSample) {
+        do {
+            try controller.send(sample)
+        } catch {
+            onError?(error)
+        }
+    }
+}
+
+@MainActor
+final class AppModel: ObservableObject {
+    // 기기
+    @Published var devices: [GHSimDeviceInfo] = []
+    @Published var selectedUDID: String? {
+        didSet {
+            guard oldValue != selectedUDID else { return }
+            if let selectedUDID { UserDefaults.standard.set(selectedUDID, forKey: "lastUDID") }
+            connect()
+        }
+    }
+    @Published private(set) var controller: DeviceController?
+    @Published var connectionError: String?
+    /// 연결해 둔 기기가 재부팅·종료돼 끊긴 뒤, 다시 켜지기를 기다리는 기기 이름. nil이면 기다리는 기기가 없다.
+    @Published private(set) var reconnectingName: String?
+    private var reconnectUDID: String?
+    private var reconnectAttempts = 0
+    private var reconnectInFlight = false
+    private var lastConnectionCheck = Date.distantPast
+    /// GestureHub에서 직접 종료한 기기. 이 기기가 꺼지는 것은 끊김으로 보지 않는다.
+    private var intentionalShutdownUDID: String?
+
+    // 에이전트와 함께 쓰기(기기 임대)
+    /// 고른 기기를 다른 쪽(에이전트)이 쓰고 있으면 그 임대. 이때 화면 조작을 막는다.
+    @Published private(set) var agentLease: DeviceLease?
+    @Published private(set) var leasesByDevice: [String: DeviceLease] = [:]
+    @Published private(set) var protectedDevices: Set<String> = []
+    @Published var confirmTakeOver = false
+    private let leaseStore = LeaseStore.shared
+    /// 사람이 조작하는 동안 잡는 임대. 조작이 멈추면 잠시 뒤 풀어 에이전트가 쓸 수 있게 한다.
+    private var humanLease: DeviceLease?
+    private var humanLeaseRenewedAt = Date.distantPast
+    private var lastHumanInput = Date.distantPast
+    private var lastLeaseRefresh = Date.distantPast
+    private var lastBlockedNotice = Date.distantPast
+    private var suppressTouch = false
+    static let humanOwner = "GestureHub 사용자"
+
+    // 화면 위 조작
+    @Published var pointerMode: PointerMode = .touch
+    /// ⇧클릭으로 화면에 고정해 둔 손가락(프레임버퍼 좌표). 드래그하면 모두 함께 닿는다.
+    @Published var pins: [NPoint] = []
+    @Published var directFingers = 1
+    /// 화면 미러를 시계 방향으로 돌리는 각도(0, 90, 180, 270). 시뮬레이터 프레임버퍼는 항상 세로 기준이다.
+    @Published var displayRotation = 0
+    let live = LiveState()
+
+    // 설정(UserDefaults에 저장)
+    @Published var showFrame: Bool { didSet { defaults.set(showFrame, forKey: "showFrame") } }
+    @Published var showTouches: Bool { didSet { defaults.set(showTouches, forKey: "showTouches") } }
+    /// 손가락 뒤를 짧게 따라오는 꼬리 표시.
+    @Published var showTrails: Bool { didSet { defaults.set(showTrails, forKey: "showTrails") } }
+    /// 화면을 클릭해 포커스가 있을 때 맥 키보드 입력을 기기로 보낼지.
+    @Published var forwardKeyboard: Bool { didSet { defaults.set(forwardKeyboard, forKey: "forwardKeyboard") } }
+    @Published var directSpacing: Double { didSet { defaults.set(directSpacing, forKey: "directSpacing") } }
+    /// 앱 화면이 가로로 돌면 미러도 따라 돌린다.
+    @Published var autoRotate: Bool { didSet { defaults.set(autoRotate, forKey: "autoRotate") } }
+    /// 화면 가장자리에서 시작한 직접 조작을 시스템 엣지 제스처로 보낸다.
+    @Published var edgeGestures: Bool { didSet { defaults.set(edgeGestures, forKey: "edgeGestures") } }
+    @Published var inspectorShown = true
+    @Published var toast: Toast?
+    @Published var showHelp = false
+    private let defaults = UserDefaults.standard
+    private var orientationTimer: Timer?
+
+    // 제스처 팔레트
+    @Published var spec = GestureSpec(kind: .tap) {
+        didSet {
+            refreshPreview()
+            flashPreview()
+        }
+    }
+    /// 제스처 설정을 바꾼 직후 잠깐 화면에 미리보기 경로를 보여 줄지.
+    @Published var previewFlash = false
+    private var previewFlashToken = UUID()
+
+    private func flashPreview() {
+        previewFlash = true
+        let token = UUID()
+        previewFlashToken = token
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, self.previewFlashToken == token else { return }
+            self.previewFlash = false
+        }
+    }
+    @Published private(set) var preview = TouchSequence()
+    @Published var showPreview = true
+
+    // 시나리오
+    @Published var scenario = Scenario(name: "새 시나리오")
+    @Published var runningStepIndex: Int?
+    @Published var isRecording = false
+    private var recording = TouchSequence()
+    private var recordingStart: Date?
+
+    // 실행 상태
+    @Published private(set) var isRunning = false
+    @Published var log: [LogLine] = []
+    private var cancelFlag: CancellationFlag?
+    private let workQueue = DispatchQueue(label: "gesturehub.runner", qos: .userInitiated)
+
+    // 검증
+    @Published var labCases: [LabTestCase] = LabSuite.standard()
+    @Published var labResults: [String: LabTestResult] = [:]
+    @Published var labRunningCase: String?
+
+    @Published var inspectorTab: InspectorTab = .gesture
+
+    private var hub: SimulatorHub?
+    private(set) var runner: GestureRunner?
+    private var sender: DirectTouchSender?
+
+    init() {
+        defaults.register(defaults: ["showFrame": true, "showTouches": true, "forwardKeyboard": true,
+                                     "directSpacing": 0.12, "autoRotate": true, "edgeGestures": true, "showTrails": true])
+        showFrame = defaults.bool(forKey: "showFrame")
+        showTouches = defaults.bool(forKey: "showTouches")
+        showTrails = defaults.bool(forKey: "showTrails")
+        forwardKeyboard = defaults.bool(forKey: "forwardKeyboard")
+        syncInputSource = defaults.object(forKey: "syncInputSource") as? Bool ?? true
+        directSpacing = defaults.double(forKey: "directSpacing")
+        autoRotate = defaults.bool(forKey: "autoRotate")
+        edgeGestures = defaults.bool(forKey: "edgeGestures")
+        do {
+            hub = try SimulatorHub()
+        } catch {
+            connectionError = "CoreSimulator에 연결하지 못했습니다: \(error.localizedDescription)"
+        }
+        // 화면 확인용: --inspector-tab device 처럼 처음 열 탭을 정한다.
+        let launchArgs = ProcessInfo.processInfo.arguments
+        if let i = launchArgs.firstIndex(of: "--inspector-tab"), i + 1 < launchArgs.count,
+           let tab = InspectorTab(rawValue: launchArgs[i + 1]) {
+            inspectorTab = tab
+        }
+        observeMacInputSource()
+        reloadDevices()
+        // 기기 추가·삭제·이름·부팅 상태, 새 런타임이 생기면 곧바로 목록을 고친다.
+        DeviceLibraryModel.shared.attach { [weak self] in self?.refreshDeviceListLive() }
+        refreshPreview()
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.checkConnection()
+                self?.refreshLeases()
+                self?.refreshCurrentKeyboardIfNeeded()
+                self?.followLitDisplayIfNeeded()
+                self?.followInterfaceOrientation()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        orientationTimer = timer
+    }
+
+    /// 앞에 있는 앱의 UI 방향에 맞춰 미러를 돌린다(자동 회전이 켜져 있을 때).
+    private func followInterfaceOrientation() {
+        guard autoRotate, let session = controller?.session else { return }
+        let rotation: Int
+        switch session.interfaceOrientation() {
+        case 2: rotation = 180
+        case 3: rotation = 90
+        case 4: rotation = 270
+        case 1: rotation = 0
+        default: return
+        }
+        // 접는 기기 안쪽 화면처럼 기본 회전이 있는 화면은 그만큼 더 돌린다.
+        let total = (rotation + Int(session.currentNativeRotation)) % 360
+        if total != displayRotation { displayRotation = total }
+    }
+
+    var geometry: ScreenGeometry { controller?.geometry ?? ScreenGeometry(aspect: 2.17) }
+
+    var selectedDevice: GHSimDeviceInfo? { devices.first { $0.udid == selectedUDID } }
+
+    func reloadDevices() {
+        guard let hub else { return }
+        devices = hub.devices()
+        // 재부팅을 기다리는 중이면 다른 기기로 넘어가지 않는다.
+        if let reconnectUDID, reconnectUDID == selectedUDID { return }
+        if selectedUDID == nil || !(devices.contains { $0.udid == selectedUDID && $0.isBooted }) {
+            // 환경 변수 → 마지막으로 쓴 기기 → 첫 번째 부팅된 기기 순서로 고른다.
+            let preferred = [ProcessInfo.processInfo.environment["GESTUREHUB_UDID"],
+                             UserDefaults.standard.string(forKey: "lastUDID")]
+                .compactMap { $0 }
+                .first { udid in devices.contains { $0.udid == udid && $0.isBooted } }
+            selectedUDID = preferred ?? devices.first(where: \.isBooted)?.udid
+        }
+    }
+
+    /// 기기 세트가 바뀔 때(추가·삭제·이름·부팅 상태) 목록만 곧바로 고친다. 연결한 기기나 다시 켜지기를
+    /// 기다리는 기기는 바꾸지 않는다(재부팅 중 다른 기기로 넘어가지 않게). 고른 기기가 없으면 새로 고른다.
+    func refreshDeviceListLive() {
+        guard let hub else { return }
+        devices = hub.devices()
+        if selectedUDID == nil, reconnectUDID == nil { reloadDevices() }
+    }
+
+    func connect() {
+        cancelReconnect()
+        releaseHumanLease()
+        guard let udid = selectedUDID else {
+            controller = nil
+            runner = nil
+            sender = nil
+            connectionError = nil
+            live.touches = []
+            return
+        }
+        do {
+            let controller = try openController(udid: udid)
+            append("\(controller.name)에 연결했습니다 (\(Int(controller.pixelSize.width))×\(Int(controller.pixelSize.height)))")
+        } catch {
+            connectionError = error.localizedDescription
+            append(error.localizedDescription, error: true)
+        }
+    }
+
+    /// 기기 목록이나 빈 화면에서 기기를 열 때. 이미 고른 기기라도 연결이 없으면 다시 연결한다.
+    func open(_ device: GHSimDeviceInfo) {
+        if selectedUDID == device.udid {
+            if controller == nil { connect() }
+        } else {
+            selectedUDID = device.udid
+        }
+    }
+
+    /// 세션을 새로 열어 입력·화면을 이 기기에 붙인다. 실패하면 이전 연결은 비운 채로 오류를 던진다.
+    @discardableResult
+    private func openController(udid: String) throws -> DeviceController {
+        controller = nil
+        runner = nil
+        sender = nil
+        connectionError = nil
+        live.touches = []
+        guard let hub else { throw GestureHubError("CoreSimulator에 연결되어 있지 않습니다") }
+        let controller = try hub.controller(udid: udid)
+        install(controller)
+        return controller
+    }
+
+    private func install(_ controller: DeviceController) {
+        connectionError = nil
+        live.touches = []
+        let runner = GestureRunner(controller: controller)
+        runner.onTouches = { [weak self] points in
+            DispatchQueue.main.async { self?.live.touches = points }
+        }
+        let sender = DirectTouchSender(controller: controller)
+        sender.onError = { [weak self] error in
+            DispatchQueue.main.async { self?.report(error) }
+        }
+        self.controller = controller
+        self.runner = runner
+        self.sender = sender
+        displayRotation = Int(controller.session.currentNativeRotation)
+        isFoldable = controller.isFoldable
+        family = controller.family
+        hingePosition = nil
+        if isFoldable {
+            controller.followLitDisplay()
+            displayRotation = Int(controller.session.currentNativeRotation)
+            updateLitDisplay()
+        } else {
+            litDisplayName = nil
+        }
+        refreshPreview()
+        refreshUISettings()
+        hardwareKeyboard = defaults.object(forKey: "hardwareKeyboard.\(controller.udid)") as? Bool ?? true
+        deviceKeyboards = []
+        currentKeyboard = nil
+        refreshKeyboards()
+    }
+
+    // MARK: Agents (기기 임대)
+
+    /// 1초마다: 임대·보호 상태를 읽고, 사람 임대를 늘리거나(조작·실행 중) 풀어 준다(잠시 멈춤).
+    private func refreshLeases() {
+        guard Date().timeIntervalSince(lastLeaseRefresh) >= 1 else { return }
+        lastLeaseRefresh = Date()
+        let leases = leaseStore.leases()
+        // 같은 값을 다시 넣어도 SwiftUI는 화면 전체를 다시 계산하므로, 바뀐 때만 넣는다.
+        let byDevice = Dictionary(uniqueKeysWithValues: leases.map { ($0.udid, $0) })
+        if byDevice != leasesByDevice { leasesByDevice = byDevice }
+        let protected = Set(leaseStore.protections().map(\.udid))
+        if protected != protectedDevices { protectedDevices = protected }
+        if let human = humanLease {
+            if leasesByDevice[human.udid]?.token != human.token {
+                // 누가(관리 명령 등) 강제로 풀었다.
+                humanLease = nil
+            } else if isRunning || Date().timeIntervalSince(lastHumanInput) < 20 {
+                if Date().timeIntervalSince(humanLeaseRenewedAt) > 10 {
+                    humanLease = try? leaseStore.renew(token: human.token, ttl: 60)
+                    humanLeaseRenewedAt = Date()
+                }
+            } else {
+                releaseHumanLease()
+            }
+        }
+        let current = selectedUDID.flatMap { leasesByDevice[$0] }
+        let other = current.flatMap { $0.token == humanLease?.token ? nil : $0 }
+        if other != agentLease { agentLease = other }
+    }
+
+    func refreshLeasesNow() {
+        lastLeaseRefresh = .distantPast
+        refreshLeases()
+    }
+
+    /// 사람이 기기를 조작하기 직전에 부른다. 에이전트가 쓰고 있으면 false(조작하지 않음).
+    @discardableResult
+    func claimInput() -> Bool {
+        guard let udid = selectedUDID else { return false }
+        lastHumanInput = Date()
+        if let human = humanLease, human.udid == udid, human.expiresAt > Date().addingTimeInterval(20) { return true }
+        do {
+            humanLease = try leaseStore.acquire(.init(udid: udid, owner: Self.humanOwner, purpose: "GestureHub에서 직접 조작",
+                                                      kind: .human, ttl: 60, pid: getpid(), wait: 0, ignoreProtection: true))
+            humanLeaseRenewedAt = Date()
+            agentLease = nil
+            return true
+        } catch LeaseError.busy(let lease) {
+            agentLease = lease
+            if Date().timeIntervalSince(lastBlockedNotice) > 3 {
+                lastBlockedNotice = Date()
+                showToast("\(lease.owner)이(가) 이 기기를 쓰고 있어 조작하지 않았습니다", error: true)
+            }
+            return false
+        } catch {
+            // 기록 파일을 못 쓰는 경우에도 사람의 조작은 막지 않는다.
+            return true
+        }
+    }
+
+    /// 에이전트가 쓰던 기기를 사람이 가져온다(확인을 거친 뒤).
+    func takeOver() {
+        guard let udid = selectedUDID else { return }
+        let previous = agentLease
+        do {
+            humanLease = try leaseStore.acquire(.init(udid: udid, owner: Self.humanOwner, purpose: "GestureHub에서 가져옴",
+                                                      kind: .human, ttl: 60, pid: getpid(), force: true, ignoreProtection: true))
+            humanLeaseRenewedAt = Date()
+            lastHumanInput = Date()
+            agentLease = nil
+            append("\(previous?.owner ?? "에이전트")에게서 기기를 가져왔습니다. 그 에이전트의 다음 조작은 거절됩니다")
+        } catch {
+            append("가져오지 못했습니다: \(error.localizedDescription)", error: true)
+        }
+    }
+
+    private func releaseHumanLease() {
+        if let human = humanLease { _ = try? leaseStore.release(token: human.token) }
+        humanLease = nil
+    }
+
+    func isProtected(_ udid: String) -> Bool { protectedDevices.contains(udid) }
+
+    func setProtected(_ udid: String, _ on: Bool) {
+        do {
+            if on {
+                try leaseStore.protect(udid: udid, note: "GestureHub에서 지정")
+            } else {
+                try leaseStore.unprotect(udid: udid)
+            }
+            lastLeaseRefresh = .distantPast
+            refreshLeases()
+            showToast(on ? "에이전트가 이 기기를 쓸 수 없게 했습니다" : "에이전트가 이 기기를 쓸 수 있게 했습니다")
+        } catch {
+            append(error.localizedDescription, error: true)
+        }
+    }
+
+    func forceRelease(_ udid: String) {
+        _ = try? leaseStore.forceRelease(udid: udid)
+        lastLeaseRefresh = .distantPast
+        refreshLeases()
+    }
+
+    // MARK: Connection watch
+
+    /// 입력을 보내다 난 오류를 알린다. 기기와 연결이 끊긴 오류면 오류를 쌓지 않고 재연결로 넘긴다.
+    func report(_ error: Error, title: String? = nil) {
+        if DeviceController.isDisconnect(error) {
+            handleDisconnect()
+            return
+        }
+        append(title.map { "\($0) 실패: \(error.localizedDescription)" } ?? error.localizedDescription, error: true)
+    }
+
+    /// 0.5초마다 불린다. 연결한 기기가 꺼졌는지, 기다리던 기기가 다시 켜졌는지 본다.
+    private func checkConnection() {
+        if let controller {
+            // 상태 읽기는 가볍지만 1초 간격이면 충분하다(재부팅은 수 초가 걸린다).
+            guard Date().timeIntervalSince(lastConnectionCheck) >= 1 else { return }
+            lastConnectionCheck = Date()
+            if !controller.isConnected { handleDisconnect() }
+        } else if let udid = reconnectUDID, !reconnectInFlight, hub?.isBooted(udid: udid) == true {
+            beginReconnect(udid: udid)
+        }
+    }
+
+    /// 연결을 끊고, 같은 기기가 다시 켜지면 자동으로 붙도록 기다린다.
+    private func handleDisconnect() {
+        guard let controller else { return }
+        let udid = controller.udid
+        let name = controller.name
+        cancelFlag?.cancel()
+        self.controller = nil
+        runner = nil
+        sender = nil
+        live.touches = []
+        pins = []
+        if intentionalShutdownUDID == udid { return }
+        reconnectUDID = udid
+        reconnectAttempts = 0
+        reconnectingName = name
+        connectionError = nil
+        append("\(name) 연결이 끊겼습니다. 시뮬레이터가 다시 켜지면 자동으로 연결합니다", error: true)
+        // 포트만 끊기고 기기는 계속 켜져 있는 경우(CoreSimulator 재시작 등)는 바로 다시 붙여 본다.
+        if hub?.isBooted(udid: udid) == true { beginReconnect(udid: udid) }
+    }
+
+    /// 부팅이 끝날 때까지(홈 화면까지) 기다린 뒤 세션을 새로 연다.
+    private func beginReconnect(udid: String) {
+        reconnectInFlight = true
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            // bootstatus는 부팅이 끝나면 바로 돌아온다. 이미 부팅돼 있으면 곧바로 끝난다.
+            _ = try? Shell.run("/usr/bin/xcrun", ["simctl", "bootstatus", udid])
+            DispatchQueue.main.async { self?.finishReconnect(udid: udid) }
+        }
+    }
+
+    private func finishReconnect(udid: String) {
+        reconnectInFlight = false
+        guard reconnectUDID == udid, selectedUDID == udid, controller == nil else { return }
+        guard hub?.isBooted(udid: udid) == true else { return } // 다시 꺼졌으면 켜질 때까지 계속 기다린다
+        do {
+            guard let hub else { throw GestureHubError("CoreSimulator에 연결되어 있지 않습니다") }
+            let controller = try hub.controller(udid: udid)
+            // 부팅 직후엔 화면 버퍼가 아직 없을 수 있다. 화면이 잡힐 때까지 다시 시도한다.
+            guard controller.copySurface() != nil else { throw GestureHubError("화면이 아직 준비되지 않았습니다") }
+            install(controller)
+            cancelReconnect()
+            showToast("\(controller.name)에 다시 연결했습니다")
+            append("\(controller.name)에 다시 연결했습니다")
+        } catch {
+            reconnectAttempts += 1
+            if reconnectAttempts >= 30 {
+                let name = reconnectingName ?? "시뮬레이터"
+                cancelReconnect()
+                connectionError = "\(name)에 다시 연결하지 못했습니다: \(error.localizedDescription)"
+                append(connectionError!, error: true)
+                return
+            }
+            reconnectInFlight = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                self?.reconnectInFlight = false
+            }
+        }
+    }
+
+    private func cancelReconnect() {
+        reconnectUDID = nil
+        reconnectingName = nil
+        reconnectAttempts = 0
+    }
+
+    func boot(_ device: GHSimDeviceInfo) {
+        append("\(device.name) 부팅 중…")
+        perform("부팅", claim: false) {
+            try Shell.run("/usr/bin/xcrun", ["simctl", "boot", device.udid])
+            try Shell.run("/usr/bin/xcrun", ["simctl", "bootstatus", device.udid, "-b"])
+        } completion: { [weak self] in
+            self?.reloadDevices()
+            self?.selectedUDID = device.udid
+            self?.connect()
+        }
+    }
+
+    func refreshPreview() {
+        preview = spec.plan(geometry: geometry)
+    }
+
+    func append(_ text: String, error: Bool = false) {
+        log.insert(LogLine(text: text, isError: error), at: 0)
+        if error { showToast(text, error: true) }
+        if log.count > 200 { log.removeLast(log.count - 200) }
+    }
+
+    func showToast(_ text: String, error: Bool = false) {
+        let toast = Toast(text: text, isError: error)
+        withAnimation(.snappy) { self.toast = toast }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (error ? 5 : 2.5)) { [weak self] in
+            guard self?.toast == toast else { return }
+            withAnimation(.snappy) { self?.toast = nil }
+        }
+    }
+
+    // MARK: Direct touch
+
+    func directTouch(_ sample: TouchSample) {
+        guard let sender, !isRunning else { return }
+        // 누르기 시작할 때만 확인한다. 이미 누른 손가락은 끝까지 보내 화면에 눌린 채 남지 않게 한다.
+        if sample.phase == .began {
+            suppressTouch = false
+            if let reason = touchUnavailableReason {
+                if Date().timeIntervalSince(lastBlockedNotice) > 3 {
+                    lastBlockedNotice = Date()
+                    showToast(reason, error: true)
+                }
+                suppressTouch = true
+            } else if !claimInput() {
+                suppressTouch = true
+            }
+        }
+        // 막힌 터치는 떼는 순간까지 통째로 보내지 않는다.
+        if suppressTouch { return }
+        lastHumanInput = Date()
+        sender.submit(sample)
+        live.touches = sample.phase == .ended ? [] : sample.points
+        if isRecording {
+            let start = recordingStart ?? Date()
+            if recordingStart == nil { recordingStart = start }
+            var s = sample
+            s.t = Date().timeIntervalSince(start)
+            recording.samples.append(s)
+        }
+    }
+
+    func clearPins() {
+        guard !pins.isEmpty else { return }
+        pins.removeAll()
+    }
+
+    /// 고정 손가락을 기본 배치로 채운다(가로 일렬, 화면 가운데).
+    func placePins(count: Int) {
+        let spacing = directSpacing
+        pins = (0..<count).map { i in
+            NPoint(0.5 + (Double(i) - Double(count - 1) / 2) * spacing, 0.55).clamped
+        }
+    }
+
+    func toggleRecording() {
+        if isRecording {
+            isRecording = false
+            if !recording.isEmpty {
+                // 녹화 시작 전 대기 시간을 없애 첫 터치를 0초로 맞춘다.
+                let offset = recording.samples.first?.t ?? 0
+                recording.samples = recording.samples.map { TouchSample(t: $0.t - offset, phase: $0.phase, points: $0.points, edge: $0.edge) }
+                scenario.steps.append(ScenarioStep(.touches(recording)))
+                append("녹화한 터치를 시나리오에 추가했습니다 (\(recording.samples.count)개 샘플)")
+            } else {
+                append("녹화된 터치가 없습니다")
+            }
+            recording = TouchSequence()
+            recordingStart = nil
+        } else {
+            recording = TouchSequence()
+            recordingStart = nil
+            isRecording = true
+            pointerMode = .touch
+            append("녹화를 시작했습니다. 화면을 직접 조작하세요.")
+        }
+    }
+
+    // MARK: Running
+
+    /// 백그라운드에서 작업을 실행한다. 실행 중에는 직접 조작을 막는다.
+    func perform(_ title: String, claim: Bool = true, _ work: @escaping @Sendable () throws -> Void, completion: (() -> Void)? = nil) {
+        guard !isRunning else { return }
+        if claim, !claimInput() { return }
+        isRunning = true
+        workQueue.async { [weak self] in
+            var failure: Error?
+            do { try work() } catch { failure = error }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isRunning = false
+                self.runningStepIndex = nil
+                self.labRunningCase = nil
+                self.live.touches = []
+                if let failure {
+                    self.report(failure, title: title)
+                }
+                completion?()
+            }
+        }
+    }
+
+    func stop() {
+        cancelFlag?.cancel()
+    }
+
+    func runGesture(_ spec: GestureSpec? = nil) {
+        guard let runner else { return }
+        let spec = spec ?? self.spec
+        let flag = CancellationFlag()
+        cancelFlag = flag
+        let sequence = spec.plan(geometry: geometry)
+        append("실행: \(spec.summary)")
+        perform(spec.summary) {
+            try runner.play(sequence, cancel: flag)
+        }
+    }
+
+    func run(_ action: StepAction) {
+        guard let runner else { return }
+        let flag = CancellationFlag()
+        cancelFlag = flag
+        append("실행: \(action.summary)")
+        perform(action.summary) {
+            try runner.run(action, cancel: flag)
+        } completion: { [weak self] in
+            if case .orientation(let o) = action {
+                self?.deviceOrientation = o
+                if self?.autoRotate == false { self?.adjustRotation(for: o) }
+            }
+        }
+    }
+
+    func runScenario() {
+        guard let runner, !scenario.steps.isEmpty else { return }
+        let flag = CancellationFlag()
+        cancelFlag = flag
+        let scenario = self.scenario
+        append("시나리오 실행: \(scenario.name) (\(scenario.steps.count)단계)")
+        perform("시나리오") { [weak self] in
+            try runner.run(scenario, cancel: flag) { index in
+                DispatchQueue.main.async { self?.runningStepIndex = index }
+            }
+        } completion: { [weak self] in
+            self?.append(flag.isCancelled ? "시나리오를 멈췄습니다" : "시나리오를 마쳤습니다")
+        }
+    }
+
+    func addCurrentGestureToScenario() {
+        scenario.steps.append(ScenarioStep(.gesture(spec)))
+        append("시나리오에 추가: \(spec.summary)")
+    }
+
+    func adjustRotation(for orientation: DeviceOrientation) {
+        switch orientation {
+        case .portrait: displayRotation = 0
+        case .landscapeLeft: displayRotation = 270
+        case .landscapeRight: displayRotation = 90
+        case .portraitUpsideDown: displayRotation = 180
+        }
+    }
+
+    var developerDir: String { hub?.developerDir ?? "-" }
+
+    /// 지금 기기 방향(이 앱에서 바꾼 값 기준).
+    @Published var deviceOrientation: DeviceOrientation = .portrait
+
+    /// 기기를 시계/반시계 방향으로 90° 돌린다. 시계 방향: 세로 → 가로(오른쪽) → 뒤집힘 → 가로(왼쪽).
+    func rotateDevice(clockwise: Bool) {
+        let order: [DeviceOrientation] = [.portrait, .landscapeRight, .portraitUpsideDown, .landscapeLeft]
+        let index = order.firstIndex(of: deviceOrientation) ?? 0
+        let next = order[(index + (clockwise ? 1 : 3)) % 4]
+        deviceOrientation = next
+        run(.orientation(next))
+    }
+
+    func rotateDisplay(clockwise: Bool) {
+        displayRotation = (displayRotation + (clockwise ? 90 : 270)) % 360
+    }
+
+    // MARK: Device actions
+
+    func press(_ button: HardwareButton, hold: Double = 0.1) {
+        run(.button(button, hold: hold))
+    }
+
+    /// 기기군별 조작(크라운, 리모컨, 동작 버튼 등).
+    func control(_ control: DeviceControl) {
+        run(.control(control))
+    }
+
+    @Published private(set) var family: DeviceFamily = .phone
+    private let crownQueue = DispatchQueue(label: "gesturehub.crown")
+
+    /// 스크롤로 크라운을 돌린다. 연속 입력이라 실행 큐(perform)를 거치지 않고 바로 보낸다.
+    func crownStep(_ steps: Double) {
+        guard let controller, claimInput() else { return }
+        crownQueue.async { [weak self] in
+            do { try controller.apply(.crown(steps: steps)) } catch {
+                DispatchQueue.main.async { self?.report(error) }
+            }
+        }
+    }
+
+    /// 프레임의 측면 버튼처럼 HID usage를 그대로 누르고 뗀다.
+    func sendHID(page: UInt32, usage: UInt32, down: Bool) {
+        guard let controller else { return }
+        if down, !claimInput() { return }
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            do {
+                // 홈 버튼(소비자 0x40)은 Indigo 버튼 메시지가 더 확실하다.
+                if page == 0x0C && usage == 0x40 {
+                    try controller.buttonEvent(.home, down: down)
+                } else {
+                    try controller.session.sendHIDUsagePage(page, usage: usage, down: down)
+                }
+            } catch {
+                DispatchQueue.main.async { self?.report(error) }
+            }
+        }
+    }
+
+    @Published var isDarkAppearance = false
+    @Published var contentSize: ContentSize = .large
+    @Published var increaseContrast = false
+    /// 이 기기가 지원하는 화면 설정(읽지 못한 항목은 nil이라 숨긴다).
+    @Published private(set) var uiSupport = DeviceUISettings()
+
+    func setAppearance(dark: Bool) {
+        isDarkAppearance = dark
+        run(.appearance(dark: dark))
+    }
+
+    func setContentSize(_ size: ContentSize) {
+        contentSize = size
+        run(.contentSize(size))
+    }
+
+    func setIncreaseContrast(_ on: Bool) {
+        increaseContrast = on
+        run(.increaseContrast(on))
+    }
+
+    /// 기기의 지금 화면 모드·글자 크기·대비를 읽어 표시를 맞춘다.
+    func refreshUISettings() {
+        guard let controller else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let settings = controller.uiSettings()
+            DispatchQueue.main.async {
+                guard let self, self.controller === controller else { return }
+                self.uiSupport = settings
+                if let dark = settings.dark { self.isDarkAppearance = dark }
+                if let size = settings.contentSize { self.contentSize = size }
+                if let contrast = settings.increaseContrast { self.increaseContrast = contrast }
+            }
+        }
+    }
+
+    // MARK: Foldable (iPhone Duo)
+
+    @Published private(set) var isFoldable = false
+    /// 마지막으로 보낸 힌지 위치(0~1). 모르면 nil.
+    @Published var hingePosition: Double?
+    @Published private(set) var litDisplayName: String?
+    private var lastLitCheck = Date.distantPast
+
+    func setHinge(_ position: Double) {
+        guard let controller else { return }
+        let target = min(1, max(0, position))
+        hingePosition = target
+        perform("힌지 \(Int(target * 180))°") {
+            try controller.setHinge(position: target, duration: 0.4)
+        } completion: { [weak self] in
+            self?.updateLitDisplay()
+        }
+    }
+
+    private func updateLitDisplay() {
+        guard let controller else { return }
+        let displays = controller.displays
+        let current = displays.first(where: \.isCurrent)
+        litDisplayName = current?.name
+        if let pos = controller.hingePosition {
+            hingePosition = pos
+        } else if hingePosition == nil, let current,
+                  let largest = displays.max(by: { $0.pixelSize.width * $0.pixelSize.height < $1.pixelSize.width * $1.pixelSize.height }) {
+            // 힌지 값을 모르면 켜진 화면으로 짐작한다(바깥 화면 = 닫힘, 안쪽 화면 = 펼침).
+            hingePosition = current.screenID == largest.screenID ? 1 : 0
+        }
+    }
+
+    /// 다른 쪽(에이전트 등)이 힌지를 바꿨을 수 있으니 2초마다 켜진 화면을 확인한다.
+    private func followLitDisplayIfNeeded() {
+        guard isFoldable, !isRunning, let controller, Date().timeIntervalSince(lastLitCheck) >= 2 else { return }
+        lastLitCheck = Date()
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            controller.followLitDisplay()
+            DispatchQueue.main.async { self?.updateLitDisplay() }
+        }
+    }
+
+    /// 접는 기기의 바깥 화면은 아직 터치를 보낼 수 없다(SimulatorHID가 바깥 화면 터치 서비스를 열지 않음).
+    var touchUnavailableReason: String? {
+        guard isFoldable, let controller else { return nil }
+        let displays = controller.displays
+        guard let current = displays.first(where: \.isCurrent),
+              let largest = displays.max(by: { $0.pixelSize.width * $0.pixelSize.height < $1.pixelSize.width * $1.pixelSize.height }),
+              current.screenID != largest.screenID else { return nil }
+        return "접힌 상태(바깥 화면)에는 아직 터치를 보낼 수 없습니다. 힌지를 펼친 뒤 조작하세요"
+    }
+
+    // MARK: Keyboard (입력 방식·입력 언어)
+
+    /// Mac 키보드를 하드웨어 키보드로 연결(화면 키보드 숨김). false면 화면 키보드로 입력.
+    @Published private(set) var hardwareKeyboard = true
+    @Published private(set) var deviceKeyboards: [InputKeyboard] = []
+    @Published private(set) var currentKeyboard: InputKeyboard?
+    /// Mac에서 입력 소스(한/영)를 바꾸면 기기 입력 언어도 맞춘다.
+    @Published var syncInputSource: Bool { didSet { defaults.set(syncInputSource, forKey: "syncInputSource") } }
+    @Published private(set) var keyboardBusy = false
+    private let keyboardQueue = DispatchQueue(label: "gesturehub.keyboard")
+    private var inputSourceObserver: NSObjectProtocol?
+
+    func refreshKeyboards() {
+        guard let controller else { return }
+        keyboardQueue.async { [weak self] in
+            let list = controller.keyboards()
+            let current = controller.currentKeyboard()
+            DispatchQueue.main.async {
+                guard let self, self.controller === controller else { return }
+                self.deviceKeyboards = list
+                self.currentKeyboard = current
+            }
+        }
+    }
+
+    func setHardwareKeyboard(_ connected: Bool) {
+        guard let controller, claimInput() else { return }
+        hardwareKeyboard = connected
+        defaults.set(connected, forKey: "hardwareKeyboard.\(controller.udid)")
+        keyboardQueue.async { [weak self] in
+            do { try controller.setHardwareKeyboard(connected: connected) } catch {
+                DispatchQueue.main.async { self?.report(error) }
+            }
+        }
+        showToast(connected ? "Mac 키보드로 입력합니다(화면 키보드 숨김)" : "화면 키보드로 입력합니다")
+    }
+
+    func toggleSoftwareKeyboard() {
+        guard let controller, claimInput() else { return }
+        keyboardQueue.async { [weak self] in
+            do { try controller.toggleSoftwareKeyboard() } catch {
+                DispatchQueue.main.async { self?.report(error) }
+            }
+        }
+    }
+
+    /// 입력 언어를 바꾼다(CoreSimulator가 바로 바꾸므로 입력창 포커스가 없어도 된다).
+    func setInputLanguage(_ keyboard: InputKeyboard) {
+        guard let controller, claimInput() else { return }
+        keyboardBusy = true
+        keyboardQueue.async { [weak self] in
+            var failure: Error?
+            do { try controller.setInputLanguage(keyboard.identifier) } catch { failure = error }
+            let current = controller.currentKeyboard()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.keyboardBusy = false
+                self.currentKeyboard = current
+                if let failure { self.report(failure) }
+            }
+        }
+    }
+
+    func addKeyboard(_ identifier: String) {
+        guard let controller else { return }
+        keyboardQueue.async { [weak self] in
+            do { try controller.addKeyboard(identifier) } catch {
+                DispatchQueue.main.async { self?.report(error) }
+            }
+            DispatchQueue.main.async {
+                self?.showToast("\(InputKeyboard(identifier).label) 키보드를 추가했습니다")
+                self?.refreshKeyboards()
+            }
+        }
+    }
+
+    func removeKeyboard(_ keyboard: InputKeyboard) {
+        guard let controller else { return }
+        keyboardQueue.async { [weak self] in
+            do { try controller.removeKeyboard(keyboard.identifier) } catch {
+                DispatchQueue.main.async { self?.report(error) }
+            }
+            DispatchQueue.main.async { self?.refreshKeyboards() }
+        }
+    }
+
+    /// Mac 입력 소스가 바뀌면(한/영 키, ⌃Space 등) 화면에 키보드 포커스가 있을 때 기기 입력 언어를 맞춘다.
+    private func observeMacInputSource() {
+        let name = Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String)
+        inputSourceObserver = DistributedNotificationCenter.default().addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.macInputSourceChanged() }
+        }
+    }
+
+    private var lastKeyboardRefresh = Date.distantPast
+
+    /// 기기에서 직접(지구본 키 등) 언어를 바꿀 수도 있으니, 화면에 포커스가 있거나 기기 탭을 보는 동안 3초마다 읽는다.
+    private func refreshCurrentKeyboardIfNeeded() {
+        guard let controller, !keyboardBusy, screenHasKeyboardFocus || inspectorTab == .device,
+              Date().timeIntervalSince(lastKeyboardRefresh) >= 3 else { return }
+        lastKeyboardRefresh = Date()
+        keyboardQueue.async { [weak self] in
+            let current = controller.currentKeyboard()
+            DispatchQueue.main.async {
+                guard let self, self.controller === controller, !self.keyboardBusy else { return }
+                if current != self.currentKeyboard { self.currentKeyboard = current }
+            }
+        }
+    }
+
+    /// 화면 뷰가 키보드 포커스를 가졌는지(ScreenView가 알려 준다).
+    var screenHasKeyboardFocus = false
+
+    private var lastMacLanguage = AppModel.macInputLanguage()
+
+    private func macInputSourceChanged() {
+        // 앱이 활성화될 때도 알림이 오므로, Mac 입력 언어가 실제로 바뀐 때만 맞춘다.
+        guard let language = Self.macInputLanguage(), language != lastMacLanguage else { return }
+        lastMacLanguage = language
+        guard syncInputSource, screenHasKeyboardFocus, forwardKeyboard, hardwareKeyboard, controller != nil, NSApp.isActive,
+              !deviceKeyboards.isEmpty else { return }
+        let target: InputKeyboard?
+        if language == "en" || !["ko", "ja", "zh"].contains(language) {
+            target = deviceKeyboards.first { $0.isLatinLike && !$0.isEmoji }
+        } else {
+            target = deviceKeyboards.first { $0.language == language }
+        }
+        guard let target else {
+            showToast("기기에 \(Locale(identifier: "ko_KR").localizedString(forLanguageCode: language) ?? language) 키보드가 없습니다. 키보드를 추가하세요", error: true)
+            return
+        }
+        if currentKeyboard?.identifier == target.identifier { return }
+        setInputLanguage(target)
+    }
+
+    /// 지금 Mac 입력 소스의 언어 코드(ko, en, ja 등).
+    static func macInputLanguage() -> String? {
+        guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
+              let raw = TISGetInputSourceProperty(source, kTISPropertyInputSourceLanguages) else { return nil }
+        let languages = Unmanaged<CFArray>.fromOpaque(raw).takeUnretainedValue() as? [String]
+        return languages?.first.map { String($0.prefix(2)) }
+    }
+
+    func tapKey(_ usage: UInt32) {
+        guard let controller else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            try? controller.key(usage, down: true)
+            try? controller.key(usage, down: false)
+        }
+    }
+
+    func shutdown(_ device: GHSimDeviceInfo) {
+        intentionalShutdownUDID = device.udid
+        if reconnectUDID == device.udid { cancelReconnect() }
+        perform("종료") {
+            try Shell.run("/usr/bin/xcrun", ["simctl", "shutdown", device.udid])
+        } completion: { [weak self] in
+            guard let self else { return }
+            self.handleDisconnect()
+            self.intentionalShutdownUDID = nil
+            self.append("\(device.name)을(를) 종료했습니다")
+            self.reloadDevices()
+        }
+    }
+
+    func copyScreenshot() {
+        guard let controller else { return }
+        do {
+            let data = try controller.screenshotPNG()
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setData(data, forType: .png)
+            showToast("스크린샷을 클립보드에 복사했습니다")
+        } catch {
+            append(error.localizedDescription, error: true)
+        }
+    }
+
+    func saveScreenshot() {
+        guard let controller else { return }
+        do {
+            let data = try controller.screenshotPNG()
+            let panel = NSSavePanel()
+            panel.allowedContentTypes = [.png]
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyyMMdd-HHmmss"
+            panel.nameFieldStringValue = "\(controller.name)-\(formatter.string(from: Date())).png"
+            if panel.runModal() == .OK, let url = panel.url {
+                try data.write(to: url)
+                append("스크린샷 저장: \(url.lastPathComponent)")
+                showToast("스크린샷을 저장했습니다")
+            }
+        } catch {
+            append(error.localizedDescription, error: true)
+        }
+    }
+
+    // MARK: Scenario files
+
+    /// 지금 시나리오가 저장된 파일. 기준 이미지·결과 폴더가 이 옆에 생긴다.
+    @Published var scenarioURL: URL?
+
+    func saveScenario(as: Bool = false) {
+        if let url = scenarioURL, !`as` {
+            do {
+                try scenario.save(to: url)
+                showToast("시나리오를 저장했습니다")
+            } catch {
+                append(error.localizedDescription, error: true)
+            }
+            return
+        }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = "\(scenario.name).json"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try scenario.save(to: url)
+            scenarioURL = url
+            append("시나리오 저장: \(url.lastPathComponent)")
+        } catch {
+            append(error.localizedDescription, error: true)
+        }
+    }
+
+    func newScenario() {
+        scenario = Scenario(name: "새 시나리오")
+        scenarioURL = nil
+        stepResults = [:]
+        lastReport = nil
+    }
+
+    // MARK: Scenario tests
+
+    @Published var stepResults: [Int: StepResult] = [:]
+    @Published var lastReport: ScenarioReport?
+    @Published var updateBaselines = false
+
+    /// 저장하지 않은 시나리오는 앱 지원 폴더에 자동 저장해 기준 이미지 위치를 만든다.
+    private func ensureScenarioFile() throws -> URL {
+        if let url = scenarioURL {
+            try scenario.save(to: url)
+            return url
+        }
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("GestureHub/Scenarios", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("\(XCUITestExporter.identifier(scenario.name))-\(UUID().uuidString.prefix(6)).json")
+        try scenario.save(to: url)
+        scenarioURL = url
+        return url
+    }
+
+    func runScenarioTest() {
+        guard let runner, !scenario.steps.isEmpty else { return }
+        let url: URL
+        do { url = try ensureScenarioFile() } catch { append(error.localizedDescription, error: true); return }
+        var context = ScenarioRunContext.beside(scenarioFile: url)
+        context.updateBaselines = updateBaselines
+        let flag = CancellationFlag()
+        cancelFlag = flag
+        let scenario = self.scenario
+        let runContext = context
+        stepResults = [:]
+        lastReport = nil
+        inspectorTab = .test
+        append("테스트 실행: \(scenario.name)")
+        perform("테스트") { [weak self] in
+            let report = runner.test(scenario, context: runContext, cancel: flag, onStep: { index in
+                DispatchQueue.main.async { self?.runningStepIndex = index }
+            }, onResult: { result in
+                DispatchQueue.main.async { self?.stepResults[result.index] = result }
+            })
+            DispatchQueue.main.async {
+                self?.lastReport = report
+                self?.updateBaselines = false
+                self?.showToast(report.passed ? "테스트 통과 (\(report.results.count)단계)" : "테스트 실패 \(report.failures)단계",
+                                error: !report.passed)
+            }
+        }
+    }
+
+    /// 화면 확인 단계를 추가한다. 기준 이미지는 다음 테스트 실행 때 지금 화면으로 저장된다.
+    func addScreenCheck() {
+        let count = scenario.steps.filter(\.action.isAssertion).count + 1
+        scenario.steps.append(ScenarioStep(.expectScreen(name: "화면-\(count)", tolerance: 0.01), pauseAfter: 0))
+        showToast("화면 확인 단계를 추가했습니다. 처음 실행할 때 기준 이미지가 저장됩니다")
+    }
+
+    func saveJUnitReport() {
+        guard let report = lastReport else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.xml]
+        panel.nameFieldStringValue = "\(XCUITestExporter.identifier(report.scenario))-junit.xml"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try JUnitReport.xml([report]).write(to: url, atomically: true, encoding: .utf8)
+            showToast("JUnit 리포트를 저장했습니다")
+        } catch {
+            append(error.localizedDescription, error: true)
+        }
+    }
+
+    func exportXCUITest(bundleID: String?) {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.swiftSource]
+        panel.nameFieldStringValue = "\(XCUITestExporter.identifier(scenario.name))UITests.swift"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try XCUITestExporter.swift(scenario, bundleID: bundleID?.isEmpty == false ? bundleID : nil)
+                .write(to: url, atomically: true, encoding: .utf8)
+            showToast("XCUITest 코드를 저장했습니다")
+        } catch {
+            append(error.localizedDescription, error: true)
+        }
+    }
+
+    func revealResults() {
+        guard let url = scenarioURL else { return }
+        let context = ScenarioRunContext.beside(scenarioFile: url)
+        let target = [context.artifactDirectory, context.baselineDirectory].compactMap { $0 }
+            .first { FileManager.default.fileExists(atPath: $0.path) }
+        NSWorkspace.shared.activateFileViewerSelecting([target ?? url])
+    }
+
+    // MARK: Monkey
+
+    @Published var monkeyBundleID = LabSuite.bundleID
+    @Published var monkeyCount = 50
+    @Published var monkeySeed: UInt64 = 1
+    @Published var monkeyProgress: (Int, String)?
+    @Published var monkeyResult: MonkeyReport?
+
+    func runMonkey() {
+        guard let runner, !monkeyBundleID.isEmpty else { return }
+        let flag = CancellationFlag()
+        cancelFlag = flag
+        var config = MonkeyConfig(bundleID: monkeyBundleID, seed: monkeySeed, count: monkeyCount)
+        config.maxFingers = 4
+        let monkeyConfig = config
+        monkeyResult = nil
+        append("몽키 테스트: \(monkeyBundleID) · \(monkeyCount)번 · 시드 \(monkeySeed)")
+        perform("몽키 테스트") { [weak self] in
+            let report = try Monkey.run(runner: runner, config: monkeyConfig, cancel: flag) { i, spec in
+                DispatchQueue.main.async { self?.monkeyProgress = (i + 1, spec.summary) }
+            }
+            DispatchQueue.main.async {
+                self?.monkeyProgress = nil
+                self?.monkeyResult = report
+                self?.showToast(report.crashed ? "\(report.executed)번째 제스처 뒤 앱이 종료됐습니다" : "몽키 테스트 통과 (\(report.executed)번)",
+                                error: report.crashed)
+            }
+        }
+    }
+
+    func openMonkeyReproduction() {
+        guard let report = monkeyResult else { return }
+        scenario = report.reproduction
+        scenarioURL = nil
+        stepResults = [:]
+        inspectorTab = .scenario
+    }
+
+    func openScenario() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            scenario = try Scenario.load(from: url)
+            scenarioURL = url
+            stepResults = [:]
+            lastReport = nil
+            append("시나리오 열기: \(scenario.name) (\(scenario.steps.count)단계)")
+        } catch {
+            append("시나리오를 읽지 못했습니다: \(error.localizedDescription)", error: true)
+        }
+    }
+
+    func loadSampleScenario() {
+        scenario = Scenario(name: "기본 제스처 둘러보기", steps: LabSuite.standard()
+            .filter { if case .gesture = $0.action { return true } else { return false } }
+            .map { ScenarioStep($0.action, pauseAfter: 0.8) })
+        append("기본 제스처 \(scenario.steps.count)개로 시나리오를 채웠습니다")
+    }
+
+    // MARK: Verification (GestureLab)
+
+    var bundledLabApp: URL? {
+        if let url = Bundle.main.url(forResource: "GestureLab", withExtension: "app") { return url }
+        // swift run 으로 실행할 때는 저장소 안의 빌드 결과를 쓴다.
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let built = repo.appendingPathComponent("GestureLab/build/GestureLab.app")
+        return FileManager.default.fileExists(atPath: built.path) ? built : nil
+    }
+
+    func installLab(on target: String? = nil) {
+        guard let udid = target ?? selectedUDID else { return }
+        guard let app = bundledLabApp else {
+            append("GestureLab.app을 찾지 못했습니다. GestureLab/build.sh로 먼저 빌드하세요.", error: true)
+            return
+        }
+        perform("GestureLab 설치") {
+            try Shell.run("/usr/bin/xcrun", ["simctl", "install", udid, app.path])
+            try Shell.run("/usr/bin/xcrun", ["simctl", "launch", udid, LabSuite.bundleID])
+        } completion: { [weak self] in
+            self?.append("GestureLab을 설치하고 실행했습니다")
+        }
+    }
+
+    func runLabSuite(only cases: [LabTestCase]? = nil) {
+        guard let runner, let udid = selectedUDID else { return }
+        let selected = cases ?? labCases
+        let flag = CancellationFlag()
+        cancelFlag = flag
+        for c in selected { labResults[c.name] = nil }
+        append("검증 시작: \(selected.count)개")
+        perform("검증") { [weak self] in
+            let log = try GestureLabLog(udid: udid)
+            log.relaunchAndWait(udid: udid)
+            let results = try runner.runLabSuite(selected, log: log, cancel: flag) { index, result in
+                DispatchQueue.main.async {
+                    self?.labResults[result.name] = result
+                    self?.labRunningCase = index + 1 < selected.count ? selected[index + 1].name : nil
+                }
+            }
+            let passed = results.filter(\.passed).count
+            DispatchQueue.main.async {
+                self?.append("검증 결과: \(passed)/\(results.count) 통과", error: passed != results.count)
+            }
+        }
+        labRunningCase = selected.first?.name
+    }
+}
