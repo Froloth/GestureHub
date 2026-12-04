@@ -11,7 +11,7 @@ Xcode 시뮬레이터에 **진짜 멀티터치**를 보내는 macOS 앱입니다
 같은 동작을 시나리오·CLI·MCP로 자동화합니다.
 
 [![최신 버전](https://img.shields.io/github/v/release/bbdyno/GestureHub?style=flat-square&label=%EC%B5%9C%EC%8B%A0&color=8b5cff)](https://github.com/bbdyno/GestureHub/releases/latest)
-[![macOS 26+](https://img.shields.io/badge/macOS-26%2B-111?style=flat-square&logo=apple)](#설치)
+[![macOS 26+](https://img.shields.io/badge/macOS-26%2B-6e6e73?style=flat-square&logo=apple)](#설치)
 [![Swift](https://img.shields.io/badge/Swift-6.2-F05138?style=flat-square&logo=swift&logoColor=white)](Package.swift)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-4f8cff?style=flat-square)](LICENSE)
 [![MCP 도구 41개](https://img.shields.io/badge/MCP-41%20tools-3ee0d0?style=flat-square)](#ai-에이전트와-mcp)
