@@ -270,7 +270,7 @@ struct InspectorActionBar<Content: View>: View {
                 .padding(.vertical, 10)
                 .frame(minHeight: 48)
         }
-        .background(.bar)
+        // 따로 재질을 깔지 않는다. 깔면 테마 바탕과 다른 흰색·회색 띠가 생긴다.
     }
 }
 

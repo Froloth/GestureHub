@@ -50,6 +50,8 @@ private struct ThemedModifier: ViewModifier {
         let themed = content
             .environment(\.theme, theme)
             .environment(\.themeTranslucency, amount)
+            // 화면 글이 모두 한국어라 날짜·숫자 표기도 한국어로 맞춘다("12시간 전").
+            .environment(\.locale, Locale(identifier: "ko_KR"))
             .tint(theme.tint)
         if windowBackground {
             themed.containerBackground(for: .window) {
@@ -273,14 +275,6 @@ struct ContentView: View {
                     let tab = SettingsTab(rawValue: next) ?? .theme
                     UserDefaults.standard.set(tab.rawValue, forKey: SettingsTab.storageKey)
                     openSettings()
-                }
-                // 화면 확인용: --raise-window면 앱이 비활성이어도 메인 창을 맨 앞으로 올린다(투명도 확인 스크린샷).
-                if args.contains("--raise-window") {
-                    try? await Task.sleep(for: .seconds(3))
-                    if let window = NSApp.windows.first(where: { $0.isVisible && $0.frame.width > 900 }) {
-                        window.collectionBehavior.insert([.canJoinAllSpaces, .fullScreenAuxiliary])
-                        window.orderFrontRegardless()
-                    }
                 }
                 InteractionSelfTest.runIfRequested(model: model)
                 ReconnectSelfTest.runIfRequested(model: model)

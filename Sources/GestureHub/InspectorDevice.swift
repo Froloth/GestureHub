@@ -13,7 +13,7 @@ struct DevicePanel: View {
                 switch model.family {
                 case .watch: WatchControlsSection()
                 case .tv: TVRemoteSection()
-                case .vision: VisionControlsSection()
+                case .vision: VisionControlsSection().id("vision")
                 default:
                     HardwareButtonsSection()
                     SystemGesturesSection()
@@ -29,7 +29,7 @@ struct DevicePanel: View {
             .formStyle(.grouped)
             .disabled(model.controller == nil)
             .onAppear {
-                // 화면 확인용: --inspector-section keyboard 로 그 구역까지 스크롤해 연다.
+                // 화면 확인용: --inspector-section keyboard(또는 vision) 로 그 구역까지 스크롤해 연다.
                 let args = ProcessInfo.processInfo.arguments
                 if let i = args.firstIndex(of: "--inspector-section"), i + 1 < args.count {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { proxy.scrollTo(args[i + 1], anchor: .top) }
@@ -238,9 +238,9 @@ struct VisionControlsSection: View {
                     ActionTile(title: "왼쪽으로", symbol: "arrow.left") { model.visionMoveCamera(right: -0.25) }
                     ActionTile(title: "뒤로", symbol: "arrow.down") { model.visionMoveCamera(forward: -0.25) }
                     ActionTile(title: "오른쪽으로", symbol: "arrow.right") { model.visionMoveCamera(right: 0.25) }
-                    ActionTile(title: "궤도 왼쪽", symbol: "arrow.counterclockwise") { model.visionOrbitCamera(yaw: 15) }
+                    ActionTile(title: "궤도 왼쪽", symbol: "arrow.counterclockwise") { model.visionOrbitCamera(yaw: -15) }
                     ActionTile(title: "처음으로", symbol: "scope") { model.visionResetCamera() }
-                    ActionTile(title: "궤도 오른쪽", symbol: "arrow.clockwise") { model.visionOrbitCamera(yaw: -15) }
+                    ActionTile(title: "궤도 오른쪽", symbol: "arrow.clockwise") { model.visionOrbitCamera(yaw: 15) }
                 }
                 LabeledContent("지금 시점") {
                     Text(model.visionCamera.summary)

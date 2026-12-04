@@ -479,7 +479,7 @@ private struct CatalogPane: View {
         Form {
             Section {
                 LabeledContent("출처", value: status.source.label)
-                LabeledContent("revision") {
+                LabeledContent("버전") {
                     Text("\(status.revision)") + Text(status.source == .downloaded ? "  (앱 기본값 \(status.builtinRevision))" : "")
                         .foregroundStyle(.secondary)
                 }

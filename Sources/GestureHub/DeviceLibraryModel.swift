@@ -409,7 +409,7 @@ enum DeviceLibraryWindow {
             NSApp.activate()
             return
         }
-        let controller = NSHostingController(rootView: DeviceLibraryView().environmentObject(model))
+        let controller = NSHostingController(rootView: DeviceLibraryRoot(model: model))
         controller.sceneBridgingOptions = [.toolbars, .title]
         let window = NSWindow(contentViewController: controller)
         window.title = "기기 추가"
@@ -424,5 +424,17 @@ enum DeviceLibraryWindow {
         self.window = window
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
+    }
+}
+
+/// 기기 추가 창의 뿌리. 메인 창과 같은 테마(강조색·색 토큰)를 건다.
+private struct DeviceLibraryRoot: View {
+    @ObservedObject var model: DeviceLibraryModel
+    @ObservedObject private var themes = ThemeStore.shared
+
+    var body: some View {
+        DeviceLibraryView()
+            .environmentObject(model)
+            .themed(themes.current, translucency: 0)
     }
 }
