@@ -28,6 +28,7 @@ final class InteractionSelfTest {
         // Vision Pro 조작 검사(--vision-ui-selftest)는 VisionUISelfTest가 맡는다.
         if VisionUISelfTest.runIfRequested(model: model) { return }
         if TapSelfTest.runIfRequested(model: model) { return }
+        if WindowClickSelfTest.runIfRequested(model: model) { return }
         guard ProcessInfo.processInfo.arguments.contains("--ui-selftest") else { return }
         Task { @MainActor in
             // 기기 연결을 기다린다.

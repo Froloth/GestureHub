@@ -1115,23 +1115,76 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// 스크린샷을 묻지 않고 바로 저장한다. 위치는 macOS 스크린샷 설정(⇧⌘5의 저장 위치)을 따르고, 없으면 데스크톱.
     func saveScreenshot() {
+        guard let controller else { return }
+        do {
+            let data = try controller.screenshotPNG()
+            let url = Self.uniqueURL(in: Self.screenshotFolder(), base: Self.screenshotBaseName(device: controller.name))
+            try data.write(to: url)
+            append("스크린샷 저장: \(url.path)")
+            showToast("\(Self.folderLabel(url.deletingLastPathComponent()))에 저장했습니다 · \(url.lastPathComponent)")
+        } catch {
+            append(error.localizedDescription, error: true)
+        }
+    }
+
+    /// 위치와 이름을 골라 저장한다.
+    func saveScreenshotAs() {
         guard let controller else { return }
         do {
             let data = try controller.screenshotPNG()
             let panel = NSSavePanel()
             panel.allowedContentTypes = [.png]
-            let formatter = DateFormatter()
-            formatter.dateFormat = "yyyyMMdd-HHmmss"
-            panel.nameFieldStringValue = "\(controller.name)-\(formatter.string(from: Date())).png"
+            panel.directoryURL = Self.screenshotFolder()
+            panel.nameFieldStringValue = Self.screenshotBaseName(device: controller.name) + ".png"
             if panel.runModal() == .OK, let url = panel.url {
                 try data.write(to: url)
-                append("스크린샷 저장: \(url.lastPathComponent)")
+                append("스크린샷 저장: \(url.path)")
                 showToast("스크린샷을 저장했습니다")
             }
         } catch {
             append(error.localizedDescription, error: true)
         }
+    }
+
+    /// macOS 스크린샷 저장 위치(`com.apple.screencapture` location). 없거나 폴더가 아니면 데스크톱.
+    static func screenshotFolder() -> URL {
+        let fm = FileManager.default
+        if let custom = ProcessInfo.processInfo.environment["GESTUREHUB_SCREENSHOT_DIR"], !custom.isEmpty {
+            return URL(fileURLWithPath: custom, isDirectory: true)
+        }
+        if let path = UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location") {
+            let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
+            var isDir: ObjCBool = false
+            if fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue { return url }
+        }
+        return fm.urls(for: .desktopDirectory, in: .userDomainMask).first ?? fm.homeDirectoryForCurrentUser
+    }
+
+    /// macOS 스크린샷처럼 날짜·시각을 붙인 이름. 예: "iPhone 18 Pro 2026-12-05 20.41.12"
+    static func screenshotBaseName(device: String, date: Date = Date()) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
+        let name = device.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        return "\(name) \(formatter.string(from: date))"
+    }
+
+    /// 같은 이름이 있으면 " 2", " 3"을 붙인다(1초 안에 여러 번 찍어도 덮어쓰지 않는다).
+    static func uniqueURL(in folder: URL, base: String) -> URL {
+        var url = folder.appendingPathComponent(base + ".png")
+        var n = 2
+        while FileManager.default.fileExists(atPath: url.path) {
+            url = folder.appendingPathComponent("\(base) \(n).png")
+            n += 1
+        }
+        return url
+    }
+
+    private static func folderLabel(_ folder: URL) -> String {
+        let desktop = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+        return folder.standardizedFileURL == desktop?.standardizedFileURL ? "데스크톱" : FileManager.default.displayName(atPath: folder.path)
     }
 
     // MARK: Scenario files

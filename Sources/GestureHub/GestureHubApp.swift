@@ -232,8 +232,10 @@ struct AppCommands: Commands {
                 }
             }
             Divider()
-            Button("스크린샷 저장…") { model.saveScreenshot() }
+            Button("스크린샷 저장") { model.saveScreenshot() }
                 .keyboardShortcut("s", modifiers: [.command])
+            Button("스크린샷 다른 이름으로 저장…") { model.saveScreenshotAs() }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
             Button("스크린샷 복사") { model.copyScreenshot() }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
             Divider()
@@ -752,7 +754,7 @@ struct DeviceControlBar: View {
                 barButton("keyboard", "화면 키보드 보이기·숨기기", "⌘K") { model.toggleSoftwareKeyboard() }
             }
             divider
-            barButton("camera", "스크린샷 저장", "⌘S") { model.saveScreenshot() }
+            barButton("camera", "스크린샷 저장(데스크톱)", "⌘S") { model.saveScreenshot() }
         }
         .font(.system(size: 14, weight: .medium))
         .padding(.horizontal, 10)

@@ -35,8 +35,16 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 echo "▸ Developer ID 서명: $IDENTITY"
 sign() { codesign --force --options runtime --timestamp --sign "$IDENTITY" "$@"; }
 # 안쪽부터 서명한다. 시뮬레이터에서 도는 GestureLab·도우미도 같은 인증서로 서명해야 공증을 통과한다.
-sign "$APP/Contents/Resources/GestureLab.app"
-sign "$APP/Contents/Resources/GestureHubSimHelper"
+# 다만 강화된 런타임은 DYLD_ROOT_PATH 같은 환경 변수와 시뮬레이터 런타임 라이브러리 로드를 막아,
+# 그대로 서명하면 시뮬레이터에서 실행되지 않는다(GestureLab "No such process", 도우미 "DYLD_ROOT_PATH not set").
+# 두 바이너리에만 환경 변수 허용·라이브러리 검증 끔 권한을 붙인다.
+SIM_ENTITLEMENTS="$ROOT/scripts/simulator-entitlements.plist"
+sign --entitlements "$SIM_ENTITLEMENTS" "$APP/Contents/Resources/GestureLab.app"
+sign --entitlements "$SIM_ENTITLEMENTS" "$APP/Contents/Resources/GestureHubSimHelper"
+for bin in "$APP/Contents/Resources/GestureLab.app" "$APP/Contents/Resources/GestureHubSimHelper"; do
+  codesign -d --entitlements - "$bin" 2>/dev/null | grep -q allow-dyld-environment-variables \
+    || { echo "✗ 시뮬레이터 권한이 빠졌습니다: $bin" >&2; exit 1; }
+done
 sign "$APP/Contents/MacOS/gesturectl"
 sign "$APP"
 codesign --verify --strict --deep --verbose=1 "$APP"
