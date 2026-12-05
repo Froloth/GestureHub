@@ -127,6 +127,9 @@ final class ScreenNSView: NSView, NSMenuDelegate {
     private var trackpadActive = false
     private var scrollPoint: NPoint?
     private var scrollWatchdog: Timer?
+    /// 마우스 휠: 손가락이 따라가야 할 목표 위치와, 목표까지 프레임마다 조금씩 옮기는 타이머.
+    private var wheelTarget: NPoint?
+    private var wheelTimer: Timer?
 
     var mapping = DisplayMapping(rect: .zero, rotation: 0, framebufferAspect: 2.17)
 
@@ -316,7 +319,8 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         let scale = session?.screenScale ?? 0
         let screenPt = scale > 0 ? CGSize(width: fbSize.width / scale, height: fbSize.height / scale) : fbSize
 
-        let chromeID = model.showFrame ? session?.chromeIdentifier : nil
+        // 화면마다 프레임이 다를 수 있다(iPhone Duo: 바깥 화면 phone15, 안쪽 화면 phone14).
+        let chromeID = model.showFrame ? (session?.currentChromeIdentifier() ?? session?.chromeIdentifier) : nil
         if let chromeID, chrome?.identifier != chromeID {
             chrome = DeviceChrome.load(identifier: chromeID)
         }
@@ -366,7 +370,9 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         let shadowRect = scaled(activeChrome != nil ? chromeLayout.frameRect : chromeLayout.screenRect)
         let radius = min(activeChrome.map { $0.outerCornerRadius * zoom } ?? min(shadowRect.width, shadowRect.height) * 0.09,
                          min(shadowRect.width, shadowRect.height) / 2)
-        deviceLayer.shadowPath = CGPath(roundedRect: shadowRect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+        // 완성 이미지 프레임은 모서리마다 둥글기가 달라(Duo 바깥 화면) 그림 모양 그대로 그림자를 만든다.
+        deviceLayer.shadowPath = activeChrome?.composite != nil ? nil
+            : CGPath(roundedRect: shadowRect, cornerWidth: radius, cornerHeight: radius, transform: nil)
         CATransaction.commit()
 
         renderChromeIfNeeded(activeChrome, zoom: zoom)
@@ -1034,15 +1040,22 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         let dx = Double(event.scrollingDeltaX) * factor / Double(max(1, mapping.rect.width))
         let dy = Double(event.scrollingDeltaY) * factor / Double(max(1, mapping.rect.height))
         if event.phase.isEmpty {
-            let start = clamped(displayPoint(event))
-            let s = toFB(start)
-            let e = toFB(NPoint(start.x + dx, start.y + dy))
-            model.directTouch(TouchSample(t: 0, phase: .began, points: [s]))
-            model.directTouch(TouchSample(t: 0, phase: .moved, points: [s.lerp(to: e, 0.5)]))
-            model.directTouch(TouchSample(t: 0, phase: .moved, points: [e]))
-            model.directTouch(TouchSample(t: 0, phase: .ended, points: [e]))
+            // 마우스 휠: 칸마다 같은 손가락의 목표 위치를 옮기고, 손가락은 프레임마다 목표를 따라간다.
+            // 한 칸을 한 번에 옮기면 기기가 손가락이 순간 이동한 것으로 보고 팬 이동을 0으로 끝낸다.
+            if scrollPoint == nil {
+                let p = clamped(displayPoint(event))
+                scrollPoint = p
+                wheelTarget = p
+                model.directTouch(TouchSample(t: 0, phase: .began, points: [toFB(p)]))
+            }
+            if wheelTarget == nil { wheelTarget = scrollPoint }
+            if let target = wheelTarget {
+                wheelTarget = clamped(NPoint(target.x + dx, target.y + dy))
+            }
+            startWheelFollow()
             return
         }
+        stopWheelFollow()
         if event.phase.contains(.began) {
             let p = clamped(displayPoint(event))
             scrollPoint = p
@@ -1050,7 +1063,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
             armScrollWatchdog()
         } else if let p = scrollPoint {
             armScrollWatchdog()
-            let next = NPoint(p.x + dx, p.y + dy)
+            let next = clamped(NPoint(p.x + dx, p.y + dy))
             scrollPoint = next
             if event.phase.contains(.ended) || event.phase.contains(.cancelled) {
                 model.directTouch(TouchSample(t: 0, phase: .ended, points: [toFB(next)]))
@@ -1061,10 +1074,53 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         }
     }
 
-    /// 스크롤 끝 신호가 오지 않으면(창 밖으로 나가는 등) 손가락이 눌린 채 남지 않게 떼어 준다.
-    private func armScrollWatchdog() {
+    /// 휠 목표를 따라 손가락을 한 프레임(60Hz)마다 옮긴다. 시뮬레이터 터치 인코더가 16ms보다 촘촘한 이동을 버리므로 맞춘다. 목표에 닿고 휠이 0.15초 멈추면 뗀다.
+    private func startWheelFollow() {
         scrollWatchdog?.invalidate()
-        scrollWatchdog = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: false) { [weak self] _ in
+        scrollWatchdog = nil
+        wheelIdleSince = nil
+        guard wheelTimer == nil else { return }
+        let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.wheelStep() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        wheelTimer = timer
+    }
+
+    private var wheelIdleSince: Date?
+
+    private func wheelStep() {
+        guard let model, let p = scrollPoint, let target = wheelTarget else { stopWheelFollow(); return }
+        let gap = NPoint(target.x - p.x, target.y - p.y)
+        let distance = (gap.x * gap.x + gap.y * gap.y).squareRoot()
+        if distance < 0.0005 {
+            if wheelIdleSince == nil { wheelIdleSince = Date() }
+            if let since = wheelIdleSince, Date().timeIntervalSince(since) >= 0.15 {
+                model.directTouch(TouchSample(t: 0, phase: .ended, points: [toFB(p)]))
+                scrollPoint = nil
+                stopWheelFollow()
+            }
+            return
+        }
+        wheelIdleSince = nil
+        // 남은 거리의 35%씩, 한 프레임에 최소 0.006(화면 비율)만큼 다가간다.
+        let step = min(distance, max(distance * 0.35, 0.006))
+        let next = NPoint(p.x + gap.x / distance * step, p.y + gap.y / distance * step)
+        scrollPoint = next
+        model.directTouch(TouchSample(t: 0, phase: .moved, points: [toFB(next)]))
+    }
+
+    private func stopWheelFollow() {
+        wheelTimer?.invalidate()
+        wheelTimer = nil
+        wheelTarget = nil
+        wheelIdleSince = nil
+    }
+
+    /// 스크롤 끝 신호가 오지 않으면(창 밖으로 나가는 등) 손가락이 눌린 채 남지 않게 떼어 준다.
+    private func armScrollWatchdog(after interval: TimeInterval = 0.6) {
+        scrollWatchdog?.invalidate()
+        scrollWatchdog = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let p = self.scrollPoint, let model = self.model else { return }
                 model.directTouch(TouchSample(t: 0, phase: .ended, points: [self.toFB(p)]))

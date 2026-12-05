@@ -56,6 +56,23 @@ final class TapSelfTest {
         view.mouseUp(with: event(.leftMouseUp, fb))
     }
 
+    /// 화면 뷰에 스크롤 이벤트를 넣는다. phase: 0 단계 없음(마우스 휠), 1 시작, 2 변화, 4 끝(트랙패드).
+    /// 단계 있는 스크롤은 픽셀 단위 연속 델타, 마우스 휠은 줄 단위다.
+    private func scroll(_ fb: NPoint, dy: Double, phase: Int64) {
+        // 창에 붙지 않은 이벤트는 화면 좌표를 그대로 창 좌표로 쓴다. 그래서 창 안 좌표를 화면 좌표 자리에 넣는다.
+        let inWindow = view.convert(view.mapping.viewPoint(framebuffer: fb), to: nil)
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
+        guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: phase == 0 ? .line : .pixel, wheelCount: 1,
+                               wheel1: Int32(dy), wheel2: 0, wheel3: 0) else { return }
+        cg.location = CGPoint(x: inWindow.x, y: primaryHeight - inWindow.y)
+        cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: phase == 0 ? 0 : 1)
+        cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+        cg.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window.windowNumber))
+        cg.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(window.windowNumber))
+        guard let event = NSEvent(cgEvent: cg) else { return }
+        view.scrollWheel(with: event)
+    }
+
     private static func count(_ events: [[String: Any]], _ kind: String) -> Int {
         events.filter { ($0["kind"] as? String) == kind }.count
     }
@@ -65,7 +82,15 @@ final class TapSelfTest {
             print("TAP-SELFTEST GestureLab이 설치되어 있지 않습니다")
             return false
         }
-        await Task.detached { log.relaunchAndWait(udid: udid) }.value
+        if !ProcessInfo.processInfo.arguments.contains("--no-relaunch") {
+            // Duo처럼 앱이 늦게 뜨는 기기가 있어, 시작 기록이 실제로 남을 때까지 최대 20초 기다린 뒤 화면이 자리 잡게 1.5초 더 쉰다.
+            let before = log.size
+            await Task.detached { log.relaunchAndWait(udid: udid) }.value
+            for _ in 0..<200 where !log.events(since: before).contains(where: { ($0["kind"] as? String) == "launch" }) {
+                await pause(0.1)
+            }
+            await pause(1.5)
+        }
         model.pointerMode = .touch
         model.clearPins()
         model.directFingers = 1
@@ -112,12 +137,15 @@ final class TapSelfTest {
             for m in missed.prefix(8) { print("TAP-SELFTEST   놓침 \(m)") }
         }
 
-        await measure("화면 안쪽 클릭", inner)
-        await measure("가장자리 띠 클릭", edge)
+        let scrollOnly = ProcessInfo.processInfo.arguments.contains("--scroll-only")
+        if !scrollOnly {
+            await measure("화면 안쪽 클릭", inner)
+            await measure("가장자리 띠 클릭", edge)
+        }
 
         // 가장자리에서 안쪽으로 끌면 여전히 시스템 엣지 제스처여야 한다(GestureLab의 화면 가장자리 팬).
         // 점은 보이는 화면 기준으로 정하고 프레임버퍼 좌표로 바꾼다(Duo 안쪽 화면처럼 UI가 돌아간 화면 대비).
-        for (name, shownFrom, shownTo, edgeName) in [("오른쪽 가장자리에서 끌기", NPoint(0.99, 0.5), NPoint(0.7, 0.5), "right"),
+        for (name, shownFrom, shownTo, edgeName) in scrollOnly ? [] : [("오른쪽 가장자리에서 끌기", NPoint(0.99, 0.5), NPoint(0.7, 0.5), "right"),
                                                      ("왼쪽 가장자리에서 끌기", NPoint(0.01, 0.5), NPoint(0.3, 0.5), "left")] {
             let from = view.mapping.toFramebuffer(display: shownFrom), to = view.mapping.toFramebuffer(display: shownTo)
             let offset = log.size
@@ -134,6 +162,45 @@ final class TapSelfTest {
             if !ok { failures += 1 }
             let seen = events.map(GestureLabLog.describe).joined(separator: " | ")
             let line = "\(ok ? "PASS" : "FAIL")  \(name) → 엣지 제스처\(ok ? "" : "  (관찰: \(seen))")"
+            lines.append(line)
+            print("TAP-SELFTEST \(line)")
+        }
+
+        // 트랙패드 두 손가락 스크롤(단계 있음)과 마우스 휠(단계 없음). 화면 뷰는 둘 다 한 손가락 끌기로 바꿔 보낸다.
+        // 기기 앱에서 팬이 같은 방향으로 끝나야 통과(손가락 방향 = 스크롤 델타 방향).
+        let scrollCases: [(String, NPoint, Double, Bool)] = [
+            ("트랙패드 스크롤 아래로", NPoint(0.5, 0.35), 15, true),
+            ("트랙패드 스크롤 위로", NPoint(0.5, 0.65), -15, true),
+            ("마우스 휠 아래로 3칸", NPoint(0.5, 0.35), 3, false),
+            ("마우스 휠 위로 1칸", NPoint(0.5, 0.65), -8, false),
+        ]
+        for (name, shown, step, phased) in scrollCases {
+            let at = view.mapping.toFramebuffer(display: shown)
+            let offset = log.size
+            if phased {
+                scroll(at, dy: 0, phase: 1)
+                for _ in 0..<12 {
+                    await pause(0.016)
+                    scroll(at, dy: step, phase: 2)
+                }
+                await pause(0.016)
+                scroll(at, dy: 0, phase: 4)
+            } else {
+                // 휠 칸 수: 3칸이면 30ms 간격으로 3번, 1칸이면 1번.
+                let ticks = abs(step) < 5 ? 3 : 1
+                for i in 0..<ticks {
+                    if i > 0 { await pause(0.03) }
+                    scroll(at, dy: step, phase: 0)
+                }
+            }
+            await pause(0.8)
+            let events = log.events(since: offset)
+            let pans = events.filter { ($0["kind"] as? String) == "pan" }
+            let moved = pans.compactMap { $0["dy"] as? Double }.reduce(0, +)
+            let ok = !pans.isEmpty && moved * step > 0 && abs(moved) > 0.02
+            if !ok { failures += 1 }
+            let seen = events.map(GestureLabLog.describe).joined(separator: " | ")
+            let line = String(format: "%@  %@ → 팬 dy %.3f%@", ok ? "PASS" : "FAIL", name, moved, ok ? "" : "  (관찰: \(seen.isEmpty ? "아무것도 안 옴" : seen))")
             lines.append(line)
             print("TAP-SELFTEST \(line)")
         }

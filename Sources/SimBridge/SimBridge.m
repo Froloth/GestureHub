@@ -30,7 +30,6 @@ typedef void *(*IndigoMouseFn)(CGPoint *, CGPoint *, uint32_t, NSEventType, NSSi
 typedef void *(*IndigoButtonFn)(uint32_t, uint32_t, uint32_t);
 typedef void *(*IndigoArbitraryFn)(uint32_t, uint32_t, uint32_t, uint32_t);
 typedef void *(*IndigoKeyboardFn)(uint32_t, uint32_t);
-typedef void *(*IndigoScrollFn)(uint32_t, double, double, double, uint32_t);
 typedef void *(*IndigoKeyEventFn)(NSEvent *);
 typedef void *(*IndigoDeltaFn)(double);
 
@@ -38,7 +37,6 @@ static IndigoMouseFn gMouseFn;
 static IndigoButtonFn gButtonFn;
 static IndigoArbitraryFn gArbitraryFn;
 static IndigoKeyboardFn gKeyboardFn;
-static IndigoScrollFn gScrollFn;
 static IndigoKeyEventFn gKeyEventFn;
 static IndigoDeltaFn gCrownFn;
 static IndigoDeltaFn gDialFn;
@@ -104,7 +102,6 @@ static BOOL GHLoadFrameworks(NSString *developerDir, NSError **error) {
         gButtonFn = (IndigoButtonFn)dlsym(simKit, "IndigoHIDMessageForButton");
         gArbitraryFn = (IndigoArbitraryFn)dlsym(simKit, "IndigoHIDMessageForHIDArbitrary");
         gKeyboardFn = (IndigoKeyboardFn)dlsym(simKit, "IndigoHIDMessageForKeyboardArbitrary");
-        gScrollFn = (IndigoScrollFn)dlsym(simKit, "IndigoHIDMessageForScrollEvent");
         gCrownFn = (IndigoDeltaFn)dlsym(simKit, "IndigoHIDMessageForDigitalCrownEvent");
         gDialFn = (IndigoDeltaFn)dlsym(simKit, "IndigoHIDMessageForDigitalDialEvent");
         gKeyboardTypeFn = (IndigoKeyboardTypeFn)dlsym(simKit, "IndigoHIDGetKeyboardType");
@@ -508,6 +505,14 @@ BOOL GHIsDisconnectError(NSError *error) {
     return [name isKindOfClass:NSString.class] ? _displayCaps[name] : nil;
 }
 
+/// 지금 미러링하는 화면의 기기 프레임 식별자(capabilities의 화면별 chromeIdentifier). 없으면 nil.
+- (NSString *)currentChromeIdentifier {
+    @synchronized (self) {
+        id value = [self capForDescriptor:_screenDescriptor][@"chromeIdentifier"];
+        return [value isKindOfClass:NSString.class] ? value : nil;
+    }
+}
+
 /// 터치를 보낼 Indigo 대상.
 /// 화면이 하나뿐인 기기는 기본 내장 터치 장치(0x32)로 보낸다.
 /// 터치 화면이 둘 이상인 기기(iPhone Duo)는 Xcode Simulator·DeviceHub처럼 지금 화면의 대상(0x40000000 | screenID)으로 보낸다.
@@ -721,7 +726,10 @@ static void *GHBuildTouchMessage(NSArray<NSValue *> *points, GHTouchPhase phase,
                          : phase == GHTouchPhaseMoved ? NSEventTypeLeftMouseDragged : NSEventTypeLeftMouseUp;
         message = gMouseFn(&p0, normalizedPoints.count > 1 ? &p1 : NULL, target, type, NSMakeSize(1, 1), (uint32_t)GHIndigoEdge(edge));
         size = kIndigoHeaderSize + kIndigoPayloadSize * (normalizedPoints.count + 1);
-        if (!message && phase == GHTouchPhaseMoved) return YES; // Apple 함수는 16ms 안의 이동을 버린다.
+        // Apple 함수는 앞 메시지에서 16ms가 안 지난 이동을 NULL로 버린다. 버리지 않고 같은 형식의 자체 메시지로 보낸다.
+        if (!message && phase == GHTouchPhaseMoved) {
+            message = GHBuildTouchMessage(normalizedPoints, phase, edge, target, &size);
+        }
     }
     if (message) _lastTouchMessage = [NSData dataWithBytes:message length:size];
     return [self sendMessage:message error:error];
@@ -842,13 +850,6 @@ static uint32_t GHButtonKeyCode(GHHardwareButton button) {
     return [self sendMessage:message error:error];
 }
 
-- (BOOL)sendScrollDeltaX:(double)dx deltaY:(double)dy error:(NSError **)error {
-    if (!gScrollFn) {
-        if (error) *error = GHError(33, @"IndigoHIDMessageForScrollEvent를 찾지 못했습니다");
-        return NO;
-    }
-    return [self sendMessage:gScrollFn(0, dx, dy, 0, kIndigoTargetTouch) error:error];
-}
 
 @end
 

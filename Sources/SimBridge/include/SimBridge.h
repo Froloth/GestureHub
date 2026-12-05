@@ -112,6 +112,8 @@ typedef NS_ENUM(NSInteger, GHHardwareButton) {
 - (unsigned int)currentScreenID;
 /// 터치를 보낼 Indigo 대상(화면이 하나면 0x32, 터치 화면이 둘 이상이면 0x40000000 | 지금 화면 screenID).
 - (uint32_t)touchTarget;
+/// 지금 화면의 기기 프레임 식별자(화면마다 다를 수 있음, 예: iPhone Duo). 없으면 nil.
+- (nullable NSString *)currentChromeIdentifier;
 /// 미러링할 화면을 바꾼다. 화면 갱신 중이면 새 화면으로 다시 등록하고 surfaceHandler를 부른다.
 - (BOOL)selectScreenID:(unsigned int)screenID;
 
@@ -154,8 +156,6 @@ typedef NS_ENUM(NSInteger, GHHardwareButton) {
 - (BOOL)sendKeyUsage:(uint32_t)usage down:(BOOL)down error:(NSError **)error;
 /// 맥 키보드 이벤트(keyDown/keyUp/flagsChanged)를 그대로 전달한다. 처리할 수 없는 이벤트면 NO.
 - (BOOL)sendKeyboardEvent:(id)nsEvent error:(NSError **)error;
-/// 스크롤(마우스 휠/트랙패드 스크롤) 한 번. 값은 포인트 단위 델타.
-- (BOOL)sendScrollDeltaX:(double)dx deltaY:(double)dy error:(NSError **)error;
 
 /// 디버깅용: 마지막으로 보낸 터치 메시지의 원본 바이트.
 @property (nonatomic, readonly, nullable) NSData *lastTouchMessage;

@@ -26,9 +26,11 @@ final class DeviceChrome {
     let pieces: [NSImage] // topLeft, top, topRight, left, right, bottomLeft, bottom, bottomRight
     let inputs: [Input]
     let outerCornerRadius: CGFloat
-    /// 9조각이 자리표시자("unused")뿐인 프레임(예: iPhone Duo. DeviceHub는 3D 모델로 그린다).
-    /// 이때는 화면 둘레에 검은 베젤을 직접 그린다.
+    /// 9조각이 자리표시자뿐이고 완성 이미지도 없는 프레임. 이때만 화면 둘레에 검은 베젤을 직접 그린다.
     let isSynthetic: Bool
+    /// 9조각 대신 쓰는 완성 프레임 이미지(예: iPhone Duo의 phone14·phone15).
+    /// 바깥 화면(phone15)은 경첩 쪽(왼쪽)이 각지고 오른쪽만 둥글어서, 대칭 베젤로 그리면 화면 모서리와 어긋난다.
+    let composite: NSImage?
 
     private static var cache: [String: DeviceChrome] = [:]
 
@@ -71,8 +73,9 @@ final class DeviceChrome {
         // 조각 크기가 모두 같고 완성 이미지(composite)가 따로 있으면 자리표시자 조각이다.
         let firstSize = loaded[0].size
         let placeholder = images["composite"] != nil && loaded.allSatisfy { $0.size == firstSize }
-        isSynthetic = placeholder
-        if placeholder {
+        composite = placeholder ? image(images["composite"] as? String) : nil
+        isSynthetic = placeholder && composite == nil
+        if isSynthetic {
             left = 14; right = 14; top = 14; bottom = 14
         } else {
             left = number(sizing, "leftWidth")
@@ -253,7 +256,10 @@ enum ChromeRenderer {
                 }
             }
             drawInputs(onTop: false)
-            if chrome.isSynthetic {
+            if let composite = chrome.composite {
+                // 완성 이미지는 베젤 두께(sizing)까지 포함한 크기라 프레임 사각형에 그대로 맞춘다.
+                composite.draw(in: layout.frameRect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            } else if chrome.isSynthetic {
                 drawSyntheticBezel(in: layout.frameRect, screen: layout.screenRect)
             } else {
                 drawNinePart(chrome.pieces, in: layout.frameRect)
