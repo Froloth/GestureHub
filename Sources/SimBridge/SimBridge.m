@@ -270,6 +270,8 @@ BOOL GHIsDisconnectError(NSError *error) {
     /// 기기 종류 capabilities.plist의 displays 항목(displayName → 항목).
     NSDictionary<NSString *, NSDictionary *> *_displayCaps;
     NSURL *_resourcesURL;
+    /// 기기 종류의 기본 마스크(화면별 마스크가 없을 때 쓴다).
+    NSURL *_defaultMaskURL;
     dispatch_queue_t _sendQueue;
 }
 
@@ -307,9 +309,17 @@ BOOL GHIsDisconnectError(NSError *error) {
     id chrome = GHSend(deviceType, @"chromeIdentifier");
     _chromeIdentifier = [chrome isKindOfClass:NSString.class] ? chrome : nil;
     id mask = GHSend(deviceType, @"framebufferMaskURL");
-    _framebufferMaskURL = [mask isKindOfClass:NSURL.class] ? mask : nil;
+    _defaultMaskURL = [mask isKindOfClass:NSURL.class] ? mask : nil;
     id bundle = GHSend(deviceType, @"bundle");
-    NSURL *resources = [bundle isKindOfClass:NSBundle.class] ? [(NSBundle *)bundle resourceURL] : nil;
+    // deviceType.bundle은 NSBundle이 아니라 SimProfileBundle이다. 형 검사 대신 resourceURL·bundlePath를 직접 묻는다.
+    // (예전에는 NSBundle 검사에서 걸러져 화면별 마스크·기본 회전을 읽지 못했고, Duo 안쪽 화면에 바깥 화면 마스크가 씌워졌다.)
+    id resourceValue = GHSend(bundle, @"resourceURL");
+    NSURL *resources = [resourceValue isKindOfClass:NSURL.class] ? resourceValue : nil;
+    if (!resources) {
+        id path = GHSend(bundle, @"bundlePath");
+        if (![path isKindOfClass:NSString.class]) { id url = GHSend(bundle, @"bundleURL"); path = [url isKindOfClass:NSURL.class] ? [url path] : nil; }
+        if ([path isKindOfClass:NSString.class]) resources = [NSURL fileURLWithPath:[path stringByAppendingPathComponent:@"Contents/Resources"] isDirectory:YES];
+    }
     _resourcesURL = resources;
     NSDictionary *caps = resources ? [NSDictionary dictionaryWithContentsOfURL:[resources URLByAppendingPathComponent:@"capabilities.plist"]] : nil;
     NSMutableDictionary *byName = [NSMutableDictionary dictionary];
@@ -416,6 +426,10 @@ BOOL GHIsDisconnectError(NSError *error) {
 }
 
 - (IOSurfaceRef)copyFramebufferSurface {
+    @synchronized (self) { return [self lockedCopyFramebufferSurface]; }
+}
+
+- (IOSurfaceRef)lockedCopyFramebufferSurface {
     if (!_screenDescriptor) [self findMainScreen];
     id surface = GHSend(_screenDescriptor, @"framebufferSurface");
     if (!surface) return NULL;
@@ -449,7 +463,7 @@ BOOL GHIsDisconnectError(NSError *error) {
         id uid = GHSend(props, @"uniqueId");
         info.uniqueID = [uid isKindOfClass:NSString.class] ? uid : ([uid respondsToSelector:@selector(UUIDString)] ? [uid UUIDString] : @"");
         info.pixelSize = size;
-        info.isCurrent = desc == _screenDescriptor;
+        @synchronized (self) { info.isCurrent = desc == _screenDescriptor; }
         NSDictionary *cap = _displayCaps[info.name];
         info.nativeRotation = [cap[@"nativeRotation"] respondsToSelector:@selector(intValue)] ? [cap[@"nativeRotation"] intValue] : 0;
         NSString *maskID = cap[@"framebufferMaskIdentifier"];
@@ -481,41 +495,65 @@ BOOL GHIsDisconnectError(NSError *error) {
 }
 
 - (unsigned int)currentScreenID {
-    for (GHDisplayInfo *d in [self integratedDisplays]) if (d.isCurrent) return d.screenID;
-    return 0;
+    @synchronized (self) {
+        for (GHDisplayInfo *d in [self integratedDisplays]) if (d.isCurrent) return d.screenID;
+        return 0;
+    }
+}
+
+/// 화면 포트(descriptor)의 capabilities 항목.
+- (NSDictionary *)capForDescriptor:(id)desc {
+    if (!desc) return nil;
+    id name = GHSend(GHSend(desc, @"screenProperties"), @"name");
+    return [name isKindOfClass:NSString.class] ? _displayCaps[name] : nil;
+}
+
+/// 마스크와 기본 회전은 따로 저장하지 않고, 지금 미러링하는 화면에서 그때그때 읽는다.
+/// (따로 저장하면 화면 전환이 겹칠 때 안쪽 화면을 바깥 화면 마스크·회전으로 그리는 일이 생겼다.)
+- (NSURL *)framebufferMaskURL {
+    @synchronized (self) {
+        NSString *maskID = [self capForDescriptor:_screenDescriptor][@"framebufferMaskIdentifier"];
+        if ([maskID isKindOfClass:NSString.class] && _resourcesURL) {
+            NSURL *url = [_resourcesURL URLByAppendingPathComponent:[maskID stringByAppendingPathExtension:@"pdf"]];
+            if ([NSFileManager.defaultManager fileExistsAtPath:url.path]) return url;
+        }
+        return _defaultMaskURL;
+    }
+}
+
+- (int)currentNativeRotation {
+    @synchronized (self) {
+        id value = [self capForDescriptor:_screenDescriptor][@"nativeRotation"];
+        return [value respondsToSelector:@selector(intValue)] ? [value intValue] : 0;
+    }
 }
 
 - (BOOL)selectScreenID:(unsigned int)screenID {
-    id io = GHSend(_device, @"io");
-    for (id port in GHSend(io, @"ioPorts")) {
-        id desc = GHSend(port, @"descriptor");
-        id props = GHSend(desc, @"screenProperties");
-        SEL idSel = NSSelectorFromString(@"screenID");
-        if (!props || ![props respondsToSelector:idSel]) continue;
-        if (((unsigned int (*)(id, SEL))objc_msgSend)(props, idSel) != screenID) continue;
-        if (desc == _screenDescriptor) return YES;
-        NSDictionary *cap = _displayCaps[GHSend(props, @"name") ?: @""];
-        NSString *maskID = cap[@"framebufferMaskIdentifier"];
-        if ([maskID isKindOfClass:NSString.class] && _resourcesURL) {
-            NSURL *url = [_resourcesURL URLByAppendingPathComponent:[maskID stringByAppendingPathExtension:@"pdf"]];
-            _framebufferMaskURL = [NSFileManager.defaultManager fileExistsAtPath:url.path] ? url : nil;
+    @synchronized (self) {
+        id io = GHSend(_device, @"io");
+        for (id port in GHSend(io, @"ioPorts")) {
+            id desc = GHSend(port, @"descriptor");
+            id props = GHSend(desc, @"screenProperties");
+            SEL idSel = NSSelectorFromString(@"screenID");
+            if (!props || ![props respondsToSelector:idSel]) continue;
+            if (((unsigned int (*)(id, SEL))objc_msgSend)(props, idSel) != screenID) continue;
+            if (desc == _screenDescriptor) return YES;
+            void (^frame)(void) = _frameHandler;
+            void (^surface)(void) = _surfaceHandler;
+            BOOL streaming = _callbackUUID != nil;
+            [self stopScreenUpdates];
+            _screenDescriptor = desc;
+            if ([desc respondsToSelector:NSSelectorFromString(@"displaySize")]) {
+                _screenPixelSize = ((CGSize (*)(id, SEL))objc_msgSend)(desc, NSSelectorFromString(@"displaySize"));
+            }
+            if (streaming && frame && surface) {
+                [self startScreenUpdatesWithFrameHandler:frame surfaceHandler:surface];
+                dispatch_async(dispatch_get_main_queue(), surface);
+            }
+            return YES;
         }
-        _currentNativeRotation = [cap[@"nativeRotation"] respondsToSelector:@selector(intValue)] ? [cap[@"nativeRotation"] intValue] : 0;
-        void (^frame)(void) = _frameHandler;
-        void (^surface)(void) = _surfaceHandler;
-        BOOL streaming = _callbackUUID != nil;
-        [self stopScreenUpdates];
-        _screenDescriptor = desc;
-        if ([desc respondsToSelector:NSSelectorFromString(@"displaySize")]) {
-            _screenPixelSize = ((CGSize (*)(id, SEL))objc_msgSend)(desc, NSSelectorFromString(@"displaySize"));
-        }
-        if (streaming && frame && surface) {
-            [self startScreenUpdatesWithFrameHandler:frame surfaceHandler:surface];
-            dispatch_async(dispatch_get_main_queue(), surface);
-        }
-        return YES;
+        return NO;
     }
-    return NO;
 }
 
 - (void)startScreenUpdatesWithFrameHandler:(void (^)(void))frameHandler surfaceHandler:(void (^)(void))surfaceHandler {

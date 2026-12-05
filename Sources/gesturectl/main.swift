@@ -320,6 +320,13 @@ func run() throws {
         for d in controller.displays {
             print("\(d.isCurrent ? "▸" : " ") screen \(d.screenID)  \(d.name)  \(Int(d.pixelSize.width))×\(Int(d.pixelSize.height))  \(d.uniqueID)")
         }
+        if args.contains("--brightness") {
+            for b in controller.displayBrightness() { print(String(format: "  screen %u 밝기 %.3f", b.screenID, b.brightness)) }
+        }
+        if args.contains("--debug") {
+            print("  마스크 \(controller.session.framebufferMaskURL?.lastPathComponent ?? "없음") · 기본 회전 \(controller.session.currentNativeRotation)°")
+            for line in controller.session.debugDisplays() { print(line) }
+        }
 
     case "vision":
         try runVisionCommand(controller, duration: duration, hold: hold, distance: distance, dump: dump)

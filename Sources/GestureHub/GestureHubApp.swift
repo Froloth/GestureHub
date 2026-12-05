@@ -223,6 +223,14 @@ struct AppCommands: Commands {
                 .keyboardShortcut(.leftArrow, modifiers: [.command])
             Button("오른쪽으로 돌리기") { model.rotateDevice(clockwise: true) }
                 .keyboardShortcut(.rightArrow, modifiers: [.command])
+            if model.isFoldable {
+                Menu("접기") {
+                    ForEach(HingePosture.allCases) { posture in
+                        Button(posture.label) { model.setHinge(posture.position) }
+                            .keyboardShortcut(posture.shortcut, modifiers: [.command, .control])
+                    }
+                }
+            }
             Divider()
             Button("스크린샷 저장…") { model.saveScreenshot() }
                 .keyboardShortcut("s", modifiers: [.command])
@@ -727,6 +735,11 @@ struct DeviceControlBar: View {
                 barButton("minus.circle", "몰입 줄이기", "스크롤") { model.control(.crown(steps: -3)) }
                 barButton("plus.circle", "몰입 늘리기", "스크롤") { model.control(.crown(steps: 3)) }
             default:
+                if model.isFoldable {
+                    // 접는 기기: 접힘 상태와 힌지 각도를 같은 조작 바 맨 앞에 둔다.
+                    FoldControls()
+                    divider
+                }
                 barButton("house.fill", "홈", "⇧⌘H") { model.press(.home) }
                 barButton("lock.fill", "잠금", "⌘L") { model.press(.lock) }
                 barButton("speaker.minus.fill", "볼륨 낮추기", "⇧⌘↓") { model.press(.volumeDown) }

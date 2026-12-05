@@ -43,9 +43,14 @@ extension DeviceController {
         let target = min(1, max(0, position))
         try SimHelper.run(udid: udid, ["hinge", String(format: "%.4f", target), String(format: "%.3f", max(0, duration))])
         hingePosition = target
-        // 화면 전환 애니메이션이 끝난 뒤 켜진 화면을 고른다.
-        Thread.sleep(forTimeInterval: 0.35)
-        _ = followLitDisplay()
+        // 화면 전환 애니메이션이 끝나 이전 화면이 꺼질 때까지(최대 3초) 기다렸다가 켜진 화면으로 옮긴다.
+        let sizes = displays.map { (id: $0.screenID, area: $0.pixelSize.width * $0.pixelSize.height) }
+        let expected = target >= 0.5 ? sizes.max { $0.area < $1.area }?.id : sizes.min { $0.area < $1.area }?.id
+        let deadline = Date().addingTimeInterval(3)
+        repeat {
+            Thread.sleep(forTimeInterval: 0.25)
+            if let lit = followLitDisplay(), lit == expected { break }
+        } while Date() < deadline
     }
 
     /// 접는 기기에서 내용이 그려지고 있는(켜진) 화면을 골라 미러링 대상으로 삼는다. 고른 screenID를 돌려준다.
@@ -53,17 +58,33 @@ extension DeviceController {
     public func followLitDisplay() -> UInt32? {
         let candidates = displays
         guard candidates.count >= 2 else { return nil }
-        var best: (id: UInt32, brightness: Double)?
+        let current = session.currentScreenID()
+        var levels: [UInt32: Double] = [:]
         for display in candidates {
             guard let surface = session.copyFramebufferSurface(forScreenID: display.screenID),
                   let image = SurfaceImage.cgImage(from: surface) else { continue }
-            let value = Self.meanBrightness(image)
-            if best == nil || value > best!.brightness { best = (display.screenID, value) }
+            levels[display.screenID] = Self.meanBrightness(image)
         }
-        guard let best else { return nil }
-        if best.id != session.currentScreenID() { session.selectScreenID(best.id) }
-        return best.id
+        guard let best = levels.max(by: { $0.value < $1.value }) else { return nil }
+        // 꺼진 화면은 완전히 검다(0.000). 힌지가 움직이는 동안에는 두 화면 모두 내용이 있을 수 있으므로,
+        // 지금 화면이 실제로 꺼졌을 때만 옮긴다. 밝기만 비교해 옮기면 어두운 앱에서 화면이 오락가락했다.
+        let currentLevel = levels[current] ?? 0
+        guard best.key != current, currentLevel < Self.offThreshold, best.value >= Self.offThreshold else { return current }
+        session.selectScreenID(best.key)
+        return best.key
     }
+
+    /// 화면별 평균 밝기(디버그용).
+    public func displayBrightness() -> [(screenID: UInt32, brightness: Double)] {
+        displays.compactMap { display in
+            guard let surface = session.copyFramebufferSurface(forScreenID: display.screenID),
+                  let image = SurfaceImage.cgImage(from: surface) else { return nil }
+            return (display.screenID, Self.meanBrightness(image))
+        }
+    }
+
+    /// 이보다 어두우면 꺼진 화면으로 본다(꺼진 화면은 0.000, 검은 배경 앱도 상태 막대·글자로 이보다 밝다).
+    static let offThreshold = 0.002
 
     /// 화면의 평균 밝기(0~1). 꺼진 화면은 0에 가깝다.
     static func meanBrightness(_ image: CGImage) -> Double {

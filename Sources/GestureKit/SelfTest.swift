@@ -92,6 +92,53 @@ public struct LabTestCase: Hashable, Sendable, Identifiable {
     }
 }
 
+extension LabTestCase {
+    /// 프레임버퍼에서 앱 UI로 가는 시계 방향 90° 단계 수. uiOrientation 1 세로, 2 거꾸로, 3·4 가로.
+    static func quarterTurns(uiOrientation: Int) -> Int {
+        switch uiOrientation {
+        case 2: return 2
+        case 3: return 1
+        case 4: return 3
+        default: return 0
+        }
+    }
+
+    /// UI가 돌아간 화면에 맞게 고친 시험. 스와이프는 기대 방향을 돌리고, 가장자리 스와이프는 UI의 그 가장자리에 해당하는
+    /// 프레임버퍼 가장자리에서 시작한다(UI 위쪽 가장자리는 시스템이 가져가므로 기대값은 UI 기준 그대로 둔다).
+    func oriented(uiOrientation: Int) -> LabTestCase {
+        let turns = Self.quarterTurns(uiOrientation: uiOrientation)
+        guard turns != 0, case .gesture(var spec) = action else { return self }
+        var copy = self
+        switch spec.kind {
+        case .swipe:
+            copy.expectations = expectations.map { exp in
+                var e = exp
+                if let d = exp.direction, let dir = SwipeDirection(rawValue: d) { e.direction = Self.turn(dir, turns).rawValue }
+                return e
+            }
+        case .edgeSwipe:
+            spec.edge = Self.turn(spec.edge, (4 - turns) % 4)
+            copy.action = .gesture(spec)
+        default:
+            return self
+        }
+        return copy
+    }
+
+    private static let clockwise: [String] = ["up", "right", "down", "left"]
+
+    static func turn(_ direction: SwipeDirection, _ turns: Int) -> SwipeDirection {
+        let i = clockwise.firstIndex(of: direction.rawValue)!
+        return SwipeDirection(rawValue: clockwise[(i + turns) % 4])!
+    }
+
+    static func turn(_ edge: ScreenEdge, _ turns: Int) -> ScreenEdge {
+        let names = ["top", "right", "bottom", "left"]
+        let i = names.firstIndex(of: edge.rawValue)!
+        return ScreenEdge(rawValue: names[(i + turns) % 4])!
+    }
+}
+
 public struct LabTestResult: Hashable, Sendable, Identifiable {
     public var id: String { name }
     public var name: String
@@ -269,8 +316,10 @@ public extension GestureRunner {
     func runLabSuite(_ cases: [LabTestCase], log: GestureLabLog, cancel: CancellationFlag? = nil,
                      onResult: ((Int, LabTestResult) -> Void)? = nil) throws -> [LabTestResult] {
         var results: [LabTestResult] = []
-        for (index, testCase) in cases.enumerated() {
+        for (index, original) in cases.enumerated() {
             if cancel?.isCancelled == true { break }
+            // 좌표는 프레임버퍼 기준이다. 앱 UI가 프레임버퍼보다 돌아가 있으면(Duo 안쪽 화면, 가로 화면) 방향 기대값을 맞춘다.
+            let testCase = original.oriented(uiOrientation: controller.session.interfaceOrientation())
             let offset = log.size
             try run(testCase.action, cancel: cancel)
             GestureRunner.sleep(until: DispatchTime.now().uptimeNanoseconds + UInt64(testCase.settle * 1_000_000_000), cancel: cancel)

@@ -165,6 +165,8 @@ final class AppModel: ObservableObject {
     private var lastLeaseRefresh = Date.distantPast
     private var lastBlockedNotice = Date.distantPast
     private var suppressTouch = false
+    /// 기기로 보낸 뒤 아직 떼지 않은 손가락(마지막 위치). 떼는 신호를 잃으면 다음 탭이 그 손가락의 이동으로 먹힌다.
+    private var activeTouch: TouchSample?
     static let humanOwner = "GestureHub 사용자"
 
     // 화면 위 조작
@@ -283,7 +285,13 @@ final class AppModel: ObservableObject {
 
     /// 앞에 있는 앱의 UI 방향에 맞춰 미러를 돌린다(자동 회전이 켜져 있을 때).
     private func followInterfaceOrientation() {
-        guard autoRotate, let session = controller?.session else { return }
+        guard autoRotate else { return }
+        syncRotationToDisplay()
+    }
+
+    /// 지금 미러링하는 화면의 기본 회전과 앱 UI 방향으로 미러 회전을 맞춘다.
+    private func syncRotationToDisplay() {
+        guard let session = controller?.session else { return }
         let rotation: Int
         switch session.interfaceOrientation() {
         case 2: rotation = 180
@@ -292,9 +300,14 @@ final class AppModel: ObservableObject {
         case 1: rotation = 0
         default: return
         }
-        // 접는 기기 안쪽 화면처럼 기본 회전이 있는 화면은 그만큼 더 돌린다.
-        let total = (rotation + Int(session.currentNativeRotation)) % 360
-        if total != displayRotation { displayRotation = total }
+        // uiOrientation은 화면마다 그 화면의 프레임버퍼 기준이다(Duo 안쪽 화면도 3 = 90°).
+        // 기본 회전(nativeRotation)을 더하면 두 번 돌아가므로 더하지 않는다.
+        if rotation != displayRotation { displayRotation = rotation }
+    }
+
+    /// UI 방향을 아직 모를 때 쓰는 화면 기본 회전. capabilities의 nativeRotation은 반시계 방향이라 미러 회전(시계 방향)으로 바꾼다.
+    private func nativeDisplayRotation(_ session: GHDeviceSession) -> Int {
+        (360 - Int(session.currentNativeRotation) % 360) % 360
     }
 
     var geometry: ScreenGeometry { controller?.geometry ?? ScreenGeometry(aspect: 2.17) }
@@ -380,14 +393,15 @@ final class AppModel: ObservableObject {
         }
         self.controller = controller
         self.runner = runner
+        releaseActiveTouch()
         self.sender = sender
-        displayRotation = Int(controller.session.currentNativeRotation)
+        displayRotation = nativeDisplayRotation(controller.session)
         isFoldable = controller.isFoldable
         family = controller.family
         hingePosition = nil
         if isFoldable {
             controller.followLitDisplay()
-            displayRotation = Int(controller.session.currentNativeRotation)
+            displayRotation = nativeDisplayRotation(controller.session)
             updateLitDisplay()
         } else {
             litDisplayName = nil
@@ -627,7 +641,9 @@ final class AppModel: ObservableObject {
     // MARK: Direct touch
 
     func directTouch(_ sample: TouchSample) {
-        guard let sender, !isRunning else { return }
+        guard let sender else { return }
+        // 누르는 도중 실행이 시작돼도 떼는 신호는 보낸다. 안 보내면 기기에 손가락이 눌린 채 남는다.
+        if isRunning && !(sample.phase == .ended && activeTouch != nil) { return }
         // 누르기 시작할 때만 확인한다. 이미 누른 손가락은 끝까지 보내 화면에 눌린 채 남지 않게 한다.
         if sample.phase == .began {
             suppressTouch = false
@@ -645,6 +661,7 @@ final class AppModel: ObservableObject {
         if suppressTouch { return }
         lastHumanInput = Date()
         sender.submit(sample)
+        activeTouch = sample.phase == .ended ? nil : sample
         live.touches = sample.phase == .ended ? [] : sample.points
         if isRecording {
             let start = recordingStart ?? Date()
@@ -653,6 +670,14 @@ final class AppModel: ObservableObject {
             s.t = Date().timeIntervalSince(start)
             recording.samples.append(s)
         }
+    }
+
+    /// 누른 채 남은 손가락이 있으면 마지막 위치에서 뗀다(기기를 바꾸거나 창이 입력을 잃을 때).
+    func releaseActiveTouch() {
+        guard let touch = activeTouch, let sender else { activeTouch = nil; return }
+        activeTouch = nil
+        sender.submit(TouchSample(t: 0, phase: .ended, points: touch.points, edge: touch.edge))
+        live.touches = []
     }
 
     func clearPins() {
@@ -894,6 +919,11 @@ final class AppModel: ObservableObject {
         guard let controller else { return }
         let displays = controller.displays
         let current = displays.first(where: \.isCurrent)
+        // 켜진 화면이 바뀌면 그 화면의 기본 회전으로 미러를 다시 맞춘다(자동 회전이 꺼져 있어도).
+        if current?.name != litDisplayName, litDisplayName != nil {
+            displayRotation = nativeDisplayRotation(controller.session)
+            syncRotationToDisplay()
+        }
         litDisplayName = current?.name
         if let pos = controller.hingePosition {
             hingePosition = pos

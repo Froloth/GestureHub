@@ -1,0 +1,145 @@
+import SwiftUI
+import GestureKit
+
+/// 접는 기기(iPhone Duo) 조작: 접힘 상태 세 가지와 힌지 각도. 기기 아래 조작 바 안에 다른 버튼과 같은 규격으로 들어간다.
+struct FoldControls: View {
+    @Environment(\.theme) private var theme
+    @EnvironmentObject var model: AppModel
+    @State private var angle: Double = 180
+    @State private var editing = false
+    @State private var showAngle = false
+
+    private var current: HingePosture? { model.hingePosition.map { HingePosture(position: $0) } }
+
+    var body: some View {
+        Group {
+            ForEach(HingePosture.allCases) { posture in
+                postureButton(posture)
+            }
+            Button {
+                showAngle.toggle()
+            } label: {
+                Text("\(Int(angle))°")
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
+                    .frame(width: 40, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .help("힌지 각도")
+            .accessibilityLabel(Text("힌지 각도 \(Int(angle))도"))
+            .popover(isPresented: $showAngle, arrowEdge: .top) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("힌지 각도").font(.headline)
+                        Spacer()
+                        Text("\(Int(angle))°").monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    HStack(spacing: 8) {
+                        Text("0°").font(.caption).foregroundStyle(.secondary)
+                        Slider(value: $angle, in: 0...180, step: 5) { isEditing in
+                            editing = isEditing
+                            if !isEditing { model.setHinge(angle / 180) }
+                        }
+                        .accessibilityLabel(Text("힌지 각도"))
+                        Text("180°").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text("놓으면 그 각도로 움직입니다. 100° 아래로 접으면 바깥 화면이 켜집니다.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(16)
+                .frame(width: 260)
+            }
+        }
+        .onAppear { if let value = model.hingePosition { angle = value * 180 } }
+        .onChange(of: model.hingePosition) { _, value in
+            if !editing, let value { angle = value * 180 }
+        }
+    }
+
+    private func postureButton(_ posture: HingePosture) -> some View {
+        let selected = current == posture
+        return Button {
+            angle = posture.position * 180
+            model.setHinge(posture.position)
+        } label: {
+            FoldPostureIcon(posture: posture)
+                .stroke(style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                .frame(width: 17, height: 13)
+                .frame(width: 32, height: 28)
+                .background {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(theme.accent.opacity(0.14))
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        // 선택 안 된 것은 옆 버튼들과 같은 버튼 기본 색을 따른다.
+        .foregroundStyle(selected ? AnyShapeStyle(theme.accent) : AnyShapeStyle(.secondary))
+        .help(posture.help)
+        .accessibilityLabel(Text(posture.label))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+extension HingePosture {
+    var help: String {
+        switch self {
+        case .closed: return "닫힘: 바깥 화면 (⌃⌘1)"
+        case .book: return "반쯤 펼침: 100° (⌃⌘2)"
+        case .open: return "펼침: 안쪽 화면 (⌃⌘3)"
+        }
+    }
+
+    var shortcut: KeyEquivalent {
+        switch self {
+        case .closed: return "1"
+        case .book: return "2"
+        case .open: return "3"
+        }
+    }
+}
+
+/// 접힘 상태 아이콘. 닫힘은 한 장, 반쯤 펼침은 가운데 접힌 두 장을 앞에서 본 모습, 펼침은 접는 선이 있는 넓은 한 장.
+struct FoldPostureIcon: Shape {
+    let posture: HingePosture
+
+    func path(in rect: CGRect) -> Path {
+        let h = rect.height, mid = rect.midX
+        var p = Path()
+        switch posture {
+        case .closed:
+            // 접힌 기기: 바깥 화면 한 장(세로).
+            let w = h * 0.72
+            let r = CGRect(x: mid - w / 2, y: rect.minY, width: w, height: h)
+            p.addRoundedRect(in: r, cornerSize: CGSize(width: 2.6, height: 2.6), style: .continuous)
+            p.move(to: CGPoint(x: mid - w * 0.18, y: r.maxY - 2.6))
+            p.addLine(to: CGPoint(x: mid + w * 0.18, y: r.maxY - 2.6))
+        case .book:
+            // 반쯤 펼친 책: 바깥쪽 모서리는 멀어져 짧아 보이고, 접는 선이 가장 길다.
+            let half = rect.width * 0.42, inset = h * 0.16
+            let left = mid - half, right = mid + half
+            p.move(to: CGPoint(x: mid, y: rect.minY))
+            p.addLine(to: CGPoint(x: left, y: rect.minY + inset))
+            p.addLine(to: CGPoint(x: left, y: rect.maxY - inset))
+            p.addLine(to: CGPoint(x: mid, y: rect.maxY))
+            p.addLine(to: CGPoint(x: right, y: rect.maxY - inset))
+            p.addLine(to: CGPoint(x: right, y: rect.minY + inset))
+            p.closeSubpath()
+            p.move(to: CGPoint(x: mid, y: rect.minY))
+            p.addLine(to: CGPoint(x: mid, y: rect.maxY))
+        case .open:
+            // 다 펼친 기기: 넓은 한 장과 가운데 접는 선(점선처럼 짧게).
+            let w = rect.width
+            let r = CGRect(x: mid - w / 2, y: rect.minY + h * 0.06, width: w, height: h * 0.88)
+            p.addRoundedRect(in: r, cornerSize: CGSize(width: 2.6, height: 2.6), style: .continuous)
+            for y in stride(from: r.minY + 2.4, to: r.maxY - 2, by: 3.4) {
+                p.move(to: CGPoint(x: mid, y: y))
+                p.addLine(to: CGPoint(x: mid, y: min(y + 1.4, r.maxY - 2)))
+            }
+        }
+        return p
+    }
+}

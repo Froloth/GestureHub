@@ -112,6 +112,12 @@ final class ScreenNSView: NSView, NSMenuDelegate {
     private var action: DragAction = .none
     private var downEdge: ScreenEdge?
     private var dragMoved = false
+    /// 가장자리 띠에서 누른 터치는 바로 보내지 않고 기다린다. 끌면 시스템 엣지 제스처로, 그냥 떼면 보통 탭으로 보낸다.
+    /// (누르자마자 엣지 제스처로 보내면 가장자리 가까운 버튼을 눌러도 앱이 탭을 받지 못했다.)
+    private var pendingEdgeStart: (display: NPoint, view: CGPoint, count: Int)?
+    private var pendingEdgeTimer: Timer?
+    /// 엣지 제스처로 볼 최소 이동 거리(뷰 pt).
+    private static let edgeDragThreshold: CGFloat = 6
     private var mouseInView: CGPoint?
     private var flags: NSEvent.ModifierFlags = []
     private var trackpadRadius: Double = 0
@@ -165,6 +171,26 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         addSubview(overlay)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
                                        owner: self))
+        // 누르는 도중 앱·창이 입력을 잃으면(⌘Tab, 다른 창 클릭 등) mouseUp이 오지 않을 수 있다. 그때 손가락을 뗀다.
+        NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.cancelActiveAction() }
+        }
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        if let old = window { NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: old) }
+        if let newWindow {
+            NotificationCenter.default.addObserver(self, selector: #selector(windowDidResignKey), name: NSWindow.didResignKeyNotification, object: newWindow)
+        }
+    }
+
+    @objc private func windowDidResignKey() { cancelActiveAction() }
+
+    /// 진행 중인 조작을 마지막 커서 위치에서 끝낸다.
+    private func cancelActiveAction() {
+        if case .none = action { return }
+        finishAction(at: mouseInView.map { mapping.displayPoint(view: $0) } ?? NPoint(0.5, 0.5))
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -674,9 +700,20 @@ final class ScreenNSView: NSView, NSMenuDelegate {
             }
             let count = model.directFingers
             action = .row(count: count)
-            // 화면 가장자리 바로 안쪽이나 바깥 여백에서 누르면 시스템 엣지 제스처로 보낸다. ⌃를 누르면 끈다.
+            // 화면 가장자리 바로 안쪽이나 바깥 여백에서 누르면 시스템 엣지 제스처가 될 수 있다. ⌃를 누르면 끈다.
             if count == 1 && model.edgeGestures && !flags.contains(.control) {
                 downEdge = mapping.edge(forFramebuffer: toFB(inside))
+            }
+            if downEdge != nil {
+                // 끌기 시작할 때까지 기다린다. 길게 누르면(0.3초) 보통 터치로 시작한다.
+                pendingEdgeStart = (inside, view, count)
+                pendingEdgeTimer?.invalidate()
+                let timer = Timer(timeInterval: 0.3, repeats: false) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.startPendingTouch(asEdge: false) }
+                }
+                RunLoop.main.add(timer, forMode: .common)
+                pendingEdgeTimer = timer
+                return
             }
             send(.began, row(around: inside, count: count))
         }
@@ -745,6 +782,10 @@ final class ScreenNSView: NSView, NSMenuDelegate {
             guard index < model.pins.count else { return }
             model.pins[index] = toFB(clamped(display))
         case .row(let count):
+            if let pending = pendingEdgeStart {
+                guard hypot(view.x - pending.view.x, view.y - pending.view.y) >= Self.edgeDragThreshold else { return }
+                startPendingTouch(asEdge: true)
+            }
             send(.moved, row(around: display, count: count))
         case .centerPinch(let count):
             send(.moved, circle(around: display, count: count))
@@ -782,8 +823,27 @@ final class ScreenNSView: NSView, NSMenuDelegate {
     }
 
     override func mouseUp(with event: NSEvent) {
+        finishAction(at: displayPoint(event))
+    }
+
+    /// 기다리던 가장자리 터치를 보낸다. asEdge가 false면 엣지 제스처 표시 없이 보통 터치로 보낸다.
+    private func startPendingTouch(asEdge: Bool) {
+        pendingEdgeTimer?.invalidate()
+        pendingEdgeTimer = nil
+        guard let pending = pendingEdgeStart else { return }
+        pendingEdgeStart = nil
+        if !asEdge { downEdge = nil }
+        send(.began, row(around: pending.display, count: pending.count))
+    }
+
+    private func finishAction(at display: NPoint) {
         guard let model else { return }
-        let display = displayPoint(event)
+        // 끌지 않고 뗀 가장자리 터치는 보통 탭이다. 누른 자리에서 시작하고 뗀다.
+        var display = display
+        if let pending = pendingEdgeStart {
+            display = pending.display
+            startPendingTouch(asEdge: false)
+        }
         switch action {
         case .none, .pick:
             break
