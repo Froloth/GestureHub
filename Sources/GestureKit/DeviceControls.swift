@@ -192,8 +192,8 @@ extension DeviceController {
     }
 
     private func hid(page: UInt32, usage: UInt32, hold: Double) throws {
-        try session.sendHIDUsagePage(page, usage: usage, down: true)
+        try hidUsage(page: page, usage: usage, down: true)
         Thread.sleep(forTimeInterval: max(0.05, hold))
-        try session.sendHIDUsagePage(page, usage: usage, down: false)
+        try hidUsage(page: page, usage: usage, down: false)
     }
 }

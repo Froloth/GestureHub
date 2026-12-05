@@ -4,5 +4,9 @@
 <dict>
 	<key>com.apple.springboard.sbdisplay.service</key>
 	<true/>
+	<key>com.apple.private.hid.client.admin</key>
+	<true/>
+	<key>com.apple.private.hid.client.event-dispatch</key>
+	<true/>
 </dict>
 </plist>

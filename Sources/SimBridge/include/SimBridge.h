@@ -110,6 +110,8 @@ typedef NS_ENUM(NSInteger, GHHardwareButton) {
 - (nullable IOSurfaceRef)copyFramebufferSurfaceForScreenID:(unsigned int)screenID CF_RETURNS_RETAINED;
 /// 지금 고른 화면의 screenID.
 - (unsigned int)currentScreenID;
+/// 지금 미러링·입력 대상인 화면의 uniqueID(시뮬레이터 안 CADisplay uniqueId, 터치 서비스의 displayUUID와 같다).
+- (nullable NSString *)currentDisplayUniqueID;
 /// 터치를 보낼 Indigo 대상(화면이 하나면 0x32, 터치 화면이 둘 이상이면 0x40000000 | 지금 화면 screenID).
 - (uint32_t)touchTarget;
 /// 지금 화면의 기기 프레임 식별자(화면마다 다를 수 있음, 예: iPhone Duo). 없으면 nil.

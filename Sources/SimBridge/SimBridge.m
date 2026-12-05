@@ -555,6 +555,15 @@ BOOL GHIsDisconnectError(NSError *error) {
     }
 }
 
+- (NSString *)currentDisplayUniqueID {
+    id desc;
+    @synchronized (self) { desc = _screenDescriptor; }
+    if (!desc) return [self integratedDisplays].firstObject.uniqueID;
+    id uid = GHSend(GHSend(desc, @"screenProperties"), @"uniqueId");
+    if ([uid isKindOfClass:NSString.class]) return uid;
+    return [uid respondsToSelector:@selector(UUIDString)] ? [uid UUIDString] : nil;
+}
+
 - (BOOL)selectScreenID:(unsigned int)screenID {
     @synchronized (self) {
         id io = GHSend(_device, @"io");

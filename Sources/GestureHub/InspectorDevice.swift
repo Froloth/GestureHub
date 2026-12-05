@@ -278,7 +278,7 @@ private struct FoldSection: View {
             }
             LabeledContent("각도") {
                 HStack(spacing: 10) {
-                    Slider(value: $angle, in: 0...180, step: 5) { isEditing in
+                    Slider(value: Binding(get: { angle }, set: { angle = ($0 / 5).rounded() * 5 }), in: 0...180) { isEditing in
                         editing = isEditing
                         if !isEditing { model.setHinge(angle / 180) }
                     }
@@ -287,13 +287,13 @@ private struct FoldSection: View {
                     InspectorValue("\(Int(angle))°")
                 }
             }
-            if let name = model.litDisplayName {
-                LabeledContent("켜진 화면", value: name == "LCD" ? "바깥 화면" : "안쪽 화면")
+            if let role = model.litDisplayRole {
+                LabeledContent("켜진 화면", value: model.isMovingHinge ? "바뀌는 중…" : role)
             }
         } header: {
             Text("접기")
         } footer: {
-            Text("켜진 화면을 그대로 조작합니다. 힌지 조작 뒤 10초 동안은 시험용 잠금으로 실제 힌지 값이 무시됩니다.")
+            Text("켜진 화면을 그대로 조작합니다. 켜지는 화면은 실제 기기처럼 iOS가 지금 자세에 따라 정합니다. 펼친 채로 조금씩 접으면 안쪽 화면이 유지되고, 한 번에 접으면 바깥 화면으로 바뀝니다.")
         }
         .disabled(model.isRunning || model.agentLease != nil)
         .onAppear {

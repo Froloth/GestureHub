@@ -38,19 +38,65 @@ extension DeviceController {
     public var displays: [GHDisplayInfo] { session.integratedDisplays() }
 
     /// 힌지를 position(0 닫힘 ~ 1 완전히 펼침)까지 움직이고, 켜진 화면으로 미러링·입력 대상을 옮긴다.
+    ///
+    /// 어느 화면이 켜질지는 각도만으로 정해지지 않는다. SpringBoard(SBFHingeState)는 지금 자세에 따라 문턱을 바꾼다.
+    /// 펼침(openFlat)에서는 닫힘 구간이 0~0.47이지만, 108°의 반쯤 펼침에서는 0~0.30, 56°에서는 0~0.16으로 줄어든다.
+    /// 그래서 180°에서 108°, 56°로 조금씩 접으면 안쪽 화면이 켜진 채로 있고, 180°에서 56°로 한 번에 접으면 바깥 화면으로 바뀐다
+    /// (iOS 27.1 SpringBoard 로그 "prepare pose before"로 확인). 각도로 짐작하지 않고, 전환이 끝나 한 화면만 켜질 때까지 본다.
     public func setHinge(position: Double, duration: Double = 0.4) throws {
         guard isFoldable else { throw GestureHubError("\(name)은(는) 접는 기기가 아닙니다") }
         let target = min(1, max(0, position))
-        try SimHelper.run(udid: udid, ["hinge", String(format: "%.4f", target), String(format: "%.3f", max(0, duration))])
+        do {
+            // 띄워 둔 도우미로 보낸다(새로 띄우면 1초 넘게 더 걸린다).
+            try SimHIDDispatcher.shared(udid: udid).hinge(position: target, duration: max(0, duration))
+        } catch let rejected as SimHIDDispatcher.Rejected {
+            throw GestureHubError("힌지를 움직이지 못했습니다: \(rejected.message)")
+        } catch {
+            try SimHelper.run(udid: udid, ["hinge", String(format: "%.4f", target), String(format: "%.3f", max(0, duration))])
+        }
         hingePosition = target
-        // 화면 전환 애니메이션이 끝나 이전 화면이 꺼질 때까지(최대 3초) 기다렸다가 켜진 화면으로 옮긴다.
-        let sizes = displays.map { (id: $0.screenID, area: $0.pixelSize.width * $0.pixelSize.height) }
-        let expected = target >= 0.5 ? sizes.max { $0.area < $1.area }?.id : sizes.min { $0.area < $1.area }?.id
-        let deadline = Date().addingTimeInterval(3)
+        settleLitDisplay()
+    }
+
+    /// 화면 전환 애니메이션이 끝나 한 화면만 켜진 상태가 두 번 이어질 때까지(최대 2초) 기다리고, 그 화면으로 옮긴다.
+    @discardableResult
+    public func settleLitDisplay(timeout: TimeInterval = 2) -> UInt32? {
+        let deadline = Date().addingTimeInterval(timeout)
+        var last: UInt32?
+        var steady = 0
         repeat {
-            Thread.sleep(forTimeInterval: 0.25)
-            if let lit = followLitDisplay(), lit == expected { break }
+            let levels = displayLevels()
+            let lit = levels.filter { $0.value >= Self.offThreshold }.map(\.key)
+            if lit.count == 1 {
+                steady = lit[0] == last ? steady + 1 : 1
+                last = lit[0]
+                if steady >= 2 { break }
+            } else {
+                steady = 0
+                last = nil
+            }
+            Thread.sleep(forTimeInterval: 0.12)
         } while Date() < deadline
+        return followLitDisplay()
+    }
+
+    /// 지금 켜진(미러링 중인) 화면이 바깥 화면인지 안쪽 화면인지. 작은 화면이 바깥 화면이다.
+    public var currentDisplayRole: String? {
+        let all = displays
+        guard all.count >= 2, let current = all.first(where: \.isCurrent) else { return nil }
+        let smallest = all.min { $0.pixelSize.width * $0.pixelSize.height < $1.pixelSize.width * $1.pixelSize.height }
+        return current.screenID == smallest?.screenID ? "바깥 화면" : "안쪽 화면"
+    }
+
+    /// 화면별 평균 밝기(screenID → 0~1).
+    func displayLevels() -> [UInt32: Double] {
+        var levels: [UInt32: Double] = [:]
+        for display in displays {
+            guard let surface = session.copyFramebufferSurface(forScreenID: display.screenID),
+                  let image = SurfaceImage.cgImage(from: surface) else { continue }
+            levels[display.screenID] = Self.meanBrightness(image)
+        }
+        return levels
     }
 
     /// 접는 기기에서 내용이 그려지고 있는(켜진) 화면을 골라 미러링 대상으로 삼는다. 고른 screenID를 돌려준다.
@@ -59,12 +105,7 @@ extension DeviceController {
         let candidates = displays
         guard candidates.count >= 2 else { return nil }
         let current = session.currentScreenID()
-        var levels: [UInt32: Double] = [:]
-        for display in candidates {
-            guard let surface = session.copyFramebufferSurface(forScreenID: display.screenID),
-                  let image = SurfaceImage.cgImage(from: surface) else { continue }
-            levels[display.screenID] = Self.meanBrightness(image)
-        }
+        let levels = displayLevels()
         guard let best = levels.max(by: { $0.value < $1.value }) else { return nil }
         // 꺼진 화면은 완전히 검다(0.000). 힌지가 움직이는 동안에는 두 화면 모두 내용이 있을 수 있으므로,
         // 지금 화면이 실제로 꺼졌을 때만 옮긴다. 밝기만 비교해 옮기면 어두운 앱에서 화면이 오락가락했다.

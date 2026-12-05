@@ -159,20 +159,35 @@ extension DeviceController {
 
     /// connected = Mac 키보드를 하드웨어 키보드로 연결(화면 키보드 숨김). false면 화면 키보드로 입력.
     public func setHardwareKeyboard(connected: Bool) throws {
+        // 도우미의 가상 키보드가 붙어 있으면 iOS는 하드웨어 키보드가 있다고 보고 화면 키보드를 띄우지 않는다. 먼저 뗀다.
+        let dispatcher = buttonsViaHelper ? SimHIDDispatcher.shared(udid: udid) : nil
+        if !connected {
+            dispatcher?.setKeyboardDetached(true)
+            dispatcher?.releaseKeyboard()
+        }
         try session.setHardwareKeyboardConnected(connected)
+        if connected { dispatcher?.setKeyboardDetached(false) }
+        // 키보드 서비스가 빠지거나 다시 붙었으니 새로 확인한다. 다시 붙인 직후에는 서비스가 잠깐 보였다가
+        // 지워지기도 하므로(DeviceHub가 켠 dtuhidd 뒤) 조금 기다렸다가 묻는다.
+        dispatcher?.invalidateQueries()
+        if connected, let dispatcher {
+            Thread.sleep(forTimeInterval: 0.3)
+            dispatcher.refreshServiceStatus()
+        }
         if !connected {
             // 연결을 끊어도 다음 키 입력 때에야 화면 키보드가 뜨므로 Shift를 한 번 눌렀다 뗀다.
+            // 도우미로 보내면 가상 키보드가 다시 붙으므로 Indigo로 보낸다.
             Thread.sleep(forTimeInterval: 0.2)
-            try key(Keyboard.leftShift, down: true)
-            try key(Keyboard.leftShift, down: false)
+            try session.sendKeyUsage(Keyboard.leftShift, down: true)
+            try session.sendKeyUsage(Keyboard.leftShift, down: false)
         }
     }
 
     /// 화면 키보드를 보이거나 숨긴다(Eject 키). 하드웨어 키보드가 연결돼 있어도 동작한다.
     public func toggleSoftwareKeyboard() throws {
-        try session.sendHIDUsagePage(0x0C, usage: 0xB8, down: true)
+        try keyboardUsage(page: 0x0C, usage: 0xB8, down: true)
         Thread.sleep(forTimeInterval: 0.05)
-        try session.sendHIDUsagePage(0x0C, usage: 0xB8, down: false)
+        try keyboardUsage(page: 0x0C, usage: 0xB8, down: false)
     }
 
     // MARK: 입력 언어 전환

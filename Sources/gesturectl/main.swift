@@ -433,7 +433,7 @@ func run() throws {
         }
         try controller.setHinge(position: position, duration: duration ?? 0.4)
         let screen = controller.displays.first(where: \.isCurrent)
-        print(String(format: "힌지 %.0f° (%@) · 켜진 화면: %@", position * 180, HingePosture(position: position).label, screen?.name ?? "?"))
+        print(String(format: "힌지 %.0f° · 켜진 화면: %@ (%@)", position * 180, controller.currentDisplayRole ?? "?", screen?.name ?? "?"))
 
     case "screenshot":
         let path = try positional(0, "저장할 파일 경로")
@@ -525,9 +525,9 @@ func run() throws {
         guard let page = UInt32(try positional(0, "page")), let usage = UInt32(try positional(1, "usage")) else {
             throw CLIError(description: "page와 usage는 숫자여야 합니다")
         }
-        try controller.session.sendHIDUsagePage(page, usage: usage, down: true)
+        try controller.hidUsage(page: page, usage: usage, down: true)
         Thread.sleep(forTimeInterval: hold ?? 0.1)
-        try controller.session.sendHIDUsagePage(page, usage: usage, down: false)
+        try controller.hidUsage(page: page, usage: usage, down: false)
         print("HID \(page)/\(usage) 눌렀습니다")
 
     case "type":

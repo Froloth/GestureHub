@@ -398,6 +398,8 @@ final class AppModel: ObservableObject {
         displayRotation = nativeDisplayRotation(controller.session)
         isFoldable = controller.isFoldable
         family = controller.family
+        // 하드웨어 버튼 도우미를 미리 띄워, 처음 누를 때 1초 넘게 기다리지 않게 한다.
+        DispatchQueue.global(qos: .utility).async { controller.prepareHardwareButtons() }
         hingePosition = nil
         if isFoldable {
             controller.followLitDisplay()
@@ -405,6 +407,7 @@ final class AppModel: ObservableObject {
             updateLitDisplay()
         } else {
             litDisplayName = nil
+            litDisplayRole = nil
         }
         refreshPreview()
         refreshUISettings()
@@ -717,7 +720,10 @@ final class AppModel: ObservableObject {
         guard !isRunning else { return }
         if claim, !claimInput() { return }
         isRunning = true
+        let hingeQueue = hingeQueue
         workQueue.async { [weak self] in
+            // 힌지가 움직이는 중이면 화면 전환이 끝난 뒤에 시작한다(1초 안팎).
+            hingeQueue.sync {}
             var failure: Error?
             do { try work() } catch { failure = error }
             DispatchQueue.main.async {
@@ -825,6 +831,7 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var family: DeviceFamily = .phone
     private let crownQueue = DispatchQueue(label: "gesturehub.crown")
+    private let buttonQueue = DispatchQueue(label: "gesturehub.buttons", qos: .userInitiated)
 
     /// 스크롤로 크라운을 돌린다. 연속 입력이라 실행 큐(perform)를 거치지 않고 바로 보낸다.
     func crownStep(_ steps: Double) {
@@ -840,13 +847,13 @@ final class AppModel: ObservableObject {
     func sendHID(page: UInt32, usage: UInt32, down: Bool) {
         guard let controller else { return }
         if down, !claimInput() { return }
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        // 누름과 뗌이 바뀌지 않게 한 줄로 보낸다.
+        buttonQueue.async { [weak self] in
             do {
-                // 홈 버튼(소비자 0x40)은 Indigo 버튼 메시지가 더 확실하다.
                 if page == 0x0C && usage == 0x40 {
                     try controller.buttonEvent(.home, down: down)
                 } else {
-                    try controller.session.sendHIDUsagePage(page, usage: usage, down: down)
+                    try controller.hidUsage(page: page, usage: usage, down: down)
                 }
             } catch {
                 DispatchQueue.main.async { self?.report(error) }
@@ -896,16 +903,44 @@ final class AppModel: ObservableObject {
     /// 마지막으로 보낸 힌지 위치(0~1). 모르면 nil.
     @Published var hingePosition: Double?
     @Published private(set) var litDisplayName: String?
+    /// 켜진 화면이 바깥 화면인지 안쪽 화면인지(표시용).
+    @Published private(set) var litDisplayRole: String?
     private var lastLitCheck = Date.distantPast
 
+    /// 힌지가 움직이는 중인지(조작 바를 끄지 않고, 그동안 들어온 조작은 마지막 값만 이어서 보낸다).
+    @Published private(set) var isMovingHinge = false
+    private var pendingHinge: Double?
+    private let hingeQueue = DispatchQueue(label: "GestureHub.hinge")
+
     func setHinge(_ position: Double) {
-        guard let controller else { return }
+        guard let controller, !isRunning else { return }
         let target = min(1, max(0, position))
+        guard claimInput() else { return }
         hingePosition = target
-        perform("힌지 \(Int(target * 180))°") {
-            try controller.setHinge(position: target, duration: 0.4)
-        } completion: { [weak self] in
-            self?.updateLitDisplay()
+        if isMovingHinge {
+            pendingHinge = target
+            return
+        }
+        moveHinge(to: target, controller: controller)
+    }
+
+    private func moveHinge(to target: Double, controller: DeviceController) {
+        isMovingHinge = true
+        hingeQueue.async { [weak self] in
+            var failure: Error?
+            do { try controller.setHinge(position: target, duration: 0.4) } catch { failure = error }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if let failure { self.report(failure, title: "힌지 \(Int(target * 180))°") }
+                if let next = self.pendingHinge, self.controller === controller, !self.isRunning {
+                    self.pendingHinge = nil
+                    self.moveHinge(to: next, controller: controller)
+                    return
+                }
+                self.pendingHinge = nil
+                self.isMovingHinge = false
+                if self.controller === controller { self.updateLitDisplay() }
+            }
         }
     }
 
@@ -919,6 +954,7 @@ final class AppModel: ObservableObject {
             syncRotationToDisplay()
         }
         litDisplayName = current?.name
+        litDisplayRole = controller.currentDisplayRole
         if let pos = controller.hingePosition {
             hingePosition = pos
         } else if hingePosition == nil, let current,
@@ -930,7 +966,7 @@ final class AppModel: ObservableObject {
 
     /// 다른 쪽(에이전트 등)이 힌지를 바꿨을 수 있으니 2초마다 켜진 화면을 확인한다.
     private func followLitDisplayIfNeeded() {
-        guard isFoldable, !isRunning, let controller, Date().timeIntervalSince(lastLitCheck) >= 2 else { return }
+        guard isFoldable, !isRunning, !isMovingHinge, let controller, Date().timeIntervalSince(lastLitCheck) >= 2 else { return }
         lastLitCheck = Date()
         DispatchQueue.global(qos: .utility).async { [weak self] in
             controller.followLitDisplay()

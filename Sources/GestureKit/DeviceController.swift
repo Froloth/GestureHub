@@ -32,6 +32,19 @@ public enum HardwareButton: String, Codable, CaseIterable, Sendable, Identifiabl
         }
     }
 
+    /// backboardd가 받는 소비자 페이지(0x0C) usage. iPhone 17 Pro 시뮬레이터에서 Indigo 버튼이 바뀌는 값을 로그로 확인했다.
+    public var consumerUsage: UInt32 {
+        switch self {
+        case .home: return 0x40      // Menu
+        case .lock: return 0x30      // Power
+        case .side: return 0x95
+        case .siri: return 0xCF      // Voice Command
+        case .volumeUp: return 0xE9
+        case .volumeDown: return 0xEA
+        case .applePay: return 0x1BA // DigitalWallet
+        }
+    }
+
     public var symbol: String {
         switch self {
         case .home: return "house"
@@ -94,12 +107,21 @@ public final class DeviceController: @unchecked Sendable {
 
     private let lock = NSLock()
     private var activeFingers = 0
+    /// 지금 닿아 있는 손가락을 도우미로 보내는 중이면 그 화면 UUID, Indigo로 보내는 중이면 "", 닿은 손가락이 없으면 nil.
+    private var helperTouchRoute: String?
     /// 접는 기기에서 마지막으로 보낸 힌지 위치(0~1). 모르면 nil.
     public internal(set) var hingePosition: Double?
+
+    /// 하드웨어 버튼을 시뮬레이터 안 도우미로 backboardd에 직접 넣는 기기인지(iPhone·iPad). SimHIDDispatcher 참고.
+    /// GESTUREHUB_INDIGO_BUTTONS=1이면 예전처럼 Indigo 메시지로 보낸다(비교·진단용).
+    let buttonsViaHelper: Bool
 
     init(session: GHDeviceSession, developerDir: String) {
         self.session = session
         self.developerDir = developerDir
+        let family = DeviceCatalogStore.shared.resolve(DeviceDescriptor(session: session)).family
+        buttonsViaHelper = (family == .phone || family == .pad)
+            && ProcessInfo.processInfo.environment["GESTUREHUB_INDIGO_BUTTONS"] != "1"
     }
 
     /// 기기가 지금도 부팅돼 있는지. 재부팅·종료되면 이 컨트롤러는 더 쓸 수 없으니 새로 만들어야 한다.
@@ -128,11 +150,58 @@ public final class DeviceController: @unchecked Sendable {
         case .moved: phase = .moved
         case .ended: phase = .ended
         }
+        if try sendTouchViaHelperIfNeeded(sample) {
+            lock.lock()
+            activeFingers = sample.phase == .ended ? 0 : sample.points.count
+            lock.unlock()
+            return
+        }
         let values = sample.points.map { NSValue(point: $0.clamped.cgPoint) }
         try session.sendTouches(values, phase: phase, edge: sample.edge.map(Self.bridgeEdge) ?? .none)
         lock.lock()
         activeFingers = sample.phase == .ended ? 0 : sample.points.count
         lock.unlock()
+    }
+
+    /// 그 화면의 SimulatorHID 터치 서비스가 backboardd에서 빠졌으면(DeviceHub가 dtuhidd를 켠 뒤) 도우미의 가상 터치 서비스로 보낸다.
+    /// 빠진 상태에서 Indigo 터치를 보내면 SimulatorHID가 서비스를 다시 붙였다가 곧바로 지워져 그 뒤로 터치가 닿지 않는다.
+    private func sendTouchViaHelperIfNeeded(_ sample: TouchSample) throws -> Bool {
+        guard buttonsViaHelper else { return false }
+        // 경로는 손가락이 닿을 때 정하고 뗄 때까지 유지한다(제스처 중간에 바뀌면 backboardd가 이어지는 이동을 버린다).
+        lock.lock()
+        var route = helperTouchRoute
+        lock.unlock()
+        if route == nil || sample.phase == .began {
+            // GESTUREHUB_HELPER_TOUCH=1: 내장 터치 서비스가 살아 있어도 도우미로 보낸다(이 경로를 시험할 때).
+            let forced = ProcessInfo.processInfo.environment["GESTUREHUB_HELPER_TOUCH"] == "1"
+            if let uuid = session.currentDisplayUniqueID(), !uuid.isEmpty,
+               forced || SimHIDDispatcher.shared(udid: udid).isDigitizerMissing(displayUUID: uuid) {
+                route = uuid
+            } else {
+                route = ""
+            }
+        }
+        lock.lock()
+        helperTouchRoute = sample.phase == .ended ? nil : route
+        lock.unlock()
+        guard let uuid = route, !uuid.isEmpty else { return false }
+        let dispatcher = SimHIDDispatcher.shared(udid: udid)
+        // Indigo 메시지(GHBuildTouchMessage)와 같은 이벤트 마스크: 누름·뗌 3, 이동 4, 엣지 플래그는 상위 비트.
+        var mask: UInt32 = sample.phase == .moved ? 0x4 : 0x3
+        switch sample.edge {
+        case .top: mask |= 0x0204_0000
+        case .left: mask |= 0x0804_0000
+        case .bottom: mask |= 0x0104_0000
+        case .right: mask |= 0x0404_0000
+        case nil: break
+        }
+        let points = sample.points.map { $0.clamped.cgPoint }
+        do {
+            try dispatcher.touch(displayUUID: uuid, mask: mask, touching: sample.phase != .ended, points: points)
+            return true
+        } catch {
+            return false
+        }
     }
 
     /// 실행이 중간에 멈췄을 때 닿아 있던 손가락을 떼어 화면이 눌린 채로 남지 않게 한다.
@@ -163,6 +232,10 @@ public final class DeviceController: @unchecked Sendable {
     }
 
     public func buttonEvent(_ button: HardwareButton, down: Bool) throws {
+        if buttonsViaHelper {
+            let usage = button.consumerUsage
+            if (try? SimHIDDispatcher.shared(udid: udid).send(page: 0x0C, usage: usage, down: down)) != nil { return }
+        }
         switch button {
         case .home: try session.send(.home, down: down)
         case .lock: try session.send(.lock, down: down)
@@ -174,7 +247,50 @@ public final class DeviceController: @unchecked Sendable {
         }
     }
 
+    /// 시뮬레이터의 하드웨어 키보드 서비스가 backboardd에서 빠졌는지(DeviceHub가 dtuhidd를 켠 뒤 생긴다).
+    /// 빠졌으면 Indigo 키는 닿지 않으니 도우미로 넣어야 한다. SimHIDDispatcher 참고.
+    public var keyboardNeedsHelper: Bool {
+        buttonsViaHelper && SimHIDDispatcher.shared(udid: udid).isServiceMissing(SimHIDDispatcher.externalKeyboardID)
+    }
+
+    /// keyboardNeedsHelper와 같지만 기다리지 않는다(앱 메인 스레드의 Mac 키 입력용. 지난 결과를 쓰고 뒤에서 새로 고친다).
+    public var keyboardNeedsHelperNow: Bool {
+        buttonsViaHelper && SimHIDDispatcher.shared(udid: udid).isServiceMissing(SimHIDDispatcher.externalKeyboardID, wait: false)
+    }
+
+    /// 하드웨어 버튼 도우미를 미리 띄운다. 기기에 연결한 직후 백그라운드에서 부른다.
+    public func prepareHardwareButtons() {
+        if buttonsViaHelper { SimHIDDispatcher.shared(udid: udid).prepare() }
+    }
+
+    /// HID usage 하나를 누르거나 뗀다. iPhone·iPad는 도우미로 backboardd에 직접 넣고, 안 되면 Indigo로 보낸다.
+    public func hidUsage(page: UInt32, usage: UInt32, down: Bool) throws {
+        if buttonsViaHelper, (try? SimHIDDispatcher.shared(udid: udid).send(page: page, usage: usage, down: down)) != nil { return }
+        try session.sendHIDUsagePage(page, usage: usage, down: down)
+    }
+
+    /// 키보드에 있는 키(Eject 등 소비자 페이지 포함)를 누르거나 뗀다. 키보드 키와 같은 경로로 간다:
+    /// 하드웨어 키보드 서비스가 살아 있으면 Indigo로, 빠졌으면 도우미가 그 키보드에서 온 이벤트로 넣는다.
+    /// (내장 버튼에서 온 것처럼 넣으면 그 뒤 Caps Lock 언어 전환이 자주 대문자 고정으로 받아들여졌다.)
+    public func keyboardUsage(page: UInt32, usage: UInt32, down: Bool) throws {
+        if keyboardNeedsHelper,
+           (try? SimHIDDispatcher.shared(udid: udid).send(page: page, usage: usage, down: down, sender: SimHIDDispatcher.externalKeyboardID)) != nil {
+            return
+        }
+        // 키보드는 살아 있어도 내장 버튼 서비스가 빠졌으면 Indigo로 보낸 소비자 페이지 키(Eject 등)는 닿지 않는다(버튼 서비스로 간다).
+        if page != 0x07, buttonsViaHelper,
+           SimHIDDispatcher.shared(udid: udid).isServiceMissing(SimHIDDispatcher.mainScreenButtonsID),
+           (try? SimHIDDispatcher.shared(udid: udid).send(page: page, usage: usage, down: down)) != nil {
+            return
+        }
+        try session.sendHIDUsagePage(page, usage: usage, down: down)
+    }
+
     public func key(_ usage: UInt32, down: Bool) throws {
+        if keyboardNeedsHelper,
+           (try? SimHIDDispatcher.shared(udid: udid).send(page: 0x07, usage: usage, down: down, sender: SimHIDDispatcher.externalKeyboardID)) != nil {
+            return
+        }
         try session.sendKeyUsage(usage, down: down)
     }
 

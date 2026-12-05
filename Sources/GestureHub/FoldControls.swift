@@ -28,28 +28,7 @@ struct FoldControls: View {
             .help("힌지 각도")
             .accessibilityLabel(Text("힌지 각도 \(Int(angle))도"))
             .popover(isPresented: $showAngle, arrowEdge: .top) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("힌지 각도").font(.headline)
-                        Spacer()
-                        Text("\(Int(angle))°").monospacedDigit().foregroundStyle(.secondary)
-                    }
-                    HStack(spacing: 8) {
-                        Text("0°").font(.caption).foregroundStyle(.secondary)
-                        Slider(value: $angle, in: 0...180, step: 5) { isEditing in
-                            editing = isEditing
-                            if !isEditing { model.setHinge(angle / 180) }
-                        }
-                        .accessibilityLabel(Text("힌지 각도"))
-                        Text("180°").font(.caption).foregroundStyle(.secondary)
-                    }
-                    Text("놓으면 그 각도로 움직입니다. 100° 아래로 접으면 바깥 화면이 켜집니다.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(16)
-                .frame(width: 260)
+                HingeAnglePanel(angle: $angle, editing: $editing)
             }
         }
         .onAppear { if let value = model.hingePosition { angle = value * 180 } }
@@ -81,6 +60,47 @@ struct FoldControls: View {
         .help(posture.help)
         .accessibilityLabel(Text(posture.label))
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// 힌지 각도 팝오버 내용: 각도 슬라이더, 켜진 화면, 설명.
+struct HingeAnglePanel: View {
+    @EnvironmentObject var model: AppModel
+    @Binding var angle: Double
+    @Binding var editing: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("힌지 각도").font(.headline)
+                Spacer()
+                Text("\(Int(angle))°").monospacedDigit().foregroundStyle(.secondary)
+            }
+            HStack(spacing: 8) {
+                Text("0°").font(.caption).foregroundStyle(.secondary)
+                // step을 주면 5°마다 눈금 37개가 촘촘히 그려진다. 눈금 없이 5° 단위로 맞춘다.
+                Slider(value: Binding(get: { angle }, set: { angle = ($0 / 5).rounded() * 5 }), in: 0...180) { isEditing in
+                    editing = isEditing
+                    if !isEditing { model.setHinge(angle / 180) }
+                }
+                .accessibilityLabel(Text("힌지 각도"))
+                Text("180°").font(.caption).foregroundStyle(.secondary)
+            }
+            if let role = model.litDisplayRole {
+                HStack {
+                    Text("켜진 화면")
+                    Spacer()
+                    Text(model.isMovingHinge ? "바뀌는 중…" : role).foregroundStyle(.secondary)
+                }
+                .font(.callout)
+            }
+            Text("놓으면 그 각도로 움직입니다. 켜지는 화면은 실제 기기처럼 iOS가 정합니다. 펼친 채로 조금씩 접으면 안쪽 화면이 유지되고, 한 번에 접으면 바깥 화면으로 바뀝니다.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(width: 260)
     }
 }
 

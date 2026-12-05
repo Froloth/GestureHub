@@ -1148,7 +1148,33 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         guard let model, let controller = model.controller, model.forwardKeyboard else { return false }
         if event.modifierFlags.contains(.command) { return false }
         if event.type == .keyDown, !model.claimInput() { return true }
+        // 시뮬레이터의 하드웨어 키보드 서비스가 빠졌으면(DeviceHub가 dtuhidd를 켠 뒤) Indigo 키는 닿지 않는다.
+        // 키코드를 HID usage로 바꿔 도우미로 넣는다.
+        if controller.keyboardNeedsHelperNow, let usage = Keyboard.hidUsage(macKeyCode: event.keyCode) {
+            switch event.type {
+            case .keyDown: return (try? controller.key(usage, down: true)) != nil
+            case .keyUp: return (try? controller.key(usage, down: false)) != nil
+            case .flagsChanged:
+                if event.keyCode == 57 { // Caps Lock은 누를 때마다 켜고 끈다.
+                    try? controller.key(usage, down: true)
+                    return (try? controller.key(usage, down: false)) != nil
+                }
+                return (try? controller.key(usage, down: Self.modifierIsDown(event))) != nil
+            default: return false
+            }
+        }
         return (try? controller.session.sendKeyboardEvent(event)) != nil
+    }
+
+    /// flagsChanged 이벤트의 수정 키가 지금 눌렸는지.
+    private static func modifierIsDown(_ event: NSEvent) -> Bool {
+        switch event.keyCode {
+        case 0x38, 0x3C: return event.modifierFlags.contains(.shift)
+        case 0x3B, 0x3E: return event.modifierFlags.contains(.control)
+        case 0x3A, 0x3D: return event.modifierFlags.contains(.option)
+        case 0x37, 0x36: return event.modifierFlags.contains(.command)
+        default: return false
+        }
     }
 }
 
