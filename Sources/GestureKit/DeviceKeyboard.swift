@@ -161,6 +161,8 @@ extension DeviceController {
     public func setHardwareKeyboard(connected: Bool) throws {
         // 도우미의 가상 키보드가 붙어 있으면 iOS는 하드웨어 키보드가 있다고 보고 화면 키보드를 띄우지 않는다. 먼저 뗀다.
         let dispatcher = buttonsViaHelper ? SimHIDDispatcher.shared(udid: udid) : nil
+        // 키보드 서비스가 빠진 기기(DeviceHub가 dtuhidd를 켠 뒤)인지는 떼기 전에 본다(뗀 동안에는 없는 게 정상이라 세지 않는다).
+        let keyboardBroken = !connected && (dispatcher?.isServiceMissing(SimHIDDispatcher.externalKeyboardID) ?? false)
         if !connected {
             dispatcher?.setKeyboardDetached(true)
             dispatcher?.releaseKeyboard()
@@ -176,10 +178,19 @@ extension DeviceController {
         }
         if !connected {
             // 연결을 끊어도 다음 키 입력 때에야 화면 키보드가 뜨므로 Shift를 한 번 눌렀다 뗀다.
-            // 도우미로 보내면 가상 키보드가 다시 붙으므로 Indigo로 보낸다.
             Thread.sleep(forTimeInterval: 0.2)
-            try session.sendKeyUsage(Keyboard.leftShift, down: true)
-            try session.sendKeyUsage(Keyboard.leftShift, down: false)
+            if keyboardBroken, let dispatcher,
+               (try? dispatcher.send(page: 0x07, usage: Keyboard.leftShift, down: true, sender: SimHIDDispatcher.externalKeyboardID)) != nil {
+                // Indigo 키는 빠진 키보드 서비스로 가서 닿지 않는다. 가상 키보드로 누른 뒤 떼면
+                // iOS가 키보드가 빠진 것을 보고 화면 키보드를 띄운다.
+                _ = try? dispatcher.send(page: 0x07, usage: Keyboard.leftShift, down: false, sender: SimHIDDispatcher.externalKeyboardID)
+                Thread.sleep(forTimeInterval: 0.3)
+                dispatcher.releaseKeyboard()
+            } else {
+                // 도우미로 보내면 가상 키보드가 다시 붙으므로 Indigo로 보낸다.
+                try session.sendKeyUsage(Keyboard.leftShift, down: true)
+                try session.sendKeyUsage(Keyboard.leftShift, down: false)
+            }
         }
     }
 
