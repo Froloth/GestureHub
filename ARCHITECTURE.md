@@ -136,7 +136,7 @@ $G monkey --app com.example.App --count 200 --seed 42 --out repro.json
 - N손가락(3개 이상) 메시지 형식은 Apple이 공개한 것이 아니라 관찰로 만든 것입니다. iOS 27.0 런타임에서 검증했고, 다른 런타임은 검증하지 않았습니다.
 - UIKit의 `UIPinchGestureRecognizer`·`UIRotationGestureRecognizer`는 손가락 2개 기준이라, 3손가락 이상 핀치는 GestureLab에서 손가락 사이 거리 비율로 판정합니다.
 - 시스템 엣지 제스처는 손을 뗄 때 속도가 있어야 완료됩니다(가장자리 스와이프 기본 곡선이 linear인 이유).
-- iPhone Duo의 바깥 화면(닫힘 상태)에는 아직 터치를 보낼 수 없습니다. SimulatorHID가 dtuhidd 활성 상태에서 바깥 화면 터치 서비스를 열지 않습니다(대상 0x40000001로 보내면 backboardd가 죽음). DeviceHub는 CoreDevice HID로 우회합니다.
+- iPhone Duo처럼 터치 화면이 둘인 기기는 터치를 지금 켜진 화면의 대상(`0x40000000 | screenID`)으로 보냅니다(`SimBridge.m` `touchTarget`). 시뮬레이터 안 SimulatorHID는 화면마다 `ScreenTouchService.<화면 UID>`를 만들고 이 대상으로 찾습니다. 기본 대상 0x32는 마지막에 만들어진 내장 터치 장치(Duo의 안쪽 화면)로만 가므로 바깥 화면에는 쓰지 않습니다. capabilities의 `hasDigitizer`가 없는 화면의 대상으로 보내면 backboardd가 죽으므로 확인 뒤에만 씁니다.
 - 힌지 조작은 SpringBoard의 시험용 서비스를 쓰므로, 조작 뒤 10초 동안은 실제 힌지 값이 무시됩니다(testing lock).
 - Vision Pro: 핀치 전에 시선이 약 0.3초 머물러야 탭으로 인식됩니다. 시점을 크게 바꾼 직후에는 창이 다시 그려지는 동안 첫 탭이 먹지 않을 수 있습니다. 끌기 방식 '창 따라가기'는 목록 스크롤이 느리고, '스크롤'은 창을 옮기면 커서보다 많이 움직입니다. 양손 회전은 확인하지 못했습니다.
 - 실기기(USB/무선 iPhone)는 지원하지 않습니다. 실기기 입력은 CoreDevice 원격 HID 서비스와 페어링 권한이 필요합니다.

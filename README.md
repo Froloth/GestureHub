@@ -87,6 +87,8 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. �
 2. DMG를 열고 GestureHub를 응용 프로그램 폴더로 끌어 놓습니다.
 3. 시뮬레이터를 하나 켜고 GestureHub를 실행합니다. 꺼진 기기는 툴바의 기기 메뉴에서 바로 켤 수 있습니다.
 
+처음 쓰신다면 [사용 설명서](https://bbdyno.github.io/GestureHub/guide/)에서 화면 조작부터 시나리오, `gesturectl`·MCP 연결까지 차례로 볼 수 있습니다.
+
 > [!NOTE]
 > **필요 환경**: macOS 26 이상, Apple Silicon Mac, Xcode와 시뮬레이터 런타임(Xcode 27.2에서 검증).
 > 앱은 Developer ID로 서명하고 Apple 공증을 받았습니다. Xcode의 시뮬레이터 프레임워크를 직접 쓰기 때문에 App Store 대신 여기서 배포합니다.

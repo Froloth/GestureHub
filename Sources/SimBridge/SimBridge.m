@@ -508,6 +508,28 @@ BOOL GHIsDisconnectError(NSError *error) {
     return [name isKindOfClass:NSString.class] ? _displayCaps[name] : nil;
 }
 
+/// 터치를 보낼 Indigo 대상.
+/// 화면이 하나뿐인 기기는 기본 내장 터치 장치(0x32)로 보낸다.
+/// 터치 화면이 둘 이상인 기기(iPhone Duo)는 Xcode Simulator·DeviceHub처럼 지금 화면의 대상(0x40000000 | screenID)으로 보낸다.
+/// 시뮬레이터 안 SimulatorHID는 화면마다 ScreenTouchService를 만들고 이 대상으로 찾는다. 0x32는 마지막에 만들어진
+/// 내장 터치 장치(Duo에서는 안쪽 화면)로만 가서, 바깥 화면이 켜져 있어도 터치가 안쪽 화면으로 갔다.
+/// 터치 장치가 없는 화면의 대상으로 보내면 backboardd가 죽으므로 capabilities의 hasDigitizer를 확인한다.
+- (uint32_t)touchTarget {
+    @synchronized (self) {
+        NSUInteger touchScreens = 0;
+        for (NSDictionary *cap in _displayCaps.allValues) {
+            if ([cap[@"displayType"] isEqual:@"integrated"] && [cap[@"hasDigitizer"] boolValue]) touchScreens++;
+        }
+        if (touchScreens < 2 || !_screenDescriptor) return kIndigoTargetTouch;
+        NSDictionary *cap = [self capForDescriptor:_screenDescriptor];
+        if (![cap[@"hasDigitizer"] boolValue]) return kIndigoTargetTouch;
+        id props = GHSend(_screenDescriptor, @"screenProperties");
+        SEL idSel = NSSelectorFromString(@"screenID");
+        unsigned int screenID = [props respondsToSelector:idSel] ? ((unsigned int (*)(id, SEL))objc_msgSend)(props, idSel) : 0;
+        return screenID ? (0x40000000u | screenID) : kIndigoTargetTouch;
+    }
+}
+
 /// 마스크와 기본 회전은 따로 저장하지 않고, 지금 미러링하는 화면에서 그때그때 읽는다.
 /// (따로 저장하면 화면 전환이 겹칠 때 안쪽 화면을 바깥 화면 마스크·회전으로 그리는 일이 생겼다.)
 - (NSURL *)framebufferMaskURL {
@@ -643,7 +665,7 @@ static uint32_t GHIndigoEdge(GHTouchEdge edge) {
     }
 }
 
-static void *GHBuildTouchMessage(NSArray<NSValue *> *points, GHTouchPhase phase, GHTouchEdge edge, size_t *outSize) {
+static void *GHBuildTouchMessage(NSArray<NSValue *> *points, GHTouchPhase phase, GHTouchEdge edge, uint32_t target, size_t *outSize) {
     NSUInteger fingers = points.count;
     size_t count = fingers + 1;
     size_t size = kIndigoHeaderSize + kIndigoPayloadSize * count;
@@ -673,7 +695,7 @@ static void *GHBuildTouchMessage(NSArray<NSValue *> *points, GHTouchPhase phase,
         }
         *(uint32_t *)(p + 0x44) = touching;
         *(uint32_t *)(p + 0x48) = touching;
-        *(uint32_t *)(p + 0x4C) = kIndigoTargetTouch;
+        *(uint32_t *)(p + 0x4C) = target;
         *(uint32_t *)(p + 0x50) = 1;
         *(uint32_t *)(p + 0x54) = 2;
         *(uint32_t *)(p + 0x90) = 0x1FF;
@@ -689,14 +711,15 @@ static void *GHBuildTouchMessage(NSArray<NSValue *> *points, GHTouchPhase phase,
     }
     void *message = NULL;
     size_t size = 0;
+    uint32_t target = [self touchTarget];
     if (_useCustomTouchEncoder || normalizedPoints.count > 2 || !gMouseFn) {
-        message = GHBuildTouchMessage(normalizedPoints, phase, edge, &size);
+        message = GHBuildTouchMessage(normalizedPoints, phase, edge, target, &size);
     } else {
         CGPoint p0 = normalizedPoints[0].pointValue;
         CGPoint p1 = normalizedPoints.count > 1 ? normalizedPoints[1].pointValue : CGPointZero;
         NSEventType type = phase == GHTouchPhaseBegan ? NSEventTypeLeftMouseDown
                          : phase == GHTouchPhaseMoved ? NSEventTypeLeftMouseDragged : NSEventTypeLeftMouseUp;
-        message = gMouseFn(&p0, normalizedPoints.count > 1 ? &p1 : NULL, kIndigoTargetTouch, type, NSMakeSize(1, 1), (uint32_t)GHIndigoEdge(edge));
+        message = gMouseFn(&p0, normalizedPoints.count > 1 ? &p1 : NULL, target, type, NSMakeSize(1, 1), (uint32_t)GHIndigoEdge(edge));
         size = kIndigoHeaderSize + kIndigoPayloadSize * (normalizedPoints.count + 1);
         if (!message && phase == GHTouchPhaseMoved) return YES; // Apple 함수는 16ms 안의 이동을 버린다.
     }

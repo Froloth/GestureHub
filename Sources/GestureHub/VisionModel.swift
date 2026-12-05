@@ -136,10 +136,6 @@ extension AppModel {
         guard !isRunning, let driver = visionDriver, let controller else { return false }
         switch phase {
         case .began:
-            if let reason = touchUnavailableReason {
-                showToast(reason, error: true)
-                return false
-            }
             guard claimInput() else { return false }
             VisionDrivers.claimedAt[ObjectIdentifier(controller)] = Date()
             driver.perform { try driver.input.pinchBegan(at: point, twoHanded: twoHanded) }

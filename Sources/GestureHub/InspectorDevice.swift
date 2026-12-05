@@ -293,7 +293,7 @@ private struct FoldSection: View {
         } header: {
             Text("접기")
         } footer: {
-            Text("바깥 화면(닫힘)에는 아직 터치를 보낼 수 없습니다. 힌지 조작 뒤 10초 동안은 시험용 잠금으로 실제 힌지 값이 무시됩니다.")
+            Text("켜진 화면을 그대로 조작합니다. 힌지 조작 뒤 10초 동안은 시험용 잠금으로 실제 힌지 값이 무시됩니다.")
         }
         .disabled(model.isRunning || model.agentLease != nil)
         .onAppear {

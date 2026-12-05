@@ -647,13 +647,7 @@ final class AppModel: ObservableObject {
         // 누르기 시작할 때만 확인한다. 이미 누른 손가락은 끝까지 보내 화면에 눌린 채 남지 않게 한다.
         if sample.phase == .began {
             suppressTouch = false
-            if let reason = touchUnavailableReason {
-                if Date().timeIntervalSince(lastBlockedNotice) > 3 {
-                    lastBlockedNotice = Date()
-                    showToast(reason, error: true)
-                }
-                suppressTouch = true
-            } else if !claimInput() {
+            if !claimInput() {
                 suppressTouch = true
             }
         }
@@ -942,16 +936,6 @@ final class AppModel: ObservableObject {
             controller.followLitDisplay()
             DispatchQueue.main.async { self?.updateLitDisplay() }
         }
-    }
-
-    /// 접는 기기의 바깥 화면은 아직 터치를 보낼 수 없다(SimulatorHID가 바깥 화면 터치 서비스를 열지 않음).
-    var touchUnavailableReason: String? {
-        guard isFoldable, let controller else { return nil }
-        let displays = controller.displays
-        guard let current = displays.first(where: \.isCurrent),
-              let largest = displays.max(by: { $0.pixelSize.width * $0.pixelSize.height < $1.pixelSize.width * $1.pixelSize.height }),
-              current.screenID != largest.screenID else { return nil }
-        return "접힌 상태(바깥 화면)에는 아직 터치를 보낼 수 없습니다. 힌지를 펼친 뒤 조작하세요"
     }
 
     // MARK: Keyboard (입력 방식·입력 언어)

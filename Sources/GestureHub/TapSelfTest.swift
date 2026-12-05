@@ -70,7 +70,7 @@ final class TapSelfTest {
         model.clearPins()
         model.directFingers = 1
         let current = model.controller?.displays.first(where: \.isCurrent)
-        print("TAP-SELFTEST 기기 \(model.controller?.name ?? "-") · 화면 \(current?.name ?? "-") · 회전 \(model.displayRotation)° · 막힘: \(model.touchUnavailableReason ?? "없음") · 로그 크기 \(log.size)")
+        print("TAP-SELFTEST 기기 \(model.controller?.name ?? "-") · 화면 \(current?.name ?? "-") · 회전 \(model.displayRotation)° · 터치 대상 0x\(String(model.controller?.session.touchTarget() ?? 0, radix: 16)) · 로그 크기 \(log.size)")
 
         // 안쪽 격자 12곳과 가장자리 띠 8곳. 같은 자리를 이어 누르면 두 번 탭으로 합쳐지므로 자리를 바꿔 가며 누른다.
         var inner: [NPoint] = []

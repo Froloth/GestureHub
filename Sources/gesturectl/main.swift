@@ -324,7 +324,7 @@ func run() throws {
             for b in controller.displayBrightness() { print(String(format: "  screen %u 밝기 %.3f", b.screenID, b.brightness)) }
         }
         if args.contains("--debug") {
-            print("  마스크 \(controller.session.framebufferMaskURL?.lastPathComponent ?? "없음") · 기본 회전 \(controller.session.currentNativeRotation)°")
+            print("  마스크 \(controller.session.framebufferMaskURL?.lastPathComponent ?? "없음") · 기본 회전 \(controller.session.currentNativeRotation)° · 터치 대상 0x\(String(controller.session.touchTarget(), radix: 16))")
             for line in controller.session.debugDisplays() { print(line) }
         }
 
