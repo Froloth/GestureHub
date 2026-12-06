@@ -1,0 +1,201 @@
+<div align="center">
+
+<img src="docs/assets/icon-256.png" width="128" height="128" alt="GestureHub-Symbol">
+
+# GestureHub
+
+### Bedien den Simulator, als hättest du ihn in der Hand.
+
+Eine macOS-App, die **echtes Multi-Touch** an den Xcode-Simulator sendet.<br>
+Wischen mit drei Fingern, Pinch mit fünf Fingern, Blick und Pinch auf der Vision Pro, alles mit der Maus,<br>
+und dieselben Gesten automatisiert über Szenarien, eine CLI und MCP.
+
+[English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [العربية](README.ar.md) · **Deutsch** · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Svenska](README.sv.md)
+
+[![Latest release](https://img.shields.io/github/v/release/bbdyno/GestureHub?style=flat-square&label=release&color=8b5cff)](https://github.com/bbdyno/GestureHub/releases/latest)
+[![macOS 26+](https://img.shields.io/badge/macOS-26%2B-6e6e73?style=flat-square&logo=apple)](#installation)
+[![Swift](https://img.shields.io/badge/Swift-6.2-F05138?style=flat-square&logo=swift&logoColor=white)](Package.swift)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-4f8cff?style=flat-square)](LICENSE)
+[![41 MCP tools](https://img.shields.io/badge/MCP-41%20tools-3ee0d0?style=flat-square)](#ki-agenten-und-mcp)
+[![Contributors](https://img.shields.io/github/contributors/bbdyno/GestureHub?style=flat-square&color=ff8a5c)](#mitwirkende)
+
+**[Website](https://bbdyno.github.io/GestureHub/)** · **[Download](https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Technische Details](ARCHITECTURE.md)** · **[Themes](https://github.com/bbdyno/gesturehub-themes)**
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/screens/hero-light.jpg">
+  <img src="docs/assets/screens/hero-dark.jpg" width="900" alt="Hauptfenster von GestureHub: ein iPhone-Bildschirm in der Mitte, links die Werkzeugleiste und rechts der Inspektor, in dem eine Pinch-Geste eingerichtet wird">
+</picture>
+
+</div>
+
+<br>
+
+## Warum GestureHub
+
+Das Gerätefenster von Xcode und der Simulator kommen über **zwei** Finger nicht hinaus. Auch die koordinatenbasierten Gesten von XCUITest enden bei Pinch und Drehen mit zwei Fingern.
+GestureHub verallgemeinert denselben Eingabeweg, den Xcode nutzt, hebt die Fingergrenze auf und macht aus Handarbeit etwas, das du wiederholen, aufzeichnen und überprüfen kannst.
+
+|  | Simulator · Gerätefenster | XCUITest | **GestureHub** |
+| --- | :---: | :---: | :---: |
+| Tippen, Wischen, Pinch mit 3+ Fingern | - | - | **✓** (bis zu 10) |
+| System-Randgesten | ✓ | - | **✓** |
+| Direkte Mehrfingersteuerung mit der Maus | bis zu 2 | - | **✓** |
+| Aufzeichnen, Abspielen, Szenarien | - | im Code | **✓** |
+| Visuelle Regressionstests (Referenzbilder) | - | - | **✓** |
+| CLI · CI (JUnit) | - | ✓ | **✓** |
+| MCP-Server für KI-Agenten | - | - | **✓** |
+| Blick, Pinch und beidhändiger Pinch auf der Vision Pro | ✓ | teilweise | **✓** |
+
+## Funktionen
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🖐️ Viele Finger, eine Maus
+Mit ⇧-Klick setzt du Finger fest, dann ziehst du, um alle gemeinsam zu bewegen. ⌥ macht Pinch und Drehen, ⌘ bewegt einen einzelnen Finger für sich. Pinch und Drehen auf dem Trackpad werden direkt zu zwei Fingern.
+
+### 🎯 Neun präzise Gesten
+Tippen, langes Drücken, Ziehen, Wischen, Pinch, Drehen, Pinch + Drehen, Randgeste, Drag-and-Drop. Radius, Winkel, Dauer und Easing stellst du als Zahlen ein und siehst den Pfad vorab.
+
+### ⏺️ Aufzeichnen und abspielen
+Zeichne deine Handgriffe als Szenario auf und kombiniere dann Gesten, Tasten, Texteingabe, Bildschirmprüfungen, eine eingefrorene Statusleiste und den Standort zu einem Ablauf.
+
+</td>
+<td width="50%" valign="top">
+
+### 🧪 Testen am selben Ort
+Bildschirmprüfungen vergleichen mit Referenzbildern und speichern ein Differenzbild. Export als XCUITest-Code, JUnit-Ausgabe und Monkey-Tests mit festem Seed.
+
+### 🥽 Jedes Gerät, jede Taste
+Seitentaste, Aktionstaste und Kamerasteuerung auf iPhone und iPad, die Krone der Watch, die TV-Fernbedienung, das Scharnier des faltbaren iPhone sowie Blick, Pinch und Blickpunkt auf der Vision Pro.
+
+### 🎨 Farben, die du schon kennst
+Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. Ein Theme ist eine einzige JSON-Datei, du kannst also eigene erstellen und teilen.
+
+</td>
+</tr>
+</table>
+
+<div align="center">
+<img src="docs/assets/screens/scenario.jpg" width="49%" alt="Tab Szenario im Theme Dracula">
+<img src="docs/assets/screens/device.jpg" width="49%" alt="Tab Gerät im Theme Catppuccin Latte">
+</div>
+
+## Installation
+
+1. **[GestureHub.dmg herunterladen](https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg)**
+2. Öffne das DMG und zieh GestureHub in den Ordner „Programme“.
+3. Starte einen Simulator und öffne GestureHub. Du kannst ein Gerät auch über das Gerätemenü in der Symbolleiste starten.
+
+Neu bei GestureHub? Die [Anleitung](https://bbdyno.github.io/GestureHub/guide/) führt durch die direkte Steuerung, Szenarien und die Anbindung von `gesturectl` und MCP.
+
+> [!NOTE]
+> **Voraussetzungen**: macOS 26 oder neuer, ein Mac mit Apple Silicon, Xcode mit Simulator-Runtimes (getestet mit Xcode 27.2).
+> Die App ist mit einer Developer ID signiert und von Apple notarisiert. Sie nutzt die Simulator-Frameworks von Xcode direkt und wird deshalb hier statt im App Store verteilt.
+> Die Oberfläche der App ist derzeit auf Koreanisch.
+
+## Direkte Steuerung
+
+Bedienst du den Bildschirm in der Mitte mit Maus oder Trackpad, kommt die Bewegung als Multi-Touch im Simulator an. Die Hinweisleiste oben zeigt, was die gerade gehaltenen Sondertasten bewirken, und jeder Finger, der den Bildschirm berührt, zeigt seine Nummer und seine Spur.
+
+| Eingabe | Ergebnis |
+| --- | --- |
+| **Ziehen** | Berührt mit so vielen nebeneinanderliegenden Fingern, wie links in der Werkzeugleiste eingestellt (⌘1-⌘5) |
+| **⇧-Klick** | Setzt dort einen Finger fest (bis zu 10). ⇧-Klick auf einen festgesetzten Finger entfernt ihn, ⇧-Ziehen verschiebt ihn |
+| Ziehen *(mit festgesetzten Fingern)* | Alle festgesetzten Finger bewegen sich gemeinsam. Ein einfacher Klick ist ein Tippen mit N Fingern |
+| **⌥-Ziehen** | Pinch und Drehen (um den Mittelpunkt der festgesetzten Finger, falls vorhanden) |
+| **⌘-Ziehen** *(mit festgesetzten Fingern)* | Die festgesetzten Finger bleiben liegen, nur der Finger am Cursor bewegt sich |
+| **⌥⇧-Ziehen** | Bewegt mehrere Finger parallel |
+| Ziehen vom Rand | Systemgesten wie der Home-Indikator und die Mitteilungszentrale (⌃ halten, um sie abzuschalten) |
+| Trackpad | Pinch und Drehen als zwei Finger, Scrollen als Ziehen mit einem Finger |
+| Rechtsklick | Finger festsetzen, Tippen oder langes Drücken, Startpunkt einer Geste festlegen, Koordinaten kopieren |
+| Tastatur | Klick auf den Bildschirm, dann gehen Tastatureingaben an das Gerät (inklusive koreanischer Eingabe) |
+| Esc | Entfernt alle festgesetzten Finger |
+
+**Vision Pro**: Klicken blickt und macht Pinch, ⌥-Ziehen ist ein beidhändiger Pinch, ⌘-Ziehen kreist um den Blickpunkt, ⌘⌥-Ziehen verschiebt den Blickpunkt, und Scrollen dreht die Digital Crown.
+
+## Kommandozeile und CI
+
+Die App enthält `gesturectl`, das dieselbe Engine nutzt (`/Applications/GestureHub.app/Contents/MacOS/gesturectl`).
+
+```bash
+gesturectl swipe up --fingers 3                          # mit drei Fingern nach oben wischen
+gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5 # Pinch nach innen mit fünf Fingern
+gesturectl run login.json --junit report.xml             # Szenario als Test ausführen, JUnit-Ausgabe
+gesturectl run login.json --all-devices                  # nacheinander auf jedem gestarteten Gerät
+gesturectl export-xctest login.json --out LoginUITests.swift
+gesturectl monkey --app com.example.App --count 200 --seed 42 --out repro.json
+```
+
+`gesturectl run` endet bei einem Fehler mit einem Exit-Code ungleich null und lässt sich so direkt in GitHub Actions oder Jenkins einsetzen.
+
+## KI-Agenten und MCP
+
+`gesturectl mcp` ist ein MCP-Server mit 41 Tools. Ein Agent least ein Gerät (`acquire_device`) und tippt, wischt, macht Pinch, gibt Text ein, erstellt Screenshots und führt Szenarien aus.
+**Geräte-Leases** verhindern, dass mehrere Agenten und Menschen gleichzeitig denselben Simulator bedienen, und Agenten übernehmen nie ein Gerät, das gerade ein Mensch nutzt oder das als geschützt markiert ist.
+
+```bash
+claude mcp add gesturehub -- \
+  /Applications/GestureHub.app/Contents/MacOS/gesturectl --owner my-agent mcp
+```
+
+## Themes
+
+<img align="right" src="docs/assets/screens/themes.jpg" width="340" alt="Theme-Einstellungen">
+
+Wähle eines unter Einstellungen (⌘,) > **Themes** oder wechsle schnell über Darstellung > Theme.
+
+- Grundlagen: System, Hell, Dunkel
+- 12 Paletten aus Entwicklertools: Catppuccin Latte und Mocha, Dracula, GitHub Dark und Light, Gruvbox Dark und Light, Nord, One Dark, Solarized Dark und Light, Tokyo Night
+- **Transparenz**: Der Schreibtisch scheint durch die Arbeitsfläche hinter dem Gerät. Aus, wenn „Transparenz reduzieren“ aktiviert ist.
+- **Themes durchsuchen**: Installiere Themes direkt aus dem öffentlichen Repository [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes) oder zieh eine `.ghtheme`-Datei auf die App.
+
+Ein eigenes Theme gebaut? Schick es als Pull Request an das Themes-Repository.
+
+<br clear="right">
+
+## Aus dem Quellcode bauen
+
+```bash
+git clone https://github.com/bbdyno/GestureHub.git
+cd GestureHub
+./scripts/build-app.sh --open    # baut und öffnet build/GestureHub.app
+swift test                       # Unit-Tests
+```
+
+- Release-DMG (signiert und notarisiert): `./scripts/package-release.sh`
+- Funktionsweise, Eingabewege pro Gerät, Grenzen: **[ARCHITECTURE.md](ARCHITECTURE.md)**
+
+| Ordner | Aufgabe |
+| --- | --- |
+| `Sources/GestureHub` | Die macOS-App (SwiftUI) |
+| `Sources/gesturectl` | Kommandozeilentool und MCP-Server |
+| `Sources/GestureKit` | Planung und Wiedergabe von Gesten, Szenarien, Bildvergleich, JUnit, XCUITest-Export |
+| `Sources/SimBridge` | Objective-C-Schicht, die CoreSimulator und SimulatorKit zur Laufzeit lädt |
+| `GestureLab/` | iOS-Test-App, die zur Überprüfung im Simulator installiert wird |
+| `docs/` | Website (GitHub Pages) |
+
+## Gut zu wissen
+
+- GestureHub stützt sich auf **private Frameworks** von Xcode, daher kann ein größeres Xcode-Update es unbrauchbar machen. Die App sucht zur Laufzeit, was sie braucht, und sagt dir, was nicht verfügbar ist.
+- Das Nachrichtenformat für drei oder mehr Finger ist von Apple nicht dokumentiert; es wurde durch Beobachtung erarbeitet und auf der iOS-27.0-Runtime überprüft.
+- Physische Geräte (iPhone per USB oder WLAN) werden nicht unterstützt.
+
+## Mitwirken
+
+Melde Fehler und Ideen unter [Issues](https://github.com/bbdyno/GestureHub/issues). Pull Requests sind willkommen, ebenso Übersetzungen dieser README.
+
+## Mitwirkende
+
+<a href="https://github.com/bbdyno/GestureHub/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=bbdyno/GestureHub" alt="Mitwirkende an GestureHub">
+</a>
+
+## Lizenz
+
+[GPL-3.0](LICENSE). Die Symbole im Inspektor stammen aus [Phosphor Icons](https://github.com/phosphor-icons/core) (MIT) und [Lucide](https://github.com/lucide-icons/lucide) (ISC). Details siehe [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Apple, Xcode, iPhone, iPad, Apple Watch, Apple TV und Vision Pro sind Marken von Apple Inc. GestureHub steht in keiner Verbindung zu Apple.

@@ -1,191 +1,201 @@
 <div align="center">
 
-<img src="docs/assets/icon-256.png" width="128" height="128" alt="GestureHub 아이콘">
+<img src="docs/assets/icon-256.png" width="128" height="128" alt="GestureHub icon">
 
 # GestureHub
 
-### 시뮬레이터를 손가락으로 다루듯.
+### Touch the Simulator like it's in your hand.
 
-Xcode 시뮬레이터에 **진짜 멀티터치**를 보내는 macOS 앱입니다.<br>
-세 손가락 스와이프, 다섯 손가락 핀치, Vision Pro 시선과 집기까지 마우스로 바로 하고,<br>
-같은 동작을 시나리오·CLI·MCP로 자동화합니다.
+A macOS app that sends **real multi-touch** to the Xcode Simulator.<br>
+Three-finger swipes, five-finger pinches, Vision Pro gaze and pinch, all from your mouse,<br>
+and the same gestures automated through scenarios, a CLI and MCP.
 
-[![최신 버전](https://img.shields.io/github/v/release/bbdyno/GestureHub?style=flat-square&label=%EC%B5%9C%EC%8B%A0&color=8b5cff)](https://github.com/bbdyno/GestureHub/releases/latest)
-[![macOS 26+](https://img.shields.io/badge/macOS-26%2B-6e6e73?style=flat-square&logo=apple)](#설치)
+**English** · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Svenska](README.sv.md)
+
+[![Latest release](https://img.shields.io/github/v/release/bbdyno/GestureHub?style=flat-square&label=release&color=8b5cff)](https://github.com/bbdyno/GestureHub/releases/latest)
+[![macOS 26+](https://img.shields.io/badge/macOS-26%2B-6e6e73?style=flat-square&logo=apple)](#install)
 [![Swift](https://img.shields.io/badge/Swift-6.2-F05138?style=flat-square&logo=swift&logoColor=white)](Package.swift)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-4f8cff?style=flat-square)](LICENSE)
-[![MCP 도구 41개](https://img.shields.io/badge/MCP-41%20tools-3ee0d0?style=flat-square)](#ai-에이전트와-mcp)
+[![41 MCP tools](https://img.shields.io/badge/MCP-41%20tools-3ee0d0?style=flat-square)](#ai-agents-and-mcp)
+[![Contributors](https://img.shields.io/github/contributors/bbdyno/GestureHub?style=flat-square&color=ff8a5c)](#contributors)
 
-**[홈페이지](https://bbdyno.github.io/GestureHub/)** · **[내려받기](https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg)** · **[기술 노트](ARCHITECTURE.md)** · **[테마](https://github.com/bbdyno/gesturehub-themes)**
+**[Website](https://bbdyno.github.io/GestureHub/)** · **[Download](https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Technical notes](ARCHITECTURE.md)** · **[Themes](https://github.com/bbdyno/gesturehub-themes)**
 
 <br>
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/screens/hero-light.jpg">
-  <img src="docs/assets/screens/hero-dark.jpg" width="900" alt="GestureHub 메인 창. 가운데 iPhone 화면과 왼쪽 도구 막대, 오른쪽 인스펙터에서 핀치 제스처를 설정하는 모습">
+  <img src="docs/assets/screens/hero-dark.jpg" width="900" alt="GestureHub main window: an iPhone screen in the center, the tool bar on the left and the inspector on the right setting up a pinch gesture">
 </picture>
 
 </div>
 
 <br>
 
-## 왜 GestureHub인가
+## Why GestureHub
 
-Xcode의 기기 창과 Simulator는 손가락 **두 개**까지입니다. XCUITest의 좌표 제스처도 두 손가락 핀치·회전에서 멈춥니다.
-GestureHub는 Xcode와 같은 입력 경로를 일반화해 손가락 수 제한을 없애고, 사람이 하던 조작을 반복·기록·판정할 수 있게 만들었습니다.
+Xcode's device window and the Simulator stop at **two** fingers. XCUITest coordinate gestures also stop at two-finger pinch and rotate.
+GestureHub generalizes the same input path Xcode uses, removes the finger limit, and turns what you do by hand into something you can repeat, record and verify.
 
-|  | Simulator · 기기 창 | XCUITest | **GestureHub** |
+|  | Simulator · device window | XCUITest | **GestureHub** |
 | --- | :---: | :---: | :---: |
-| 3손가락 이상 탭·스와이프·핀치 | - | - | **✓** (최대 10개) |
-| 시스템 가장자리 제스처 | ✓ | - | **✓** |
-| 마우스로 여러 손가락 직접 조작 | 2개까지 | - | **✓** |
-| 녹화·재생, 시나리오 | - | 코드로 | **✓** |
-| 시각 회귀 테스트(기준 이미지 비교) | - | - | **✓** |
-| CLI · CI(JUnit) | - | ✓ | **✓** |
-| AI 에이전트용 MCP 서버 | - | - | **✓** |
-| Vision Pro 시선·집기·양손 핀치 | ✓ | 일부 | **✓** |
+| Tap, swipe, pinch with 3+ fingers | - | - | **✓** (up to 10) |
+| System edge gestures | ✓ | - | **✓** |
+| Direct multi-finger control with the mouse | up to 2 | - | **✓** |
+| Record, replay, scenarios | - | in code | **✓** |
+| Visual regression tests (baseline images) | - | - | **✓** |
+| CLI · CI (JUnit) | - | ✓ | **✓** |
+| MCP server for AI agents | - | - | **✓** |
+| Vision Pro gaze, pinch, two-hand pinch | ✓ | partly | **✓** |
 
-## 주요 기능
+## Features
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-### 🖐️ 여러 손가락을 마우스로
-⇧클릭으로 손가락을 꽂아 두고 끌면 모두 함께 움직입니다. ⌥는 핀치·회전, ⌘는 한 손가락만 따로. 트랙패드 핀치·회전도 그대로 두 손가락이 됩니다.
+### 🖐️ Many fingers, one mouse
+⇧-click to pin fingers in place, then drag to move them all together. ⌥ pinches and rotates, ⌘ moves a single finger on its own. Trackpad pinch and rotate become two fingers as they are.
 
-### 🎯 9가지 정밀 제스처
-탭, 길게 누르기, 드래그, 스와이프, 핀치, 회전, 핀치·회전, 가장자리, 끌어 놓기. 반지름·각도·시간·속도 곡선을 숫자로 맞추고 경로를 미리 봅니다.
+### 🎯 Nine precise gestures
+Tap, long press, drag, swipe, pinch, rotate, pinch + rotate, edge, drag and drop. Set radius, angle, duration and easing with numbers and preview the path.
 
-### ⏺️ 녹화하고 다시 실행
-직접 조작을 그대로 녹화해 시나리오로 만들고, 제스처·버튼·글자 입력·화면 확인·상태바 고정·위치를 한 흐름으로 묶습니다.
+### ⏺️ Record and replay
+Record what you do by hand as a scenario, then combine gestures, buttons, text input, screen checks, a frozen status bar and location into one flow.
 
 </td>
 <td width="50%" valign="top">
 
-### 🧪 테스트까지 한자리에서
-화면 확인 단계가 기준 이미지와 비교해 차이 이미지를 남깁니다. XCUITest 코드 내보내기, JUnit, 시드 고정 몽키 테스트까지.
+### 🧪 Testing in the same place
+Screen-check steps compare against baseline images and keep a diff image. Export to XCUITest code, write JUnit, and run seeded monkey tests.
 
-### 🥽 모든 기기, 모든 버튼
-iPhone·iPad의 측면·동작·카메라 제어 버튼, Watch 크라운, TV 리모컨, 접는 iPhone 힌지, Vision Pro 시선·집기·시점 이동.
+### 🥽 Every device, every button
+Side, Action and Camera Control buttons on iPhone and iPad, the Watch crown, the TV remote, the foldable iPhone hinge, and Vision Pro gaze, pinch and viewpoint.
 
-### 🎨 손에 익은 색으로
-Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. 테마는 JSON 하나라 직접 만들어 나눌 수 있습니다.
+### 🎨 Colors you already know
+Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. A theme is a single JSON file, so you can make and share your own.
 
 </td>
 </tr>
 </table>
 
 <div align="center">
-<img src="docs/assets/screens/scenario.jpg" width="49%" alt="Dracula 테마의 시나리오 탭">
-<img src="docs/assets/screens/device.jpg" width="49%" alt="Catppuccin Latte 테마의 기기 탭">
+<img src="docs/assets/screens/scenario.jpg" width="49%" alt="Scenario tab in the Dracula theme">
+<img src="docs/assets/screens/device.jpg" width="49%" alt="Device tab in the Catppuccin Latte theme">
 </div>
 
-## 설치
+## Install
 
-1. **[GestureHub.dmg 내려받기](https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg)**
-2. DMG를 열고 GestureHub를 응용 프로그램 폴더로 끌어 놓습니다.
-3. 시뮬레이터를 하나 켜고 GestureHub를 실행합니다. 꺼진 기기는 툴바의 기기 메뉴에서 바로 켤 수 있습니다.
+1. **[Download GestureHub.dmg](https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg)**
+2. Open the DMG and drag GestureHub into the Applications folder.
+3. Boot a simulator and launch GestureHub. You can also boot a device from the device menu in the toolbar.
 
-처음 쓰신다면 [사용 설명서](https://bbdyno.github.io/GestureHub/guide/)에서 화면 조작부터 시나리오, `gesturectl`·MCP 연결까지 차례로 볼 수 있습니다.
+New to GestureHub? The [user guide](https://bbdyno.github.io/GestureHub/guide/) walks through direct control, scenarios, and connecting `gesturectl` and MCP.
 
 > [!NOTE]
-> **필요 환경**: macOS 26 이상, Apple Silicon Mac, Xcode와 시뮬레이터 런타임(Xcode 27.2에서 검증).
-> 앱은 Developer ID로 서명하고 Apple 공증을 받았습니다. Xcode의 시뮬레이터 프레임워크를 직접 쓰기 때문에 App Store 대신 여기서 배포합니다.
+> **Requirements**: macOS 26 or later, an Apple Silicon Mac, Xcode with simulator runtimes (tested with Xcode 27.2).
+> The app is signed with a Developer ID and notarized by Apple. It uses Xcode's simulator frameworks directly, so it is distributed here instead of the App Store.
+> The app's interface is currently in Korean.
 
-## 직접 조작
+## Direct control
 
-가운데 화면을 마우스나 트랙패드로 바로 다루면 그 동작이 시뮬레이터에 멀티터치로 들어갑니다. 위쪽 안내줄이 지금 누른 조합키로 무엇이 일어날지 알려 주고, 닿은 손가락은 번호와 궤적으로 보입니다.
+Use the mouse or trackpad on the screen in the middle and the motion reaches the simulator as multi-touch. The hint bar at the top tells you what the modifier keys you are holding will do, and every finger that touches shows its number and trail.
 
-| 입력 | 결과 |
+| Input | Result |
 | --- | --- |
-| **드래그** | 왼쪽 도구 막대의 손가락 수(⌘1~⌘5)만큼 나란히 터치 |
-| **⇧ 클릭** | 그 자리에 손가락 고정(최대 10개). 고정한 손가락을 ⇧클릭하면 빼고, ⇧드래그하면 옮김 |
-| 드래그 *(고정 손가락 있음)* | 고정한 손가락이 모두 함께 이동. 클릭만 하면 N손가락 탭 |
-| **⌥ 드래그** | 핀치·회전(고정 손가락이 있으면 그 중심 기준) |
-| **⌘ 드래그** *(고정 손가락 있음)* | 고정 손가락은 누른 채 커서 손가락만 움직임 |
-| **⌥⇧ 드래그** | 여러 손가락 평행 이동 |
-| 가장자리에서 드래그 | 홈 인디케이터, 알림 센터 같은 시스템 제스처(⌃로 끄기) |
-| 트랙패드 | 핀치·회전은 두 손가락, 스크롤은 한 손가락 끌기 |
-| 우클릭 | 손가락 고정, 탭·길게 누르기, 제스처 시작점 지정, 좌표 복사 |
-| 키보드 | 화면을 클릭한 뒤 입력하면 기기로 전달(한글 포함) |
-| Esc | 고정 손가락 모두 지우기 |
+| **Drag** | Touches with as many fingers side by side as set in the tool bar on the left (⌘1-⌘5) |
+| **⇧ click** | Pins a finger there (up to 10). ⇧-click a pinned finger to remove it, ⇧-drag to move it |
+| Drag *(with pinned fingers)* | All pinned fingers move together. A plain click is an N-finger tap |
+| **⌥ drag** | Pinch and rotate (around the pinned fingers' center if there are any) |
+| **⌘ drag** *(with pinned fingers)* | Pinned fingers stay down while only the cursor finger moves |
+| **⌥⇧ drag** | Moves several fingers in parallel |
+| Drag from an edge | System gestures such as the home indicator and Notification Center (hold ⌃ to turn off) |
+| Trackpad | Pinch and rotate as two fingers, scroll as a one-finger drag |
+| Right-click | Pin a finger, tap or long press, set a gesture's start point, copy coordinates |
+| Keyboard | Click the screen, then type to send keys to the device (Korean input included) |
+| Esc | Clears all pinned fingers |
 
-**Vision Pro**: 클릭은 보고 집기, ⌥ 드래그는 양손 핀치, ⌘ 드래그는 시점 궤도 회전, ⌘⌥ 드래그는 시점 이동, 스크롤은 디지털 크라운입니다.
+**Vision Pro**: click looks and pinches, ⌥ drag is a two-hand pinch, ⌘ drag orbits the viewpoint, ⌘⌥ drag moves the viewpoint, and scrolling turns the Digital Crown.
 
-## 명령줄과 CI
+## Command line and CI
 
-앱 안에 같은 엔진을 쓰는 `gesturectl`이 들어 있습니다(`/Applications/GestureHub.app/Contents/MacOS/gesturectl`).
+The app includes `gesturectl`, which uses the same engine (`/Applications/GestureHub.app/Contents/MacOS/gesturectl`).
 
 ```bash
-gesturectl swipe up --fingers 3                          # 세 손가락으로 위로 쓸기
-gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5 # 다섯 손가락으로 오므리기
-gesturectl run login.json --junit report.xml             # 시나리오를 테스트로, 결과는 JUnit
-gesturectl run login.json --all-devices                  # 부팅된 모든 기기에서 차례로
+gesturectl swipe up --fingers 3                          # three-finger swipe up
+gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5 # five-finger pinch in
+gesturectl run login.json --junit report.xml             # run a scenario as a test, JUnit output
+gesturectl run login.json --all-devices                  # on every booted device in turn
 gesturectl export-xctest login.json --out LoginUITests.swift
 gesturectl monkey --app com.example.App --count 200 --seed 42 --out repro.json
 ```
 
-`gesturectl run`은 실패하면 0이 아닌 종료 코드를 내므로 GitHub Actions, Jenkins에 그대로 붙습니다.
+`gesturectl run` exits with a non-zero code on failure, so it drops straight into GitHub Actions or Jenkins.
 
-## AI 에이전트와 MCP
+## AI agents and MCP
 
-`gesturectl mcp`는 41개 도구를 가진 MCP 서버입니다. 에이전트가 기기를 빌려(`acquire_device`) 탭·스와이프·핀치·글자 입력·스크린샷·시나리오 실행을 합니다.
-**기기 임대**가 있어 여러 에이전트와 사람이 같은 시뮬레이터를 동시에 건드리지 않고, 사람이 조작 중이거나 보호로 지정한 기기는 에이전트가 가져가지 않습니다.
+`gesturectl mcp` is an MCP server with 41 tools. An agent leases a device (`acquire_device`) and taps, swipes, pinches, types, takes screenshots and runs scenarios.
+**Device leases** keep several agents and people from touching the same simulator at once, and agents never take a device a person is using or one marked as protected.
 
 ```bash
 claude mcp add gesturehub -- \
   /Applications/GestureHub.app/Contents/MacOS/gesturectl --owner my-agent mcp
 ```
 
-## 테마
+## Themes
 
-<img align="right" src="docs/assets/screens/themes.jpg" width="340" alt="설정의 테마 화면">
+<img align="right" src="docs/assets/screens/themes.jpg" width="340" alt="Theme settings">
 
-설정(⌘,) > **테마**에서 고르고, 보기 메뉴 > 테마로 빠르게 바꿉니다.
+Pick one in Settings (⌘,) > **Themes**, or switch quickly from View > Theme.
 
-- 기본: 시스템, 라이트, 다크
-- 개발 도구 색 조합 12종: Catppuccin Latte·Mocha, Dracula, GitHub Dark·Light, Gruvbox Dark·Light, Nord, One Dark, Solarized Dark·Light, Tokyo Night
-- **투명도**: 기기 뒤 캔버스로 바탕화면이 비칩니다. "투명도 줄이기"가 켜져 있으면 끕니다.
-- **테마 둘러보기**: 공개 저장소 [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes)에서 앱 안으로 바로 받습니다. `.ghtheme` 파일을 끌어다 놓아도 됩니다.
+- Basics: System, Light, Dark
+- 12 developer-tool palettes: Catppuccin Latte and Mocha, Dracula, GitHub Dark and Light, Gruvbox Dark and Light, Nord, One Dark, Solarized Dark and Light, Tokyo Night
+- **Translucency**: the desktop shows through the canvas behind the device. Off when "Reduce transparency" is on.
+- **Browse themes**: install themes straight from the public [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes) repository, or drop a `.ghtheme` file onto the app.
 
-직접 만든 테마는 테마 저장소에 풀 리퀘스트로 보내 주세요.
+Made a theme of your own? Send it as a pull request to the themes repository.
 
 <br clear="right">
 
-## 소스에서 빌드
+## Build from source
 
 ```bash
 git clone https://github.com/bbdyno/GestureHub.git
 cd GestureHub
-./scripts/build-app.sh --open    # build/GestureHub.app 만들고 실행
-swift test                       # 단위 테스트
+./scripts/build-app.sh --open    # builds and opens build/GestureHub.app
+swift test                       # unit tests
 ```
 
-- 배포용 DMG(서명·공증): `./scripts/package-release.sh`
-- 동작 원리, 기기별 입력 경로, 한계: **[ARCHITECTURE.md](ARCHITECTURE.md)**
+- Release DMG (signed and notarized): `./scripts/package-release.sh`
+- How it works, input paths per device, limits: **[ARCHITECTURE.md](ARCHITECTURE.md)**
 
-| 폴더 | 하는 일 |
+| Folder | What it does |
 | --- | --- |
-| `Sources/GestureHub` | macOS 앱(SwiftUI) |
-| `Sources/gesturectl` | 명령줄 도구와 MCP 서버 |
-| `Sources/GestureKit` | 제스처 계획·실행, 시나리오, 화면 비교, JUnit, XCUITest 내보내기 |
-| `Sources/SimBridge` | CoreSimulator·SimulatorKit을 실행 중에 불러오는 Objective-C 계층 |
-| `GestureLab/` | 시뮬레이터에 설치하는 검증용 iOS 앱 |
-| `docs/` | 홈페이지(GitHub Pages) |
+| `Sources/GestureHub` | The macOS app (SwiftUI) |
+| `Sources/gesturectl` | Command line tool and MCP server |
+| `Sources/GestureKit` | Gesture planning and playback, scenarios, image comparison, JUnit, XCUITest export |
+| `Sources/SimBridge` | Objective-C layer that loads CoreSimulator and SimulatorKit at runtime |
+| `GestureLab/` | iOS test app installed in the simulator for verification |
+| `docs/` | Website (GitHub Pages) |
 
-## 알아 둘 점
+## Good to know
 
-- Xcode의 **비공개 프레임워크**에 기대므로 Xcode가 크게 바뀌면 깨질 수 있습니다. 필요한 기능은 실행 중에 찾고, 없으면 무엇이 안 되는지 알려 줍니다.
-- 3손가락 이상 메시지 형식은 Apple이 공개한 것이 아니라 관찰로 만든 것입니다. iOS 27.0 런타임에서 검증했습니다.
-- 실제 기기(USB·무선 iPhone)는 지원하지 않습니다.
+- GestureHub relies on Xcode's **private frameworks**, so a major Xcode change can break it. It looks up what it needs at runtime and tells you what is not available.
+- The message format for three or more fingers is not published by Apple; it was built from observation and verified on the iOS 27.0 runtime.
+- Physical devices (USB or wireless iPhone) are not supported.
 
-## 기여
+## Contributing
 
-버그와 제안은 [이슈](https://github.com/bbdyno/GestureHub/issues)로 알려 주세요. 풀 리퀘스트도 환영합니다.
+Report bugs and ideas in [Issues](https://github.com/bbdyno/GestureHub/issues). Pull requests are welcome, and so are translations of this README.
 
-## 라이선스
+## Contributors
 
-[GPL-3.0](LICENSE). 인스펙터 아이콘에 [Phosphor Icons](https://github.com/phosphor-icons/core)(MIT)와 [Lucide](https://github.com/lucide-icons/lucide)(ISC)를 씁니다. 자세한 고지는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다.
+<a href="https://github.com/bbdyno/GestureHub/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=bbdyno/GestureHub" alt="GestureHub contributors">
+</a>
 
-Apple, Xcode, iPhone, iPad, Apple Watch, Apple TV, Vision Pro는 Apple Inc.의 상표입니다. GestureHub는 Apple과 관련이 없습니다.
+## License
+
+[GPL-3.0](LICENSE). The inspector icons use [Phosphor Icons](https://github.com/phosphor-icons/core) (MIT) and [Lucide](https://github.com/lucide-icons/lucide) (ISC). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.
+
+Apple, Xcode, iPhone, iPad, Apple Watch, Apple TV and Vision Pro are trademarks of Apple Inc. GestureHub is not affiliated with Apple.
