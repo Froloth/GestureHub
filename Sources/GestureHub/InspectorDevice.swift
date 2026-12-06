@@ -64,8 +64,8 @@ private struct HardwareButtonsSection: View {
                     }
                 }
                 if model.family == .phone {
-                    ActionTile(title: "동작 버튼", symbol: "button.horizontal.top.press", icon: "zap") { model.control(.actionButton(hold: longPress ? 1.5 : 0.1)) }
-                    ActionTile(title: "카메라 제어", symbol: "camera.shutter.button", icon: "aperture") { model.control(.cameraControl) }
+                    ActionTile(title: String(localized: "동작 버튼"), symbol: "button.horizontal.top.press", icon: "zap") { model.control(.actionButton(hold: longPress ? 1.5 : 0.1)) }
+                    ActionTile(title: String(localized: "카메라 제어"), symbol: "camera.shutter.button", icon: "aperture") { model.control(.cameraControl) }
                 }
             }
             LongPressToggle(isOn: $longPress)
@@ -83,11 +83,11 @@ private struct SystemGesturesSection: View {
     var body: some View {
         Section("홈·시스템 제스처") {
             InspectorTileGrid(columns: 3) {
-                ActionTile(title: "홈으로", symbol: "house", icon: "house") { edge(.bottom, distance: 0.6, duration: 0.25, at: 0.5) }
-                ActionTile(title: "앱 전환기", symbol: "square.stack.3d.up", icon: "gallery-horizontal-end") { edge(.bottom, distance: 0.45, duration: 0.9, at: 0.5, holdAfter: 0.6) }
-                ActionTile(title: "알림 센터", symbol: "bell", icon: "bell") { edge(.top, distance: 0.8, duration: 0.35, at: 0.3) }
-                ActionTile(title: "제어 센터", symbol: "switch.2", icon: "sliders-horizontal") { edge(.top, distance: 0.8, duration: 0.35, at: 0.9) }
-                ActionTile(title: "뒤로 가기", symbol: "chevron.backward", icon: "chevron-left") { edge(.left, distance: 0.7, duration: 0.3, at: 0.5) }
+                ActionTile(title: String(localized: "홈으로"), symbol: "house", icon: "house") { edge(.bottom, distance: 0.6, duration: 0.25, at: 0.5) }
+                ActionTile(title: String(localized: "앱 전환기"), symbol: "square.stack.3d.up", icon: "gallery-horizontal-end") { edge(.bottom, distance: 0.45, duration: 0.9, at: 0.5, holdAfter: 0.6) }
+                ActionTile(title: String(localized: "알림 센터"), symbol: "bell", icon: "bell") { edge(.top, distance: 0.8, duration: 0.35, at: 0.3) }
+                ActionTile(title: String(localized: "제어 센터"), symbol: "switch.2", icon: "sliders-horizontal") { edge(.top, distance: 0.8, duration: 0.35, at: 0.9) }
+                ActionTile(title: String(localized: "뒤로 가기"), symbol: "chevron.backward", icon: "chevron-left") { edge(.left, distance: 0.7, duration: 0.3, at: 0.5) }
                 ActionTile(title: "Spotlight", symbol: "magnifyingglass", icon: "search") {
                     var s = GestureSpec(kind: .swipe)
                     s.direction = .down
@@ -127,11 +127,11 @@ private struct WatchControlsSection: View {
                 }
                 .fixedSize()
             }
-            StepperRow(title: "한 번에", value: $steps, range: 1...30, unit: "칸")
+            StepperRow(title: "한 번에", value: $steps, range: 1...30, unit: .notches)
             InspectorTileGrid(columns: 3) {
-                ActionTile(title: "크라운 누르기", symbol: "digitalcrown.horizontal.press", icon: "disc-3") { model.control(.crownPress(hold: longPress ? 1.5 : 0.1)) }
-                ActionTile(title: "사이드 버튼", symbol: "button.vertical.right.press", icon: "power") { model.control(.sideButton(hold: longPress ? 1.5 : 0.1)) }
-                ActionTile(title: "동작 버튼", symbol: "button.vertical.left.press", icon: "zap") { model.control(.actionButton(hold: longPress ? 1.5 : 0.1)) }
+                ActionTile(title: String(localized: "크라운 누르기"), symbol: "digitalcrown.horizontal.press", icon: "disc-3") { model.control(.crownPress(hold: longPress ? 1.5 : 0.1)) }
+                ActionTile(title: String(localized: "사이드 버튼"), symbol: "button.vertical.right.press", icon: "power") { model.control(.sideButton(hold: longPress ? 1.5 : 0.1)) }
+                ActionTile(title: String(localized: "동작 버튼"), symbol: "button.vertical.left.press", icon: "zap") { model.control(.actionButton(hold: longPress ? 1.5 : 0.1)) }
             }
             LongPressToggle(isOn: $longPress)
         } header: {
@@ -176,9 +176,9 @@ private struct TVRemoteSection: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
             InspectorTileGrid(columns: 3) {
-                ActionTile(title: "뒤로", symbol: RemoteButton.back.symbol, icon: RemoteButton.back.lucideIcon) { model.control(.remote(.back)) }
-                ActionTile(title: "재생/일시정지", symbol: RemoteButton.playPause.symbol, icon: RemoteButton.playPause.lucideIcon) { model.control(.remote(.playPause)) }
-                ActionTile(title: "TV(홈)", symbol: RemoteButton.home.symbol, icon: RemoteButton.home.lucideIcon) { model.control(.remote(.home)) }
+                ActionTile(title: String(localized: "뒤로"), symbol: RemoteButton.back.symbol, icon: RemoteButton.back.lucideIcon) { model.control(.remote(.back)) }
+                ActionTile(title: String(localized: "재생/일시정지"), symbol: RemoteButton.playPause.symbol, icon: RemoteButton.playPause.lucideIcon) { model.control(.remote(.playPause)) }
+                ActionTile(title: String(localized: "TV(홈)"), symbol: RemoteButton.home.symbol, icon: RemoteButton.home.lucideIcon) { model.control(.remote(.home)) }
             }
         } header: {
             Text("Siri Remote")
@@ -207,9 +207,9 @@ struct VisionControlsSection: View {
     var body: some View {
         Section {
             InspectorTileGrid(columns: 3) {
-                ActionTile(title: "크라운 누르기", symbol: "digitalcrown.horizontal.press", icon: "disc-3") { model.control(.crownPress(hold: 0.1)) }
-                ActionTile(title: "몰입 줄이기", symbol: "minus.circle", icon: "circle-minus") { model.control(.crown(steps: -3)) }
-                ActionTile(title: "몰입 늘리기", symbol: "plus.circle", icon: "circle-plus") { model.control(.crown(steps: 3)) }
+                ActionTile(title: String(localized: "크라운 누르기"), symbol: "digitalcrown.horizontal.press", icon: "disc-3") { model.control(.crownPress(hold: 0.1)) }
+                ActionTile(title: String(localized: "몰입 줄이기"), symbol: "minus.circle", icon: "circle-minus") { model.control(.crown(steps: -3)) }
+                ActionTile(title: String(localized: "몰입 늘리기"), symbol: "plus.circle", icon: "circle-plus") { model.control(.crown(steps: 3)) }
             }
             if model.supportsVisionInput {
                 LabeledContent("끌기 방식") {
@@ -232,15 +232,15 @@ struct VisionControlsSection: View {
         if model.supportsVisionInput {
             Section {
                 InspectorTileGrid(columns: 3) {
-                    ActionTile(title: "왼쪽 보기", symbol: "arrow.turn.up.left") { model.visionTurnCamera(yaw: 15) }
-                    ActionTile(title: "앞으로", symbol: "arrow.up") { model.visionMoveCamera(forward: 0.25) }
-                    ActionTile(title: "오른쪽 보기", symbol: "arrow.turn.up.right") { model.visionTurnCamera(yaw: -15) }
-                    ActionTile(title: "왼쪽으로", symbol: "arrow.left") { model.visionMoveCamera(right: -0.25) }
-                    ActionTile(title: "뒤로", symbol: "arrow.down") { model.visionMoveCamera(forward: -0.25) }
-                    ActionTile(title: "오른쪽으로", symbol: "arrow.right") { model.visionMoveCamera(right: 0.25) }
-                    ActionTile(title: "궤도 왼쪽", symbol: "arrow.counterclockwise") { model.visionOrbitCamera(yaw: -15) }
-                    ActionTile(title: "처음으로", symbol: "scope") { model.visionResetCamera() }
-                    ActionTile(title: "궤도 오른쪽", symbol: "arrow.clockwise") { model.visionOrbitCamera(yaw: 15) }
+                    ActionTile(title: String(localized: "왼쪽 보기"), symbol: "arrow.turn.up.left") { model.visionTurnCamera(yaw: 15) }
+                    ActionTile(title: String(localized: "앞으로"), symbol: "arrow.up") { model.visionMoveCamera(forward: 0.25) }
+                    ActionTile(title: String(localized: "오른쪽 보기"), symbol: "arrow.turn.up.right") { model.visionTurnCamera(yaw: -15) }
+                    ActionTile(title: String(localized: "왼쪽으로"), symbol: "arrow.left") { model.visionMoveCamera(right: -0.25) }
+                    ActionTile(title: String(localized: "뒤쪽으로"), symbol: "arrow.down") { model.visionMoveCamera(forward: -0.25) }
+                    ActionTile(title: String(localized: "오른쪽으로"), symbol: "arrow.right") { model.visionMoveCamera(right: 0.25) }
+                    ActionTile(title: String(localized: "궤도 왼쪽"), symbol: "arrow.counterclockwise") { model.visionOrbitCamera(yaw: -15) }
+                    ActionTile(title: String(localized: "처음으로"), symbol: "scope") { model.visionResetCamera() }
+                    ActionTile(title: String(localized: "궤도 오른쪽"), symbol: "arrow.clockwise") { model.visionOrbitCamera(yaw: 15) }
                 }
                 LabeledContent("지금 시점") {
                     Text(model.visionCamera.summary)
@@ -288,7 +288,7 @@ private struct FoldSection: View {
                 }
             }
             if let role = model.litDisplayRole {
-                LabeledContent("켜진 화면", value: model.isMovingHinge ? "바뀌는 중…" : role)
+                LabeledContent("켜진 화면", value: model.isMovingHinge ? String(localized: "바뀌는 중…") : role)
             }
         } header: {
             Text("접기")
@@ -396,7 +396,7 @@ private struct KeyboardSection: View {
                                 }
                             }
                         } label: {
-                            Text(model.currentKeyboard?.label ?? "알 수 없음")
+                            Text(model.currentKeyboard?.label ?? String(localized: "알 수 없음"))
                         }
                         .controlSize(.small)
                         .fixedSize()
@@ -432,9 +432,9 @@ private struct KeyboardSection: View {
 
     private var footer: String {
         if model.hardwareKeyboard {
-            return "Mac 키보드 입력은 기기의 하드웨어 키보드로 들어갑니다. 입력 언어는 메뉴에서 고르면 바로 바뀝니다. 기기 안에서는 Caps Lock이 영문↔한글 전환 키입니다."
+            return String(localized: "Mac 키보드 입력은 기기의 하드웨어 키보드로 들어갑니다. 입력 언어는 메뉴에서 고르면 바로 바뀝니다. 기기 안에서는 Caps Lock이 영문↔한글 전환 키입니다.")
         }
-        return "화면 키보드를 띄워 두고 클릭으로 입력합니다. Mac 키보드로 치면 다시 하드웨어 키보드로 인식될 수 있습니다."
+        return String(localized: "화면 키보드를 띄워 두고 클릭으로 입력합니다. Mac 키보드로 치면 다시 하드웨어 키보드로 인식될 수 있습니다.")
     }
 
     private func send() {

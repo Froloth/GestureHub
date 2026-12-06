@@ -14,9 +14,9 @@ final class DeviceLibraryModel: ObservableObject {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .device: return "새 기기"
-            case .runtime: return "런타임"
-            case .catalog: return "기기 카탈로그"
+            case .device: return String(localized: "새 기기")
+            case .runtime: return String(localized: "런타임")
+            case .catalog: return String(localized: "기기 카탈로그")
             }
         }
     }
@@ -256,7 +256,9 @@ final class DeviceLibraryModel: ObservableObject {
                 switch result {
                 case .success:
                     self.newTypeIDs.remove(type.identifier)
-                    self.createdMessage = "\(name)(\(runtimeName))을(를) 만들었습니다" + (boot ? ". 켜는 중입니다" : "")
+                    self.createdMessage = boot
+                        ? String(localized: "\(name)(\(runtimeName))을(를) 만들었습니다. 켜는 중입니다")
+                        : String(localized: "\(name)(\(runtimeName))을(를) 만들었습니다")
                     self.nameEdited = false
                     self.deviceListHandlers.forEach { $0() }
                 case .failure(let error):
@@ -301,17 +303,17 @@ final class DeviceLibraryModel: ObservableObject {
 
     func install(_ runtime: DownloadableRuntime) {
         start(LibraryJob(command: DeviceLibrary.installCommand(for: runtime), dryRun: Self.dryRun),
-              title: "\(runtime.name) 내려받는 중")
+              title: String(localized: "\(runtime.name) 내려받는 중"))
     }
 
     func addDiskImage() {
         let panel = NSOpenPanel()
-        panel.title = "런타임 디스크 이미지 추가"
+        panel.title = String(localized: "런타임 디스크 이미지 추가")
         panel.allowedContentTypes = [.diskImage]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
         start(LibraryJob(command: DeviceLibrary.addImageCommand(path: url.path), dryRun: Self.dryRun),
-              title: "\(url.lastPathComponent) 추가하는 중")
+              title: String(localized: "\(url.lastPathComponent) 추가하는 중"))
     }
 
     func cancelJob() {
@@ -328,13 +330,14 @@ final class DeviceLibraryModel: ObservableObject {
     /// 화면 확인용(--device-library-demo-job): 내려받기 출력과 같은 꼴을 내는 짧은 셸 명령으로 진행 표시를 보여 준다.
     private func startDemoJob() {
         let script = "for i in $(seq 0 3 99); do printf 'Downloading iOS 27.2 Simulator (24B114): %d.0%% (2.5 GB of 8.3 GB)\\r' $i; sleep 1; done"
-        start(LibraryJob(command: ["/bin/sh", "-c", script]), title: "iOS 27.2 내려받는 중")
+        let runtimeName = "iOS 27.2"
+        start(LibraryJob(command: ["/bin/sh", "-c", script]), title: String(localized: "\(runtimeName) 내려받는 중"))
     }
 
     private func start(_ libraryJob: LibraryJob, title: String) {
         guard !isJobRunning else { return }
         runningJob = libraryJob
-        job = JobState(title: title, fraction: nil, message: "준비 중", running: true, succeeded: false)
+        job = JobState(title: title, fraction: nil, message: String(localized: "준비 중"), running: true, succeeded: false)
         libraryJob.start { [weak self] update in
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -370,7 +373,7 @@ final class DeviceLibraryModel: ObservableObject {
 
     func resetCatalog() {
         DeviceCatalogStore.shared.clearCache()
-        catalogMessage = "앱 기본 카탈로그로 되돌렸습니다"
+        catalogMessage = String(localized: "앱 기본 카탈로그로 되돌렸습니다")
         catalogChanged()
     }
 
@@ -412,7 +415,7 @@ enum DeviceLibraryWindow {
         let controller = NSHostingController(rootView: DeviceLibraryRoot(model: model))
         controller.sceneBridgingOptions = [.toolbars, .title]
         let window = NSWindow(contentViewController: controller)
-        window.title = "기기 추가"
+        window.title = String(localized: "기기 추가")
         window.identifier = NSUserInterfaceItemIdentifier("device-library")
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.toolbarStyle = .unified

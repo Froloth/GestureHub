@@ -95,7 +95,7 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. Un
 > [!NOTE]
 > **Requisitos**: macOS 26 o posterior, un Mac con Apple Silicon, Xcode con runtimes de simulador (probado con Xcode 27.2).
 > La app está firmada con un Developer ID y notarizada por Apple. Usa directamente los frameworks de simulador de Xcode, por eso se distribuye aquí y no en la App Store.
-> Por ahora, la interfaz de la app está en coreano.
+> La app está disponible en 16 idiomas y sigue el idioma de tu Mac. También puedes elegirlo en Ajustes > General.
 
 ## Control directo
 
@@ -190,9 +190,11 @@ Informa de errores y comparte ideas en [Issues](https://github.com/bbdyno/Gestur
 
 ## Colaboradores
 
-<a href="https://github.com/bbdyno/GestureHub/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=bbdyno/GestureHub" alt="Colaboradores de GestureHub">
-</a>
+<!-- CONTRIBUTORS:START -->
+<table>
+<tr><td align="center"><a href="https://github.com/bbdyno" title="bbdyno (120)"><img src="https://github.com/bbdyno.png?size=128" width="64" height="64" alt="bbdyno"><br><sub><b>bbdyno</b></sub></a></td></tr>
+</table>
+<!-- CONTRIBUTORS:END -->
 
 ## Licencia
 

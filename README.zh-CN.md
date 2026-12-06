@@ -95,7 +95,7 @@ Dracula、Nord、Tokyo Night、Catppuccin、Gruvbox、Solarized、One Dark、Git
 > [!NOTE]
 > **系统要求**：macOS 26 或更高版本、Apple 芯片 Mac、包含模拟器运行时的 Xcode（已在 Xcode 27.2 上测试）。
 > 应用使用 Developer ID 签名并经过 Apple 公证。由于直接使用 Xcode 的模拟器框架，因此在这里分发，而不是通过 App Store。
-> 应用界面目前仅提供韩语。
+> 应用支持 16 种语言，并跟随 Mac 的语言设置。你也可以在“设置 > 通用”中选择语言。
 
 ## 直接控制
 
@@ -190,9 +190,11 @@ swift test                       # 单元测试
 
 ## 贡献者
 
-<a href="https://github.com/bbdyno/GestureHub/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=bbdyno/GestureHub" alt="GestureHub 贡献者">
-</a>
+<!-- CONTRIBUTORS:START -->
+<table>
+<tr><td align="center"><a href="https://github.com/bbdyno" title="bbdyno (120)"><img src="https://github.com/bbdyno.png?size=128" width="64" height="64" alt="bbdyno"><br><sub><b>bbdyno</b></sub></a></td></tr>
+</table>
+<!-- CONTRIBUTORS:END -->
 
 ## 许可证
 

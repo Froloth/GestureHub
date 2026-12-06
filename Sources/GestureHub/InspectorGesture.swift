@@ -4,25 +4,25 @@ import GestureKit
 extension GestureKind {
     var detail: String {
         switch self {
-        case .tap: return "손가락 여러 개로 한 번에, 여러 번 두드립니다."
-        case .longPress: return "누른 채로 정해진 시간 동안 머뭅니다."
-        case .drag: return "닿은 채로 시작점에서 끝점까지 끌고 갑니다."
-        case .swipe: return "빠르게 쓸어 넘깁니다. 방향과 손가락 수를 고릅니다."
-        case .pinch: return "원 위에 놓인 손가락들이 함께 벌어지거나 오므라듭니다."
-        case .rotate: return "원 위에 놓인 손가락들이 중심을 기준으로 돕니다."
-        case .pinchRotate: return "벌리거나 오므리면서 동시에 돌립니다."
-        case .edgeSwipe: return "화면 가장자리에서 시작하는 시스템 제스처입니다."
-        case .dragAndDrop: return "길게 눌러 집은 뒤 끌어서 놓습니다."
+        case .tap: return String(localized: "손가락 여러 개로 한 번에, 여러 번 두드립니다.")
+        case .longPress: return String(localized: "누른 채로 정해진 시간 동안 머뭅니다.")
+        case .drag: return String(localized: "닿은 채로 시작점에서 끝점까지 끌고 갑니다.")
+        case .swipe: return String(localized: "빠르게 쓸어 넘깁니다. 방향과 손가락 수를 고릅니다.")
+        case .pinch: return String(localized: "원 위에 놓인 손가락들이 함께 벌어지거나 오므라듭니다.")
+        case .rotate: return String(localized: "원 위에 놓인 손가락들이 중심을 기준으로 돕니다.")
+        case .pinchRotate: return String(localized: "벌리거나 오므리면서 동시에 돌립니다.")
+        case .edgeSwipe: return String(localized: "화면 가장자리에서 시작하는 시스템 제스처입니다.")
+        case .dragAndDrop: return String(localized: "길게 눌러 집은 뒤 끌어서 놓습니다.")
         }
     }
 
     /// 타일에 들어가는 짧은 이름.
     var shortLabel: String {
         switch self {
-        case .drag: return "드래그"
-        case .pinchRotate: return "핀치·회전"
-        case .edgeSwipe: return "가장자리"
-        case .dragAndDrop: return "끌어 놓기"
+        case .drag: return String(localized: "드래그")
+        case .pinchRotate: return String(localized: "핀치·회전")
+        case .edgeSwipe: return String(localized: "가장자리")
+        case .dragAndDrop: return String(localized: "끌어 놓기")
         default: return label
         }
     }
@@ -30,15 +30,15 @@ extension GestureKind {
     /// 동작 설정 섹션 머리글.
     var parametersTitle: String {
         switch self {
-        case .tap: return "탭"
-        case .longPress: return "누르기"
-        case .drag: return "움직임"
-        case .swipe: return "스와이프"
-        case .pinch: return "핀치"
-        case .rotate: return "회전"
-        case .pinchRotate: return "핀치·회전"
-        case .edgeSwipe: return "가장자리 스와이프"
-        case .dragAndDrop: return "드래그 앤 드롭"
+        case .tap: return String(localized: "탭")
+        case .longPress: return String(localized: "누르기")
+        case .drag: return String(localized: "움직임")
+        case .swipe: return String(localized: "스와이프")
+        case .pinch: return String(localized: "핀치")
+        case .rotate: return String(localized: "회전")
+        case .pinchRotate: return String(localized: "핀치·회전")
+        case .edgeSwipe: return String(localized: "가장자리 스와이프")
+        case .dragAndDrop: return String(localized: "드래그 앤 드롭")
         }
     }
 }
@@ -128,9 +128,10 @@ private struct GestureSummaryRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 10)
                 HStack(alignment: .top, spacing: 0) {
-                    stat(String(format: "%.2f초", model.preview.duration), label: "시간")
-                    stat("\(fingerCount)개", label: "손가락")
-                    stat("\(model.preview.samples.count)개", label: "샘플")
+                    stat(String(localized: "\(model.preview.duration, format: .number.precision(.fractionLength(2)))초"),
+                         label: String(localized: "시간"))
+                    stat(StepperUnit.items.text(fingerCount), label: String(localized: "손가락"))
+                    stat(StepperUnit.items.text(model.preview.samples.count), label: String(localized: "샘플"))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -154,7 +155,7 @@ private struct GestureSummaryRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(label) \(value)"))
+        .accessibilityLabel(Text(verbatim: "\(label) \(value)"))
     }
 }
 
@@ -164,16 +165,16 @@ struct GestureParameters: View {
     var body: some View {
         Section {
             Group {
-                PointField(title: spec.kind.usesEndPoint ? "시작점" : "위치", point: $spec.center)
+                PointField(title: spec.kind.usesEndPoint ? String(localized: "시작점") : String(localized: "위치"), point: $spec.center)
                 if spec.kind.usesEndPoint {
-                    PointField(title: "끝점", point: $spec.end)
+                    PointField(title: String(localized: "끝점"), point: $spec.end)
                 }
             }
             .help("화면 너비·높이 대비 비율(0~1). 아래 막대의 위치 지정 버튼으로 화면에서 바로 찍을 수 있습니다.")
             if spec.kind.supportsFingerCount {
-                StepperRow(title: "손가락", value: $spec.fingers, range: spec.kind.minimumFingers...10, unit: "개")
+                StepperRow(title: "손가락", value: $spec.fingers, range: spec.kind.minimumFingers...10, unit: .items)
                 if [.tap, .longPress, .drag, .swipe].contains(spec.kind) && spec.fingers > 1 {
-                    SliderRow(title: "손가락 간격", value: $spec.spacing, range: 0.04...0.3, format: "%.2f")
+                    SliderRow(title: "손가락 간격", value: $spec.spacing, range: 0.04...0.3, format: .decimal(2))
                 }
             }
         } header: {
@@ -183,17 +184,17 @@ struct GestureParameters: View {
         Section {
             switch spec.kind {
             case .tap:
-                StepperRow(title: "탭 횟수", value: $spec.taps, range: 1...5, unit: "번")
-                SliderRow(title: "누르는 시간", value: $spec.pressDuration, range: 0.02...0.4, format: "%.2f초")
+                StepperRow(title: "탭 횟수", value: $spec.taps, range: 1...5, unit: .times)
+                SliderRow(title: "누르는 시간", value: $spec.pressDuration, range: 0.02...0.4, format: .seconds(2))
                 if spec.taps > 1 {
-                    SliderRow(title: "탭 간격", value: $spec.tapInterval, range: 0.05...0.5, format: "%.2f초")
+                    SliderRow(title: "탭 간격", value: $spec.tapInterval, range: 0.05...0.5, format: .seconds(2))
                 }
             case .longPress:
-                SliderRow(title: "누르는 시간", value: $spec.pressDuration, range: 0.3...5, format: "%.1f초")
+                SliderRow(title: "누르는 시간", value: $spec.pressDuration, range: 0.3...5, format: .seconds(1))
             case .drag, .dragAndDrop:
-                SliderRow(title: "들기 전 누름", value: $spec.holdBefore, range: 0...2, format: "%.1f초")
-                SliderRow(title: "이동 시간", value: $spec.duration, range: 0.05...3, format: "%.2f초")
-                SliderRow(title: "끝에서 머묾", value: $spec.holdAfter, range: 0...1.5, format: "%.2f초")
+                SliderRow(title: "들기 전 누름", value: $spec.holdBefore, range: 0...2, format: .seconds(1))
+                SliderRow(title: "이동 시간", value: $spec.duration, range: 0.05...3, format: .seconds(2))
+                SliderRow(title: "끝에서 머묾", value: $spec.holdAfter, range: 0...1.5, format: .seconds(2))
             case .swipe:
                 LabeledContent("방향") {
                     Picker("방향", selection: $spec.direction) {
@@ -208,8 +209,8 @@ struct GestureParameters: View {
                     .pickerStyle(.segmented)
                     .fixedSize()
                 }
-                SliderRow(title: "거리", value: $spec.distance, range: 0.1...1.2, format: "%.2f")
-                SliderRow(title: "시간", value: $spec.duration, range: 0.05...1.5, format: "%.2f초")
+                SliderRow(title: "거리", value: $spec.distance, range: 0.1...1.2, format: .decimal(2))
+                SliderRow(title: "시간", value: $spec.duration, range: 0.05...1.5, format: .seconds(2))
             case .pinch:
                 LabeledContent("방향") {
                     Picker("방향", selection: Binding(
@@ -227,19 +228,19 @@ struct GestureParameters: View {
                     .pickerStyle(.segmented)
                     .fixedSize()
                 }
-                SliderRow(title: "시작 반지름", value: $spec.startRadius, range: 0.02...0.6, format: "%.2f")
-                SliderRow(title: "끝 반지름", value: $spec.endRadius, range: 0.02...0.6, format: "%.2f")
-                SliderRow(title: "시간", value: $spec.duration, range: 0.1...3, format: "%.2f초")
+                SliderRow(title: "시작 반지름", value: $spec.startRadius, range: 0.02...0.6, format: .decimal(2))
+                SliderRow(title: "끝 반지름", value: $spec.endRadius, range: 0.02...0.6, format: .decimal(2))
+                SliderRow(title: "시간", value: $spec.duration, range: 0.1...3, format: .seconds(2))
             case .rotate:
                 SliderRow(title: "반지름", value: Binding(get: { spec.startRadius }, set: { spec.startRadius = $0; spec.endRadius = $0 }),
-                          range: 0.05...0.5, format: "%.2f")
-                SliderRow(title: "회전 각도", value: $spec.rotation, range: -360...360, format: "%.0f°")
-                SliderRow(title: "시간", value: $spec.duration, range: 0.1...3, format: "%.2f초")
+                          range: 0.05...0.5, format: .decimal(2))
+                SliderRow(title: "회전 각도", value: $spec.rotation, range: -360...360, format: .degrees)
+                SliderRow(title: "시간", value: $spec.duration, range: 0.1...3, format: .seconds(2))
             case .pinchRotate:
-                SliderRow(title: "시작 반지름", value: $spec.startRadius, range: 0.02...0.6, format: "%.2f")
-                SliderRow(title: "끝 반지름", value: $spec.endRadius, range: 0.02...0.6, format: "%.2f")
-                SliderRow(title: "회전 각도", value: $spec.rotation, range: -360...360, format: "%.0f°")
-                SliderRow(title: "시간", value: $spec.duration, range: 0.1...3, format: "%.2f초")
+                SliderRow(title: "시작 반지름", value: $spec.startRadius, range: 0.02...0.6, format: .decimal(2))
+                SliderRow(title: "끝 반지름", value: $spec.endRadius, range: 0.02...0.6, format: .decimal(2))
+                SliderRow(title: "회전 각도", value: $spec.rotation, range: -360...360, format: .degrees)
+                SliderRow(title: "시간", value: $spec.duration, range: 0.1...3, format: .seconds(2))
             case .edgeSwipe:
                 LabeledContent("가장자리") {
                     Picker("가장자리", selection: $spec.edge) {
@@ -249,8 +250,8 @@ struct GestureParameters: View {
                     .pickerStyle(.segmented)
                     .fixedSize()
                 }
-                SliderRow(title: "거리", value: $spec.distance, range: 0.05...1, format: "%.2f")
-                SliderRow(title: "시간", value: $spec.duration, range: 0.05...1.5, format: "%.2f초")
+                SliderRow(title: "거리", value: $spec.distance, range: 0.05...1, format: .decimal(2))
+                SliderRow(title: "시간", value: $spec.duration, range: 0.05...1.5, format: .seconds(2))
             }
             if spec.kind != .tap && spec.kind != .longPress {
                 Picker("속도 곡선", selection: $spec.easing) {
@@ -280,10 +281,10 @@ struct GestureParameters: View {
 
     private var edgeHint: String {
         switch spec.edge {
-        case .bottom: return "아래 가장자리: 홈으로 가기·앱 전환(천천히 올리면 앱 전환기)"
-        case .top: return "위 가장자리: 왼쪽은 알림 센터, 오른쪽은 제어 센터"
-        case .left: return "왼쪽 가장자리: 뒤로 가기(내비게이션 스와이프)"
-        case .right: return "오른쪽 가장자리: 앱의 오른쪽 엣지 제스처"
+        case .bottom: return String(localized: "아래 가장자리: 홈으로 가기·앱 전환(천천히 올리면 앱 전환기)")
+        case .top: return String(localized: "위 가장자리: 왼쪽은 알림 센터, 오른쪽은 제어 센터")
+        case .left: return String(localized: "왼쪽 가장자리: 뒤로 가기(내비게이션 스와이프)")
+        case .right: return String(localized: "오른쪽 가장자리: 앱의 오른쪽 엣지 제스처")
         }
     }
 }
@@ -303,7 +304,7 @@ private struct ShortcutHints: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func hint(_ keys: String, _ title: String) -> some View {
+    private func hint(_ keys: String, _ title: LocalizedStringKey) -> some View {
         HStack(spacing: 4) {
             Text(keys)
                 .font(.caption.monospaced())

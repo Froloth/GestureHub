@@ -70,10 +70,10 @@ public enum Easing: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var label: String {
         switch self {
-        case .linear: return "일정"
-        case .easeIn: return "점점 빠르게"
-        case .easeOut: return "점점 느리게"
-        case .easeInOut: return "부드럽게"
+        case .linear: return String(localized: "일정")
+        case .easeIn: return String(localized: "점점 빠르게")
+        case .easeOut: return String(localized: "점점 느리게")
+        case .easeInOut: return String(localized: "부드럽게")
         }
     }
 

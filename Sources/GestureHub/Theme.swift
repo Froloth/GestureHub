@@ -103,8 +103,8 @@ struct AppTheme: Codable, Hashable, Sendable, Identifiable {
     }
 
     static let system = AppTheme(
-        id: "builtin.system", name: "시스템", author: "GestureHub", version: "1",
-        summary: "macOS 설정을 따릅니다", appearance: .system,
+        id: "builtin.system", name: String(localized: "시스템"), author: "GestureHub", version: "1",
+        summary: String(localized: "macOS 설정을 따릅니다"), appearance: .system,
         colors: .init(accent: ThemeColor(light: "#0A84FF", dark: "#0A84FF"),
                       canvas: ThemeColor(light: "#ECECEE", dark: "#1C1C1E"),
                       canvasGlow: ThemeColor(light: "#0A84FF14", dark: "#0A84FF24"),
@@ -117,13 +117,13 @@ struct AppTheme: Codable, Hashable, Sendable, Identifiable {
 
     static let light: AppTheme = {
         var t = AppTheme.system
-        t.id = "builtin.light"; t.name = "라이트"; t.summary = "늘 밝은 모양"; t.appearance = .light
+        t.id = "builtin.light"; t.name = String(localized: "라이트"); t.summary = String(localized: "늘 밝은 모양"); t.appearance = .light
         return t
     }()
 
     static let dark: AppTheme = {
         var t = AppTheme.system
-        t.id = "builtin.dark"; t.name = "다크"; t.summary = "늘 어두운 모양"; t.appearance = .dark
+        t.id = "builtin.dark"; t.name = String(localized: "다크"); t.summary = String(localized: "늘 어두운 모양"); t.appearance = .dark
         return t
     }()
 
@@ -161,9 +161,9 @@ struct AppTheme: Codable, Hashable, Sendable, Identifiable {
 extension ThemeAppearance {
     var label: String {
         switch self {
-        case .system: return "자동"
-        case .light: return "라이트"
-        case .dark: return "다크"
+        case .system: return String(localized: "자동")
+        case .light: return String(localized: "라이트")
+        case .dark: return String(localized: "다크")
         }
     }
 }

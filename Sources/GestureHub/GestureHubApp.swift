@@ -50,8 +50,8 @@ private struct ThemedModifier: ViewModifier {
         let themed = content
             .environment(\.theme, theme)
             .environment(\.themeTranslucency, amount)
-            // 화면 글이 모두 한국어라 날짜·숫자 표기도 한국어로 맞춘다("12시간 전").
-            .environment(\.locale, Locale(identifier: "ko_KR"))
+            // 날짜·숫자 표기("12시간 전")를 화면 언어에 맞춘다.
+            .environment(\.locale, AppLocale.current)
             .tint(theme.tint)
         if windowBackground {
             themed.containerBackground(for: .window) {
@@ -407,7 +407,7 @@ struct DevicePicker: View {
             HStack(spacing: 7) {
                 Image(systemName: deviceSymbol(model.selectedDevice?.productFamily ?? "iPhone"))
                     .foregroundStyle(theme.accent)
-                Text(model.selectedDevice?.name ?? "기기 선택")
+                Text(model.selectedDevice?.name ?? String(localized: "기기 선택"))
                     .fontWeight(.semibold)
                 if let device = model.selectedDevice {
                     Text(device.runtimeName)
@@ -422,8 +422,8 @@ struct DevicePicker: View {
 
     private func deviceMenuTitle(_ device: GHSimDeviceInfo) -> String {
         var title = "\(device.name)  ·  \(device.runtimeName)"
-        if let lease = model.leasesByDevice[device.udid], lease.owner != AppModel.humanOwner { title += "  ·  \(lease.owner) 사용 중" }
-        if model.isProtected(device.udid) { title += "  ·  보호" }
+        if let lease = model.leasesByDevice[device.udid], lease.owner != AppModel.humanOwner { title += "  ·  " + String(localized: "\(lease.owner) 사용 중") }
+        if model.isProtected(device.udid) { title += "  ·  " + String(localized: "보호") }
         return title
     }
 }
@@ -454,8 +454,8 @@ struct AgentLeaseBanner: View {
 
     private var detail: String {
         let minutes = Int(max(0, lease.remaining)) / 60
-        let left = minutes > 0 ? "\(minutes)분 남음" : "1분 안에 만료"
-        return [lease.purpose, left].compactMap { $0 }.joined(separator: "  ·  ") + "  ·  보기만 가능"
+        let left = minutes > 0 ? String(localized: "\(minutes)분 남음") : String(localized: "1분 안에 만료")
+        return [lease.purpose, left, String(localized: "보기만 가능")].compactMap { $0 }.joined(separator: "  ·  ")
     }
 }
 
@@ -582,7 +582,7 @@ struct ToolPalette: View {
 
             // 드래그할 때 함께 닿는 손가락 수
             VStack(spacing: 2) {
-                ToolButton(symbol: "plus", selected: false, help: "손가락 하나 더 (⌘1~⌘5)", small: true) {
+                ToolButton(symbol: "plus", selected: false, help: String(localized: "손가락 하나 더 (⌘1~⌘5)"), small: true) {
                     model.directFingers = min(5, model.directFingers + 1)
                 }
                 .disabled(model.directFingers >= 5)
@@ -597,7 +597,7 @@ struct ToolPalette: View {
                 }
                 .frame(width: 40, height: 34)
                 .help("드래그할 때 함께 닿는 손가락 수")
-                ToolButton(symbol: "minus", selected: false, help: "손가락 하나 덜", small: true) {
+                ToolButton(symbol: "minus", selected: false, help: String(localized: "손가락 하나 덜"), small: true) {
                     model.directFingers = max(1, model.directFingers - 1)
                 }
                 .disabled(model.directFingers <= 1)
@@ -618,7 +618,7 @@ struct ToolPalette: View {
                             .offset(x: 2, y: -2)
                     }
                     .help("고정한 손가락 \(model.pins.count)개")
-                    ToolButton(symbol: "xmark", selected: false, help: "고정 손가락 모두 지우기 (Esc)", small: true) {
+                    ToolButton(symbol: "xmark", selected: false, help: String(localized: "고정 손가락 모두 지우기 (Esc)"), small: true) {
                         model.clearPins()
                     }
                 }
@@ -634,9 +634,9 @@ struct ToolPalette: View {
 
     private func toolHelp(_ mode: PointerMode) -> String {
         switch mode {
-        case .touch: return "직접 터치: 드래그로 터치, ⇧클릭으로 손가락 고정, ⌥로 핀치·회전"
-        case .pin: return "손가락 배치: 클릭으로 손가락을 놓고 드래그로 옮김. 직접 터치 도구로 돌아가 드래그하면 모두 함께 닿음"
-        case .pick: return "제스처 위치 지정: 인스펙터에서 고른 제스처의 시작점·끝점을 화면에서 지정"
+        case .touch: return String(localized: "직접 터치: 드래그로 터치, ⇧클릭으로 손가락 고정, ⌥로 핀치·회전")
+        case .pin: return String(localized: "손가락 배치: 클릭으로 손가락을 놓고 드래그로 옮김. 직접 터치 도구로 돌아가 드래그하면 모두 함께 닿음")
+        case .pick: return String(localized: "제스처 위치 지정: 인스펙터에서 고른 제스처의 시작점·끝점을 화면에서 지정")
         }
     }
 }
@@ -724,37 +724,37 @@ struct DeviceControlBar: View {
         HStack(spacing: 2) {
             switch model.family {
             case .watch:
-                barButton("digitalcrown.horizontal.press.fill", "크라운 누르기", "⇧⌘H") { model.control(.crownPress(hold: 0.1)) }
-                barButton("arrow.up", "크라운 위로", "스크롤") { model.control(.crown(steps: 3)) }
-                barButton("arrow.down", "크라운 아래로", "스크롤") { model.control(.crown(steps: -3)) }
-                barButton("button.vertical.right.press.fill", "사이드 버튼", "") { model.control(.sideButton(hold: 0.1)) }
+                barButton("digitalcrown.horizontal.press.fill", String(localized: "크라운 누르기"), "⇧⌘H") { model.control(.crownPress(hold: 0.1)) }
+                barButton("arrow.up", String(localized: "크라운 위로"), String(localized: "스크롤")) { model.control(.crown(steps: 3)) }
+                barButton("arrow.down", String(localized: "크라운 아래로"), String(localized: "스크롤")) { model.control(.crown(steps: -3)) }
+                barButton("button.vertical.right.press.fill", String(localized: "사이드 버튼"), "") { model.control(.sideButton(hold: 0.1)) }
             case .tv:
-                barButton("tv", "TV(홈)", "⇧⌘H") { model.control(.remote(.home)) }
-                barButton("chevron.backward.circle", "뒤로(메뉴)", "Esc") { model.control(.remote(.back)) }
-                barButton("playpause.fill", "재생/일시정지", "Space") { model.control(.remote(.playPause)) }
+                barButton("tv", String(localized: "TV(홈)"), "⇧⌘H") { model.control(.remote(.home)) }
+                barButton("chevron.backward.circle", String(localized: "뒤로(메뉴)"), "Esc") { model.control(.remote(.back)) }
+                barButton("playpause.fill", String(localized: "재생/일시정지"), "Space") { model.control(.remote(.playPause)) }
             case .vision:
-                barButton("digitalcrown.horizontal.press.fill", "크라운 누르기(홈)", "⇧⌘H") { model.control(.crownPress(hold: 0.1)) }
-                barButton("minus.circle", "몰입 줄이기", "스크롤") { model.control(.crown(steps: -3)) }
-                barButton("plus.circle", "몰입 늘리기", "스크롤") { model.control(.crown(steps: 3)) }
+                barButton("digitalcrown.horizontal.press.fill", String(localized: "크라운 누르기(홈)"), "⇧⌘H") { model.control(.crownPress(hold: 0.1)) }
+                barButton("minus.circle", String(localized: "몰입 줄이기"), String(localized: "스크롤")) { model.control(.crown(steps: -3)) }
+                barButton("plus.circle", String(localized: "몰입 늘리기"), String(localized: "스크롤")) { model.control(.crown(steps: 3)) }
             default:
                 if model.isFoldable {
                     // 접는 기기: 접힘 상태와 힌지 각도를 같은 조작 바 맨 앞에 둔다.
                     FoldControls()
                     divider
                 }
-                barButton("house.fill", "홈", "⇧⌘H") { model.press(.home) }
-                barButton("lock.fill", "잠금", "⌘L") { model.press(.lock) }
-                barButton("speaker.minus.fill", "볼륨 낮추기", "⇧⌘↓") { model.press(.volumeDown) }
-                barButton("speaker.plus.fill", "볼륨 높이기", "⇧⌘↑") { model.press(.volumeUp) }
+                barButton("house.fill", String(localized: "홈"), "⇧⌘H") { model.press(.home) }
+                barButton("lock.fill", String(localized: "잠금"), "⌘L") { model.press(.lock) }
+                barButton("speaker.minus.fill", String(localized: "볼륨 낮추기"), "⇧⌘↓") { model.press(.volumeDown) }
+                barButton("speaker.plus.fill", String(localized: "볼륨 높이기"), "⇧⌘↑") { model.press(.volumeUp) }
                 divider
-                barButton("rotate.left", "왼쪽으로 돌리기", "⌘←") { model.rotateDevice(clockwise: false) }
-                barButton("rotate.right", "오른쪽으로 돌리기", "⌘→") { model.rotateDevice(clockwise: true) }
-                barButton("iphone.radiowaves.left.and.right", "흔들기", "⌃⌘Z") { model.run(.shake) }
+                barButton("rotate.left", String(localized: "왼쪽으로 돌리기"), "⌘←") { model.rotateDevice(clockwise: false) }
+                barButton("rotate.right", String(localized: "오른쪽으로 돌리기"), "⌘→") { model.rotateDevice(clockwise: true) }
+                barButton("iphone.radiowaves.left.and.right", String(localized: "흔들기"), "⌃⌘Z") { model.run(.shake) }
                 divider
-                barButton("keyboard", "화면 키보드 보이기·숨기기", "⌘K") { model.toggleSoftwareKeyboard() }
+                barButton("keyboard", String(localized: "화면 키보드 보이기·숨기기"), "⌘K") { model.toggleSoftwareKeyboard() }
             }
             divider
-            barButton("camera", "스크린샷 저장(데스크톱)", "⌘S") { model.saveScreenshot() }
+            barButton("camera", String(localized: "스크린샷 저장(데스크톱)"), "⌘S") { model.saveScreenshot() }
         }
         .font(.system(size: 14, weight: .medium))
         .padding(.horizontal, 10)
@@ -839,7 +839,7 @@ struct EmptyDeviceView: View {
                         .multilineTextAlignment(.center)
                 } else {
                     Text("조작할 시뮬레이터를 고르세요").font(.title2.weight(.semibold))
-                    Text(model.connectionError ?? "실행 중인 시뮬레이터를 고르거나, 꺼진 기기를 바로 부팅할 수 있습니다.")
+                    Text(model.connectionError ?? String(localized: "실행 중인 시뮬레이터를 고르거나, 꺼진 기기를 바로 부팅할 수 있습니다."))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
@@ -881,6 +881,55 @@ struct EmptyDeviceView: View {
 
 // MARK: - Settings
 
+/// 앱 화면 언어 고르기. macOS의 앱별 언어 설정(AppleLanguages)을 이 앱 도메인에만 쓴다.
+struct AppLanguageSection: View {
+    static let languages: [(code: String, name: String)] = [
+        ("en", "English"), ("ko", "한국어"), ("ja", "日本語"), ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文"),
+        ("ar", "العربية"), ("de", "Deutsch"), ("fr", "Français"), ("es", "Español"), ("it", "Italiano"),
+        ("pt", "Português"), ("nl", "Nederlands"), ("pl", "Polski"), ("ru", "Русский"), ("uk", "Українська"),
+        ("sv", "Svenska"),
+    ]
+    private static func saved() -> String {
+        let domain = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
+        return (domain["AppleLanguages"] as? [String])?.first ?? ""
+    }
+    private static let atLaunch = saved()
+    @State private var selection = AppLanguageSection.saved()
+
+    var body: some View {
+        Section("언어") {
+            Picker("앱 언어", selection: $selection) {
+                Text("시스템 설정 따르기").tag("")
+                Divider()
+                ForEach(Self.languages, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
+            }
+            .onChange(of: selection) { _, code in
+                if code.isEmpty {
+                    UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+                } else {
+                    UserDefaults.standard.set([code], forKey: "AppleLanguages")
+                }
+            }
+            if selection != Self.atLaunch {
+                LabeledContent {
+                    Button("지금 다시 열기") { Self.relaunch() }
+                } label: {
+                    Text("GestureHub를 다시 열면 바뀐 언어가 적용됩니다.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    static func relaunch() {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        try? task.run()
+        NSApp.terminate(nil)
+    }
+}
+
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(SettingsTab.storageKey) private var tab = SettingsTab.general.rawValue
@@ -889,6 +938,7 @@ struct SettingsView: View {
         TabView(selection: $tab) {
             Tab("일반", systemImage: "gearshape", value: SettingsTab.general.rawValue) {
             Form {
+                AppLanguageSection()
                 Section("화면") {
                     Toggle("기기 프레임 보기", isOn: $model.showFrame)
                     Toggle("닿은 손가락 표시", isOn: $model.showTouches)
@@ -911,7 +961,7 @@ struct SettingsView: View {
                 }
             }
             .formStyle(.grouped)
-            .frame(width: 560, height: 430)
+            .frame(width: 560, height: 520)
             }
 
             Tab("테마", systemImage: "paintpalette", value: SettingsTab.theme.rawValue) {
@@ -933,7 +983,7 @@ struct SettingsView: View {
                 }
             }
             .formStyle(.grouped)
-            .frame(width: 560, height: 430)
+            .frame(width: 560, height: 520)
             }
         }
     }
@@ -946,26 +996,26 @@ struct HelpView: View {
     @Environment(\.dismiss) private var dismiss
 
     private let sections: [(String, [(String, String)])] = [
-        ("여러 손가락 직접 조작", [
-            ("⇧ 클릭", "그 자리에 손가락 고정(최대 10개). 고정 손가락을 ⇧클릭하면 빼고, ⇧드래그하면 옮깁니다"),
-            ("드래그", "고정 손가락이 모두 함께 닿아 이동합니다. 클릭만 하면 N손가락 탭, 두 번 클릭하면 더블 탭"),
-            ("⌥ 드래그", "고정 손가락들의 중심을 기준으로 핀치·회전"),
-            ("⌘ 드래그", "고정 손가락은 누른 채, 커서 손가락 하나만 더해서 움직임"),
-            ("Esc", "고정 손가락 모두 지우기"),
+        (String(localized: "여러 손가락 직접 조작"), [
+            (String(localized: "⇧ 클릭"), String(localized: "그 자리에 손가락 고정(최대 10개). 고정 손가락을 ⇧클릭하면 빼고, ⇧드래그하면 옮깁니다")),
+            (String(localized: "드래그"), String(localized: "고정 손가락이 모두 함께 닿아 이동합니다. 클릭만 하면 N손가락 탭, 두 번 클릭하면 더블 탭")),
+            (String(localized: "⌥ 드래그"), String(localized: "고정 손가락들의 중심을 기준으로 핀치·회전")),
+            (String(localized: "⌘ 드래그"), String(localized: "고정 손가락은 누른 채, 커서 손가락 하나만 더해서 움직임")),
+            ("Esc", String(localized: "고정 손가락 모두 지우기")),
         ]),
-        ("고정 손가락이 없을 때", [
-            ("드래그", "왼쪽 팔레트에서 고른 손가락 수(⌘1~⌘5)만큼 나란히 터치"),
-            ("⌥ 누르고 있기", "닿을 손가락 위치가 미리 보입니다(옛 Simulator 방식)"),
-            ("⌥ 드래그", "화면 중심 기준 핀치·회전"),
-            ("⌥⇧ 드래그", "여러 손가락 평행 이동"),
-            ("가장자리에서 드래그", "홈 인디케이터·알림 센터 같은 시스템 제스처(⌃로 끄기)"),
+        (String(localized: "고정 손가락이 없을 때"), [
+            (String(localized: "드래그"), String(localized: "왼쪽 팔레트에서 고른 손가락 수(⌘1~⌘5)만큼 나란히 터치")),
+            (String(localized: "⌥ 누르고 있기"), String(localized: "닿을 손가락 위치가 미리 보입니다(옛 Simulator 방식)")),
+            (String(localized: "⌥ 드래그"), String(localized: "화면 중심 기준 핀치·회전")),
+            (String(localized: "⌥⇧ 드래그"), String(localized: "여러 손가락 평행 이동")),
+            (String(localized: "가장자리에서 드래그"), String(localized: "홈 인디케이터·알림 센터 같은 시스템 제스처(⌃로 끄기)")),
         ]),
-        ("그 밖에", [
-            ("트랙패드", "핀치·회전은 2손가락으로, 스크롤은 한 손가락 드래그로 전달"),
-            ("우클릭", "여기에 손가락 고정, 탭·길게 누르기, 제스처 시작점 지정"),
-            ("프레임 측면 버튼", "클릭하면 볼륨·전원·동작 버튼, 누르고 있으면 길게 누르기"),
-            ("키보드", "화면을 클릭한 뒤 입력하면 기기로 전달(⌘ 조합은 앱 단축키)"),
-            ("⌘↩ · ⌘. · ⇧⌘R", "제스처 실행 · 멈추기 · 직접 조작 녹화"),
+        (String(localized: "그 밖에"), [
+            (String(localized: "트랙패드"), String(localized: "핀치·회전은 2손가락으로, 스크롤은 한 손가락 드래그로 전달")),
+            (String(localized: "우클릭"), String(localized: "여기에 손가락 고정, 탭·길게 누르기, 제스처 시작점 지정")),
+            (String(localized: "프레임 측면 버튼"), String(localized: "클릭하면 볼륨·전원·동작 버튼, 누르고 있으면 길게 누르기")),
+            (String(localized: "키보드"), String(localized: "화면을 클릭한 뒤 입력하면 기기로 전달(⌘ 조합은 앱 단축키)")),
+            ("⌘↩ · ⌘. · ⇧⌘R", String(localized: "제스처 실행 · 멈추기 · 직접 조작 녹화")),
         ]),
     ]
 

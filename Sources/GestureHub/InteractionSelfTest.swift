@@ -30,6 +30,7 @@ final class InteractionSelfTest {
         if TapSelfTest.runIfRequested(model: model) { return }
         if WindowClickSelfTest.runIfRequested(model: model) { return }
         if ToolbarSelfTest.runIfRequested(model: model) { return }
+        if LocalizationSnapshot.runIfRequested(model: model) { return }
         guard ProcessInfo.processInfo.arguments.contains("--ui-selftest") else { return }
         Task { @MainActor in
             // 기기 연결을 기다린다.

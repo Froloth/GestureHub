@@ -1,0 +1,61 @@
+# PR이 main에 병합되면 모든 README의 기여자 목록을 GitHub 기여자 목록으로 다시 쓴다.
+# main은 PR로만 바꿀 수 있으므로(저장소 규칙), 바뀐 내용을 자동 PR로 올리고 바로 병합한다.
+# 필요한 저장소 설정: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+name: Contributors
+
+on:
+  # 포크에서 온 PR도 쓰기 권한 토큰이 필요해 pull_request_target을 쓴다.
+  # PR의 코드는 받지 않고 main만 받아 스크립트를 돌리므로 안전하다.
+  pull_request_target:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: contributors
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true &&
+       github.event.pull_request.head.ref != 'automation/contributors')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      BRANCH: automation/contributors
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 기여자 목록 다시 쓰기
+        env:
+          EXPECT_LOGIN: ${{ github.event.pull_request.user.login }}
+        run: python3 scripts/update-contributors.py
+
+      - name: 바뀌었으면 PR로 올려 병합
+        run: |
+          if git diff --quiet -- 'README*.md'; then
+            echo "기여자 목록 변경 없음"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add README*.md
+          git commit -m "README 기여자 목록 갱신"
+          git push --force origin "$BRANCH"
+          pr=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number')
+          if [ -z "$pr" ]; then
+            pr=$(gh pr create --base main --head "$BRANCH" \
+              --title "README 기여자 목록 갱신" \
+              --body "main에 병합된 PR에 맞춰 기여자 목록을 자동으로 갱신합니다." | sed 's#.*/##')
+          fi
+          gh pr merge "$pr" --squash --delete-branch || gh pr merge "$pr" --squash --delete-branch --auto

@@ -26,8 +26,9 @@ public struct DeviceQuery: Codable, Hashable, Sendable, CustomStringConvertible 
     }
 
     public var description: String {
-        [name.map { "이름 \($0)" }, runtime.map { "런타임 \($0)" }, family.map { "기기군 \($0)" }]
-            .compactMap { $0 }.joined(separator: ", ").ifEmpty("조건 없음")
+        [name.map { String(localized: "이름 \($0)") }, runtime.map { String(localized: "런타임 \($0)") },
+         family.map { String(localized: "기기군 \($0)") }]
+            .compactMap { $0 }.joined(separator: ", ").ifEmpty(String(localized: "조건 없음"))
     }
 }
 
@@ -73,7 +74,7 @@ public enum DeviceFamily: String, Codable, CaseIterable, Sendable {
         case .watch: return "Apple Watch"
         case .tv: return "Apple TV"
         case .vision: return "Apple Vision Pro"
-        case .unknown: return "기타"
+        case .unknown: return String(localized: "기타")
         }
     }
 }
@@ -147,7 +148,8 @@ public enum DevicePool {
                 if usable.isEmpty, let p = all.first.flatMap({ d in store.protections().first { $0.udid == d.udid } }) {
                     throw LeaseError.protected(p)
                 }
-                throw LeaseError.noMatchingDevice(query.description + (options.boot ? "" : " (꺼진 기기는 --boot로 켤 수 있음)"))
+                throw LeaseError.noMatchingDevice(options.boot ? query.description
+                    : String(localized: "\(query.description) (꺼진 기기는 --boot로 켤 수 있음)"))
             }
             Thread.sleep(forTimeInterval: 0.5)
         }

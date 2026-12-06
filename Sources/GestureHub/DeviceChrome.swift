@@ -111,13 +111,13 @@ final class DeviceChrome {
 
     private static func title(for name: String, fallback: String?) -> String {
         switch name {
-        case "volume-up": return "볼륨 +"
-        case "volume-down": return "볼륨 -"
-        case "power": return "전원(잠금)"
-        case "action": return "동작 버튼"
-        case "home": return "홈"
-        case "mute": return "무음 스위치"
-        case "camera", "camera-control": return "카메라 제어"
+        case "volume-up": return String(localized: "볼륨 +")
+        case "volume-down": return String(localized: "볼륨 -")
+        case "power": return String(localized: "전원(잠금)")
+        case "action": return String(localized: "동작 버튼")
+        case "home": return String(localized: "홈")
+        case "mute": return String(localized: "무음 스위치")
+        case "camera", "camera-control": return String(localized: "카메라 제어")
         default: return fallback ?? name
         }
     }

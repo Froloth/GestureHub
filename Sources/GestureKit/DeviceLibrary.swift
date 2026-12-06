@@ -113,7 +113,7 @@ public enum DeviceLibrary {
     public static func parseRuntimes(_ data: Data) throws -> [SimRuntimeSummary] {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let list = root["runtimes"] as? [[String: Any]] else {
-            throw GestureHubError("simctl 런타임 목록을 읽지 못했습니다")
+            throw GestureHubError(String(localized: "simctl 런타임 목록을 읽지 못했습니다"))
         }
         return list.map { r in
             let identifier = r["identifier"] as? String ?? ""
@@ -138,7 +138,7 @@ public enum DeviceLibrary {
     public static func parseDeviceTypes(_ data: Data, store: DeviceCatalogStore = .shared) throws -> [SimDeviceTypeSummary] {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let list = root["devicetypes"] as? [[String: Any]] else {
-            throw GestureHubError("simctl 기기 종류 목록을 읽지 못했습니다")
+            throw GestureHubError(String(localized: "simctl 기기 종류 목록을 읽지 못했습니다"))
         }
         return list.map { t in
             let identifier = t["identifier"] as? String ?? ""
@@ -168,7 +168,7 @@ public enum DeviceLibrary {
                                               hostArchitecture: String = DeviceLibrary.hostArchitecture) throws -> [DownloadableRuntime] {
         guard let root = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
               let list = root["downloadables"] as? [[String: Any]] else {
-            throw GestureHubError("런타임 목록 형식을 읽지 못했습니다")
+            throw GestureHubError(String(localized: "런타임 목록 형식을 읽지 못했습니다"))
         }
         var byBuild: [String: DownloadableRuntime] = [:]
         for item in list {
@@ -236,18 +236,18 @@ public enum DeviceLibrary {
     public static func createDevice(name: String, deviceType: String, runtime: String,
                                     runtimes known: [SimRuntimeSummary]? = nil) throws -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { throw GestureHubError("기기 이름을 정하세요") }
+        guard !trimmed.isEmpty else { throw GestureHubError(String(localized: "기기 이름을 정하세요")) }
         let list = try known ?? runtimes()
         if let rt = list.first(where: { $0.identifier == runtime }) {
-            guard rt.isAvailable else { throw GestureHubError("\(rt.name) 런타임을 지금 쓸 수 없습니다") }
+            guard rt.isAvailable else { throw GestureHubError(String(localized: "\(rt.name) 런타임을 지금 쓸 수 없습니다")) }
             if !rt.supportedDeviceTypes.isEmpty, !rt.supportedDeviceTypes.contains(deviceType) {
-                throw GestureHubError("\(rt.name)에서는 이 기기 종류를 만들 수 없습니다: \(deviceType)")
+                throw GestureHubError(String(localized: "\(rt.name)에서는 이 기기 종류를 만들 수 없습니다: \(deviceType)"))
             }
         }
         let output = try Shell.run(Shell.simctl, ["create", trimmed, deviceType, runtime])
         let udid = output.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
             .last { UUID(uuidString: $0) != nil }
-        guard let udid else { throw GestureHubError("기기를 만들었지만 UDID를 읽지 못했습니다: \(output)") }
+        guard let udid else { throw GestureHubError(String(localized: "기기를 만들었지만 UDID를 읽지 못했습니다: \(output)")) }
         return udid
     }
 
@@ -319,7 +319,7 @@ public final class LibraryJob: @unchecked Sendable {
     /// 명령을 시작한다. onUpdate는 뒤 스레드에서 불린다.
     public func start(onUpdate: @escaping @Sendable (Update) -> Void) {
         if dryRun {
-            onUpdate(Update(fraction: 1, message: "실행하지 않음(dry run): \(commandLine)", finished: true, succeeded: true, cancelled: false))
+            onUpdate(Update(fraction: 1, message: String(localized: "실행하지 않음(dry run): \(commandLine)"), finished: true, succeeded: true, cancelled: false))
             return
         }
         let task = Process()
@@ -359,7 +359,9 @@ public final class LibraryJob: @unchecked Sendable {
             self.process = nil
             self.lock.unlock()
             let ok = process.terminationStatus == 0 && !cancelled
-            let message = cancelled ? "취소했습니다" : (ok ? "끝났습니다" : "실패했습니다 (종료 코드 \(process.terminationStatus)): \(tail.text)")
+            let message = cancelled ? String(localized: "취소했습니다")
+                : (ok ? String(localized: "끝났습니다")
+                      : String(localized: "실패했습니다 (종료 코드 \(process.terminationStatus)): \(tail.text)"))
             onUpdate(Update(fraction: ok ? 1 : fraction, message: message, finished: true, succeeded: ok, cancelled: cancelled))
         }
         do {
@@ -367,9 +369,9 @@ public final class LibraryJob: @unchecked Sendable {
             process = task
             lock.unlock()
             try task.run()
-            onUpdate(Update(fraction: nil, message: "시작: \(commandLine)", finished: false, succeeded: false, cancelled: false))
+            onUpdate(Update(fraction: nil, message: String(localized: "시작: \(commandLine)"), finished: false, succeeded: false, cancelled: false))
         } catch {
-            onUpdate(Update(fraction: nil, message: "시작하지 못했습니다: \(error.localizedDescription)", finished: true, succeeded: false, cancelled: false))
+            onUpdate(Update(fraction: nil, message: String(localized: "시작하지 못했습니다: \(error.localizedDescription)"), finished: true, succeeded: false, cancelled: false))
         }
     }
 

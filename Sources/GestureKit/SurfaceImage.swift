@@ -17,10 +17,10 @@ public enum SurfaceImage {
     public static func png(_ image: CGImage) throws -> Data {
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else {
-            throw GestureHubError("PNG를 만들지 못했습니다")
+            throw GestureHubError(String(localized: "PNG를 만들지 못했습니다"))
         }
         CGImageDestinationAddImage(dest, image, nil)
-        guard CGImageDestinationFinalize(dest) else { throw GestureHubError("PNG를 만들지 못했습니다") }
+        guard CGImageDestinationFinalize(dest) else { throw GestureHubError(String(localized: "PNG를 만들지 못했습니다")) }
         return data as Data
     }
 }

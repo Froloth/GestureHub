@@ -21,13 +21,15 @@ public enum DeviceControl: Codable, Hashable, Sendable {
     public var summary: String {
         switch self {
         case .hinge(let position, _):
-            return String(format: "힌지 %.0f°", position * 180) + " (\(HingePosture(position: position).label))"
-        case .crown(let steps): return String(format: "크라운 %@%.0f칸", steps >= 0 ? "위로 " : "아래로 ", abs(steps))
-        case .crownPress(let hold): return hold >= 0.5 ? "크라운 길게 누르기" : "크라운 누르기"
-        case .sideButton(let hold): return hold >= 0.5 ? "사이드 버튼 길게 누르기" : "사이드 버튼"
-        case .actionButton(let hold): return hold >= 0.5 ? "동작 버튼 길게 누르기" : "동작 버튼"
-        case .cameraControl: return "카메라 제어"
-        case .remote(let button): return "리모컨: \(button.label)"
+            return String(localized: "힌지 \(position * 180, format: .number.precision(.fractionLength(0)))° (\(HingePosture(position: position).label))")
+        case .crown(let steps):
+            let count = abs(steps).formatted(.number.precision(.fractionLength(0)))
+            return steps >= 0 ? String(localized: "크라운 위로 \(count)칸") : String(localized: "크라운 아래로 \(count)칸")
+        case .crownPress(let hold): return hold >= 0.5 ? String(localized: "크라운 길게 누르기") : String(localized: "크라운 누르기")
+        case .sideButton(let hold): return hold >= 0.5 ? String(localized: "사이드 버튼 길게 누르기") : String(localized: "사이드 버튼")
+        case .actionButton(let hold): return hold >= 0.5 ? String(localized: "동작 버튼 길게 누르기") : String(localized: "동작 버튼")
+        case .cameraControl: return String(localized: "카메라 제어")
+        case .remote(let button): return String(localized: "리모컨: \(button.label)")
         }
     }
 
@@ -52,14 +54,14 @@ public enum RemoteButton: String, Codable, CaseIterable, Sendable, Identifiable 
 
     public var label: String {
         switch self {
-        case .up: return "위"
-        case .down: return "아래"
-        case .left: return "왼쪽"
-        case .right: return "오른쪽"
-        case .select: return "선택"
-        case .back: return "뒤로(메뉴)"
-        case .playPause: return "재생/일시정지"
-        case .home: return "TV(홈)"
+        case .up: return String(localized: "위쪽")
+        case .down: return String(localized: "아래쪽")
+        case .left: return String(localized: "왼쪽")
+        case .right: return String(localized: "오른쪽")
+        case .select: return String(localized: "선택")
+        case .back: return String(localized: "뒤로(메뉴)")
+        case .playPause: return String(localized: "재생/일시정지")
+        case .home: return String(localized: "TV(홈)")
         }
     }
 
@@ -114,9 +116,9 @@ public enum HingePosture: String, CaseIterable, Sendable, Identifiable {
 
     public var label: String {
         switch self {
-        case .closed: return "닫힘"
-        case .book: return "반쯤 펼침"
-        case .open: return "펼침"
+        case .closed: return String(localized: "닫힘")
+        case .book: return String(localized: "반쯤 펼침")
+        case .open: return String(localized: "펼침")
         }
     }
 }
@@ -142,7 +144,7 @@ extension DeviceController {
     }
 
     public func apply(_ control: DeviceControl) throws {
-        guard supports(control) else { throw GestureHubError("\(name)에서는 \(control.summary)을(를) 쓸 수 없습니다") }
+        guard supports(control) else { throw GestureHubError(String(localized: "\(name)에서는 \(control.summary)을(를) 쓸 수 없습니다")) }
         let profile = self.profile
         switch control {
         case .hinge(let position, let duration):
@@ -187,7 +189,7 @@ extension DeviceController {
     }
 
     private func hid(_ usage: HIDUsage?, hold: Double) throws {
-        guard let usage else { throw GestureHubError("\(name)의 기기 프로필에 이 버튼이 없습니다") }
+        guard let usage else { throw GestureHubError(String(localized: "\(name)의 기기 프로필에 이 버튼이 없습니다")) }
         try hid(page: usage.page, usage: usage.usage, hold: hold)
     }
 

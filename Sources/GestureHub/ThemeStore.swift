@@ -60,17 +60,17 @@ final class ThemeStore: ObservableObject {
 
         var label: String {
             switch self {
-            case .theme: return "테마 따르기"
-            case .off: return "끔"
-            case .subtle: return "약하게"
-            case .strong: return "강하게"
+            case .theme: return String(localized: "테마 따르기")
+            case .off: return String(localized: "끔")
+            case .subtle: return String(localized: "약하게")
+            case .strong: return String(localized: "강하게")
             }
         }
 
         /// 숫자 값을 사람이 읽는 말로.
         static func describe(_ amount: Double) -> String {
-            if amount <= 0.01 { return "끔" }
-            return amount < 0.5 ? "약하게" : "강하게"
+            if amount <= 0.01 { return String(localized: "끔") }
+            return amount < 0.5 ? String(localized: "약하게") : String(localized: "강하게")
         }
     }
 
@@ -212,24 +212,24 @@ final class ThemeStore: ObservableObject {
             } catch let error as ThemeValidationError {
                 failures.append("\(url.lastPathComponent)\n\(error.localizedDescription)")
             } catch {
-                failures.append("\(url.lastPathComponent)\n파일을 읽거나 저장하지 못했습니다. \(error.localizedDescription)")
+                failures.append(String(localized: "\(url.lastPathComponent)\n파일을 읽거나 저장하지 못했습니다. \(error.localizedDescription)"))
             }
         }
         if let theme = lastImported {
             select(theme.id)
-            showNotice("‘\(theme.name)’ 테마를 가져와 적용했습니다")
+            showNotice(String(localized: "‘\(theme.name)’ 테마를 가져와 적용했습니다"))
         }
         if !failures.isEmpty {
-            presentProblem(failures.count == 1 ? "테마를 가져오지 못했습니다" : "테마 \(failures.count)개를 가져오지 못했습니다",
+            presentProblem(failures.count == 1 ? String(localized: "테마를 가져오지 못했습니다") : String(localized: "테마 \(failures.count)개를 가져오지 못했습니다"),
                            failures.joined(separator: "\n\n"))
         }
     }
 
     func openImportPanel() {
         let panel = NSOpenPanel()
-        panel.title = "테마 가져오기"
-        panel.prompt = "가져오기"
-        panel.message = "GestureHub 테마 파일(.ghtheme, .json)을 고르세요."
+        panel.title = String(localized: "테마 가져오기")
+        panel.prompt = String(localized: "테마 가져오기")
+        panel.message = String(localized: "GestureHub 테마 파일(.ghtheme, .json)을 고르세요.")
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.allowedContentTypes = [.json] + [UTType(filenameExtension: "ghtheme")].compactMap { $0 }
@@ -251,16 +251,16 @@ final class ThemeStore: ObservableObject {
         let wasSelected = selectedID == id
         reloadInstalled()
         if wasSelected { select(AppTheme.system.id) }
-        showNotice("‘\(theme.name)’ 테마를 휴지통으로 옮겼습니다")
+        showNotice(String(localized: "‘\(theme.name)’ 테마를 휴지통으로 옮겼습니다"))
     }
 
     /// 테마를 파일로 저장한다. 새 테마를 만들 때 출발점으로 쓴다.
     func export(_ theme: AppTheme) {
         guard let data = try? ThemeFile.encode(theme) else { return }
         let panel = NSSavePanel()
-        panel.title = "테마 내보내기"
-        panel.prompt = "내보내기"
-        panel.message = "이 파일의 색을 고쳐 나만의 테마를 만들 수 있습니다. id와 name도 바꿔 주세요."
+        panel.title = String(localized: "테마 내보내기")
+        panel.prompt = String(localized: "내보내기")
+        panel.message = String(localized: "이 파일의 색을 고쳐 나만의 테마를 만들 수 있습니다. id와 name도 바꿔 주세요.")
         panel.nameFieldStringValue = "\(theme.isBuiltIn ? "my-" + theme.id.replacingOccurrences(of: "builtin.", with: "") : theme.id).ghtheme"
         panel.allowedContentTypes = [UTType(filenameExtension: "ghtheme") ?? .json]
         panel.begin { response in
@@ -281,7 +281,7 @@ final class ThemeStore: ObservableObject {
         alert.alertStyle = .warning
         alert.messageText = title
         alert.informativeText = message
-        alert.addButton(withTitle: "확인")
+        alert.addButton(withTitle: String(localized: "확인"))
         if let window = NSApp.keyWindow ?? NSApp.mainWindow, window.attachedSheet == nil {
             alert.beginSheetModal(for: window)
         } else {
@@ -327,11 +327,11 @@ final class ThemeStore: ObservableObject {
             do {
                 decoded = try JSONDecoder().decode(ThemeCatalog.self, from: data)
             } catch {
-                catalog = .failed(title: "테마 목록을 읽지 못했습니다", detail: "저장소의 index.json 형식이 이 앱과 맞지 않습니다. 앱을 업데이트하거나 잠시 뒤 다시 시도하세요.")
+                catalog = .failed(title: String(localized: "테마 목록을 읽지 못했습니다"), detail: String(localized: "저장소의 index.json 형식이 이 앱과 맞지 않습니다. 앱을 업데이트하거나 잠시 뒤 다시 시도하세요."))
                 return
             }
             if decoded.formatVersion > ThemeFile.supportedFormat {
-                catalog = .failed(title: "앱 업데이트가 필요합니다", detail: "테마 저장소가 더 새로운 형식을 씁니다. GestureHub를 업데이트하면 테마를 받을 수 있습니다.")
+                catalog = .failed(title: String(localized: "앱 업데이트가 필요합니다"), detail: String(localized: "테마 저장소가 더 새로운 형식을 씁니다. GestureHub를 업데이트하면 테마를 받을 수 있습니다."))
                 return
             }
             catalog = .loaded(decoded.themes.filter { ThemeFile.isValidID($0.id) && !$0.id.hasPrefix("builtin.") })
@@ -344,7 +344,7 @@ final class ThemeStore: ObservableObject {
     func download(_ entry: ThemeCatalogEntry) async {
         guard !downloading.contains(entry.id) else { return }
         guard let url = Self.fileURL(for: entry.path) else {
-            presentProblem("‘\(entry.name)’ 테마를 받지 못했습니다", "저장소에 적힌 파일 경로가 올바르지 않습니다.")
+            presentProblem(String(localized: "‘\(entry.name)’ 테마를 받지 못했습니다"), String(localized: "저장소에 적힌 파일 경로가 올바르지 않습니다."))
             return
         }
         let updating = isInstalled(entry.id)
@@ -354,15 +354,15 @@ final class ThemeStore: ObservableObject {
             let data = try await fetch(url)
             let theme = try ThemeFile.decode(data)
             guard theme.id == entry.id else {
-                throw ThemeValidationError(problems: ["받은 파일의 id(\(theme.id))가 목록의 id(\(entry.id))와 다릅니다."])
+                throw ThemeValidationError(problems: [String(localized: "받은 파일의 id(\(theme.id))가 목록의 id(\(entry.id))와 다릅니다.")])
             }
             try install(data)
             select(theme.id)
-            showNotice(updating ? "‘\(theme.name)’ 테마를 업데이트했습니다" : "‘\(theme.name)’ 테마를 받아 적용했습니다")
+            showNotice(updating ? String(localized: "‘\(theme.name)’ 테마를 업데이트했습니다") : String(localized: "‘\(theme.name)’ 테마를 받아 적용했습니다"))
         } catch let error as ThemeValidationError {
-            presentProblem("‘\(entry.name)’ 테마를 설치하지 못했습니다", error.localizedDescription)
+            presentProblem(String(localized: "‘\(entry.name)’ 테마를 설치하지 못했습니다"), error.localizedDescription)
         } catch {
-            presentProblem("‘\(entry.name)’ 테마를 받지 못했습니다", Self.describeDetail(error))
+            presentProblem(String(localized: "‘\(entry.name)’ 테마를 받지 못했습니다"), Self.describeDetail(error))
         }
     }
 
@@ -384,31 +384,31 @@ final class ThemeStore: ObservableObject {
     }
 
     private static func describeTitle(_ error: Error) -> String {
-        if let http = error as? HTTPStatusError, http.code == 404 { return "테마 저장소가 아직 준비되지 않았습니다" }
+        if let http = error as? HTTPStatusError, http.code == 404 { return String(localized: "테마 저장소가 아직 준비되지 않았습니다") }
         if let url = error as? URLError {
             switch url.code {
-            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed: return "인터넷에 연결되어 있지 않습니다"
-            case .timedOut: return "테마 저장소가 응답하지 않습니다"
-            case .fileDoesNotExist: return "테마 저장소가 아직 준비되지 않았습니다"
+            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed: return String(localized: "인터넷에 연결되어 있지 않습니다")
+            case .timedOut: return String(localized: "테마 저장소가 응답하지 않습니다")
+            case .fileDoesNotExist: return String(localized: "테마 저장소가 아직 준비되지 않았습니다")
             default: break
             }
         }
-        return "테마 목록을 불러오지 못했습니다"
+        return String(localized: "테마 목록을 불러오지 못했습니다")
     }
 
     private static func describeDetail(_ error: Error) -> String {
         if let http = error as? HTTPStatusError {
-            if http.code == 404 { return "아직 공개된 테마 목록이 없습니다. 테마 파일이 있다면 ‘가져오기…’로 바로 넣을 수 있습니다." }
-            return "서버가 \(http.code) 오류를 돌려주었습니다. 잠시 뒤 다시 시도하세요."
+            if http.code == 404 { return String(localized: "아직 공개된 테마 목록이 없습니다. 테마 파일이 있다면 ‘가져오기…’로 바로 넣을 수 있습니다.") }
+            return String(localized: "서버가 \(http.code) 오류를 돌려주었습니다. 잠시 뒤 다시 시도하세요.")
         }
         if let url = error as? URLError {
             switch url.code {
             case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed:
-                return "연결되면 다시 시도하세요. 내장 테마와 이미 받은 테마는 그대로 쓸 수 있습니다."
+                return String(localized: "연결되면 다시 시도하세요. 내장 테마와 이미 받은 테마는 그대로 쓸 수 있습니다.")
             case .timedOut:
-                return "잠시 뒤 다시 시도하세요."
+                return String(localized: "잠시 뒤 다시 시도하세요.")
             case .fileDoesNotExist:
-                return "아직 공개된 테마 목록이 없습니다. 테마 파일이 있다면 ‘가져오기…’로 바로 넣을 수 있습니다."
+                return String(localized: "아직 공개된 테마 목록이 없습니다. 테마 파일이 있다면 ‘가져오기…’로 바로 넣을 수 있습니다.")
             default:
                 return url.localizedDescription
             }

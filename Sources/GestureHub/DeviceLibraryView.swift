@@ -39,7 +39,7 @@ struct DeviceLibraryView: View {
 
     private var downloadTitle: String {
         guard let r = model.pendingDownload else { return "" }
-        return "\(r.name)(\(r.sizeLabel))를 내려받을까요?"
+        return String(localized: "\(r.name)(\(r.sizeLabel))를 내려받을까요?")
     }
 
     private var downloadDialogShown: Binding<Bool> {
@@ -144,7 +144,7 @@ private struct NewDevicePane: View {
             } else {
                 ContentUnavailableView(model.isLoading ? "기기 종류를 읽는 중" : "기기 종류가 없습니다",
                                        systemImage: model.family.librarySymbol,
-                                       description: Text(model.lastError ?? "왼쪽에서 기기군을 고르세요."))
+                                       description: Text(model.lastError ?? String(localized: "왼쪽에서 기기군을 고르세요.")))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -200,7 +200,7 @@ private struct TypeRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(type.name)
                     .lineLimit(1)
-                Text(supported ? type.modelIdentifier : "런타임 필요")
+                Text(supported ? type.modelIdentifier : String(localized: "런타임 필요"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -303,7 +303,7 @@ private struct NewDeviceDetail: View {
     private var subtitle: String {
         var parts = [type.family.label]
         if !type.modelIdentifier.isEmpty { parts.append(type.modelIdentifier) }
-        if !type.minRuntimeVersion.isEmpty { parts.append("\(type.minRuntimeVersion) 이상") }
+        if !type.minRuntimeVersion.isEmpty { parts.append(String(localized: "\(type.minRuntimeVersion) 이상")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -484,7 +484,7 @@ private struct CatalogPane: View {
                         .foregroundStyle(.secondary)
                 }
                 if let updated = status.updated { LabeledContent("고친 날", value: updated) }
-                LabeledContent("프로필", value: "\(status.profileCount)개")
+                LabeledContent("프로필", value: String(localized: "\(status.profileCount)개"))
                 LabeledContent("마지막 확인") {
                     if let checked = status.lastChecked {
                         Text(checked, format: .relative(presentation: .named))

@@ -16,10 +16,20 @@ public enum ScreenEdge: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var label: String {
         switch self {
-        case .top: return "위"
-        case .bottom: return "아래"
-        case .left: return "왼쪽"
-        case .right: return "오른쪽"
+        case .top: return String(localized: "위")
+        case .bottom: return String(localized: "아래")
+        case .left: return String(localized: "왼쪽")
+        case .right: return String(localized: "오른쪽")
+        }
+    }
+
+    /// "위에서"처럼 어느 가장자리에서 시작하는지 나타내는 말.
+    public var fromLabel: String {
+        switch self {
+        case .top: return String(localized: "위에서")
+        case .bottom: return String(localized: "아래에서")
+        case .left: return String(localized: "왼쪽에서")
+        case .right: return String(localized: "오른쪽에서")
         }
     }
 }

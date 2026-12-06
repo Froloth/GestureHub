@@ -97,7 +97,7 @@ Dracula و Nord و Tokyo Night و Catppuccin و Gruvbox و Solarized و One Dark
 > [!NOTE]
 > **المتطلبات**: macOS 26 أو أحدث، وجهاز Mac بمعالج Apple Silicon، و Xcode مع بيئات تشغيل المحاكي (تم الاختبار على Xcode 27.2).
 > التطبيق موقّع بشهادة Developer ID وموثّق من Apple. ولأنه يستخدم أطر المحاكي في Xcode مباشرة، فهو يُوزَّع هنا بدلًا من App Store.
-> واجهة التطبيق متوفرة حاليًا باللغة الكورية فقط.
+> التطبيق متوفر بـ 16 لغة ويتبع لغة جهاز Mac. يمكنك أيضًا اختيار اللغة من الإعدادات > عام.
 
 ## التحكم المباشر
 
@@ -204,9 +204,11 @@ swift test                       # اختبارات الوحدات
 
 ## المساهمون
 
-<a href="https://github.com/bbdyno/GestureHub/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=bbdyno/GestureHub" alt="المساهمون في GestureHub">
-</a>
+<!-- CONTRIBUTORS:START -->
+<table>
+<tr><td align="center"><a href="https://github.com/bbdyno" title="bbdyno (120)"><img src="https://github.com/bbdyno.png?size=128" width="64" height="64" alt="bbdyno"><br><sub><b>bbdyno</b></sub></a></td></tr>
+</table>
+<!-- CONTRIBUTORS:END -->
 
 ## الترخيص
 

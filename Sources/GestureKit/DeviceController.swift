@@ -22,12 +22,12 @@ public enum HardwareButton: String, Codable, CaseIterable, Sendable, Identifiabl
 
     public var label: String {
         switch self {
-        case .home: return "홈"
-        case .lock: return "잠금(전원)"
-        case .side: return "측면"
+        case .home: return String(localized: "홈")
+        case .lock: return String(localized: "잠금(전원)")
+        case .side: return String(localized: "측면")
         case .siri: return "Siri"
-        case .volumeUp: return "볼륨 +"
-        case .volumeDown: return "볼륨 -"
+        case .volumeUp: return String(localized: "볼륨 +")
+        case .volumeDown: return String(localized: "볼륨 -")
         case .applePay: return "Apple Pay"
         }
     }
@@ -68,10 +68,10 @@ public enum DeviceOrientation: String, Codable, CaseIterable, Sendable, Identifi
 
     public var label: String {
         switch self {
-        case .portrait: return "세로"
-        case .landscapeLeft: return "가로(왼쪽)"
-        case .landscapeRight: return "가로(오른쪽)"
-        case .portraitUpsideDown: return "세로(뒤집힘)"
+        case .portrait: return String(localized: "세로")
+        case .landscapeLeft: return String(localized: "가로(왼쪽)")
+        case .landscapeRight: return String(localized: "가로(오른쪽)")
+        case .portraitUpsideDown: return String(localized: "세로(뒤집힘)")
         }
     }
 }
@@ -367,8 +367,8 @@ public final class DeviceController: @unchecked Sendable {
     }
 
     public func screenshotPNG() throws -> Data {
-        guard let surface = copySurface() else { throw GestureHubError("화면 프레임버퍼를 읽지 못했습니다") }
-        guard let image = SurfaceImage.cgImage(from: surface) else { throw GestureHubError("이미지로 바꾸지 못했습니다") }
+        guard let surface = copySurface() else { throw GestureHubError(String(localized: "화면 프레임버퍼를 읽지 못했습니다")) }
+        guard let image = SurfaceImage.cgImage(from: surface) else { throw GestureHubError(String(localized: "이미지로 바꾸지 못했습니다")) }
         return try SurfaceImage.png(image)
     }
 }
@@ -408,7 +408,7 @@ public enum Shell {
         let output = String(decoding: outData, as: UTF8.self)
         guard task.terminationStatus == 0 else {
             let message = String(decoding: errData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-            throw GestureHubError("\(([path] + args).joined(separator: " ")) 실패: \(message.isEmpty ? output : message)")
+            throw GestureHubError(String(localized: "\(([path] + args).joined(separator: " ")) 실패: \(message.isEmpty ? output : message)"))
         }
         return output
     }

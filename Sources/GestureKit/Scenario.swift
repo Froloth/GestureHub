@@ -43,25 +43,30 @@ public enum StepAction: Codable, Hashable, Sendable {
         case .gesture(let spec): return spec.summary
         case .touches(let seq):
             let fingers = seq.samples.map(\.points.count).max() ?? 0
-            return String(format: "녹화한 터치 · %d손가락 · %.1f초", fingers, seq.duration)
-        case .wait(let s): return String(format: "%.1f초 기다리기", s)
-        case .button(let b, let hold): return hold >= 0.5 ? "\(b.label) 버튼 \(String(format: "%.1f", hold))초 누르기" : "\(b.label) 버튼"
-        case .text(let t): return "텍스트 입력: \(t)"
-        case .orientation(let o): return "화면 방향: \(o.label)"
-        case .shake: return "흔들기"
-        case .appearance(let dark): return dark ? "다크 모드" : "라이트 모드"
-        case .openURL(let url): return "URL 열기: \(url)"
-        case .launchApp(let id): return "앱 실행: \(id)"
+            return String(localized: "녹화한 터치 · \(fingers)손가락 · \(seq.duration, format: .number.precision(.fractionLength(1)))초")
+        case .wait(let s): return String(localized: "\(s, format: .number.precision(.fractionLength(1)))초 기다리기")
+        case .button(let b, let hold): return hold >= 0.5
+            ? String(localized: "\(b.label) 버튼 \(hold, format: .number.precision(.fractionLength(1)))초 누르기")
+            : String(localized: "\(b.label) 버튼")
+        case .text(let t): return String(localized: "텍스트 입력: \(t)")
+        case .orientation(let o): return String(localized: "화면 방향: \(o.label)")
+        case .shake: return String(localized: "흔들기")
+        case .appearance(let dark): return dark ? String(localized: "다크 모드") : String(localized: "라이트 모드")
+        case .openURL(let url): return String(localized: "URL 열기: \(url)")
+        case .launchApp(let id): return String(localized: "앱 실행: \(id)")
         case .expectScreen(let name, let tolerance, let region):
-            return String(format: "화면 확인: %@ (허용 %.1f%%%@)", name, tolerance * 100, region == nil ? "" : " · 영역")
-        case .captureScreenshot(let name): return "스크린샷 남기기: \(name)"
-        case .terminateApp(let id): return "앱 종료: \(id)"
-        case .location(let lat, let lon): return String(format: "위치: %.4f, %.4f", lat, lon)
-        case .push(let id, _): return "푸시 알림 보내기: \(id)"
-        case .privacy(let grant, let service, let id): return "\(grant ? "권한 허용" : "권한 취소"): \(service) · \(id)"
-        case .statusBarOverride(let on): return on ? "상태바 고정(9:41)" : "상태바 원래대로"
-        case .contentSize(let size): return "글자 크기: \(size.label)"
-        case .increaseContrast(let on): return on ? "대비 높이기 켬" : "대비 높이기 끔"
+            let percent = (tolerance * 100).formatted(.number.precision(.fractionLength(1)))
+            return region == nil
+                ? String(localized: "화면 확인: \(name) (허용 \(percent)%)")
+                : String(localized: "화면 확인: \(name) (허용 \(percent)% · 영역)")
+        case .captureScreenshot(let name): return String(localized: "스크린샷 남기기: \(name)")
+        case .terminateApp(let id): return String(localized: "앱 종료: \(id)")
+        case .location(let lat, let lon): return String(localized: "위치: \(lat, format: .number.precision(.fractionLength(4))), \(lon, format: .number.precision(.fractionLength(4)))")
+        case .push(let id, _): return String(localized: "푸시 알림 보내기: \(id)")
+        case .privacy(let grant, let service, let id): return grant ? String(localized: "권한 허용: \(service) · \(id)") : String(localized: "권한 취소: \(service) · \(id)")
+        case .statusBarOverride(let on): return on ? String(localized: "상태바 고정(9:41)") : String(localized: "상태바 원래대로")
+        case .contentSize(let size): return String(localized: "글자 크기: \(size.label)")
+        case .increaseContrast(let on): return on ? String(localized: "대비 높이기 켬") : String(localized: "대비 높이기 끔")
         case .control(let control): return control.summary
         case .vision(let action): return action.summary
         }

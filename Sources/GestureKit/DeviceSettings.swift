@@ -19,18 +19,18 @@ public enum ContentSize: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var label: String {
         switch self {
-        case .extraSmall: return "아주 작게 (XS)"
-        case .small: return "작게 (S)"
-        case .medium: return "조금 작게 (M)"
-        case .large: return "기본 (L)"
-        case .extraLarge: return "크게 (XL)"
-        case .extraExtraLarge: return "더 크게 (XXL)"
-        case .extraExtraExtraLarge: return "가장 크게 (XXXL)"
-        case .accessibilityMedium: return "손쉬운 사용 1 (AX1)"
-        case .accessibilityLarge: return "손쉬운 사용 2 (AX2)"
-        case .accessibilityExtraLarge: return "손쉬운 사용 3 (AX3)"
-        case .accessibilityExtraExtraLarge: return "손쉬운 사용 4 (AX4)"
-        case .accessibilityExtraExtraExtraLarge: return "손쉬운 사용 5 (AX5)"
+        case .extraSmall: return String(localized: "아주 작게 (XS)")
+        case .small: return String(localized: "작게 (S)")
+        case .medium: return String(localized: "조금 작게 (M)")
+        case .large: return String(localized: "기본 (L)")
+        case .extraLarge: return String(localized: "크게 (XL)")
+        case .extraExtraLarge: return String(localized: "더 크게 (XXL)")
+        case .extraExtraExtraLarge: return String(localized: "가장 크게 (XXXL)")
+        case .accessibilityMedium: return String(localized: "손쉬운 사용 1 (AX1)")
+        case .accessibilityLarge: return String(localized: "손쉬운 사용 2 (AX2)")
+        case .accessibilityExtraLarge: return String(localized: "손쉬운 사용 3 (AX3)")
+        case .accessibilityExtraExtraLarge: return String(localized: "손쉬운 사용 4 (AX4)")
+        case .accessibilityExtraExtraExtraLarge: return String(localized: "손쉬운 사용 5 (AX5)")
         }
     }
 

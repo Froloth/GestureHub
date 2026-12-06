@@ -35,6 +35,10 @@ cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 if [[ -d "$BIN/GestureHub_GestureHub.bundle" ]]; then
   cp -R "$BIN/GestureHub_GestureHub.bundle" "$APP/Contents/Resources/GestureHub_GestureHub.bundle"
 fi
+# 화면 문자열 번역. 원문(한국어)이 키라서 ko.lproj는 비어 있어도 된다(키가 그대로 보임).
+xcrun xcstringstool compile "$ROOT/Resources/Localizable.xcstrings" --output-directory "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/Resources/ko.lproj"
+: > "$APP/Contents/Resources/ko.lproj/Localizable.strings"
 # 번들에 넣은 서드파티 아이콘의 라이선스 고지.
 cp "$ROOT/THIRD_PARTY_NOTICES.md" "$APP/Contents/Resources/THIRD_PARTY_NOTICES.md"
 

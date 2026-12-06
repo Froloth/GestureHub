@@ -36,7 +36,7 @@ public struct InputKeyboard: Hashable, Sendable, Identifiable {
 
     public var label: String {
         KeyboardCatalog.all.first { $0.identifier == identifier }?.label
-            ?? Locale(identifier: "ko_KR").localizedString(forIdentifier: mode)
+            ?? AppLocale.current.localizedString(forIdentifier: mode)
             ?? mode
     }
 }
@@ -50,20 +50,20 @@ public enum KeyboardCatalog {
     }
 
     public static let all: [Entry] = [
-        Entry(identifier: "en_US@sw=QWERTY;hw=Automatic", label: "영어(미국)"),
-        Entry(identifier: "ko_KR@sw=Korean;hw=Automatic", label: "한국어(두벌식)"),
-        Entry(identifier: "ko_KR@sw=Korean10Key;hw=Automatic", label: "한국어(10키)"),
-        Entry(identifier: "ja_JP-Romaji@sw=QWERTY-Japanese;hw=Automatic", label: "일본어(로마자)"),
-        Entry(identifier: "ja_JP-Kana@sw=Kana;hw=Automatic", label: "일본어(가나)"),
-        Entry(identifier: "zh_Hans-Pinyin@sw=Pinyin10-Simplified;hw=Automatic", label: "중국어 간체(병음)"),
-        Entry(identifier: "zh_Hant-Zhuyin@sw=Zhuyin;hw=Automatic", label: "중국어 번체(주음)"),
-        Entry(identifier: "en_GB@sw=QWERTY;hw=Automatic", label: "영어(영국)"),
-        Entry(identifier: "fr_FR@sw=AZERTY;hw=Automatic", label: "프랑스어"),
-        Entry(identifier: "de_DE@sw=QWERTZ;hw=Automatic", label: "독일어"),
-        Entry(identifier: "es_ES@sw=QWERTY-Spanish;hw=Automatic", label: "스페인어"),
-        Entry(identifier: "vi_VN@sw=QWERTY-Vietnamese;hw=Automatic", label: "베트남어"),
-        Entry(identifier: "ar@sw=Arabic;hw=Automatic", label: "아랍어"),
-        Entry(identifier: "emoji@sw=Emoji", label: "이모지"),
+        Entry(identifier: "en_US@sw=QWERTY;hw=Automatic", label: String(localized: "영어(미국)")),
+        Entry(identifier: "ko_KR@sw=Korean;hw=Automatic", label: String(localized: "한국어(두벌식)")),
+        Entry(identifier: "ko_KR@sw=Korean10Key;hw=Automatic", label: String(localized: "한국어(10키)")),
+        Entry(identifier: "ja_JP-Romaji@sw=QWERTY-Japanese;hw=Automatic", label: String(localized: "일본어(로마자)")),
+        Entry(identifier: "ja_JP-Kana@sw=Kana;hw=Automatic", label: String(localized: "일본어(가나)")),
+        Entry(identifier: "zh_Hans-Pinyin@sw=Pinyin10-Simplified;hw=Automatic", label: String(localized: "중국어 간체(병음)")),
+        Entry(identifier: "zh_Hant-Zhuyin@sw=Zhuyin;hw=Automatic", label: String(localized: "중국어 번체(주음)")),
+        Entry(identifier: "en_GB@sw=QWERTY;hw=Automatic", label: String(localized: "영어(영국)")),
+        Entry(identifier: "fr_FR@sw=AZERTY;hw=Automatic", label: String(localized: "프랑스어")),
+        Entry(identifier: "de_DE@sw=QWERTZ;hw=Automatic", label: String(localized: "독일어")),
+        Entry(identifier: "es_ES@sw=QWERTY-Spanish;hw=Automatic", label: String(localized: "스페인어")),
+        Entry(identifier: "vi_VN@sw=QWERTY-Vietnamese;hw=Automatic", label: String(localized: "베트남어")),
+        Entry(identifier: "ar@sw=Arabic;hw=Automatic", label: String(localized: "아랍어")),
+        Entry(identifier: "emoji@sw=Emoji", label: String(localized: "이모지")),
     ]
 }
 
@@ -95,7 +95,7 @@ extension DeviceController {
     }
 
     public func setKeyboards(_ keyboards: [InputKeyboard]) throws {
-        guard !keyboards.isEmpty else { throw GestureHubError("키보드가 하나는 있어야 합니다") }
+        guard !keyboards.isEmpty else { throw GestureHubError(String(localized: "키보드가 하나는 있어야 합니다")) }
         _ = try defaults(["write", "-g", "AppleKeyboards", "-array"] + keyboards.map(\.identifier))
         _ = try? Shell.run(Shell.simctl, ["spawn", udid, "notifyutil", "-p", "AppleKeyboardsPreferencesChangedNotification"])
     }
@@ -218,7 +218,7 @@ extension DeviceController {
     @discardableResult
     public func nextInputLanguage() throws -> InputKeyboard {
         let list = keyboards().filter { !$0.isEmoji }
-        guard !list.isEmpty else { throw GestureHubError("기기에 키보드가 없습니다") }
+        guard !list.isEmpty else { throw GestureHubError(String(localized: "기기에 키보드가 없습니다")) }
         let index = currentKeyboard().flatMap { now in list.firstIndex { $0.identifier == now.identifier } } ?? -1
         let next = list[(index + 1) % list.count]
         try setInputLanguage(next.identifier)
@@ -240,7 +240,7 @@ extension DeviceController {
             k.identifier == target || k.mode == target || k.language == target
         }
         guard let wanted = list.first(where: { $0.identifier == target }) ?? list.first(where: matches) else {
-            throw GestureHubError("기기에 \(target) 키보드가 없습니다. 먼저 키보드를 추가하세요")
+            throw GestureHubError(String(localized: "기기에 \(target) 키보드가 없습니다. 먼저 키보드를 추가하세요"))
         }
         // 지금 언어를 확실히 알 방법이 없으므로(기기 설정 값은 늦게 기록됨) 같은 언어라도 늘 다시 보낸다.
         _ = force
@@ -286,9 +286,9 @@ extension DeviceController {
         }
         let needsKorean = segments.contains { if case .keys(_, .hangul) = $0 { return true }; return false }
         if needsKorean, !list.isEmpty, koreanKeyboard == nil {
-            throw GestureHubError("기기에 한국어 키보드가 없습니다. 키보드를 추가하거나 붙여넣기를 쓰세요")
+            throw GestureHubError(String(localized: "기기에 한국어 키보드가 없습니다. 키보드를 추가하거나 붙여넣기를 쓰세요"))
         }
-        if needsLatin, !list.isEmpty, latinKeyboard == nil { throw GestureHubError("기기에 영문 키보드가 없습니다") }
+        if needsLatin, !list.isEmpty, latinKeyboard == nil { throw GestureHubError(String(localized: "기기에 영문 키보드가 없습니다")) }
         // 문장 중간의 영문↔한글 전환은 Caps Lock으로 한다. 키와 같은 경로로 가므로 앞뒤 키와 순서가 섞이지 않는다.
         // (setKeyboardLanguage는 키와 다른 경로라, 앱이 바쁘면 앞뒤 키와 순서가 바뀌거나 가끔 빠진다.)
         // Caps Lock은 영문과 "마지막 비영문" 사이를 오가므로, 한글이 있으면 먼저 한국어로 정해 둔다.

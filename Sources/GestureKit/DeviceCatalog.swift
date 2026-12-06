@@ -295,14 +295,15 @@ public struct ResolvedDeviceProfile: Hashable, Sendable {
     /// 사람이 읽는 능력 목록(예: ["터치", "크라운", "동작 버튼"]).
     public var featureLabels: [String] {
         var out: [String] = []
-        if touch { out.append(multiTouch ? "멀티 터치" : "터치") }
-        if hinge == true || (displayCount ?? 1) >= 2 { out.append("힌지") }
-        if let crown { out.append(crown.kind == .dial ? "다이얼" : "디지털 크라운") }
-        let names: [(String, String)] = [("side", "사이드 버튼"), ("action", "동작 버튼"), ("camera", "카메라 제어")]
+        if touch { out.append(multiTouch ? String(localized: "멀티 터치") : String(localized: "터치")) }
+        if hinge == true || (displayCount ?? 1) >= 2 { out.append(String(localized: "힌지")) }
+        if let crown { out.append(crown.kind == .dial ? String(localized: "다이얼") : String(localized: "디지털 크라운")) }
+        let names: [(String, String)] = [("side", String(localized: "사이드 버튼")), ("action", String(localized: "동작 버튼")),
+                                          ("camera", String(localized: "카메라 제어"))]
         for (key, label) in names where buttons[key] != nil { out.append(label) }
         for key in buttons.keys.sorted() where !names.contains(where: { $0.0 == key }) { out.append(key) }
-        if remote { out.append("리모컨") }
-        if hardwareKeyboard { out.append("키보드") }
+        if remote { out.append(String(localized: "리모컨")) }
+        if hardwareKeyboard { out.append(String(localized: "키보드")) }
         return out
     }
 }
@@ -344,7 +345,7 @@ public struct DeviceCatalog: Codable, Hashable, Sendable {
         do {
             catalog = try JSONDecoder().decode(DeviceCatalog.self, from: data)
         } catch {
-            throw GestureHubError("기기 카탈로그를 읽지 못했습니다: \(Self.describe(error))")
+            throw GestureHubError(String(localized: "기기 카탈로그를 읽지 못했습니다: \(Self.describe(error))"))
         }
         try catalog.validate()
         return catalog
@@ -358,18 +359,18 @@ public struct DeviceCatalog: Codable, Hashable, Sendable {
 
     /// 형식 버전, 중복 id, 빈 조건, 버튼 이름 등을 검사한다.
     public func validate() throws {
-        guard schemaVersion >= 1 else { throw GestureHubError("schemaVersion이 잘못됐습니다: \(schemaVersion)") }
+        guard schemaVersion >= 1 else { throw GestureHubError(String(localized: "schemaVersion이 잘못됐습니다: \(schemaVersion)")) }
         guard schemaVersion <= Self.supportedSchemaVersion else {
-            throw GestureHubError("이 앱보다 새 형식의 카탈로그입니다(schemaVersion \(schemaVersion)). 앱을 업데이트하세요")
+            throw GestureHubError(String(localized: "이 앱보다 새 형식의 카탈로그입니다(schemaVersion \(schemaVersion)). 앱을 업데이트하세요"))
         }
         var seen = Set<String>()
         for profile in profiles {
-            guard !profile.id.isEmpty else { throw GestureHubError("id가 빈 프로필이 있습니다") }
-            guard seen.insert(profile.id).inserted else { throw GestureHubError("프로필 id가 겹칩니다: \(profile.id)") }
-            guard !profile.match.isEmpty else { throw GestureHubError("\(profile.id): match 조건이 비었습니다") }
+            guard !profile.id.isEmpty else { throw GestureHubError(String(localized: "id가 빈 프로필이 있습니다")) }
+            guard seen.insert(profile.id).inserted else { throw GestureHubError(String(localized: "프로필 id가 겹칩니다: \(profile.id)")) }
+            guard !profile.match.isEmpty else { throw GestureHubError(String(localized: "\(profile.id): match 조건이 비었습니다")) }
         }
         for rule in families where rule.match.isEmpty {
-            throw GestureHubError("기기군 \(rule.family): match 조건이 비었습니다")
+            throw GestureHubError(String(localized: "기기군 \(rule.family): match 조건이 비었습니다"))
         }
     }
 
@@ -411,11 +412,12 @@ public struct DeviceCatalog: Codable, Hashable, Sendable {
     private static func describe(_ error: Error) -> String {
         switch error {
         case DecodingError.keyNotFound(let key, let context):
-            return "\(path(context.codingPath + [key])) 항목이 없습니다"
+            return String(localized: "\(path(context.codingPath + [key])) 항목이 없습니다")
         case DecodingError.typeMismatch(_, let context), DecodingError.valueNotFound(_, let context):
-            return "\(path(context.codingPath)) 값의 형식이 맞지 않습니다"
+            return String(localized: "\(path(context.codingPath)) 값의 형식이 맞지 않습니다")
         case DecodingError.dataCorrupted(let context):
-            return context.codingPath.isEmpty ? "JSON 형식이 아닙니다" : "\(path(context.codingPath)) 값이 잘못됐습니다"
+            return context.codingPath.isEmpty ? String(localized: "JSON 형식이 아닙니다")
+                : String(localized: "\(path(context.codingPath)) 값이 잘못됐습니다")
         default:
             return error.localizedDescription
         }

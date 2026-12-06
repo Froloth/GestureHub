@@ -119,15 +119,14 @@ struct ThemeSettingsPane: View {
 
     private var translucencyFooter: String {
         let themeValue = ThemeStore.TranslucencyChoice.describe(themes.current.translucency ?? 0)
-        let base = "기기 뒤 캔버스에 데스크톱이 흐리게 비쳐 보입니다."
         if themes.translucencyChoice == .theme {
-            return "\(base) 지금 테마 ‘\(themes.current.name)’의 기본값은 ‘\(themeValue)’입니다."
+            return String(localized: "기기 뒤 캔버스에 데스크톱이 흐리게 비쳐 보입니다. 지금 테마 ‘\(themes.current.name)’의 기본값은 ‘\(themeValue)’입니다.")
         }
-        return "\(base) 테마 기본값(‘\(themeValue)’) 대신 이 설정을 씁니다."
+        return String(localized: "기기 뒤 캔버스에 데스크톱이 흐리게 비쳐 보입니다. 테마 기본값(‘\(themeValue)’) 대신 이 설정을 씁니다.")
     }
 
     private var removalTitle: String {
-        "‘\(pendingRemoval?.name ?? "")’ 테마를 지울까요?"
+        String(localized: "‘\(pendingRemoval?.name ?? "")’ 테마를 지울까요?")
     }
 
     @ViewBuilder
@@ -160,7 +159,7 @@ struct ThemeSettingsPane: View {
             }
         case .loaded(let entries):
             if entries.isEmpty {
-                CatalogUnavailableView(title: "아직 올라온 테마가 없습니다", detail: "곧 새 테마가 올라옵니다. 직접 만든 테마를 보내 주셔도 좋습니다.", retry: nil)
+                CatalogUnavailableView(title: String(localized: "아직 올라온 테마가 없습니다"), detail: String(localized: "곧 새 테마가 올라옵니다. 직접 만든 테마를 보내 주셔도 좋습니다."), retry: nil)
             } else {
                 ForEach(entries) { entry in
                     CatalogRow(entry: entry)
@@ -239,7 +238,7 @@ struct CatalogRow: View {
                     Text(entry.name).font(.system(size: 13, weight: .semibold))
                     tag(entry.appearance.label)
                     if (entry.translucency ?? 0) > 0 {
-                        tag("반투명")
+                        tag(String(localized: "반투명"))
                     }
                 }
                 if let summary = entry.summary {
@@ -271,9 +270,9 @@ struct CatalogRow: View {
     private var meta: String {
         var parts: [String] = []
         if let author = entry.author { parts.append(author) }
-        parts.append("버전 \(entry.version)")
+        parts.append(String(localized: "버전 \(entry.version)"))
         if let local = themes.installedVersion(entry.id), ThemeFile.isNewer(entry.version, than: local) {
-            parts.append("설치한 버전 \(local)")
+            parts.append(String(localized: "설치한 버전 \(local)"))
         }
         return parts.joined(separator: " · ")
     }

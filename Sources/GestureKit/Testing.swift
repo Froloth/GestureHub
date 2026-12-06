@@ -197,7 +197,7 @@ public extension GestureRunner {
                              context: ScenarioRunContext) throws -> StepResult {
         var result = StepResult(index: index, summary: "", status: .passed, message: nil, duration: 0)
         guard let baselineDir = context.baselineDirectory else {
-            throw GestureHubError("기준 이미지 폴더가 정해지지 않았습니다(시나리오를 먼저 저장하세요)")
+            throw GestureHubError(String(localized: "기준 이미지 폴더가 정해지지 않았습니다(시나리오를 먼저 저장하세요)"))
         }
         let file = Self.fileName(name)
         let baselineURL = baselineDir.appendingPathComponent("\(file).png")
@@ -206,12 +206,12 @@ public extension GestureRunner {
         if context.updateBaselines || (context.recordMissingBaselines && !FileManager.default.fileExists(atPath: baselineURL.path)) {
             try ScreenComparator.save(current, to: baselineURL)
             result.status = .recorded
-            result.message = "기준 이미지를 저장했습니다"
+            result.message = String(localized: "기준 이미지를 저장했습니다")
             result.artifacts = [baselineURL]
             return result
         }
         guard let baseline = ScreenComparator.load(baselineURL) else {
-            throw GestureHubError("기준 이미지가 없습니다: \(baselineURL.lastPathComponent)")
+            throw GestureHubError(String(localized: "기준 이미지가 없습니다: \(baselineURL.lastPathComponent)"))
         }
         // 영역을 정했으면 두 이미지에서 같은 부분만 잘라 비교한다(기준 이미지는 전체를 저장해 둔다).
         let crop = { (image: CGImage) -> CGImage in
@@ -225,7 +225,7 @@ public extension GestureRunner {
         let percent = comparison.differenceRatio * 100
         if comparison.differenceRatio > tolerance {
             result.status = .failed
-            result.message = String(format: "화면이 %.2f%% 다릅니다(허용 %.2f%%)", percent, tolerance * 100)
+            result.message = String(localized: "화면이 \(percent, format: .number.precision(.fractionLength(2)))% 다릅니다(허용 \(tolerance * 100, format: .number.precision(.fractionLength(2)))%)")
             if let dir = context.artifactDirectory {
                 let actualURL = dir.appendingPathComponent("\(file)-actual.png")
                 let diffURL = dir.appendingPathComponent("\(file)-diff.png")
@@ -234,7 +234,7 @@ public extension GestureRunner {
                 result.artifacts = [baselineURL, actualURL, diffURL]
             }
         } else {
-            result.message = String(format: "차이 %.2f%%", percent)
+            result.message = String(localized: "차이 \(percent, format: .number.precision(.fractionLength(2)))%")
             result.artifacts = [baselineURL]
         }
         return result
@@ -243,7 +243,7 @@ public extension GestureRunner {
     /// 0.25초 간격으로 두 번 같은 화면이 나올 때까지(최대 3초) 기다린 뒤 화면을 돌려준다.
     func stableScreen(timeout: Double = 3) throws -> CGImage {
         guard var last = controller.copySurface().flatMap(SurfaceImage.cgImage(from:)) else {
-            throw GestureHubError("화면을 읽지 못했습니다")
+            throw GestureHubError(String(localized: "화면을 읽지 못했습니다"))
         }
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
@@ -551,7 +551,7 @@ public enum Monkey {
         }
         let log = crashed ? findCrashLog(bundleID: config.bundleID, since: started) : nil
         return MonkeyReport(seed: config.seed, executed: executed, crashed: crashed, crashLog: log,
-                            reproduction: Scenario(name: "몽키 재현 (시드 \(config.seed))", steps: steps))
+                            reproduction: Scenario(name: String(localized: "몽키 재현 (시드 \(config.seed))"), steps: steps))
     }
 
     public static func isRunning(bundleID: String, udid: String) -> Bool {

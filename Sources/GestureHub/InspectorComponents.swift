@@ -29,12 +29,48 @@ struct InspectorValue: View {
     }
 }
 
+/// 슬라이더 값 표시 방식. 단위가 붙는 값은 숫자와 단위를 한 문장으로 번역한다.
+struct SliderValueFormat {
+    let text: (Double) -> String
+
+    /// 단위 없는 소수. 예: 0.25
+    static func decimal(_ digits: Int) -> SliderValueFormat {
+        SliderValueFormat { $0.formatted(.number.precision(.fractionLength(digits))) }
+    }
+
+    /// 초 단위. 예: 0.25초
+    static func seconds(_ digits: Int) -> SliderValueFormat {
+        SliderValueFormat { String(localized: "\($0, format: .number.precision(.fractionLength(digits)))초") }
+    }
+
+    /// 각도. 예: 90°
+    static let degrees = SliderValueFormat { "\($0.formatted(.number.precision(.fractionLength(0))))°" }
+}
+
+/// 스테퍼 값 단위. 숫자와 단위를 한 문장으로 번역한다.
+enum StepperUnit {
+    /// 개
+    case items
+    /// 번
+    case times
+    /// 칸
+    case notches
+
+    func text(_ value: Int) -> String {
+        switch self {
+        case .items: String(localized: "\(value)개")
+        case .times: String(localized: "\(value)번")
+        case .notches: String(localized: "\(value)칸")
+        }
+    }
+}
+
 /// 이름 · 슬라이더 · 값. 값은 오른쪽 값 열에 맞춘다.
 struct SliderRow: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var value: Double
     let range: ClosedRange<Double>
-    let format: String
+    let format: SliderValueFormat
 
     var body: some View {
         LabeledContent {
@@ -42,8 +78,8 @@ struct SliderRow: View {
                 Slider(value: $value, in: range) { Text(title) }
                     .labelsHidden()
                     .controlSize(.small)
-                    .accessibilityValue(Text(String(format: format, value)))
-                InspectorValue(String(format: format, value))
+                    .accessibilityValue(Text(format.text(value)))
+                InspectorValue(format.text(value))
                     .accessibilityHidden(true)
             }
         } label: {
@@ -54,24 +90,24 @@ struct SliderRow: View {
 
 /// 이름 · 스테퍼 · 값. 값은 슬라이더 행과 같은 값 열에 선다.
 struct StepperRow: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var value: Int
     let range: ClosedRange<Int>
     var step: Int = 1
-    let unit: String
+    let unit: StepperUnit
 
     var body: some View {
         LabeledContent {
             // macOS 관례대로 값 오른쪽에 스테퍼를 둔다("1개 ⌃⌄").
             HStack(spacing: 6) {
-                Text("\(value)\(unit)")
+                Text(unit.text(value))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
                 Stepper(title, value: $value, in: range, step: step)
                     .labelsHidden()
                     .controlSize(.small)
-                    .accessibilityValue(Text("\(value)\(unit)"))
+                    .accessibilityValue(Text(unit.text(value)))
             }
         } label: {
             Text(title)
@@ -276,7 +312,7 @@ struct InspectorActionBar<Content: View>: View {
 
 /// 섹션 머리글 옆에 붙는 작은 보조 글.
 struct SectionHeaderLabel: View {
-    let title: String
+    let title: LocalizedStringKey
     var trailing: String? = nil
 
     var body: some View {

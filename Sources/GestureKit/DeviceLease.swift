@@ -78,19 +78,25 @@ public enum LeaseError: LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .busy(let lease):
-            let who = lease.kind == .human ? "GestureHub에서 사람(\(lease.owner))" : lease.owner
-            return "\(lease.udid) 기기는 \(who)이(가) 사용 중입니다" + (lease.purpose.map { " (\($0))" } ?? "")
-                + String(format: ". 남은 시간 %.0f초", max(0, lease.remaining))
+            let who = lease.kind == .human ? String(localized: "GestureHub에서 사람(\(lease.owner))") : lease.owner
+            let remaining = max(0, lease.remaining).formatted(.number.precision(.fractionLength(0)))
+            if let purpose = lease.purpose {
+                return String(localized: "\(lease.udid) 기기는 \(who)이(가) 사용 중입니다 (\(purpose)). 남은 시간 \(remaining)초")
+            }
+            return String(localized: "\(lease.udid) 기기는 \(who)이(가) 사용 중입니다. 남은 시간 \(remaining)초")
         case .protected(let p):
-            return "\(p.udid) 기기는 보호 기기라 에이전트가 쓸 수 없습니다" + (p.note.map { " (\($0))" } ?? "")
+            if let note = p.note {
+                return String(localized: "\(p.udid) 기기는 보호 기기라 에이전트가 쓸 수 없습니다 (\(note))")
+            }
+            return String(localized: "\(p.udid) 기기는 보호 기기라 에이전트가 쓸 수 없습니다")
         case .unknownToken(let token):
-            return "임대 \(token)를 찾지 못했습니다(이미 풀렸거나 만료됨)"
+            return String(localized: "임대 \(token)를 찾지 못했습니다(이미 풀렸거나 만료됨)")
         case .wrongDevice(let token, let leased, let requested):
-            return "임대 \(token)는 \(leased) 기기용인데 \(requested) 기기에 쓰려고 했습니다"
+            return String(localized: "임대 \(token)는 \(leased) 기기용인데 \(requested) 기기에 쓰려고 했습니다")
         case .noMatchingDevice(let query):
-            return "조건에 맞는 빈 기기가 없습니다: \(query)"
+            return String(localized: "조건에 맞는 빈 기기가 없습니다: \(query)")
         case .storage(let message):
-            return "임대 기록을 읽고 쓰지 못했습니다: \(message)"
+            return String(localized: "임대 기록을 읽고 쓰지 못했습니다: \(message)")
         }
     }
 }
@@ -298,7 +304,7 @@ public final class LeaseStore: @unchecked Sendable {
                 // 비어 있다. 줄이 있으면 맨 앞 사람만 가져간다.
                 if !request.force, let first = reg.queues[request.udid]?.first, first.token != token {
                     if now >= deadline {
-                        return .failure(.busy(DeviceLease(udid: request.udid, token: first.token, owner: first.owner + " (대기 1순위)",
+                        return .failure(.busy(DeviceLease(udid: request.udid, token: first.token, owner: String(localized: "\(first.owner) (대기 1순위)"),
                                                           purpose: nil, kind: .agent, pid: first.pid, processStart: first.processStart,
                                                           acquiredAt: first.enqueuedAt, expiresAt: first.deadline, renewedAt: first.enqueuedAt)))
                     }
@@ -327,7 +333,7 @@ public final class LeaseStore: @unchecked Sendable {
             case nil:
                 if cancel?.isCancelled == true {
                     throw LeaseError.busy(lease(for: request.udid) ?? DeviceLease(
-                        udid: request.udid, token: "", owner: "알 수 없음", purpose: nil, kind: .agent, pid: 0, processStart: nil,
+                        udid: request.udid, token: "", owner: String(localized: "알 수 없음"), purpose: nil, kind: .agent, pid: 0, processStart: nil,
                         acquiredAt: Date(), expiresAt: Date(), renewedAt: Date()))
                 }
                 usleep(150_000)

@@ -15,15 +15,15 @@ public enum GestureKind: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var label: String {
         switch self {
-        case .tap: return "탭"
-        case .longPress: return "길게 누르기"
-        case .drag: return "드래그(팬)"
-        case .swipe: return "스와이프"
-        case .pinch: return "핀치"
-        case .rotate: return "회전"
-        case .pinchRotate: return "핀치 + 회전"
-        case .edgeSwipe: return "가장자리 스와이프"
-        case .dragAndDrop: return "드래그 앤 드롭"
+        case .tap: return String(localized: "탭")
+        case .longPress: return String(localized: "길게 누르기")
+        case .drag: return String(localized: "드래그(팬)")
+        case .swipe: return String(localized: "스와이프")
+        case .pinch: return String(localized: "핀치")
+        case .rotate: return String(localized: "회전")
+        case .pinchRotate: return String(localized: "핀치 + 회전")
+        case .edgeSwipe: return String(localized: "가장자리 스와이프")
+        case .dragAndDrop: return String(localized: "드래그 앤 드롭")
         }
     }
 
@@ -57,10 +57,10 @@ public enum SwipeDirection: String, Codable, CaseIterable, Sendable, Identifiabl
 
     public var label: String {
         switch self {
-        case .up: return "위로"
-        case .down: return "아래로"
-        case .left: return "왼쪽으로"
-        case .right: return "오른쪽으로"
+        case .up: return String(localized: "위로")
+        case .down: return String(localized: "아래로")
+        case .left: return String(localized: "왼쪽으로")
+        case .right: return String(localized: "오른쪽으로")
         }
     }
 
@@ -157,20 +157,20 @@ public struct GestureSpec: Codable, Hashable, Sendable {
 
     public var summary: String {
         var parts: [String] = [kind.label]
-        if kind.supportsFingerCount { parts.append("\(fingers)손가락") }
+        if kind.supportsFingerCount { parts.append(String(localized: "\(fingers)손가락")) }
         switch kind {
         case .tap:
-            if taps > 1 { parts.append("\(taps)번") }
+            if taps > 1 { parts.append(String(localized: "\(taps)번")) }
         case .longPress:
-            parts.append(String(format: "%.1f초", pressDuration))
+            parts.append(String(localized: "\(pressDuration, format: .number.precision(.fractionLength(1)))초"))
         case .swipe:
             parts.append(direction.label)
         case .pinch:
-            parts.append(endRadius >= startRadius ? "벌리기" : "오므리기")
+            parts.append(endRadius >= startRadius ? String(localized: "벌리기") : String(localized: "오므리기"))
         case .rotate, .pinchRotate:
             parts.append(String(format: "%.0f°", rotation))
         case .edgeSwipe:
-            parts.append("\(edge.label)에서")
+            parts.append(edge.fromLabel)
         default:
             break
         }

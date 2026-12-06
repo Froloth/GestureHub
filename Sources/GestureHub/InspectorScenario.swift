@@ -73,8 +73,8 @@ private struct ScenarioHeader: View {
 
     private var subtitle: String {
         let count = model.scenario.steps.filter(\.enabled).count
-        let file = model.scenarioURL?.lastPathComponent ?? "저장하지 않음"
-        return "\(count)단계 · \(file)"
+        let file = model.scenarioURL?.lastPathComponent ?? String(localized: "저장하지 않음")
+        return String(localized: "\(count)단계 · \(file)")
     }
 }
 
@@ -205,7 +205,7 @@ struct StepRow: View {
 
     private var meta: String? {
         var parts: [String] = []
-        if step.pauseAfter > 0 { parts.append(String(format: "다음까지 %.1f초", step.pauseAfter)) }
+        if step.pauseAfter > 0 { parts.append(String(localized: "다음까지 \(step.pauseAfter, format: .number.precision(.fractionLength(1)))초")) }
         if let message = result?.message { parts.append(message) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -225,7 +225,7 @@ struct StatusBadge: View {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(theme.success).help("통과")
                     .accessibilityLabel(Text("통과"))
             case .failed:
-                Image(systemName: "xmark.circle.fill").foregroundStyle(theme.danger).help(result.message ?? "실패")
+                Image(systemName: "xmark.circle.fill").foregroundStyle(theme.danger).help(result.message ?? String(localized: "실패"))
                     .accessibilityLabel(Text("실패"))
             case .recorded:
                 Image(systemName: "camera.circle.fill").foregroundStyle(theme.accent).help("기준 이미지 저장")
@@ -260,7 +260,7 @@ private struct ScenarioActionBar: View {
                     }
                     Button("흔들기", systemImage: "iphone.radiowaves.left.and.right") { add(.shake) }
                 }
-                Section("확인") {
+                Section("검사") {
                     Button("화면 확인(기준 이미지와 비교)", systemImage: "checkmark.rectangle") { model.addScreenCheck() }
                     Button("스크린샷 남기기", systemImage: "camera") {
                         add(.captureScreenshot(name: "스크린샷-\(model.scenario.steps.count + 1)"), pause: 0)
@@ -304,13 +304,11 @@ private struct ScenarioActionBar: View {
             if model.isRunning {
                 Button("멈추기", systemImage: "stop.fill", role: .destructive) { model.stop() }
             } else {
-                Button("실행", systemImage: "play") { model.runScenario() }
-                    .disabled(model.controller == nil || model.scenario.steps.isEmpty)
-                    .help("단계를 차례로 실행합니다")
-                Button("테스트", systemImage: "checkmark.seal") { model.runScenarioTest() }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(model.controller == nil || model.scenario.steps.isEmpty)
-                    .help("실행하면서 화면 확인 단계를 판정하고 결과를 남깁니다")
+                // 번역이 길면(독일어 등) 실행 버튼을 아이콘만 남겨 글자가 잘리지 않게 한다.
+                ViewThatFits(in: .horizontal) {
+                    HStack { runButtons(compact: false) }
+                    HStack { runButtons(compact: true) }
+                }
             }
         }
         .controlSize(.large)
@@ -322,6 +320,24 @@ private struct ScenarioActionBar: View {
             }
             Button("취소", role: .cancel) { text = "" }
         }
+    }
+
+    @ViewBuilder
+    private func runButtons(compact: Bool) -> some View {
+        let disabled = model.controller == nil || model.scenario.steps.isEmpty
+        let run = Button("실행", systemImage: "play") { model.runScenario() }
+            .disabled(disabled)
+            .help("단계를 차례로 실행합니다")
+        if compact {
+            run.labelStyle(.iconOnly)
+        } else {
+            run.fixedSize()
+        }
+        Button("테스트", systemImage: "checkmark.seal") { model.runScenarioTest() }
+            .buttonStyle(.borderedProminent)
+            .fixedSize()
+            .disabled(disabled)
+            .help("실행하면서 화면 확인 단계를 판정하고 결과를 남깁니다")
     }
 
     private func add(_ action: StepAction, pause: Double = 0.6) {

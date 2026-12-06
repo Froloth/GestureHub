@@ -15,10 +15,10 @@ enum InspectorTab: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .gesture: return "제스처"
-        case .scenario: return "시나리오"
-        case .test: return "테스트"
-        case .device: return "기기"
+        case .gesture: return String(localized: "제스처")
+        case .scenario: return String(localized: "시나리오")
+        case .test: return String(localized: "테스트")
+        case .device: return String(localized: "기기")
         }
     }
 
@@ -45,9 +45,9 @@ enum PointerMode: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .touch: return "직접 터치"
-        case .pin: return "손가락 배치"
-        case .pick: return "제스처 위치 지정"
+        case .touch: return String(localized: "직접 터치")
+        case .pin: return String(localized: "손가락 배치")
+        case .pick: return String(localized: "제스처 위치 지정")
         }
     }
 
@@ -220,7 +220,7 @@ final class AppModel: ObservableObject {
     @Published var showPreview = true
 
     // 시나리오
-    @Published var scenario = Scenario(name: "새 시나리오")
+    @Published var scenario = Scenario(name: String(localized: "새 시나리오"))
     @Published var runningStepIndex: Int?
     @Published var isRecording = false
     private var recording = TouchSequence()
@@ -257,7 +257,7 @@ final class AppModel: ObservableObject {
         do {
             hub = try SimulatorHub()
         } catch {
-            connectionError = "CoreSimulator에 연결하지 못했습니다: \(error.localizedDescription)"
+            connectionError = String(localized: "CoreSimulator에 연결하지 못했습니다: \(error.localizedDescription)")
         }
         // 화면 확인용: --inspector-tab device 처럼 처음 열 탭을 정한다.
         let launchArgs = ProcessInfo.processInfo.arguments
@@ -350,7 +350,7 @@ final class AppModel: ObservableObject {
         }
         do {
             let controller = try openController(udid: udid)
-            append("\(controller.name)에 연결했습니다 (\(Int(controller.pixelSize.width))×\(Int(controller.pixelSize.height)))")
+            append(String(localized: "\(controller.name)에 연결했습니다 (\(Int(controller.pixelSize.width))×\(Int(controller.pixelSize.height)))"))
         } catch {
             connectionError = error.localizedDescription
             append(error.localizedDescription, error: true)
@@ -374,7 +374,7 @@ final class AppModel: ObservableObject {
         sender = nil
         connectionError = nil
         live.touches = []
-        guard let hub else { throw GestureHubError("CoreSimulator에 연결되어 있지 않습니다") }
+        guard let hub else { throw GestureHubError(String(localized: "CoreSimulator에 연결되어 있지 않습니다")) }
         let controller = try hub.controller(udid: udid)
         install(controller)
         return controller
@@ -468,7 +468,7 @@ final class AppModel: ObservableObject {
             agentLease = lease
             if Date().timeIntervalSince(lastBlockedNotice) > 3 {
                 lastBlockedNotice = Date()
-                showToast("\(lease.owner)이(가) 이 기기를 쓰고 있어 조작하지 않았습니다", error: true)
+                showToast(String(localized: "\(lease.owner)이(가) 이 기기를 쓰고 있어 조작하지 않았습니다"), error: true)
             }
             return false
         } catch {
@@ -487,9 +487,10 @@ final class AppModel: ObservableObject {
             humanLeaseRenewedAt = Date()
             lastHumanInput = Date()
             agentLease = nil
-            append("\(previous?.owner ?? "에이전트")에게서 기기를 가져왔습니다. 그 에이전트의 다음 조작은 거절됩니다")
+            let who = previous?.owner ?? String(localized: "에이전트")
+            append(String(localized: "\(who)에게서 기기를 가져왔습니다. 그 에이전트의 다음 조작은 거절됩니다"))
         } catch {
-            append("가져오지 못했습니다: \(error.localizedDescription)", error: true)
+            append(String(localized: "가져오지 못했습니다: \(error.localizedDescription)"), error: true)
         }
     }
 
@@ -509,7 +510,7 @@ final class AppModel: ObservableObject {
             }
             lastLeaseRefresh = .distantPast
             refreshLeases()
-            showToast(on ? "에이전트가 이 기기를 쓸 수 없게 했습니다" : "에이전트가 이 기기를 쓸 수 있게 했습니다")
+            showToast(on ? String(localized: "에이전트가 이 기기를 쓸 수 없게 했습니다") : String(localized: "에이전트가 이 기기를 쓸 수 있게 했습니다"))
         } catch {
             append(error.localizedDescription, error: true)
         }
@@ -529,7 +530,7 @@ final class AppModel: ObservableObject {
             handleDisconnect()
             return
         }
-        append(title.map { "\($0) 실패: \(error.localizedDescription)" } ?? error.localizedDescription, error: true)
+        append(title.map { String(localized: "\($0) 실패: \(error.localizedDescription)") } ?? error.localizedDescription, error: true)
     }
 
     /// 0.5초마다 불린다. 연결한 기기가 꺼졌는지, 기다리던 기기가 다시 켜졌는지 본다.
@@ -560,7 +561,7 @@ final class AppModel: ObservableObject {
         reconnectAttempts = 0
         reconnectingName = name
         connectionError = nil
-        append("\(name) 연결이 끊겼습니다. 시뮬레이터가 다시 켜지면 자동으로 연결합니다", error: true)
+        append(String(localized: "\(name) 연결이 끊겼습니다. 시뮬레이터가 다시 켜지면 자동으로 연결합니다"), error: true)
         // 포트만 끊기고 기기는 계속 켜져 있는 경우(CoreSimulator 재시작 등)는 바로 다시 붙여 본다.
         if hub?.isBooted(udid: udid) == true { beginReconnect(udid: udid) }
     }
@@ -580,20 +581,20 @@ final class AppModel: ObservableObject {
         guard reconnectUDID == udid, selectedUDID == udid, controller == nil else { return }
         guard hub?.isBooted(udid: udid) == true else { return } // 다시 꺼졌으면 켜질 때까지 계속 기다린다
         do {
-            guard let hub else { throw GestureHubError("CoreSimulator에 연결되어 있지 않습니다") }
+            guard let hub else { throw GestureHubError(String(localized: "CoreSimulator에 연결되어 있지 않습니다")) }
             let controller = try hub.controller(udid: udid)
             // 부팅 직후엔 화면 버퍼가 아직 없을 수 있다. 화면이 잡힐 때까지 다시 시도한다.
-            guard controller.copySurface() != nil else { throw GestureHubError("화면이 아직 준비되지 않았습니다") }
+            guard controller.copySurface() != nil else { throw GestureHubError(String(localized: "화면이 아직 준비되지 않았습니다")) }
             install(controller)
             cancelReconnect()
-            showToast("\(controller.name)에 다시 연결했습니다")
-            append("\(controller.name)에 다시 연결했습니다")
+            showToast(String(localized: "\(controller.name)에 다시 연결했습니다"))
+            append(String(localized: "\(controller.name)에 다시 연결했습니다"))
         } catch {
             reconnectAttempts += 1
             if reconnectAttempts >= 30 {
-                let name = reconnectingName ?? "시뮬레이터"
+                let name = reconnectingName ?? String(localized: "시뮬레이터")
                 cancelReconnect()
-                connectionError = "\(name)에 다시 연결하지 못했습니다: \(error.localizedDescription)"
+                connectionError = String(localized: "\(name)에 다시 연결하지 못했습니다: \(error.localizedDescription)")
                 append(connectionError!, error: true)
                 return
             }
@@ -611,8 +612,8 @@ final class AppModel: ObservableObject {
     }
 
     func boot(_ device: GHSimDeviceInfo) {
-        append("\(device.name) 부팅 중…")
-        perform("부팅", claim: false) {
+        append(String(localized: "\(device.name) 부팅 중…"))
+        perform(String(localized: "부팅"), claim: false) {
             try Shell.run("/usr/bin/xcrun", ["simctl", "boot", device.udid])
             try Shell.run("/usr/bin/xcrun", ["simctl", "bootstatus", device.udid, "-b"])
         } completion: { [weak self] in
@@ -698,9 +699,9 @@ final class AppModel: ObservableObject {
                 let offset = recording.samples.first?.t ?? 0
                 recording.samples = recording.samples.map { TouchSample(t: $0.t - offset, phase: $0.phase, points: $0.points, edge: $0.edge) }
                 scenario.steps.append(ScenarioStep(.touches(recording)))
-                append("녹화한 터치를 시나리오에 추가했습니다 (\(recording.samples.count)개 샘플)")
+                append(String(localized: "녹화한 터치를 시나리오에 추가했습니다 (\(recording.samples.count)개 샘플)"))
             } else {
-                append("녹화된 터치가 없습니다")
+                append(String(localized: "녹화된 터치가 없습니다"))
             }
             recording = TouchSequence()
             recordingStart = nil
@@ -709,7 +710,7 @@ final class AppModel: ObservableObject {
             recordingStart = nil
             isRecording = true
             pointerMode = .touch
-            append("녹화를 시작했습니다. 화면을 직접 조작하세요.")
+            append(String(localized: "녹화를 시작했습니다. 화면을 직접 조작하세요."))
         }
     }
 
@@ -750,7 +751,7 @@ final class AppModel: ObservableObject {
         let flag = CancellationFlag()
         cancelFlag = flag
         let sequence = spec.plan(geometry: geometry)
-        append("실행: \(spec.summary)")
+        append(String(localized: "실행: \(spec.summary)"))
         perform(spec.summary) {
             try runner.play(sequence, cancel: flag)
         }
@@ -760,7 +761,7 @@ final class AppModel: ObservableObject {
         guard let runner else { return }
         let flag = CancellationFlag()
         cancelFlag = flag
-        append("실행: \(action.summary)")
+        append(String(localized: "실행: \(action.summary)"))
         perform(action.summary) {
             try runner.run(action, cancel: flag)
         } completion: { [weak self] in
@@ -776,19 +777,19 @@ final class AppModel: ObservableObject {
         let flag = CancellationFlag()
         cancelFlag = flag
         let scenario = self.scenario
-        append("시나리오 실행: \(scenario.name) (\(scenario.steps.count)단계)")
-        perform("시나리오") { [weak self] in
+        append(String(localized: "시나리오 실행: \(scenario.name) (\(scenario.steps.count)단계)"))
+        perform(String(localized: "시나리오")) { [weak self] in
             try runner.run(scenario, cancel: flag) { index in
                 DispatchQueue.main.async { self?.runningStepIndex = index }
             }
         } completion: { [weak self] in
-            self?.append(flag.isCancelled ? "시나리오를 멈췄습니다" : "시나리오를 마쳤습니다")
+            self?.append(flag.isCancelled ? String(localized: "시나리오를 멈췄습니다") : String(localized: "시나리오를 마쳤습니다"))
         }
     }
 
     func addCurrentGestureToScenario() {
         scenario.steps.append(ScenarioStep(.gesture(spec)))
-        append("시나리오에 추가: \(spec.summary)")
+        append(String(localized: "시나리오에 추가: \(spec.summary)"))
     }
 
     func adjustRotation(for orientation: DeviceOrientation) {
@@ -931,7 +932,7 @@ final class AppModel: ObservableObject {
             do { try controller.setHinge(position: target, duration: 0.4) } catch { failure = error }
             DispatchQueue.main.async {
                 guard let self else { return }
-                if let failure { self.report(failure, title: "힌지 \(Int(target * 180))°") }
+                if let failure { self.report(failure, title: String(localized: "힌지 \(Int(target * 180))°")) }
                 if let next = self.pendingHinge, self.controller === controller, !self.isRunning {
                     self.pendingHinge = nil
                     self.moveHinge(to: next, controller: controller)
@@ -1008,7 +1009,7 @@ final class AppModel: ObservableObject {
                 DispatchQueue.main.async { self?.report(error) }
             }
         }
-        showToast(connected ? "Mac 키보드로 입력합니다(화면 키보드 숨김)" : "화면 키보드로 입력합니다")
+        showToast(connected ? String(localized: "Mac 키보드로 입력합니다(화면 키보드 숨김)") : String(localized: "화면 키보드로 입력합니다"))
     }
 
     func toggleSoftwareKeyboard() {
@@ -1044,7 +1045,7 @@ final class AppModel: ObservableObject {
                 DispatchQueue.main.async { self?.report(error) }
             }
             DispatchQueue.main.async {
-                self?.showToast("\(InputKeyboard(identifier).label) 키보드를 추가했습니다")
+                self?.showToast(String(localized: "\(InputKeyboard(identifier).label) 키보드를 추가했습니다"))
                 self?.refreshKeyboards()
             }
         }
@@ -1102,7 +1103,8 @@ final class AppModel: ObservableObject {
             target = deviceKeyboards.first { $0.language == language }
         }
         guard let target else {
-            showToast("기기에 \(Locale(identifier: "ko_KR").localizedString(forLanguageCode: language) ?? language) 키보드가 없습니다. 키보드를 추가하세요", error: true)
+            let languageName = AppLocale.current.localizedString(forLanguageCode: language) ?? language
+        showToast(String(localized: "기기에 \(languageName) 키보드가 없습니다. 키보드를 추가하세요"), error: true)
             return
         }
         if currentKeyboard?.identifier == target.identifier { return }
@@ -1128,13 +1130,13 @@ final class AppModel: ObservableObject {
     func shutdown(_ device: GHSimDeviceInfo) {
         intentionalShutdownUDID = device.udid
         if reconnectUDID == device.udid { cancelReconnect() }
-        perform("종료") {
+        perform(String(localized: "종료")) {
             try Shell.run("/usr/bin/xcrun", ["simctl", "shutdown", device.udid])
         } completion: { [weak self] in
             guard let self else { return }
             self.handleDisconnect()
             self.intentionalShutdownUDID = nil
-            self.append("\(device.name)을(를) 종료했습니다")
+            self.append(String(localized: "\(device.name)을(를) 종료했습니다"))
             self.reloadDevices()
         }
     }
@@ -1145,7 +1147,7 @@ final class AppModel: ObservableObject {
             let data = try controller.screenshotPNG()
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setData(data, forType: .png)
-            showToast("스크린샷을 클립보드에 복사했습니다")
+            showToast(String(localized: "스크린샷을 클립보드에 복사했습니다"))
         } catch {
             append(error.localizedDescription, error: true)
         }
@@ -1158,8 +1160,8 @@ final class AppModel: ObservableObject {
             let data = try controller.screenshotPNG()
             let url = Self.uniqueURL(in: Self.screenshotFolder(), base: Self.screenshotBaseName(device: controller.name))
             try data.write(to: url)
-            append("스크린샷 저장: \(url.path)")
-            showToast("\(Self.folderLabel(url.deletingLastPathComponent()))에 저장했습니다 · \(url.lastPathComponent)")
+            append(String(localized: "스크린샷 저장: \(url.path)"))
+            showToast(String(localized: "\(Self.folderLabel(url.deletingLastPathComponent()))에 저장했습니다 · \(url.lastPathComponent)"))
         } catch {
             append(error.localizedDescription, error: true)
         }
@@ -1176,8 +1178,8 @@ final class AppModel: ObservableObject {
             panel.nameFieldStringValue = Self.screenshotBaseName(device: controller.name) + ".png"
             if panel.runModal() == .OK, let url = panel.url {
                 try data.write(to: url)
-                append("스크린샷 저장: \(url.path)")
-                showToast("스크린샷을 저장했습니다")
+                append(String(localized: "스크린샷 저장: \(url.path)"))
+                showToast(String(localized: "스크린샷을 저장했습니다"))
             }
         } catch {
             append(error.localizedDescription, error: true)
@@ -1220,7 +1222,7 @@ final class AppModel: ObservableObject {
 
     private static func folderLabel(_ folder: URL) -> String {
         let desktop = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
-        return folder.standardizedFileURL == desktop?.standardizedFileURL ? "데스크톱" : FileManager.default.displayName(atPath: folder.path)
+        return folder.standardizedFileURL == desktop?.standardizedFileURL ? String(localized: "데스크톱") : FileManager.default.displayName(atPath: folder.path)
     }
 
     // MARK: Scenario files
@@ -1232,7 +1234,7 @@ final class AppModel: ObservableObject {
         if let url = scenarioURL, !`as` {
             do {
                 try scenario.save(to: url)
-                showToast("시나리오를 저장했습니다")
+                showToast(String(localized: "시나리오를 저장했습니다"))
             } catch {
                 append(error.localizedDescription, error: true)
             }
@@ -1245,14 +1247,14 @@ final class AppModel: ObservableObject {
         do {
             try scenario.save(to: url)
             scenarioURL = url
-            append("시나리오 저장: \(url.lastPathComponent)")
+            append(String(localized: "시나리오 저장: \(url.lastPathComponent)"))
         } catch {
             append(error.localizedDescription, error: true)
         }
     }
 
     func newScenario() {
-        scenario = Scenario(name: "새 시나리오")
+        scenario = Scenario(name: String(localized: "새 시나리오"))
         scenarioURL = nil
         stepResults = [:]
         lastReport = nil
@@ -1292,8 +1294,8 @@ final class AppModel: ObservableObject {
         stepResults = [:]
         lastReport = nil
         inspectorTab = .test
-        append("테스트 실행: \(scenario.name)")
-        perform("테스트") { [weak self] in
+        append(String(localized: "테스트 실행: \(scenario.name)"))
+        perform(String(localized: "테스트")) { [weak self] in
             let report = runner.test(scenario, context: runContext, cancel: flag, onStep: { index in
                 DispatchQueue.main.async { self?.runningStepIndex = index }
             }, onResult: { result in
@@ -1302,7 +1304,7 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async {
                 self?.lastReport = report
                 self?.updateBaselines = false
-                self?.showToast(report.passed ? "테스트 통과 (\(report.results.count)단계)" : "테스트 실패 \(report.failures)단계",
+                self?.showToast(report.passed ? String(localized: "테스트 통과 (\(report.results.count)단계)") : String(localized: "테스트 실패 \(report.failures)단계"),
                                 error: !report.passed)
             }
         }
@@ -1312,7 +1314,7 @@ final class AppModel: ObservableObject {
     func addScreenCheck() {
         let count = scenario.steps.filter(\.action.isAssertion).count + 1
         scenario.steps.append(ScenarioStep(.expectScreen(name: "화면-\(count)", tolerance: 0.01), pauseAfter: 0))
-        showToast("화면 확인 단계를 추가했습니다. 처음 실행할 때 기준 이미지가 저장됩니다")
+        showToast(String(localized: "화면 확인 단계를 추가했습니다. 처음 실행할 때 기준 이미지가 저장됩니다"))
     }
 
     func saveJUnitReport() {
@@ -1323,7 +1325,7 @@ final class AppModel: ObservableObject {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try JUnitReport.xml([report]).write(to: url, atomically: true, encoding: .utf8)
-            showToast("JUnit 리포트를 저장했습니다")
+            showToast(String(localized: "JUnit 리포트를 저장했습니다"))
         } catch {
             append(error.localizedDescription, error: true)
         }
@@ -1337,7 +1339,7 @@ final class AppModel: ObservableObject {
         do {
             try XCUITestExporter.swift(scenario, bundleID: bundleID?.isEmpty == false ? bundleID : nil)
                 .write(to: url, atomically: true, encoding: .utf8)
-            showToast("XCUITest 코드를 저장했습니다")
+            showToast(String(localized: "XCUITest 코드를 저장했습니다"))
         } catch {
             append(error.localizedDescription, error: true)
         }
@@ -1367,15 +1369,15 @@ final class AppModel: ObservableObject {
         config.maxFingers = 4
         let monkeyConfig = config
         monkeyResult = nil
-        append("몽키 테스트: \(monkeyBundleID) · \(monkeyCount)번 · 시드 \(monkeySeed)")
-        perform("몽키 테스트") { [weak self] in
+        append(String(localized: "몽키 테스트: \(monkeyBundleID) · \(monkeyCount)번 · 시드 \(monkeySeed)"))
+        perform(String(localized: "몽키 테스트")) { [weak self] in
             let report = try Monkey.run(runner: runner, config: monkeyConfig, cancel: flag) { i, spec in
                 DispatchQueue.main.async { self?.monkeyProgress = (i + 1, spec.summary) }
             }
             DispatchQueue.main.async {
                 self?.monkeyProgress = nil
                 self?.monkeyResult = report
-                self?.showToast(report.crashed ? "\(report.executed)번째 제스처 뒤 앱이 종료됐습니다" : "몽키 테스트 통과 (\(report.executed)번)",
+                self?.showToast(report.crashed ? String(localized: "\(report.executed)번째 제스처 뒤 앱이 종료됐습니다") : String(localized: "몽키 테스트 통과 (\(report.executed)번)"),
                                 error: report.crashed)
             }
         }
@@ -1398,17 +1400,17 @@ final class AppModel: ObservableObject {
             scenarioURL = url
             stepResults = [:]
             lastReport = nil
-            append("시나리오 열기: \(scenario.name) (\(scenario.steps.count)단계)")
+            append(String(localized: "시나리오 열기: \(scenario.name) (\(scenario.steps.count)단계)"))
         } catch {
-            append("시나리오를 읽지 못했습니다: \(error.localizedDescription)", error: true)
+            append(String(localized: "시나리오를 읽지 못했습니다: \(error.localizedDescription)"), error: true)
         }
     }
 
     func loadSampleScenario() {
-        scenario = Scenario(name: "기본 제스처 둘러보기", steps: LabSuite.standard()
+        scenario = Scenario(name: String(localized: "기본 제스처 둘러보기"), steps: LabSuite.standard()
             .filter { if case .gesture = $0.action { return true } else { return false } }
             .map { ScenarioStep($0.action, pauseAfter: 0.8) })
-        append("기본 제스처 \(scenario.steps.count)개로 시나리오를 채웠습니다")
+        append(String(localized: "기본 제스처 \(scenario.steps.count)개로 시나리오를 채웠습니다"))
     }
 
     // MARK: Verification (GestureLab)
@@ -1424,14 +1426,14 @@ final class AppModel: ObservableObject {
     func installLab(on target: String? = nil) {
         guard let udid = target ?? selectedUDID else { return }
         guard let app = bundledLabApp else {
-            append("GestureLab.app을 찾지 못했습니다. GestureLab/build.sh로 먼저 빌드하세요.", error: true)
+            append(String(localized: "GestureLab.app을 찾지 못했습니다. GestureLab/build.sh로 먼저 빌드하세요."), error: true)
             return
         }
-        perform("GestureLab 설치") {
+        perform(String(localized: "GestureLab 설치")) {
             try Shell.run("/usr/bin/xcrun", ["simctl", "install", udid, app.path])
             try Shell.run("/usr/bin/xcrun", ["simctl", "launch", udid, LabSuite.bundleID])
         } completion: { [weak self] in
-            self?.append("GestureLab을 설치하고 실행했습니다")
+            self?.append(String(localized: "GestureLab을 설치하고 실행했습니다"))
         }
     }
 
@@ -1441,8 +1443,8 @@ final class AppModel: ObservableObject {
         let flag = CancellationFlag()
         cancelFlag = flag
         for c in selected { labResults[c.name] = nil }
-        append("검증 시작: \(selected.count)개")
-        perform("검증") { [weak self] in
+        append(String(localized: "검증 시작: \(selected.count)개"))
+        perform(String(localized: "검증")) { [weak self] in
             let log = try GestureLabLog(udid: udid)
             log.relaunchAndWait(udid: udid)
             let results = try runner.runLabSuite(selected, log: log, cancel: flag) { index, result in
@@ -1453,7 +1455,7 @@ final class AppModel: ObservableObject {
             }
             let passed = results.filter(\.passed).count
             DispatchQueue.main.async {
-                self?.append("검증 결과: \(passed)/\(results.count) 통과", error: passed != results.count)
+                self?.append(String(localized: "검증 결과: \(passed)/\(results.count) 통과"), error: passed != results.count)
             }
         }
         labRunningCase = selected.first?.name

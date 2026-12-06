@@ -557,31 +557,31 @@ final class ScreenNSView: NSView, NSMenuDelegate {
     private func hintText(_ model: AppModel) -> String {
         if model.controller == nil { return "" }
         let touching = model.live.touches.count
-        if touching > 0 { return "\(touching)손가락 터치 중" }
+        if touching > 0 { return String(localized: "\(touching)손가락 터치 중") }
         let k = model.pins.count
         switch model.pointerMode {
         case .pick:
-            return "클릭: 시작점 · ⇧클릭: 끝점 · 드래그: 방향·거리 지정"
+            return String(localized: "클릭: 시작점 · ⇧클릭: 끝점 · 드래그: 방향·거리 지정")
         case .pin:
-            return k == 0 ? "클릭해서 손가락을 놓으세요 · 놓은 손가락은 드래그로 옮기고 클릭으로 뺍니다"
-                          : "손가락 \(k)개 배치됨 · 클릭: 추가 · 드래그: 옮기기 · 손가락 클릭: 빼기 · Esc: 모두 지우기"
+            return k == 0 ? String(localized: "클릭해서 손가락을 놓으세요 · 놓은 손가락은 드래그로 옮기고 클릭으로 뺍니다")
+                          : String(localized: "손가락 \(k)개 배치됨 · 클릭: 추가 · 드래그: 옮기기 · 손가락 클릭: 빼기 · Esc: 모두 지우기")
         case .touch:
             if flags.contains(.shift) && !flags.contains(.option) {
-                return "⇧클릭: 손가락 고정 · 고정 손가락 ⇧드래그: 옮기기 · ⇧클릭: 빼기"
+                return String(localized: "⇧클릭: 손가락 고정 · 고정 손가락 ⇧드래그: 옮기기 · ⇧클릭: 빼기")
             }
             if k > 0 {
-                if flags.contains(.option) { return "⌥ 드래그: 고정 손가락 \(k)개를 중심 기준으로 핀치·회전" }
-                if flags.contains(.command) { return "⌘ 드래그: 고정 손가락 \(k)개는 누른 채, 커서 손가락 하나만 움직임" }
-                return "고정 손가락 \(k)개 · 클릭: \(k)손가락 탭 · 드래그: 함께 이동 · ⌥ 핀치·회전 · ⌘ 손가락 추가 · Esc 지우기"
+                if flags.contains(.option) { return String(localized: "⌥ 드래그: 고정 손가락 \(k)개를 중심 기준으로 핀치·회전") }
+                if flags.contains(.command) { return String(localized: "⌘ 드래그: 고정 손가락 \(k)개는 누른 채, 커서 손가락 하나만 움직임") }
+                return String(localized: "고정 손가락 \(k)개 · 클릭: \(k)손가락 탭 · 드래그: 함께 이동 · ⌥ 핀치·회전 · ⌘ 손가락 추가 · Esc 지우기")
             }
             if flags.contains(.option) && flags.contains(.shift) {
-                return "⌥⇧ 드래그: \(max(2, model.directFingers))손가락 평행 이동"
+                return String(localized: "⌥⇧ 드래그: \(max(2, model.directFingers))손가락 평행 이동")
             }
             if flags.contains(.option) {
-                return "⌥ 드래그: 화면 중심 기준 \(max(2, model.directFingers))손가락 핀치·회전"
+                return String(localized: "⌥ 드래그: 화면 중심 기준 \(max(2, model.directFingers))손가락 핀치·회전")
             }
             let n = model.directFingers
-            return "드래그: \(n)손가락 · ⇧클릭: 손가락 고정 · ⌥: 핀치·회전 · ⌥⇧: 평행 이동"
+            return String(localized: "드래그: \(n)손가락 · ⇧클릭: 손가락 고정 · ⌥: 핀치·회전 · ⌥⇧: 평행 이동")
         }
     }
 
@@ -768,7 +768,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
             dragMoved = true // 새로 놓은 손가락은 놓자마자 지우지 않는다.
         } else {
             action = .none
-            model.showToast("손가락은 10개까지 놓을 수 있습니다", error: true)
+            model.showToast(String(localized: "손가락은 10개까지 놓을 수 있습니다"), error: true)
         }
         refreshOverlay()
     }
@@ -925,17 +925,18 @@ final class ScreenNSView: NSView, NSMenuDelegate {
             mi.target = self
             menu.addItem(mi)
         }
-        item("여기에 손가락 고정", "plus.circle", #selector(menuAddPin))
-        item("고정 손가락 모두 지우기", "xmark.circle", #selector(menuClearPins), enabled: !model.pins.isEmpty)
+        item(String(localized: "여기에 손가락 고정"), "plus.circle", #selector(menuAddPin))
+        item(String(localized: "고정 손가락 모두 지우기"), "xmark.circle", #selector(menuClearPins), enabled: !model.pins.isEmpty)
         menu.addItem(.separator())
-        item("여기를 \(max(1, model.pins.isEmpty ? model.directFingers : model.pins.count))손가락으로 탭", "hand.tap", #selector(menuTap))
-        item("여기를 길게 누르기", "hand.point.up.braille", #selector(menuLongPress))
-        item("여기를 두 번 탭", "hand.tap.fill", #selector(menuDoubleTap))
+        let tapFingers = max(1, model.pins.isEmpty ? model.directFingers : model.pins.count)
+        item(String(localized: "여기를 \(tapFingers)손가락으로 탭"), "hand.tap", #selector(menuTap))
+        item(String(localized: "여기를 길게 누르기"), "hand.point.up.braille", #selector(menuLongPress))
+        item(String(localized: "여기를 두 번 탭"), "hand.tap.fill", #selector(menuDoubleTap))
         menu.addItem(.separator())
-        item("여기를 제스처 시작점으로", "scope", #selector(menuSetStart))
-        item("여기를 제스처 끝점으로", "flag", #selector(menuSetEnd), enabled: model.spec.kind.usesEndPoint)
+        item(String(localized: "여기를 제스처 시작점으로"), "scope", #selector(menuSetStart))
+        item(String(localized: "여기를 제스처 끝점으로"), "flag", #selector(menuSetEnd), enabled: model.spec.kind.usesEndPoint)
         menu.addItem(.separator())
-        item("좌표 복사", "doc.on.doc", #selector(menuCopyPoint))
+        item(String(localized: "좌표 복사"), "doc.on.doc", #selector(menuCopyPoint))
         return menu
     }
 
@@ -976,7 +977,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         guard let p = menuPoint else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(String(format: "%.3f %.3f", p.x, p.y), forType: .string)
-        model?.showToast("좌표를 복사했습니다")
+        model?.showToast(String(localized: "좌표를 복사했습니다"))
     }
 
     // MARK: Trackpad → 2손가락
@@ -1377,8 +1378,8 @@ final class OverlayView: NSView {
             }
         }
         ctx.restoreGState()
-        drawTag(at: model.spec.center, text: "시작", offsetY: -30)
-        if model.spec.kind.usesEndPoint { drawTag(at: model.spec.end, text: "끝", offsetY: 30) }
+        drawTag(at: model.spec.center, text: String(localized: "시작"), offsetY: -30)
+        if model.spec.kind.usesEndPoint { drawTag(at: model.spec.end, text: String(localized: "끝"), offsetY: 30) }
     }
 
     private func drawArrowHead(_ ctx: CGContext, path: [NPoint], color: NSColor) {

@@ -46,7 +46,7 @@ final class SimHIDDispatcher: @unchecked Sendable {
         var line = String(format: "0x%X 0x%X %d", page, usage, down ? 1 : 0)
         if let sender { line += String(format: " 0x%llX", sender) }
         let reply = try request(line)
-        guard reply == "ok" else { throw GestureHubError("HID 도우미: \(reply)") }
+        guard reply == "ok" else { throw GestureHubError(String(localized: "HID 도우미: \(reply)")) }
     }
 
     /// 그 화면에 손가락들을 넣는다. 좌표는 화면 대비 0~1 비율, mask는 Indigo 디지타이저 이벤트 마스크(엣지 플래그 포함).
@@ -54,7 +54,7 @@ final class SimHIDDispatcher: @unchecked Sendable {
         var line = String(format: "touch %@ 0x%X %d %d", displayUUID, mask, touching ? 1 : 0, points.count)
         for p in points { line += String(format: " %.6f %.6f", p.x, p.y) }
         let reply = try request(line)
-        guard reply == "ok" else { throw GestureHubError("HID 도우미: \(reply)") }
+        guard reply == "ok" else { throw GestureHubError(String(localized: "HID 도우미: \(reply)")) }
     }
 
     /// 조회 결과를 모두 버린다(하드웨어 키보드를 붙이거나 떼서 서비스가 바뀌었을 때). 다음 조회는 새로 묻는다.
@@ -172,9 +172,9 @@ final class SimHIDDispatcher: @unchecked Sendable {
             do {
                 try startIfNeeded()
                 lines.drain()
-                guard let input else { throw GestureHubError("HID 도우미 입력이 없습니다") }
+                guard let input else { throw GestureHubError(String(localized: "HID 도우미 입력이 없습니다")) }
                 try input.write(contentsOf: Data((line + "\n").utf8))
-                guard let reply = lines.next(timeout: timeout) else { throw GestureHubError("HID 도우미가 답하지 않습니다") }
+                guard let reply = lines.next(timeout: timeout) else { throw GestureHubError(String(localized: "HID 도우미가 답하지 않습니다")) }
                 return reply
             } catch {
                 // 기기가 재부팅됐거나 도우미가 끝났으면 한 번만 다시 띄운다.
@@ -182,7 +182,7 @@ final class SimHIDDispatcher: @unchecked Sendable {
                 if attempt == 1 { throw error }
             }
         }
-        throw GestureHubError("HID 도우미가 답하지 않습니다")
+        throw GestureHubError(String(localized: "HID 도우미가 답하지 않습니다"))
     }
 
     /// 도우미를 미리 띄워 두고 서비스 상태를 물어 둔다(처음 누를 때 기다리지 않게).
@@ -214,7 +214,7 @@ final class SimHIDDispatcher: @unchecked Sendable {
         stopLocked()
         // 띄우지 못했으면 잠시 다시 시도하지 않는다(누를 때마다 몇 초씩 기다리지 않게).
         if let failed = lastStartFailure, Date().timeIntervalSince(failed) < 15 {
-            throw GestureHubError("HID 도우미를 띄우지 못했습니다")
+            throw GestureHubError(String(localized: "HID 도우미를 띄우지 못했습니다"))
         }
         do {
             try launch()
@@ -227,7 +227,7 @@ final class SimHIDDispatcher: @unchecked Sendable {
 
     private func launch() throws {
         guard let helper = SimHelper.path else {
-            throw GestureHubError("GestureHubSimHelper를 찾지 못했습니다")
+            throw GestureHubError(String(localized: "GestureHubSimHelper를 찾지 못했습니다"))
         }
         let task = Process()
         task.executableURL = URL(fileURLWithPath: Shell.simctl)
@@ -256,8 +256,8 @@ final class SimHIDDispatcher: @unchecked Sendable {
         process = task
         input = stdin.fileHandleForWriting
         // 시뮬레이터에서 도우미가 뜨기까지 기다린다(Mac이 바쁘면 몇 초).
-        guard let first = lines.next(timeout: 10) else { throw GestureHubError("HID 도우미가 시작되지 않았습니다") }
-        guard first == "ready" else { throw GestureHubError("HID 도우미: \(first)") }
+        guard let first = lines.next(timeout: 10) else { throw GestureHubError(String(localized: "HID 도우미가 시작되지 않았습니다")) }
+        guard first == "ready" else { throw GestureHubError(String(localized: "HID 도우미: \(first)")) }
     }
 }
 

@@ -38,7 +38,7 @@ public final class DeviceCatalogStore: @unchecked Sendable {
 
     public enum Source: String, Sendable {
         case builtin, downloaded
-        public var label: String { self == .builtin ? "앱 기본값" : "내려받은 카탈로그" }
+        public var label: String { self == .builtin ? String(localized: "앱 기본값") : String(localized: "내려받은 카탈로그") }
     }
 
     public struct Status: Sendable {
@@ -62,9 +62,9 @@ public final class DeviceCatalogStore: @unchecked Sendable {
 
         public var message: String {
             switch self {
-            case .updated(let from, let to): return "카탈로그를 업데이트했습니다 (revision \(from) → \(to))"
-            case .unchanged(let rev): return "이미 최신입니다 (revision \(rev))"
-            case .olderThanBuiltin(let remote, let builtin): return "원격 카탈로그(revision \(remote))가 앱 기본값(\(builtin))보다 오래돼 앱 기본값을 씁니다"
+            case .updated(let from, let to): return String(localized: "카탈로그를 업데이트했습니다 (revision \(from) → \(to))")
+            case .unchanged(let rev): return String(localized: "이미 최신입니다 (revision \(rev))")
+            case .olderThanBuiltin(let remote, let builtin): return String(localized: "원격 카탈로그(revision \(remote))가 앱 기본값(\(builtin))보다 오래돼 앱 기본값을 씁니다")
             }
         }
     }
@@ -181,13 +181,13 @@ public final class DeviceCatalogStore: @unchecked Sendable {
         let session = URLSession(configuration: config)
         defer { session.finishTasksAndInvalidate() }
         let semaphore = DispatchSemaphore(value: 0)
-        final class Box: @unchecked Sendable { var result: Result<Data, Error> = .failure(GestureHubError("응답이 없습니다")) }
+        final class Box: @unchecked Sendable { var result: Result<Data, Error> = .failure(GestureHubError(String(localized: "응답이 없습니다"))) }
         let box = Box()
         let task = session.dataTask(with: url) { data, response, error in
             if let error {
-                box.result = .failure(GestureHubError("카탈로그를 받지 못했습니다: \(error.localizedDescription)"))
+                box.result = .failure(GestureHubError(String(localized: "카탈로그를 받지 못했습니다: \(error.localizedDescription)")))
             } else if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-                box.result = .failure(GestureHubError("카탈로그를 받지 못했습니다: HTTP \(http.statusCode) (\(url.absoluteString))"))
+                box.result = .failure(GestureHubError(String(localized: "카탈로그를 받지 못했습니다: HTTP \(http.statusCode) (\(url.absoluteString))")))
             } else {
                 box.result = .success(data ?? Data())
             }
@@ -196,7 +196,7 @@ public final class DeviceCatalogStore: @unchecked Sendable {
         task.resume()
         if semaphore.wait(timeout: .now() + timeout + 5) == .timedOut {
             task.cancel()
-            throw GestureHubError("카탈로그 받기가 \(Int(timeout))초 안에 끝나지 않았습니다")
+            throw GestureHubError(String(localized: "카탈로그 받기가 \(Int(timeout))초 안에 끝나지 않았습니다"))
         }
         return try box.result.get()
     }

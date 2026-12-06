@@ -90,7 +90,7 @@ struct HingeAnglePanel: View {
                 HStack {
                     Text("켜진 화면")
                     Spacer()
-                    Text(model.isMovingHinge ? "바뀌는 중…" : role).foregroundStyle(.secondary)
+                    Text(model.isMovingHinge ? String(localized: "바뀌는 중…") : role).foregroundStyle(.secondary)
                 }
                 .font(.callout)
             }
@@ -107,9 +107,9 @@ struct HingeAnglePanel: View {
 extension HingePosture {
     var help: String {
         switch self {
-        case .closed: return "닫힘: 바깥 화면 (⌃⌘1)"
-        case .book: return "반쯤 펼침: 100° (⌃⌘2)"
-        case .open: return "펼침: 안쪽 화면 (⌃⌘3)"
+        case .closed: return String(localized: "닫힘: 바깥 화면 (⌃⌘1)")
+        case .book: return String(localized: "반쯤 펼침: 100° (⌃⌘2)")
+        case .open: return String(localized: "펼침: 안쪽 화면 (⌃⌘3)")
         }
     }
 

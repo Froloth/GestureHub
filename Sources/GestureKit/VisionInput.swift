@@ -80,8 +80,12 @@ public struct VisionCamera: Codable, Equatable, Hashable, Sendable {
         return c
     }
 
+    /// 요약 문구에 쓰는 숫자 서식(미터는 소수 둘째 자리, 각도는 정수).
+    static let meters = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(2))
+    static let degrees = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0))
+
     public var summary: String {
-        String(format: "위치 (%.2f, %.2f, %.2f) m · 좌우 %.0f° · 위아래 %.0f°", x, y, z, yaw, pitch)
+        String(localized: "위치 (\(x, format: Self.meters), \(y, format: Self.meters), \(z, format: Self.meters)) m · 좌우 \(yaw, format: Self.degrees)° · 위아래 \(pitch, format: Self.degrees)°")
     }
 
     static func wrap(_ degrees: Double) -> Double {
@@ -148,7 +152,7 @@ public final class VisionInput: @unchecked Sendable {
 
     public init(controller: DeviceController) throws {
         guard controller.session.isVisionDevice else {
-            throw GestureHubError("Apple Vision Pro 시뮬레이터에서만 시선·손 입력을 쓸 수 있습니다")
+            throw GestureHubError(String(localized: "Apple Vision Pro 시뮬레이터에서만 시선·손 입력을 쓸 수 있습니다"))
         }
         self.controller = controller
         self.camera = VisionCameraStore.load(udid: controller.udid)
@@ -391,8 +395,8 @@ public enum VisionDragStyle: String, Codable, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .follow: return "창 따라가기"
-        case .scroll: return "스크롤"
+        case .follow: return String(localized: "창 따라가기")
+        case .scroll: return String(localized: "스크롤")
         }
     }
 }
@@ -418,16 +422,19 @@ public enum VisionAction: Codable, Hashable, Sendable {
 
     public var summary: String {
         switch self {
-        case .tap(let p, let hold): return (hold >= 0.5 ? "보고 길게 집기 " : "보고 집기 ") + p.description
+        case .tap(let p, let hold):
+            return hold >= 0.5 ? String(localized: "보고 길게 집기 \(p.description)") : String(localized: "보고 집기 \(p.description)")
         case .drag(let a, let b, let d, let style):
-            return "집어서 끌기(\(style.label)) \(a) → \(b) · " + String(format: "%.1f초", d)
+            return String(localized: "집어서 끌기(\(style.label)) \(a.description) → \(b.description) · \(d, format: .number.precision(.fractionLength(1)))초")
         case .zoom(let p, let s, let r, _):
-            return String(format: "양손 핀치 %.2f배", s) + (r == 0 ? "" : String(format: " · %.0f°", r)) + " \(p)"
-        case .camera(let c): return "시점: " + c.summary
-        case .cameraMove(let r, let u, let f): return String(format: "시점 이동: 오른쪽 %.2f · 위 %.2f · 앞 %.2f m", r, u, f)
-        case .cameraRotate(let y, let p): return String(format: "고개 돌리기: 좌우 %.0f° · 위아래 %.0f°", y, p)
-        case .cameraOrbit(let y, let p, let d): return String(format: "궤도 회전: %.0f° · %.0f° (%.1f m)", y, p, d)
-        case .cameraReset: return "시점 처음으로"
+            let scale = s.formatted(.number.precision(.fractionLength(2)))
+            if r == 0 { return String(localized: "양손 핀치 \(scale)배 \(p.description)") }
+            return String(localized: "양손 핀치 \(scale)배 · \(r, format: .number.precision(.fractionLength(0)))° \(p.description)")
+        case .camera(let c): return String(localized: "시점: \(c.summary)")
+        case .cameraMove(let r, let u, let f): return String(localized: "시점 이동: 오른쪽 \(r, format: VisionCamera.meters) · 위 \(u, format: VisionCamera.meters) · 앞 \(f, format: VisionCamera.meters) m")
+        case .cameraRotate(let y, let p): return String(localized: "고개 돌리기: 좌우 \(y, format: VisionCamera.degrees)° · 위아래 \(p, format: VisionCamera.degrees)°")
+        case .cameraOrbit(let y, let p, let d): return String(localized: "궤도 회전: \(y, format: VisionCamera.degrees)° · \(p, format: VisionCamera.degrees)° (\(d, format: .number.precision(.fractionLength(1))) m)")
+        case .cameraReset: return String(localized: "시점 처음으로")
         }
     }
 

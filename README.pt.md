@@ -95,7 +95,7 @@ Primeira vez com o GestureHub? O [guia](https://bbdyno.github.io/GestureHub/guid
 > [!NOTE]
 > **Requisitos**: macOS 26 ou posterior, um Mac com Apple Silicon, Xcode com runtimes de simulador (testado com o Xcode 27.2).
 > A app é assinada com um Developer ID e notarizada pela Apple. Usa diretamente os frameworks de simulador do Xcode, por isso é distribuída aqui e não na App Store.
-> Por enquanto, a interface da app está em coreano.
+> A app está disponível em 16 idiomas e segue o idioma do seu Mac. Você também pode escolher em Ajustes > Geral.
 
 ## Manipulação direta
 
@@ -190,9 +190,11 @@ Reporte bugs e ideias em [Issues](https://github.com/bbdyno/GestureHub/issues). 
 
 ## Colaboradores
 
-<a href="https://github.com/bbdyno/GestureHub/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=bbdyno/GestureHub" alt="Colaboradores do GestureHub">
-</a>
+<!-- CONTRIBUTORS:START -->
+<table>
+<tr><td align="center"><a href="https://github.com/bbdyno" title="bbdyno (120)"><img src="https://github.com/bbdyno.png?size=128" width="64" height="64" alt="bbdyno"><br><sub><b>bbdyno</b></sub></a></td></tr>
+</table>
+<!-- CONTRIBUTORS:END -->
 
 ## Licença
 
