@@ -3,14 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GestureHub - 시뮬레이터를 손가락으로 다루듯</title>
-  <meta name="description" content="Xcode 시뮬레이터에 진짜 멀티터치를 보내는 macOS 앱. 3손가락 이상 제스처, Vision Pro 시선·핀치, 시나리오 녹화와 시각 회귀 테스트, CLI와 MCP 자동화까지. 무료 오픈 소스.">
+  <title>GestureHub - Xcode 시뮬레이터 멀티터치·제스처 조작 앱 (iOS Simulator multi-touch)</title>
+  <meta name="description" content="Xcode iOS 시뮬레이터에 3손가락 이상 멀티터치, 하드웨어 버튼, 접는 기기 힌지를 보내는 무료 macOS 앱. Vision Pro 시선·핀치, 시나리오 녹화와 시각 회귀 테스트, gesturectl CLI와 MCP 자동화. Multi-touch gestures for the iOS Simulator, free and open source.">
   <meta name="theme-color" content="#07080d">
-  <meta property="og:title" content="GestureHub - 시뮬레이터를 손가락으로 다루듯">
+  <meta property="og:title" content="GestureHub - Xcode 시뮬레이터 멀티터치·제스처 조작 앱 (iOS Simulator multi-touch)">
   <meta property="og:description" content="Xcode 시뮬레이터용 멀티터치 조작·테스트 자동화 앱. 무료, 오픈 소스.">
   <meta property="og:image" content="https://bbdyno.github.io/GestureHub/assets/og.jpg">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://bbdyno.github.io/GestureHub/">
+  <meta name="keywords" content="GestureHub, Xcode 시뮬레이터, iOS 시뮬레이터, 멀티터치, 제스처, 시뮬레이터 조작, UI 테스트, iOS Simulator, multi-touch, multitouch, gestures, XCUITest, MCP, gesturectl">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:url" content="https://bbdyno.github.io/GestureHub/">
+  <meta property="og:site_name" content="GestureHub">
+  <meta property="og:locale" content="ko_KR">
+  <meta name="twitter:title" content="GestureHub - Xcode 시뮬레이터 멀티터치·제스처 조작 앱 (iOS Simulator multi-touch)">
+  <meta name="twitter:description" content="Xcode 시뮬레이터용 멀티터치 조작·테스트 자동화 앱. 무료, 오픈 소스.">
+  <meta name="twitter:image" content="https://bbdyno.github.io/GestureHub/assets/og.jpg">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "GestureHub", "alternateName": ["GestureHub for Xcode Simulator", "gesturectl"], "url": "https://bbdyno.github.io/GestureHub/", "image": "https://bbdyno.github.io/GestureHub/assets/og.jpg", "screenshot": "https://bbdyno.github.io/GestureHub/assets/og.jpg", "description": "Xcode iOS 시뮬레이터에 진짜 멀티터치(3손가락 이상), 하드웨어 버튼, 접는 기기 힌지를 보내는 macOS 앱. 시나리오 녹화, 시각 회귀 테스트, gesturectl CLI와 MCP 자동화. Multi-touch gestures for the iOS Simulator.", "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS 26 이상 (Apple Silicon)", "softwareVersion": "1.0.3", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "downloadUrl": "https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg", "codeRepository": "https://github.com/bbdyno/GestureHub", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "inLanguage": "ko", "author": {"@type": "Person", "name": "bbdyno", "url": "https://github.com/bbdyno"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "정말 무료인가요?", "acceptedAnswer": {"@type": "Answer", "text": "네. 기능 제한 없이 모두 무료이고, 소스 코드는 GPL-3.0 라이선스로 GitHub에 공개되어 있습니다."}}, {"@type": "Question", "name": "왜 App Store에 없나요?", "acceptedAnswer": {"@type": "Answer", "text": "GestureHub는 Xcode의 시뮬레이터 프레임워크를 직접 불러 터치를 보냅니다. 이런 방식은 App Store 심사 기준에 맞지 않아 웹사이트에서 배포합니다. 앱은 Developer ID로 서명하고 Apple 공증을 받아, 내려받아 바로 열 수 있습니다."}}, {"@type": "Question", "name": "실제 iPhone에서도 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "아니요. Xcode 시뮬레이터 전용입니다. iPhone, iPad, Apple Watch, Apple TV, Apple Vision Pro 시뮬레이터를 지원합니다."}}, {"@type": "Question", "name": "Xcode를 업데이트하면 깨지지 않나요?", "acceptedAnswer": {"@type": "Answer", "text": "비공개 프레임워크를 쓰므로 Xcode가 크게 바뀌면 영향을 받을 수 있습니다. 필요한 기능은 실행 중에 찾고, 없으면 무엇이 안 되는지 알려 줍니다. 문제가 생기면 GitHub 이슈로 알려 주세요."}}, {"@type": "Question", "name": "XCUITest와 무엇이 다른가요?", "acceptedAnswer": {"@type": "Answer", "text": "XCUITest의 좌표 제스처는 두 손가락 핀치·회전까지입니다. GestureHub는 손가락 수 제한이 없고 시스템 가장자리 제스처도 보냅니다. 만든 시나리오는 XCUITest 코드로 내보낼 수 있어 함께 씁니다."}}, {"@type": "Question", "name": "AI 에이전트에게 맡겨도 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "네. gesturectl mcp로 MCP 서버를 띄우면 에이전트가 기기를 빌려 탭·스와이프·스크린샷·시나리오 실행 등 41개 도구를 씁니다. 사람이 조작 중인 기기나 보호로 지정한 기기는 에이전트가 가져가지 않습니다."}}]}</script>
   <link rel="icon" href="assets/icon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/icon-256.png">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
