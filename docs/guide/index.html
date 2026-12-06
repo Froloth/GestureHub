@@ -1,85 +1,124 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>(function(){try{if(localStorage.getItem('gh-lang'))return;var m={"ko": "ko/", "ja": "ja/", "zh-hans": "zh-hans/", "zh-hant": "zh-hant/", "ar": "ar/", "de": "de/", "fr": "fr/", "es": "es/", "it": "it/", "pt": "pt/", "nl": "nl/", "pl": "pl/", "ru": "ru/", "uk": "uk/", "sv": "sv/"};var L=navigator.languages||[navigator.language];for(var i=0;i<L.length;i++){var l=(L[i]||'').toLowerCase();if(l.indexOf('en')===0)return;var k=/^zh-(hant|tw|hk|mo)/.test(l)?'zh-hant':l.indexOf('zh')===0?'zh-hans':l.split('-')[0];if(m[k]){location.replace('../'+m[k]+'guide/'+location.hash);return;}}}catch(e){}})();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>사용 설명서 - GestureHub</title>
-  <meta name="description" content="GestureHub 사용 설명서. 설치와 첫 실행, 여러 손가락 직접 조작, 하드웨어 버튼과 접는 기기, 시나리오 녹화와 테스트, gesturectl 명령과 MCP 연결, 문제 해결까지 차례로 안내합니다.">
+  <title>User guide - GestureHub</title>
+  <meta name="description" content="The GestureHub user guide. Step by step through installation and first launch, multi-finger direct control, hardware buttons and foldable devices, scenario recording and testing, gesturectl commands and MCP, and troubleshooting.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
-  <meta property="og:title" content="GestureHub 사용 설명서">
-  <meta property="og:description" content="Xcode 시뮬레이터에 진짜 멀티터치를 보내는 GestureHub를 처음부터 끝까지 쓰는 방법.">
+  <meta property="og:title" content="GestureHub user guide">
+  <meta property="og:description" content="Everything you need to know to use GestureHub, the app that sends real multi-touch to the Xcode Simulator.">
   <meta property="og:image" content="https://bbdyno.github.io/GestureHub/assets/og.jpg">
   <meta property="og:type" content="article">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://bbdyno.github.io/GestureHub/guide/">
   <meta property="og:url" content="https://bbdyno.github.io/GestureHub/guide/">
   <meta property="og:site_name" content="GestureHub">
-  <meta property="og:locale" content="ko_KR">
+  <meta property="og:locale" content="en_US">
   <link rel="icon" href="../assets/icon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="../assets/icon-256.png">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="../styles.css">
-  <link rel="stylesheet" href="guide.css">
+  <link rel="stylesheet" href="../styles.css?v=a9532896">
+  <link rel="stylesheet" href="guide.css?v=fb263f51">
+  <link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/">
+  <link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/">
+  <link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/">
+  <link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/">
+  <link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/">
+  <link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/">
+  <link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/">
+  <link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/">
+  <link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/">
+  <link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/">
+  <link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/">
+  <link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/">
+  <link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/">
+  <link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/">
+  <link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/">
 </head>
 <body class="guide-page">
-  <a class="skip-link" href="#content">본문으로 건너뛰기</a>
+  <a class="skip-link" href="#content">Skip to content</a>
   <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
   <div class="grain" aria-hidden="true"></div>
 
   <header class="nav">
-    <a class="brand" href="../" aria-label="GestureHub 홈으로">
+    <a class="brand" href="../" aria-label="GestureHub home">
       <img src="../assets/icon-64.png" alt="" width="28" height="28">
       <span>GestureHub</span>
     </a>
-    <nav class="links" aria-label="주 메뉴">
-      <a href="../">홈</a>
-      <a href="../#features">기능</a>
-      <a href="../#automation">자동화</a>
-      <a href="./" aria-current="page">사용 설명서</a>
-      <a href="../#faq">자주 묻는 질문</a>
+    <nav class="links" aria-label="Main menu">
+      <a href="../">Home</a>
+      <a href="../#features">Features</a>
+      <a href="../#automation">Automation</a>
+      <a href="./" aria-current="page">User guide</a>
+      <a href="../#faq">FAQ</a>
     </nav>
     <div class="nav-cta">
-      <a class="icon-link" href="https://github.com/bbdyno/GestureHub" aria-label="GitHub 저장소">
+      <details class="lang-menu">
+        <summary aria-label="Language: English"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm0 0c2.4 2.5 3.6 5.6 3.6 9.25S14.4 18.75 12 21.25M12 2.75C9.6 5.25 8.4 8.35 8.4 12s1.2 6.75 3.6 9.25M3.2 9h17.6M3.2 15h17.6"/></svg><span>English</span></summary>
+        <ul>
+          <li><a href="../guide/" hreflang="en" lang="en" aria-current="true">English</a></li>
+          <li><a href="../ko/guide/" hreflang="ko" lang="ko">한국어</a></li>
+          <li><a href="../ja/guide/" hreflang="ja" lang="ja">日本語</a></li>
+          <li><a href="../zh-hans/guide/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+          <li><a href="../zh-hant/guide/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a></li>
+          <li><a href="../ar/guide/" hreflang="ar" lang="ar">العربية</a></li>
+          <li><a href="../de/guide/" hreflang="de" lang="de">Deutsch</a></li>
+          <li><a href="../fr/guide/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="../es/guide/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="../it/guide/" hreflang="it" lang="it">Italiano</a></li>
+          <li><a href="../pt/guide/" hreflang="pt" lang="pt">Português</a></li>
+          <li><a href="../nl/guide/" hreflang="nl" lang="nl">Nederlands</a></li>
+          <li><a href="../pl/guide/" hreflang="pl" lang="pl">Polski</a></li>
+          <li><a href="../ru/guide/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../uk/guide/" hreflang="uk" lang="uk">Українська</a></li>
+          <li><a href="../sv/guide/" hreflang="sv" lang="sv">Svenska</a></li>
+        </ul>
+      </details>
+      <a class="icon-link" href="https://github.com/bbdyno/GestureHub" aria-label="GitHub repository">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
       </a>
-      <a class="btn btn-small" href="../#download">내려받기</a>
+      <a class="btn btn-small" href="../#download">Download</a>
     </div>
   </header>
 
   <main id="top" class="guide-shell">
     <header class="guide-hero">
-      <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> 사용 설명서</p>
-      <h1>GestureHub 사용 설명서</h1>
-      <p class="lead">설치부터 여러 손가락 조작, 접는 기기, 시나리오 테스트, <code>gesturectl</code>과 MCP 자동화까지 차례로 안내합니다. 필요한 부분만 골라 읽어도 됩니다.</p>
-      <ul class="hero-meta" aria-label="이 설명서의 기준">
-        <li>GestureHub 1.0.3 기준</li>
-        <li>macOS 26 이상 · Apple Silicon</li>
-        <li>무료 · GPL-3.0</li>
+      <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> User guide</p>
+      <h1>GestureHub user guide</h1>
+      <p class="lead">A step-by-step guide from installation to multi-finger control, foldable devices, scenario testing, and automation with <code>gesturectl</code> and MCP. Feel free to jump to just the parts you need.</p>
+      <ul class="hero-meta" aria-label="What this guide covers">
+        <li>Written for GestureHub 1.0.4</li>
+        <li>macOS 26 or later · Apple Silicon</li>
+        <li>Free · GPL-3.0</li>
       </ul>
     </header>
 
     <details class="toc" id="toc" open>
-      <summary>목차 <span class="toc-current" aria-hidden="true"></span></summary>
-      <nav aria-label="목차">
-        <p class="toc-title">목차</p>
+      <summary>Contents <span class="toc-current" aria-hidden="true"></span></summary>
+      <nav aria-label="Contents">
+        <p class="toc-title">Contents</p>
         <ol>
-          <li><a href="#start">시작하기</a></li>
-          <li><a href="#touch">화면 조작</a></li>
-          <li><a href="#keyboard">글자 입력</a></li>
-          <li><a href="#device">버튼·회전·기기 메뉴</a></li>
-          <li><a href="#foldable">접는 기기(iPhone Duo)</a></li>
-          <li><a href="#scenario">시나리오 녹화·재생</a></li>
-          <li><a href="#testing">테스트</a></li>
-          <li><a href="#shortcuts">키보드 단축키</a></li>
-          <li><a href="#cli">gesturectl 명령</a></li>
-          <li><a href="#mcp">MCP로 AI 에이전트 연결</a></li>
-          <li><a href="#selftest">자체 시험(GestureLab)</a></li>
-          <li><a href="#settings">설정과 테마</a></li>
-          <li><a href="#trouble">문제 해결</a></li>
-          <li><a href="#privacy">개인정보·라이선스</a></li>
+          <li><a href="#start">Getting started</a></li>
+          <li><a href="#touch">Controlling the screen</a></li>
+          <li><a href="#keyboard">Typing text</a></li>
+          <li><a href="#device">Buttons, rotation and the Device menu</a></li>
+          <li><a href="#foldable">Foldable devices (iPhone Duo)</a></li>
+          <li><a href="#scenario">Recording and playing scenarios</a></li>
+          <li><a href="#testing">Testing</a></li>
+          <li><a href="#shortcuts">Keyboard shortcuts</a></li>
+          <li><a href="#cli">gesturectl commands</a></li>
+          <li><a href="#mcp">Connecting AI agents with MCP</a></li>
+          <li><a href="#selftest">Self-test (GestureLab)</a></li>
+          <li><a href="#settings">Settings and themes</a></li>
+          <li><a href="#trouble">Troubleshooting</a></li>
+          <li><a href="#privacy">Privacy and license</a></li>
         </ol>
       </nav>
     </details>
@@ -88,383 +127,383 @@
 
       <!-- 1. 시작하기 -->
       <section id="start" aria-labelledby="start-title">
-        <h2 id="start-title"><span class="num" aria-hidden="true">01</span>시작하기</h2>
-        <p class="section-intro">GestureHub는 Xcode 시뮬레이터에 진짜 멀티터치를 보내는 macOS 앱입니다. 설치하고 기기 하나만 고르면 바로 쓸 수 있습니다.</p>
+        <h2 id="start-title"><span class="num" aria-hidden="true">01</span>Getting started</h2>
+        <p class="section-intro">GestureHub is a macOS app that sends real multi-touch to the Xcode Simulator. Install it, pick a device, and you are ready to go.</p>
 
-        <h3 id="requirements">필요한 환경</h3>
+        <h3 id="requirements">Requirements</h3>
         <dl class="defs">
-          <dt>macOS</dt><dd>macOS 26 이상, Apple Silicon Mac</dd>
-          <dt>Xcode</dt><dd>Xcode와 시뮬레이터 런타임이 설치되어 있어야 합니다. Xcode 27.2에서 검증했습니다.</dd>
-          <dt>대상 기기</dt><dd>iPhone, iPad, Apple Watch, Apple TV, Apple Vision Pro 시뮬레이터. 실제 기기(USB·무선 iPhone)는 지원하지 않습니다.</dd>
+          <dt>macOS</dt><dd>macOS 26 or later, Apple Silicon Mac</dd>
+          <dt>Xcode</dt><dd>Xcode and simulator runtimes must be installed. Tested with Xcode 27.2.</dd>
+          <dt>Target devices</dt><dd>iPhone, iPad, Apple Watch, Apple TV and Apple Vision Pro simulators. Physical devices (USB or wireless iPhone) are not supported.</dd>
         </dl>
 
-        <h3 id="install">설치</h3>
+        <h3 id="install">Install</h3>
         <ol class="step-list">
-          <li><a href="https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg">GestureHub.dmg를 내려받습니다.</a></li>
-          <li>DMG를 열고 GestureHub를 응용 프로그램 폴더로 끌어 놓습니다.</li>
-          <li>GestureHub를 실행합니다. Developer ID로 서명하고 Apple 공증을 받은 앱이라 바로 열립니다.</li>
+          <li><a href="https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg">Download GestureHub.dmg.</a></li>
+          <li>Open the DMG and drag GestureHub into the Applications folder.</li>
+          <li>Launch GestureHub. The app is signed with a Developer ID and notarized by Apple, so it opens right away.</li>
         </ol>
-        <p>Xcode의 시뮬레이터 프레임워크를 직접 쓰기 때문에 App Store가 아니라 GitHub에서 배포합니다. 지난 버전과 변경 내역은 <a href="https://github.com/bbdyno/GestureHub/releases">릴리스 페이지</a>에 있습니다.</p>
+        <p>Because it uses Xcode's simulator frameworks directly, GestureHub is distributed on GitHub instead of the App Store. Past versions and release notes are on the <a href="https://github.com/bbdyno/GestureHub/releases">Releases page</a>.</p>
 
-        <h3 id="first-run">첫 실행과 기기 고르기</h3>
-        <p>켜진 시뮬레이터가 없으면 가운데에 <span class="ui">조작할 시뮬레이터를 고르세요</span>가 보입니다. 켜져 있는 기기는 <span class="ui">열기</span>, 꺼진 iPhone·iPad는 <span class="ui">부팅</span>을 누르면 연결됩니다.</p>
-        <p>그 뒤로는 툴바 왼쪽의 <strong>기기 메뉴</strong>에서 기기를 바꿉니다. Xcode에서 실행 대상을 고르는 자리와 같습니다.</p>
+        <h3 id="first-run">First launch and choosing a device</h3>
+        <p>If no simulator is running, you see <span class="ui">Choose a simulator to control</span> in the middle of the window. Click <span class="ui">Open</span> for a device that is already running, or <span class="ui">Boot</span> for an iPhone or iPad that is shut down, to connect.</p>
+        <p>After that, switch devices from the <strong>device menu</strong> on the left side of the window toolbar. It sits in the same place where you choose a run destination in Xcode.</p>
         <ul>
-          <li><span class="ui">실행 중</span>: 켜져 있는 기기. 고르면 바로 연결합니다.</li>
-          <li><span class="ui">부팅해서 열기</span>: 꺼진 기기를 기기군(iPhone, iPad, Apple Watch, Apple TV, Apple Vision)별로 보여 줍니다. 고르면 켜고 연결합니다.</li>
-          <li>지금 기기에 대해 <span class="ui">GestureLab 설치·실행</span>, <span class="ui">에이전트 사용 금지(보호 기기)</span>, <span class="ui">기기 종료</span>를 할 수 있습니다.</li>
-          <li><span class="ui">목록 새로고침</span><span class="nw">(<kbd class="kbd">⌘R</kbd>)</span>. 시뮬레이터를 새로 만들거나 켜면 목록은 저절로 바뀝니다.</li>
+          <li><span class="ui">Running</span>: devices that are already on. Choose one to connect right away.</li>
+          <li><span class="ui">Boot and Open</span>: devices that are shut down, grouped by family (iPhone, iPad, Apple Watch, Apple TV, Apple Vision). Choose one to boot it and connect.</li>
+          <li>For the current device, you can choose <span class="ui">Install and Run GestureLab</span>, <span class="ui">Block Agents (Protected Device)</span> or <span class="ui">Shut Down Device</span>.</li>
+          <li><span class="ui">Refresh List</span><span class="nw">(<kbd class="kbd">⌘R</kbd>)</span>. The list also updates on its own when you create or boot a simulator.</li>
         </ul>
 
-        <h4>새 기기 만들기</h4>
-        <p>원하는 기기가 없으면 <span class="ui">기기 › 기기 추가…</span><span class="nw">(<kbd class="kbd">⇧⌘N</kbd>)</span>를 엽니다. <span class="ui">새 기기</span> 탭에서 기기 종류와 런타임을 고르고 <span class="ui">기기 만들기</span>를 누릅니다. <span class="ui">만든 뒤 바로 켜기</span>를 켜 두면 곧바로 부팅합니다. 설치된 런타임이 없으면 <span class="ui">런타임</span> 탭에서 Apple 서버의 런타임을 받거나, 내려받아 둔 디스크 이미지를 추가합니다.</p>
+        <h4>Creating a new device</h4>
+        <p>If the device you want isn't there, open <span class="ui">Device › Add Device…</span><span class="nw">(<kbd class="kbd">⇧⌘N</kbd>)</span>. In the <span class="ui">New Device</span> tab, pick a device type and runtime, then click <span class="ui">Create Device</span>. Turn on <span class="ui">Boot After Creating</span> to boot it right away. If no runtime is installed, use the <span class="ui">Runtime</span> tab to download one from Apple or add a disk image you already downloaded.</p>
         <figure>
-          <img src="../assets/screens/library.jpg" width="1520" height="1120" loading="lazy" alt="기기 추가 창. 왼쪽에 iPhone 기기 종류 목록이 있고, 오른쪽에 이름, 런타임, 만든 뒤 바로 켜기 설정이 있습니다.">
-          <figcaption>기기 추가 창. 새 기기, 런타임, 기기 카탈로그 탭으로 나뉩니다.</figcaption>
+          <img src="../assets/screens/library.jpg" width="1520" height="1120" loading="lazy" alt="The Add Device window, with a list of iPhone device types on the left and the name, runtime and Boot After Creating settings on the right.">
+          <figcaption>The Add Device window has three tabs: New Device, Runtime and Device Catalog.</figcaption>
         </figure>
 
-        <h3 id="layout">화면 구성</h3>
+        <h3 id="layout">The main window</h3>
         <figure>
           <picture>
             <source media="(prefers-color-scheme: light)" srcset="../assets/screens/hero-light.jpg">
-            <img src="../assets/screens/hero-dark.jpg" width="1600" height="1091" loading="lazy" alt="GestureHub 메인 창. 가운데에 iPhone 화면, 왼쪽에 도구 막대, 위에 안내줄, 아래에 하드웨어 버튼 조작 바, 오른쪽에 제스처를 설정하는 인스펙터가 있습니다.">
+            <img src="../assets/screens/hero-dark.jpg" width="1600" height="1091" loading="lazy" alt="The GestureHub main window: an iPhone screen in the center, the toolbar on the left, the hint bar at the top, the hardware button control bar at the bottom, and the Inspector for setting up gestures on the right.">
           </picture>
-          <figcaption>가운데 기기 화면을 중심으로 도구 막대, 안내줄, 조작 바, 인스펙터가 둘러쌉니다.</figcaption>
+          <figcaption>The device screen sits in the center, surrounded by the toolbar, hint bar, control bar and Inspector.</figcaption>
         </figure>
         <ul>
-          <li><strong>왼쪽 도구 막대</strong>: 도구 세 가지와 드래그할 때 닿는 손가락 수, 고정한 손가락 수를 보여 줍니다.</li>
-          <li><strong>위쪽 안내줄</strong>: 지금 누른 조합키로 무엇이 일어날지 알려 줍니다. 외우지 않아도 눌러 보며 익힐 수 있습니다.</li>
-          <li><strong>오른쪽 위 좌표</strong>: 커서 위치를 포인트(pt)로 보여 주고, 가장자리 위에서는 어느 가장자리인지 표시합니다.</li>
-          <li><strong>아래 조작 바</strong>: 홈, 잠금, 볼륨, 회전 같은 기기 버튼입니다.</li>
-          <li><strong>오른쪽 인스펙터</strong>: <span class="ui">제스처</span>, <span class="ui">시나리오</span>, <span class="ui">테스트</span>, <span class="ui">기기</span> 탭으로 나뉩니다. <kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd>로 탭을 바꾸고 <kbd class="kbd">⌥⌘I</kbd>로 보이거나 가립니다.</li>
-          <li><strong>툴바 오른쪽</strong>: 녹화, 기기 프레임<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, 손가락 표시<span class="nw">(<kbd class="kbd">⇧⌘T</kbd>)</span>, 인스펙터 단추가 있습니다.</li>
+          <li><strong>Toolbar on the left</strong>: the three tools, the number of fingers that touch when you drag, and the number of pinned fingers.</li>
+          <li><strong>Hint bar at the top</strong>: shows what the modifier keys you're holding will do. No need to memorize, you learn as you try.</li>
+          <li><strong>Coordinates at the top right</strong>: the cursor position in points (pt). Over an edge, it also shows which edge.</li>
+          <li><strong>Control bar at the bottom</strong>: device buttons such as Home, Lock, volume and rotation.</li>
+          <li><strong>Inspector on the right</strong>: split into the <span class="ui">Gesture</span>, <span class="ui">Scenario</span>, <span class="ui">Test</span> and <span class="ui">Device</span> tabs. Switch tabs with <kbd class="kbd">⌥⌘1</kbd>-<kbd class="kbd">⌥⌘4</kbd>, and show or hide it with <kbd class="kbd">⌥⌘I</kbd>.</li>
+          <li><strong>Right side of the window toolbar</strong>: buttons for recording, device frame<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, finger display<span class="nw">(<kbd class="kbd">⇧⌘T</kbd>)</span> and the Inspector.</li>
         </ul>
-        <p>조작 방법 요약은 언제든 <span class="ui">도움말 › GestureHub 조작 방법</span><span class="nw">(<kbd class="kbd">⌘/</kbd>)</span>에서 다시 볼 수 있습니다.</p>
+        <p>You can bring up a summary of the controls anytime from <span class="ui">Help › GestureHub Controls</span><span class="nw">(<kbd class="kbd">⌘/</kbd>)</span>.</p>
       </section>
 
       <!-- 2. 화면 조작 -->
       <section id="touch" aria-labelledby="touch-title">
-        <h2 id="touch-title"><span class="num" aria-hidden="true">02</span>화면 조작</h2>
-        <p class="section-intro">가운데 기기 화면을 마우스나 트랙패드로 다루면 그 동작이 시뮬레이터에 멀티터치로 들어갑니다. 닿은 손가락은 번호와 궤적으로 보입니다.</p>
+        <h2 id="touch-title"><span class="num" aria-hidden="true">02</span>Controlling the screen</h2>
+        <p class="section-intro">Use the mouse or trackpad on the device screen in the center, and your motion reaches the simulator as multi-touch. Every finger that touches shows its number and trail.</p>
 
-        <h3 id="tools">도구 세 가지</h3>
-        <p>왼쪽 도구 막대 위쪽, 또는 <span class="ui">조작 › 도구</span>에서 고릅니다.</p>
+        <h3 id="tools">Three tools</h3>
+        <p>Choose a tool at the top of the left toolbar, or from <span class="ui">Controls › Tools</span>.</p>
         <dl class="defs">
-          <dt>직접 터치</dt><dd>기본 도구입니다. 클릭과 드래그가 그대로 터치가 됩니다.</dd>
-          <dt>손가락 배치</dt><dd>클릭해서 손가락을 놓고, 놓은 손가락은 드래그로 옮기고 클릭으로 뺍니다. 이 도구에서는 터치를 보내지 않습니다. 배치한 뒤 직접 터치로 돌아가 드래그하면 모두 함께 닿습니다.</dd>
-          <dt>제스처 위치 지정</dt><dd>인스펙터에서 고른 제스처의 시작점과 끝점을 화면에서 찍습니다. 자세한 방법은 <a href="#precise">정밀 제스처</a>에 있습니다.</dd>
+          <dt>Direct Touch</dt><dd>The default tool. Clicks and drags become touches as they are.</dd>
+          <dt>Place Fingers</dt><dd>Click to place a finger, drag a placed finger to move it, and click it to remove it. This tool doesn't send touches. After placing fingers, switch back to Direct Touch and drag to touch with all of them at once.</dd>
+          <dt>Set Gesture Position</dt><dd>Pick the start and end points on the screen for the gesture you chose in the Inspector. See <a href="#precise">Precise gestures</a> for details.</dd>
         </dl>
 
-        <h3 id="tap-drag">탭과 드래그</h3>
+        <h3 id="tap-drag">Tap and drag</h3>
         <ul>
-          <li><strong>클릭</strong>은 탭, <strong>두 번 클릭</strong>은 더블 탭, <strong>드래그</strong>는 손가락을 댄 채 끄는 동작입니다.</li>
-          <li>드래그할 때 닿는 손가락 수는 도구 막대의 <span class="ui">+</span>, <span class="ui">-</span> 단추나 <kbd class="kbd">⌘1</kbd>~<kbd class="kbd">⌘5</kbd>로 정합니다. 손가락 수를 3으로 두고 위로 끌면 세 손가락 스와이프가 됩니다.</li>
-          <li>여러 손가락 사이 간격은 <span class="ui">설정 › 일반 › 여러 손가락 간격</span>에서 바꿉니다.</li>
+          <li>A <strong>click</strong> is a tap, a <strong>double-click</strong> is a double tap, and a <strong>drag</strong> moves a finger while it stays on the screen.</li>
+          <li>Set how many fingers touch when you drag with the <span class="ui">+</span> and <span class="ui">-</span> buttons in the toolbar, or with <kbd class="kbd">⌘1</kbd>-<kbd class="kbd">⌘5</kbd>. Set it to 3 and drag up for a three-finger swipe.</li>
+          <li>Change the space between fingers in <span class="ui">Settings › General › Multi-Finger Spacing</span>.</li>
         </ul>
 
-        <h3 id="pins">고정 손가락</h3>
-        <p>원하는 자리에 손가락을 꽂아 두고 한꺼번에 움직이는 기능입니다. 다섯 손가락 핀치처럼 손가락 위치가 중요한 동작에 씁니다.</p>
+        <h3 id="pins">Pinned fingers</h3>
+        <p>Pin fingers exactly where you want them, then move them all at once. Use this for gestures where finger placement matters, like a five-finger pinch.</p>
         <ol class="step-list">
-          <li><kbd class="kbd">⇧</kbd>를 누른 채 화면을 클릭하면 그 자리에 손가락이 고정됩니다. 최대 10개까지 놓을 수 있습니다.</li>
-          <li>고정한 손가락을 다시 <kbd class="kbd">⇧</kbd>클릭하면 빠지고, <kbd class="kbd">⇧</kbd>드래그하면 옮겨집니다.</li>
-          <li>고정 손가락이 있을 때 그냥 클릭하면 그 손가락 수만큼 동시에 탭하고, 드래그하면 모두 함께 움직입니다.</li>
-          <li>다 썼으면 <kbd class="kbd">Esc</kbd>를 누르거나 도구 막대의 지우기 단추, 또는 <span class="ui">조작 › 고정 손가락 모두 지우기</span><span class="nw">(<kbd class="kbd">⌘⌫</kbd>)</span>를 고릅니다.</li>
+          <li>Hold <kbd class="kbd">⇧</kbd> and click the screen to pin a finger there. You can place up to 10.</li>
+          <li><kbd class="kbd">⇧</kbd>-click a pinned finger again to remove it, or <kbd class="kbd">⇧</kbd>-drag it to move it.</li>
+          <li>With pinned fingers in place, a plain click taps with all of them at once, and a drag moves them all together.</li>
+          <li>When you're done, press <kbd class="kbd">Esc</kbd>, click the clear button in the toolbar, or choose <span class="ui">Controls › Clear All Pinned Fingers</span><span class="nw">(<kbd class="kbd">⌘⌫</kbd>)</span>.</li>
         </ol>
 
-        <h3 id="modifiers">핀치·회전·평행 이동</h3>
-        <div class="table-wrap" role="region" aria-label="조합키별 동작" tabindex="0">
+        <h3 id="modifiers">Pinch, rotate and pan</h3>
+        <div class="table-wrap" role="region" aria-label="What each modifier key does" tabindex="0">
           <table>
-            <thead><tr><th scope="col">입력</th><th scope="col">고정 손가락이 없을 때</th><th scope="col">고정 손가락이 있을 때</th></tr></thead>
+            <thead><tr><th scope="col">Input</th><th scope="col">With no pinned fingers</th><th scope="col">With pinned fingers</th></tr></thead>
             <tbody>
-              <tr><th scope="row"><kbd class="kbd">⌥</kbd> 드래그</th><td class="wrap">화면 중심을 기준으로 핀치와 회전(손가락 2개 이상)</td><td class="wrap">고정 손가락들의 중심을 기준으로 핀치와 회전</td></tr>
-              <tr><th scope="row"><kbd class="kbd">⌥</kbd> 누르고 있기</th><td class="wrap">닿을 손가락 위치를 미리 보여 줌(예전 Simulator 방식)</td><td class="wrap">-</td></tr>
-              <tr><th scope="row"><kbd class="kbd">⌥⇧</kbd> 드래그</th><td class="wrap">여러 손가락 평행 이동</td><td class="wrap">-</td></tr>
-              <tr><th scope="row"><kbd class="kbd">⌘</kbd> 드래그</th><td class="wrap">-</td><td class="wrap">고정 손가락은 누른 채, 커서 손가락 하나만 더해서 움직임</td></tr>
-              <tr><th scope="row">트랙패드</th><td class="wrap" colspan="2">핀치·회전은 두 손가락으로, 스크롤은 한 손가락 드래그로 전달</td></tr>
+              <tr><th scope="row"><kbd class="kbd">⌥</kbd> drag</th><td class="wrap">Pinch and rotate around the screen center (2 or more fingers)</td><td class="wrap">Pinch and rotate around the center of the pinned fingers</td></tr>
+              <tr><th scope="row">Hold <kbd class="kbd">⌥</kbd></th><td class="wrap">Shows where fingers will touch (classic Simulator style)</td><td class="wrap">-</td></tr>
+              <tr><th scope="row"><kbd class="kbd">⌥⇧</kbd> drag</th><td class="wrap">Moves several fingers in parallel</td><td class="wrap">-</td></tr>
+              <tr><th scope="row"><kbd class="kbd">⌘</kbd> drag</th><td class="wrap">-</td><td class="wrap">Pinned fingers stay down; only one extra cursor finger moves</td></tr>
+              <tr><th scope="row">Trackpad</th><td class="wrap" colspan="2">Pinch and rotate are sent with two fingers, scroll as a one-finger drag</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h3 id="edges">가장자리 제스처</h3>
-        <p>화면 가장자리에서 드래그를 시작하면 홈 인디케이터 스와이프, 알림 센터, 제어 센터 같은 시스템 제스처로 보냅니다. 커서가 가장자리 위에 있으면 오른쪽 위 좌표 옆에 어느 가장자리인지 표시됩니다.</p>
+        <h3 id="edges">Edge gestures</h3>
+        <p>Start a drag at the edge of the screen to send a system gesture, such as a Home indicator swipe, Notification Center or Control Center. When the cursor is over an edge, the edge name appears next to the coordinates at the top right.</p>
         <ul>
-          <li>손가락 1개로 드래그할 때 동작합니다.</li>
-          <li>가장자리 근처에서 앱 안의 일반 드래그를 하고 싶다면 <kbd class="kbd">⌃</kbd>를 누른 채 드래그하세요. 이번 한 번만 시스템 제스처를 끕니다.</li>
-          <li>항상 끄려면 <span class="ui">설정 › 일반 › 가장자리에서 시작하면 시스템 제스처로 보내기</span>를 끕니다.</li>
+          <li>Works when you drag with one finger.</li>
+          <li>To make a regular in-app drag near an edge, hold <kbd class="kbd">⌃</kbd> while you drag. This turns off system gestures just this once.</li>
+          <li>To turn them off for good, turn off <span class="ui">Settings › General › Send edge drags as system gestures</span>.</li>
         </ul>
 
-        <h3 id="context-menu">우클릭 메뉴</h3>
-        <p>화면을 우클릭하면 그 자리에 대해 다음을 바로 할 수 있습니다.</p>
+        <h3 id="context-menu">Context menu</h3>
+        <p>Right-click the screen to do any of the following at that spot.</p>
         <ul>
-          <li>여기에 손가락 고정, 고정 손가락 모두 지우기</li>
-          <li>여기를 N손가락으로 탭, 길게 누르기, 두 번 탭</li>
-          <li>여기를 제스처 시작점으로, 제스처 끝점으로</li>
-          <li>좌표 복사</li>
+          <li>Pin a finger here, clear all pinned fingers</li>
+          <li>Tap here with N fingers, long press, double tap</li>
+          <li>Set as the gesture start point or end point</li>
+          <li>Copy coordinates</li>
         </ul>
 
-        <h3 id="precise">정밀 제스처(제스처 탭)</h3>
-        <p>손으로 하기 어려운 동작은 인스펙터의 <span class="ui">제스처</span> 탭<span class="nw">(<kbd class="kbd">⌥⌘1</kbd>)</span>에서 숫자로 맞춥니다. 탭, 길게 누르기, 드래그, 스와이프, 핀치, 회전, 핀치·회전, 가장자리, 끌어 놓기 9가지가 있습니다.</p>
+        <h3 id="precise">Precise gestures (Gesture tab)</h3>
+        <p>For motions that are hard to do by hand, dial in numbers in the Inspector's <span class="ui">Gesture</span> tab<span class="nw">(<kbd class="kbd">⌥⌘1</kbd>)</span>. There are nine kinds: tap, long press, drag, swipe, pinch, rotate, pinch + rotate, edge, and drag and drop.</p>
         <ol class="step-list">
-          <li>종류를 고르고 위치, 손가락 수(최대 10개), 간격, 시간, 반지름, 회전 각도, 속도 곡선을 정합니다. 위치는 화면 너비·높이 대비 비율(0~1)입니다.</li>
-          <li>위치를 화면에서 찍으려면 아래 막대의 위치 지정 단추를 누르거나 <span class="ui">제스처 위치 지정</span> 도구를 고릅니다. 클릭하면 시작점, <kbd class="kbd">⇧</kbd>클릭하면 끝점, 드래그하면 방향과 거리가 정해집니다.</li>
-          <li><span class="ui">실행</span><span class="nw">(<kbd class="kbd">⌘↩</kbd>)</span>을 누릅니다. 실행 중에 멈추려면 <kbd class="kbd">⌘.</kbd>을 누릅니다.</li>
-          <li>마음에 들면 <span class="ui">시나리오에 추가</span><span class="nw">(<kbd class="kbd">⌘D</kbd>)</span>로 저장해 둡니다.</li>
+          <li>Choose a kind, then set position, finger count (up to 10), spacing, duration, radius, rotation angle and easing. Positions are ratios of the screen width and height (0-1).</li>
+          <li>To pick positions on the screen, click the Set Position button in the bar below or choose the <span class="ui">Set Gesture Position</span> tool. Click to set the start point, <kbd class="kbd">⇧</kbd>-click to set the end point, or drag to set direction and distance.</li>
+          <li>Click <span class="ui">Run</span><span class="nw">(<kbd class="kbd">⌘↩</kbd>)</span>. To stop while it runs, press <kbd class="kbd">⌘.</kbd>.</li>
+          <li>If you like it, save it with <span class="ui">Add to Scenario</span><span class="nw">(<kbd class="kbd">⌘D</kbd>)</span>.</li>
         </ol>
-        <p>설정한 경로는 화면 위에 미리 그려지고, 시간·손가락 수·샘플 수가 함께 표시됩니다.</p>
+        <p>The path you set is previewed on the screen, along with the duration, finger count and number of samples.</p>
       </section>
 
       <!-- 3. 글자 입력 -->
       <section id="keyboard" aria-labelledby="keyboard-title">
-        <h2 id="keyboard-title"><span class="num" aria-hidden="true">03</span>글자 입력</h2>
-        <p class="section-intro">기기 화면을 한 번 클릭한 뒤 Mac 키보드로 치면 기기로 들어갑니다. 한글도 그대로 입력됩니다. <kbd class="kbd">⌘</kbd> 조합은 기기로 가지 않고 GestureHub 단축키로 쓰입니다.</p>
-        <p>입력과 관련된 설정은 인스펙터 <span class="ui">기기</span> 탭의 <span class="ui">키보드</span> 구역에 모여 있습니다.</p>
+        <h2 id="keyboard-title"><span class="num" aria-hidden="true">03</span>Typing text</h2>
+        <p class="section-intro">Click the device screen once, then type on your Mac keyboard to send keys to the device. Korean text works as is. <kbd class="kbd">⌘</kbd> combinations don't go to the device; they work as GestureHub shortcuts.</p>
+        <p>Input settings are gathered in the <span class="ui">Keyboard</span> section of the Inspector's <span class="ui">Device</span> tab.</p>
         <ul>
-          <li><span class="ui">입력 방식</span>: Mac 키보드(하드웨어 키보드로 연결)와 화면 키보드 중 고릅니다. <kbd class="kbd">⇧⌘K</kbd>로도 바꿉니다.</li>
-          <li><span class="ui">화면 키보드 보이기·숨기기</span>: <kbd class="kbd">⌘K</kbd> 또는 조작 바의 키보드 단추.</li>
-          <li><span class="ui">입력 언어</span>: 기기의 입력 언어를 바로 바꿉니다. <span class="ui">기기 › 입력 언어</span> 메뉴에도 있습니다. 기기에 없는 언어는 <span class="ui">키보드 추가</span>로 먼저 넣습니다.</li>
-          <li><span class="ui">Mac 입력 소스(한/영)에 맞추기</span>: 켜 두면 Mac에서 한/영을 바꿀 때 기기 입력 언어도 따라 바뀝니다. 기본으로 켜져 있습니다.</li>
-          <li><span class="ui">보낼 텍스트</span>: 긴 문장을 한 번에 보냅니다. 영문과 한글은 키로, 그 밖의 문자는 붙여넣기로 들어갑니다.</li>
+          <li><span class="ui">Input Method</span>: choose between your Mac keyboard (connected as a hardware keyboard) and the software keyboard. You can also switch with <kbd class="kbd">⇧⌘K</kbd>.</li>
+          <li><span class="ui">Show/Hide Software Keyboard</span>: <kbd class="kbd">⌘K</kbd>, or the keyboard button in the control bar.</li>
+          <li><span class="ui">Input Language</span>: changes the device's input language right away. It's also in the <span class="ui">Device › Input Language</span> menu. Add a language the device doesn't have yet with <span class="ui">Add Keyboard</span> first.</li>
+          <li><span class="ui">Match Mac input source</span>: when on, the device's input language follows along whenever you switch input sources on your Mac. On by default.</li>
+          <li><span class="ui">Text to Send</span>: sends a long passage in one go. English and Korean are typed as keys; other characters are pasted.</li>
         </ul>
-        <p>키 입력을 기기로 보내고 싶지 않다면 <span class="ui">설정 › 일반 › 화면을 클릭한 뒤 맥 키보드 입력을 기기로 보내기</span>를 끕니다.</p>
+        <p>If you don't want keystrokes sent to the device, turn off <span class="ui">Settings › General › Send Mac keyboard input to the device after clicking the screen</span>.</p>
       </section>
 
       <!-- 4. 버튼·회전·기기 메뉴 -->
       <section id="device" aria-labelledby="device-title">
-        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>버튼·회전·기기 메뉴</h2>
-        <p class="section-intro">하드웨어 버튼은 아래 조작 바, 기기 프레임, 인스펙터 기기 탭, 메뉴 막대의 <span class="ui">기기</span> 메뉴 어디서든 누를 수 있습니다.</p>
+        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>Buttons, rotation and the Device menu</h2>
+        <p class="section-intro">You can press hardware buttons from the control bar at the bottom, the device frame, the Inspector's Device tab, or the <span class="ui">Device</span> menu in the menu bar.</p>
 
-        <h3 id="control-bar">아래 조작 바(iPhone·iPad)</h3>
-        <div class="table-wrap" role="region" aria-label="조작 바 단추" tabindex="0">
+        <h3 id="control-bar">Control bar at the bottom (iPhone, iPad)</h3>
+        <div class="table-wrap" role="region" aria-label="Control bar buttons" tabindex="0">
           <table>
-            <thead><tr><th scope="col">단추</th><th scope="col">단축키</th></tr></thead>
+            <thead><tr><th scope="col">Button</th><th scope="col">Shortcut</th></tr></thead>
             <tbody>
-              <tr><th scope="row">홈</th><td><kbd class="kbd">⇧⌘H</kbd></td></tr>
-              <tr><th scope="row">잠금</th><td><kbd class="kbd">⌘L</kbd></td></tr>
-              <tr><th scope="row">볼륨 낮추기 · 높이기</th><td><kbd class="kbd">⇧⌘↓</kbd> · <kbd class="kbd">⇧⌘↑</kbd></td></tr>
-              <tr><th scope="row">왼쪽으로 · 오른쪽으로 돌리기</th><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td></tr>
-              <tr><th scope="row">흔들기</th><td><kbd class="kbd">⌃⌘Z</kbd></td></tr>
-              <tr><th scope="row">화면 키보드 보이기·숨기기</th><td><kbd class="kbd">⌘K</kbd></td></tr>
-              <tr><th scope="row">스크린샷 바로 저장(데스크톱)</th><td><kbd class="kbd">⌘S</kbd></td></tr>
-              <tr><th scope="row">스크린샷 다른 이름으로 저장</th><td><kbd class="kbd">⇧⌘S</kbd></td></tr>
+              <tr><th scope="row">Home</th><td><kbd class="kbd">⇧⌘H</kbd></td></tr>
+              <tr><th scope="row">Lock</th><td><kbd class="kbd">⌘L</kbd></td></tr>
+              <tr><th scope="row">Volume Down · Up</th><td><kbd class="kbd">⇧⌘↓</kbd> · <kbd class="kbd">⇧⌘↑</kbd></td></tr>
+              <tr><th scope="row">Rotate Left · Right</th><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td></tr>
+              <tr><th scope="row">Shake</th><td><kbd class="kbd">⌃⌘Z</kbd></td></tr>
+              <tr><th scope="row">Show/Hide Software Keyboard</th><td><kbd class="kbd">⌘K</kbd></td></tr>
+              <tr><th scope="row">Save Screenshot to Desktop</th><td><kbd class="kbd">⌘S</kbd></td></tr>
+              <tr><th scope="row">Save Screenshot As</th><td><kbd class="kbd">⇧⌘S</kbd></td></tr>
             </tbody>
           </table>
         </div>
-        <p>기기 프레임을 켜 두면<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span> 프레임 옆면의 버튼을 직접 클릭할 수 있습니다. 클릭하면 볼륨·전원·동작 버튼이 눌리고, 누르고 있으면 길게 누르기가 됩니다. 스크린샷을 파일 대신 클립보드로 받으려면 <span class="ui">기기 › 스크린샷 복사</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>를 고릅니다.</p>
+        <p>With the device frame turned on<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, you can click the buttons on the side of the frame directly. A click presses the volume, power or Action button, and holding it down makes a long press. To get a screenshot on the clipboard instead of a file, choose <span class="ui">Device › Copy Screenshot</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>.</p>
 
-        <h3 id="device-tab">인스펙터 기기 탭</h3>
+        <h3 id="device-tab">The Inspector's Device tab</h3>
         <figure>
-          <img src="../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="Catppuccin Latte 테마에서 인스펙터 기기 탭을 연 모습. 하드웨어 버튼 타일과 홈·시스템 제스처 타일이 보입니다.">
-          <figcaption>기기 탭. 기기군에 맞는 버튼과 시스템 제스처가 타일로 나옵니다.</figcaption>
+          <img src="../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="The Inspector&#x27;s Device tab open in the Catppuccin Latte theme, showing hardware button tiles and Home and system gesture tiles.">
+          <figcaption>The Device tab shows the buttons and system gestures for each device family as tiles.</figcaption>
         </figure>
         <ul>
-          <li><span class="ui">하드웨어 버튼</span>: 홈, 잠금(전원), 측면, Siri, 볼륨, Apple Pay. iPhone에서는 동작 버튼과 카메라 제어도 나옵니다. <span class="ui">길게 누르기</span>를 켜면 버튼을 1.5초 동안 눌러 Siri나 전원 메뉴 같은 동작을 확인할 수 있습니다.</li>
-          <li><span class="ui">홈·시스템 제스처</span>: 홈으로, 앱 전환기, 알림 센터, 제어 센터, 뒤로 가기를 한 번에 보냅니다.</li>
-          <li><span class="ui">화면·환경</span>: 기기 방향, 화면 모드(라이트·다크), 글자 크기, 대비 높이기, 흔들기.</li>
-          <li><span class="ui">URL·딥링크</span>: <code>https://…</code>나 <code>myapp://…</code> 주소를 기기에서 엽니다.</li>
-          <li><span class="ui">기록</span>: 지금까지 보낸 조작과 결과가 쌓입니다.</li>
+          <li><span class="ui">Hardware Buttons</span>: Home, Lock (Power), side button, Siri, volume and Apple Pay. On iPhone, the Action button and Camera Control also appear. Turn on <span class="ui">Long Press</span> to hold a button for 1.5 seconds and check actions like Siri or the power menu.</li>
+          <li><span class="ui">Home and System Gestures</span>: send Home, App Switcher, Notification Center, Control Center and Back in a single click.</li>
+          <li><span class="ui">Screen and Environment</span>: orientation, appearance (light or dark), text size, Increase Contrast and shake.</li>
+          <li><span class="ui">URL and Deep Link</span>: opens an <code>https://…</code> or <code>myapp://…</code> address on the device.</li>
+          <li><span class="ui">History</span>: a running log of the actions you sent and their results.</li>
         </ul>
 
-        <h3 id="rotation">회전</h3>
-        <p><kbd class="kbd">⌘←</kbd>, <kbd class="kbd">⌘→</kbd>로 기기를 돌립니다. <span class="ui">보기 › 앱 방향에 맞춰 미러 자동 회전</span>이 켜져 있으면 앱이 가로로 돌 때 화면도 따라 돕니다. 기기 탭의 <span class="ui">방향</span>에서 세로·가로를 직접 고를 수도 있습니다.</p>
+        <h3 id="rotation">Rotation</h3>
+        <p>Rotate the device with <kbd class="kbd">⌘←</kbd> and <kbd class="kbd">⌘→</kbd>. When <span class="ui">View › Rotate Mirror to Match App Orientation</span> is on, the screen follows along when the app turns to landscape. You can also choose portrait or landscape directly under <span class="ui">Direction</span> in the Device tab.</p>
 
-        <h3 id="device-menu">기기 메뉴</h3>
-        <p>메뉴 막대의 <span class="ui">기기</span> 메뉴에는 다음이 들어 있습니다.</p>
+        <h3 id="device-menu">The Device menu</h3>
+        <p>The <span class="ui">Device</span> menu in the menu bar includes the following.</p>
         <ul>
-          <li>홈, 잠금, 볼륨 높이기·낮추기, 흔들기</li>
-          <li>화면 키보드 보이기·숨기기, Mac 키보드로 입력·화면 키보드로 입력, 입력 언어</li>
-          <li>왼쪽으로 돌리기, 오른쪽으로 돌리기, 접기(접는 기기에서만)</li>
-          <li>스크린샷 저장(바로 저장), 다른 이름으로 저장…, 스크린샷 복사</li>
-          <li>GestureLab 설치·실행, 기기 추가…, 기기 목록 새로고침</li>
+          <li>Home, Lock, Volume Up and Down, Shake</li>
+          <li>Show/Hide Software Keyboard, Type with Mac Keyboard and Type with Software Keyboard, Input Language</li>
+          <li>Rotate Left, Rotate Right, Fold (foldable devices only)</li>
+          <li>Save Screenshot (saves right away), Save As…, Copy Screenshot</li>
+          <li>Install and Run GestureLab, Add Device…, Refresh Device List</li>
         </ul>
 
         <h3 id="other-devices">Apple Watch · Apple TV · Vision Pro</h3>
-        <p>기기군에 따라 조작 바와 기기 탭이 바뀝니다.</p>
+        <p>The control bar and Device tab change to match the device family.</p>
         <div class="mini-grid">
           <div>
             <h4>Apple Watch</h4>
-            <p>조작 바에 크라운 누르기<span class="nw">(<kbd class="kbd">⇧⌘H</kbd>)</span>, 크라운 위로·아래로, 사이드 버튼이 있습니다. 화면 위에서 스크롤하면 크라운처럼 돌아갑니다. 동작 버튼은 Apple Watch Ultra에만 있습니다.</p>
+            <p>The control bar has Press Crown<span class="nw">(<kbd class="kbd">⇧⌘H</kbd>)</span>, Crown Up and Down, and the side button. Scrolling over the screen turns it like the Digital Crown. The Action button is only on Apple Watch Ultra.</p>
           </div>
           <div>
             <h4>Apple TV</h4>
-            <p>조작 바에 TV(홈, <kbd class="kbd">⇧⌘H</kbd>), 뒤로(메뉴, <kbd class="kbd">Esc</kbd>), 재생/일시정지<span class="nw">(<kbd class="kbd">Space</kbd>)</span>가 있습니다. 화면을 클릭해 두면 방향키와 Return도 리모컨처럼 동작합니다.</p>
+            <p>The control bar has TV (Home, <kbd class="kbd">⇧⌘H</kbd>), Back (Menu, <kbd class="kbd">Esc</kbd>) and Play/Pause<span class="nw">(<kbd class="kbd">Space</kbd>)</span>. After you click the screen, the arrow keys and Return also work like the remote.</p>
           </div>
           <div>
             <h4>Apple Vision Pro</h4>
-            <p>클릭은 보고 집기, 드래그는 집어서 끌기, <kbd class="kbd">⌥</kbd> 드래그는 양손 핀치, <kbd class="kbd">⌘</kbd> 드래그는 시점 궤도 회전, <kbd class="kbd">⌘⌥</kbd> 드래그는 시점 이동, 스크롤은 디지털 크라운입니다.</p>
+            <p>Click to look and pinch, drag to pinch and drag, <kbd class="kbd">⌥</kbd>-drag for a two-hand pinch, <kbd class="kbd">⌘</kbd>-drag to orbit the viewpoint, <kbd class="kbd">⌘⌥</kbd>-drag to move the viewpoint, and scroll to turn the Digital Crown.</p>
           </div>
         </div>
-        <p>Vision Pro의 기기 탭에서는 <span class="ui">끌기 방식</span>을 고릅니다. 창을 옮길 때는 <span class="ui">창 따라가기</span>, 목록을 스크롤할 때는 <span class="ui">스크롤</span>이 커서를 더 잘 따라옵니다. <span class="ui">시점(머리)</span> 단추는 한 번에 25cm씩 옮기고 15°씩 돌립니다. Apple TV와 Vision Pro에서는 왼쪽 도구 막대가 나오지 않습니다.</p>
+        <p>On Vision Pro, choose a <span class="ui">Drag Style</span> in the Device tab. <span class="ui">Follow Window</span> tracks the cursor better when you move windows, and <span class="ui">Scroll</span> does when you scroll lists. The <span class="ui">Viewpoint (Head)</span> buttons move 25 cm and turn 15° at a time. The left toolbar doesn't appear on Apple TV or Vision Pro.</p>
       </section>
 
       <!-- 5. 접는 기기 -->
       <section id="foldable" aria-labelledby="foldable-title">
-        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>접는 기기(iPhone Duo)</h2>
-        <p class="section-intro">iPhone Duo처럼 화면이 두 개인 접는 기기를 열면 조작 바 맨 앞에 접기 단추가 생깁니다. 힌지를 움직이면 GestureHub가 켜진 화면을 찾아 그 화면을 보여 줍니다.</p>
+        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>Foldable devices (iPhone Duo)</h2>
+        <p class="section-intro">When you open a foldable device with two displays, like iPhone Duo, fold buttons appear at the front of the control bar. When you move the hinge, GestureHub finds the active display and shows it.</p>
 
-        <h3 id="fold-buttons">조작 바의 접기 단추</h3>
-        <div class="table-wrap" role="region" aria-label="접기 상태" tabindex="0">
+        <h3 id="fold-buttons">Fold buttons in the control bar</h3>
+        <div class="table-wrap" role="region" aria-label="Fold states" tabindex="0">
           <table>
-            <thead><tr><th scope="col">단추</th><th scope="col">상태</th><th scope="col">단축키</th></tr></thead>
+            <thead><tr><th scope="col">Button</th><th scope="col">State</th><th scope="col">Shortcut</th></tr></thead>
             <tbody>
-              <tr><th scope="row">닫힘</th><td class="wrap">완전히 접은 상태. 바깥 화면이 켜집니다.</td><td><kbd class="kbd">⌃⌘1</kbd></td></tr>
-              <tr><th scope="row">반쯤 펼침</th><td class="wrap">힌지 100°. 책처럼 세운 상태입니다.</td><td><kbd class="kbd">⌃⌘2</kbd></td></tr>
-              <tr><th scope="row">펼침</th><td class="wrap">완전히 펼친 상태. 안쪽 화면이 켜집니다.</td><td><kbd class="kbd">⌃⌘3</kbd></td></tr>
+              <tr><th scope="row">Closed</th><td class="wrap">Fully folded. The outer display turns on.</td><td><kbd class="kbd">⌃⌘1</kbd></td></tr>
+              <tr><th scope="row">Half Open</th><td class="wrap">Hinge at 100°, standing up like a book.</td><td><kbd class="kbd">⌃⌘2</kbd></td></tr>
+              <tr><th scope="row">Open</th><td class="wrap">Fully unfolded. The inner display turns on.</td><td><kbd class="kbd">⌃⌘3</kbd></td></tr>
             </tbody>
           </table>
         </div>
-        <p>지금 상태의 단추는 강조색으로 표시됩니다. 같은 동작이 <span class="ui">기기 › 접기</span> 메뉴에도 있습니다. 이 메뉴는 접는 기기를 열었을 때만 나타납니다.</p>
+        <p>The button for the current state is shown in the accent color. The same actions are in the <span class="ui">Device › Fold</span> menu, which appears only when a foldable device is open.</p>
 
-        <h3 id="hinge-angle">힌지 각도 맞추기</h3>
-        <p>접기 단추 옆의 각도 단추(예: <span class="ui">180°</span>)를 누르면 <span class="ui">힌지 각도</span> 팝오버가 열립니다. 0°부터 180°까지 5° 단위로 슬라이더를 움직이고, 손을 놓으면 그 각도로 힌지가 움직입니다. 100° 아래로 접으면 바깥 화면이 켜집니다.</p>
-        <p>인스펙터 <span class="ui">기기</span> 탭 맨 위의 <span class="ui">접기</span> 구역에서도 상태와 각도를 바꿀 수 있고, 지금 <span class="ui">켜진 화면</span>이 바깥 화면인지 안쪽 화면인지 확인할 수 있습니다.</p>
+        <h3 id="hinge-angle">Setting the hinge angle</h3>
+        <p>Click the angle button next to the fold buttons (for example, <span class="ui">180°</span>) to open the <span class="ui">Hinge Angle</span> popover. Move the slider from 0° to 180° in 5° steps, and the hinge moves to that angle when you let go. Fold below 100° and the outer display turns on.</p>
+        <p>You can also change the state and angle in the <span class="ui">Fold</span> section at the top of the Inspector's <span class="ui">Device</span> tab, and see whether the <span class="ui">Active Display</span> is the outer or inner display.</p>
 
-        <h3 id="lit-display">켜진 화면을 따라 바뀌는 화면</h3>
-        <p>힌지를 움직이면 기기 안에서는 바깥 화면과 안쪽 화면 중 하나가 꺼지고 다른 하나가 켜집니다. GestureHub는 전환 애니메이션이 끝나기를 기다렸다가 켜진 화면으로 미러링과 입력 대상을 옮기고, 그 화면의 기본 방향에 맞게 다시 돌립니다. 닫힌 상태의 바깥 화면도 펼친 상태의 안쪽 화면과 똑같이 탭, 끌기, 여러 손가락 제스처를 보낼 수 있습니다. 에이전트나 명령줄이 힌지를 바꿔도 2초마다 켜진 화면을 확인해 따라갑니다.</p>
+        <h3 id="lit-display">The view follows the active display</h3>
+        <p>When the hinge moves, one of the device's displays, outer or inner, turns off and the other turns on. GestureHub waits for the transition animation to finish, moves mirroring and input to the active display, and rotates the view to match that display's default orientation. The outer display when closed takes taps, drags and multi-finger gestures just like the inner display when open. Even when an agent or the command line changes the hinge, GestureHub checks the active display every 2 seconds and follows it.</p>
         <div class="callout warn">
-          <p><span class="callout-title">알아 둘 점</span>힌지는 시스템의 시험용 기능으로 움직이기 때문에, 조작한 뒤 10초 동안은 실제 힌지 값이 무시됩니다.</p>
+          <p><span class="callout-title">Good to know</span>The hinge moves through a system testing feature, so the real hinge value is ignored for 10 seconds after you change it.</p>
         </div>
 
-        <h3 id="fold-automation">접기를 자동화할 때</h3>
+        <h3 id="fold-automation">Automating the fold</h3>
         <ul>
-          <li>시나리오: <span class="ui">단계 추가 › 힌지</span>에서 닫힘·반쯤 펼침·펼침을 고릅니다. 접는 기기에서만 나옵니다.</li>
-          <li>명령줄: <code>gesturectl hinge closed</code>, <code>book</code>, <code>open</code>, 0~1 사이 숫자, <code>90deg</code> 같은 각도를 받습니다.</li>
-          <li>MCP: <code>device_control</code> 도구에 <code>control: "hinge"</code>와 <code>posture</code> 또는 <code>value</code>를 줍니다.</li>
+          <li>Scenarios: choose Closed, Half Open or Open from <span class="ui">Add Step › Hinge</span>. It appears only for foldable devices.</li>
+          <li>Command line: <code>gesturectl hinge closed</code>, <code>book</code>, <code>open</code>, a number from 0 to 1, or an angle like <code>90deg</code>.</li>
+          <li>MCP: pass <code>control: "hinge"</code> with <code>posture</code> or <code>value</code> to the <code>device_control</code> tool.</li>
         </ul>
-        <div class="terminal" role="group" aria-label="접는 기기 명령 예시">
-          <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
-<pre tabindex="0"><code><span class="c"># iPhone Duo 기기를 만들고 바로 켜기</span>
-<span class="p">$</span> gesturectl create "내 Duo" "iPhone Duo" "iOS 27.0" --boot
+        <div class="terminal" role="group" aria-label="Foldable device command examples">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Create an iPhone Duo device and boot it right away</span>
+<span class="p">$</span> gesturectl create "My Duo" "iPhone Duo" "iOS 27.0" --boot
 
-<span class="c"># 반쯤 펼치기, 각도로 지정하기, 다 펼치기</span>
+<span class="c"># Half open, set an angle, fully open</span>
 <span class="p">$</span> gesturectl hinge book
 <span class="p">$</span> gesturectl hinge 120deg
 <span class="p">$</span> gesturectl hinge open
 
-<span class="c"># 지금 켜진 화면 확인</span>
+<span class="c"># Check which display is active</span>
 <span class="p">$</span> gesturectl displays</code></pre>
         </div>
       </section>
 
       <!-- 6. 시나리오 -->
       <section id="scenario" aria-labelledby="scenario-title">
-        <h2 id="scenario-title"><span class="num" aria-hidden="true">06</span>시나리오 녹화·재생</h2>
-        <p class="section-intro">시나리오는 제스처, 버튼, 글자 입력, 화면 확인 같은 단계를 순서대로 묶은 것입니다. 인스펙터 <span class="ui">시나리오</span> 탭<span class="nw">(<kbd class="kbd">⌥⌘2</kbd>)</span>에서 만들고 실행합니다.</p>
+        <h2 id="scenario-title"><span class="num" aria-hidden="true">06</span>Recording and playing scenarios</h2>
+        <p class="section-intro">A scenario is a sequence of steps such as gestures, buttons, text input and screen checks. Create and run scenarios in the Inspector's <span class="ui">Scenario</span> tab<span class="nw">(<kbd class="kbd">⌥⌘2</kbd>)</span>.</p>
         <figure>
-          <img src="../assets/screens/scenario.jpg" width="1600" height="1091" loading="lazy" alt="Dracula 테마에서 시나리오 탭에 여러 단계가 들어 있는 모습">
-          <figcaption>시나리오 탭. 단계마다 요약과 다음 단계까지 쉬는 시간이 보입니다.</figcaption>
+          <img src="../assets/screens/scenario.jpg" width="1600" height="1091" loading="lazy" alt="The Scenario tab with several steps, in the Dracula theme">
+          <figcaption>The Scenario tab. Each step shows a summary and the pause before the next step.</figcaption>
         </figure>
 
-        <h3 id="record">직접 조작 녹화</h3>
+        <h3 id="record">Recording direct control</h3>
         <ol class="step-list">
-          <li>툴바의 녹화 단추를 누르거나 <kbd class="kbd">⇧⌘R</kbd>을 누릅니다. 도구가 직접 터치로 바뀌고 화면 위에 <span class="ui">녹화 중 · 멈추기</span> 표시가 나옵니다.</li>
-          <li>평소처럼 화면을 조작합니다. 여러 손가락, 고정 손가락, 가장자리 제스처도 모두 기록됩니다.</li>
-          <li>다시 <kbd class="kbd">⇧⌘R</kbd>을 누르거나 <span class="ui">녹화 중 · 멈추기</span>를 누르면 녹화한 터치가 단계 하나로 시나리오에 추가됩니다. 첫 터치 전 대기 시간은 잘라 냅니다.</li>
+          <li>Click the record button in the window toolbar or press <kbd class="kbd">⇧⌘R</kbd>. The tool switches to Direct Touch and a <span class="ui">Recording · Stop</span> badge appears over the screen.</li>
+          <li>Control the screen as you normally would. Multiple fingers, pinned fingers and edge gestures are all recorded.</li>
+          <li>Press <kbd class="kbd">⇧⌘R</kbd> again or click <span class="ui">Recording · Stop</span>, and the recorded touches are added to the scenario as a single step. The wait before the first touch is trimmed.</li>
         </ol>
 
-        <h3 id="add-steps">단계 추가</h3>
-        <p>제스처 탭에서 만든 제스처는 <kbd class="kbd">⌘D</kbd>로 추가합니다. 시나리오 탭 아래의 <span class="ui">단계 추가</span> 메뉴에는 다음이 있습니다.</p>
+        <h3 id="add-steps">Adding steps</h3>
+        <p>Add gestures you made in the Gesture tab with <kbd class="kbd">⌘D</kbd>. The <span class="ui">Add Step</span> menu at the bottom of the Scenario tab includes the following.</p>
         <dl class="defs">
-          <dt>조작</dt><dd>지금 설정한 제스처, 기다리기 1초, 하드웨어 버튼, 텍스트 입력, 방향, 흔들기</dd>
-          <dt>확인</dt><dd>화면 확인(기준 이미지와 비교), 스크린샷 남기기</dd>
-          <dt>환경</dt><dd>상태바 고정(9:41), 상태바 원래대로, GestureLab 다시 실행, 위치, 화면 모드, 글자 크기, 대비 높이기, 힌지(접는 기기)</dd>
+          <dt>Controls</dt><dd>Current Gesture, Wait 1 Second, Hardware Buttons, Type Text, Direction, Shake</dd>
+          <dt>Checks</dt><dd>Screen Check (Compare to Baseline), Capture Screenshot</dd>
+          <dt>Environment</dt><dd>Override Status Bar (9:41), Reset Status Bar, Relaunch GestureLab, Location, Appearance, Text Size, Increase Contrast, Hinge (foldable devices)</dd>
         </dl>
 
-        <h3 id="edit-steps">단계 고치기</h3>
+        <h3 id="edit-steps">Editing steps</h3>
         <ul>
-          <li>단계를 끌어서 순서를 바꿉니다.</li>
-          <li>단계 왼쪽의 체크를 끄면 실행할 때 건너뜁니다.</li>
-          <li>단계를 우클릭하면 <span class="ui">이 단계만 실행</span>, <span class="ui">제스처 탭에서 편집</span>, <span class="ui">복제</span>, <span class="ui">삭제</span>가 있습니다.</li>
+          <li>Drag steps to reorder them.</li>
+          <li>Uncheck the box to the left of a step to skip it when the scenario runs.</li>
+          <li>Right-click a step for <span class="ui">Run Only This Step</span>, <span class="ui">Edit in Gesture Tab</span>, <span class="ui">Duplicate</span> and <span class="ui">Delete</span>.</li>
         </ul>
 
-        <h3 id="run-scenario">실행과 저장</h3>
+        <h3 id="run-scenario">Running and saving</h3>
         <ul>
-          <li><span class="ui">실행</span>은 단계를 차례로 보냅니다. <span class="ui">테스트</span>는 실행하면서 화면 확인 단계를 판정하고 결과를 남깁니다. 멈추려면 <kbd class="kbd">⌘.</kbd>을 누릅니다.</li>
-          <li>시나리오 이름 옆의 <span class="ui">…</span> 메뉴에서 새 시나리오, 열기, 저장, 다른 이름으로 저장을 합니다. 시나리오는 JSON 파일로 저장되고, 같은 파일을 <code>gesturectl run</code>과 MCP의 <code>run_scenario</code>에서 그대로 씁니다.</li>
-          <li>무엇부터 할지 모르겠다면 <span class="ui">기본 제스처 모음으로 채우기</span>로 예제 시나리오를 만들어 보세요.</li>
+          <li><span class="ui">Run</span> sends the steps in order. <span class="ui">Test</span> runs them while evaluating screen check steps and saves the results. Press <kbd class="kbd">⌘.</kbd> to stop.</li>
+          <li>Use the <span class="ui">…</span> menu next to the scenario name to create, open, save, or save as. Scenarios are saved as JSON files, and the same file works as is with <code>gesturectl run</code> and MCP's <code>run_scenario</code>.</li>
+          <li>Not sure where to start? Use <span class="ui">Fill with Basic Gestures</span> to create a sample scenario.</li>
         </ul>
       </section>
 
       <!-- 7. 테스트 -->
       <section id="testing" aria-labelledby="testing-title">
-        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>테스트</h2>
-        <p class="section-intro">인스펙터 <span class="ui">테스트</span> 탭<span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span>에서 시나리오를 테스트로 실행하고, XCUITest 코드로 내보내고, 몽키 테스트를 돌립니다.</p>
+        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>Testing</h2>
+        <p class="section-intro">In the Inspector's <span class="ui">Test</span> tab<span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span>, run scenarios as tests, export them as XCUITest code, and run monkey tests.</p>
         <figure>
-          <img src="../assets/screens/test.jpg" width="1600" height="1091" loading="lazy" alt="테스트 탭. 시나리오 테스트, XCUITest 내보내기, 몽키 테스트, GestureLab 제스처 검증 구역이 차례로 있습니다.">
-          <figcaption>테스트 탭. 위에서부터 시나리오 테스트, XCUITest 내보내기, 몽키 테스트, GestureLab 제스처 검증입니다.</figcaption>
+          <img src="../assets/screens/test.jpg" width="1600" height="1091" loading="lazy" alt="The Test tab, with Scenario Test, XCUITest export, Monkey Test and GestureLab Gesture Verification sections in order.">
+          <figcaption>The Test tab. From top to bottom: Scenario Test, XCUITest export, Monkey Test and GestureLab Gesture Verification.</figcaption>
         </figure>
 
-        <h3 id="screen-check">화면 확인과 기준 이미지</h3>
+        <h3 id="screen-check">Screen checks and baseline images</h3>
         <ol class="step-list">
-          <li>시나리오에 <span class="ui">화면 확인</span> 단계를 넣습니다.</li>
-          <li>처음 테스트를 실행하면 그때 화면이 기준 이미지로 저장됩니다.</li>
-          <li>다음부터는 기준 이미지와 비교해 다른 픽셀이 허용치(기본 1%)를 넘으면 실패로 판정하고, 실제 화면과 차이 이미지를 남깁니다. 시계가 있는 화면 위쪽 상태바 영역은 비교에서 뺍니다.</li>
+          <li>Add a <span class="ui">Screen Check</span> step to the scenario.</li>
+          <li>The first time you run the test, the screen at that moment is saved as the baseline image.</li>
+          <li>From then on, the screen is compared with the baseline image, and if the share of differing pixels exceeds the tolerance (1% by default), the check fails and saves the actual screen and a diff image. The status bar area at the top, where the clock is, is left out of the comparison.</li>
         </ol>
-        <p>기준 이미지는 시나리오 파일 옆 <code>이름.baselines</code> 폴더에, 실행 결과는 <code>이름.results</code> 폴더에 생깁니다. <span class="ui">결과 폴더</span> 단추로 Finder에서 엽니다. 저장하지 않은 시나리오를 테스트하면 앱 지원 폴더(<code>~/Library/Application Support/GestureHub/Scenarios</code>)에 자동으로 저장합니다.</p>
-        <p>화면이 의도대로 바뀌었다면 <span class="ui">기준 이미지 다시 저장</span>을 켜고 한 번 실행하세요. 이번 화면이 새 기준이 됩니다.</p>
+        <p>Baseline images go in a <code>name.baselines</code> folder next to the scenario file, and results go in a <code>name.results</code> folder. Open them in Finder with the <span class="ui">Results Folder</span> button. If you test a scenario you haven't saved, it is saved automatically to the app support folder (<code>~/Library/Application Support/GestureHub/Scenarios</code>).</p>
+        <p>If the screen changed on purpose, turn on <span class="ui">Update Baseline Image</span> and run once. This run's screen becomes the new baseline.</p>
 
-        <h3 id="reports">JUnit과 XCUITest 내보내기</h3>
+        <h3 id="reports">JUnit and XCUITest export</h3>
         <ul>
-          <li><span class="ui">JUnit</span>: 마지막 테스트 결과를 CI용 JUnit XML로 저장합니다.</li>
-          <li><span class="ui">XCUITest 코드로 내보내기…</span>: 앱 번들 ID를 넣고 시나리오를 XCTest UI 테스트 코드로 바꿉니다. XCUITest가 지원하지 않는 3손가락 이상 동작은 주석으로 표시되니 그 부분은 <code>gesturectl</code>로 실행하세요.</li>
+          <li><span class="ui">JUnit</span>: saves the last test result as JUnit XML for CI.</li>
+          <li><span class="ui">Export as XCUITest Code…</span>: enter the app's bundle ID to turn the scenario into XCTest UI test code. Gestures with three or more fingers, which XCUITest doesn't support, are marked with comments, so run those parts with <code>gesturectl</code>.</li>
         </ul>
 
-        <h3 id="monkey">몽키 테스트</h3>
-        <p>탭, 스와이프, 여러 손가락 핀치 같은 제스처를 무작위로 보내며 앱이 죽는지 지켜봅니다. 앱 번들 ID, 제스처 수(10~1000번), 시드를 정하고 <span class="ui">몽키 테스트 시작</span>을 누릅니다. 같은 시드로 돌리면 같은 순서가 다시 나옵니다. 앱이 죽으면 <span class="ui">크래시 로그</span>를 열고, 그때까지의 제스처를 <span class="ui">재현 시나리오</span>로 바로 불러올 수 있습니다.</p>
+        <h3 id="monkey">Monkey tests</h3>
+        <p>Sends random gestures such as taps, swipes and multi-finger pinches while watching for the app to crash. Set the app bundle ID, the number of gestures (10-1000) and a seed, then click <span class="ui">Start Monkey Test</span>. The same seed produces the same sequence again. If the app crashes, open the <span class="ui">Crash Log</span>, or load the gestures up to that point right away as a <span class="ui">Repro Scenario</span>.</p>
       </section>
 
       <!-- 8. 키보드 단축키 -->
       <section id="shortcuts" aria-labelledby="shortcuts-title">
-        <h2 id="shortcuts-title"><span class="num" aria-hidden="true">08</span>키보드 단축키</h2>
-        <p class="section-intro">기호 뜻: <kbd class="kbd">⌘</kbd> Command, <kbd class="kbd">⌥</kbd> Option, <kbd class="kbd">⇧</kbd> Shift, <kbd class="kbd">⌃</kbd> Control, <kbd class="kbd">⌫</kbd> Delete</p>
+        <h2 id="shortcuts-title"><span class="num" aria-hidden="true">08</span>Keyboard shortcuts</h2>
+        <p class="section-intro">Symbols: <kbd class="kbd">⌘</kbd> Command, <kbd class="kbd">⌥</kbd> Option, <kbd class="kbd">⇧</kbd> Shift, <kbd class="kbd">⌃</kbd> Control, <kbd class="kbd">⌫</kbd> Delete</p>
 
-        <div class="table-wrap shortcut-table" role="region" aria-label="조작과 제스처 단축키" tabindex="0">
+        <div class="table-wrap shortcut-table" role="region" aria-label="Control and gesture shortcuts" tabindex="0">
           <table>
-            <caption>조작과 제스처</caption>
-            <thead><tr><th scope="col">단축키</th><th scope="col">동작</th></tr></thead>
+            <caption>Controls and gestures</caption>
+            <thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead>
             <tbody>
-              <tr><td><kbd class="kbd">⌘1</kbd>~<kbd class="kbd">⌘5</kbd></td><td class="wrap">드래그할 때 손가락 수</td></tr>
-              <tr><td><kbd class="kbd">⌘⌫</kbd></td><td class="wrap">고정 손가락 모두 지우기(화면을 클릭해 둔 상태에서는 <kbd class="kbd">Esc</kbd>도 됨)</td></tr>
-              <tr><td><kbd class="kbd">⇧⌘R</kbd></td><td class="wrap">직접 조작 녹화 시작·멈추기</td></tr>
-              <tr><td><kbd class="kbd">⌘↩</kbd></td><td class="wrap">선택한 제스처 실행</td></tr>
-              <tr><td><kbd class="kbd">⌘.</kbd></td><td class="wrap">실행 중인 제스처·시나리오 멈추기</td></tr>
-              <tr><td><kbd class="kbd">⌘D</kbd></td><td class="wrap">시나리오에 추가</td></tr>
+              <tr><td><kbd class="kbd">⌘1</kbd>~<kbd class="kbd">⌘5</kbd></td><td class="wrap">Number of fingers when dragging</td></tr>
+              <tr><td><kbd class="kbd">⌘⌫</kbd></td><td class="wrap">Clear all pinned fingers (<kbd class="kbd">Esc</kbd> also works after you click the screen)</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘R</kbd></td><td class="wrap">Start or stop recording direct control</td></tr>
+              <tr><td><kbd class="kbd">⌘↩</kbd></td><td class="wrap">Run the selected gesture</td></tr>
+              <tr><td><kbd class="kbd">⌘.</kbd></td><td class="wrap">Stop the running gesture or scenario</td></tr>
+              <tr><td><kbd class="kbd">⌘D</kbd></td><td class="wrap">Add to scenario</td></tr>
             </tbody>
           </table>
         </div>
 
-        <div class="table-wrap shortcut-table" role="region" aria-label="기기 단축키" tabindex="0">
+        <div class="table-wrap shortcut-table" role="region" aria-label="Device shortcuts" tabindex="0">
           <table>
-            <caption>기기</caption>
-            <thead><tr><th scope="col">단축키</th><th scope="col">동작</th></tr></thead>
+            <caption>Device</caption>
+            <thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead>
             <tbody>
-              <tr><td><kbd class="kbd">⇧⌘H</kbd></td><td class="wrap">홈(Apple Watch·Vision Pro는 크라운 누르기, Apple TV는 TV 단추)</td></tr>
-              <tr><td><kbd class="kbd">⌘L</kbd></td><td class="wrap">잠금</td></tr>
-              <tr><td><kbd class="kbd">⇧⌘↑</kbd> · <kbd class="kbd">⇧⌘↓</kbd></td><td class="wrap">볼륨 높이기 · 낮추기</td></tr>
-              <tr><td><kbd class="kbd">⌃⌘Z</kbd></td><td class="wrap">흔들기</td></tr>
-              <tr><td><kbd class="kbd">⌘K</kbd></td><td class="wrap">화면 키보드 보이기·숨기기</td></tr>
-              <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Mac 키보드로 입력 · 화면 키보드로 입력 전환</td></tr>
-              <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">왼쪽으로 · 오른쪽으로 돌리기</td></tr>
-              <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">닫힘 · 반쯤 펼침 · 펼침(접는 기기)</td></tr>
-              <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">스크린샷 바로 저장(macOS 스크린샷 저장 위치, 기본 데스크톱)</td></tr>
-              <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">스크린샷 다른 이름으로 저장</td></tr>
-              <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">스크린샷 복사</td></tr>
-              <tr><td><kbd class="kbd">⇧⌘N</kbd></td><td class="wrap">기기 추가</td></tr>
-              <tr><td><kbd class="kbd">⌘R</kbd></td><td class="wrap">기기 목록 새로고침</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘H</kbd></td><td class="wrap">Home (Press Crown on Apple Watch and Vision Pro, the TV button on Apple TV)</td></tr>
+              <tr><td><kbd class="kbd">⌘L</kbd></td><td class="wrap">Lock</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘↑</kbd> · <kbd class="kbd">⇧⌘↓</kbd></td><td class="wrap">Volume Up · Down</td></tr>
+              <tr><td><kbd class="kbd">⌃⌘Z</kbd></td><td class="wrap">Shake</td></tr>
+              <tr><td><kbd class="kbd">⌘K</kbd></td><td class="wrap">Show/Hide Software Keyboard</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Switch between Type with Mac Keyboard and Type with Software Keyboard</td></tr>
+              <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Rotate Left · Right</td></tr>
+              <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Closed · Half Open · Open (foldable devices)</td></tr>
+              <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Save screenshot right away (to the macOS screenshot location, Desktop by default)</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Save Screenshot As</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Copy Screenshot</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘N</kbd></td><td class="wrap">Add Device</td></tr>
+              <tr><td><kbd class="kbd">⌘R</kbd></td><td class="wrap">Refresh Device List</td></tr>
             </tbody>
           </table>
         </div>
 
-        <div class="table-wrap shortcut-table" role="region" aria-label="보기와 창 단축키" tabindex="0">
+        <div class="table-wrap shortcut-table" role="region" aria-label="View and window shortcuts" tabindex="0">
           <table>
-            <caption>보기와 창</caption>
-            <thead><tr><th scope="col">단축키</th><th scope="col">동작</th></tr></thead>
+            <caption>View and window</caption>
+            <thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead>
             <tbody>
-              <tr><td><kbd class="kbd">⌥⌘I</kbd></td><td class="wrap">인스펙터 보기·가리기</td></tr>
-              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd></td><td class="wrap">인스펙터 제스처 · 시나리오 · 테스트 · 기기 탭</td></tr>
-              <tr><td><kbd class="kbd">⇧⌘F</kbd></td><td class="wrap">기기 프레임 보기</td></tr>
-              <tr><td><kbd class="kbd">⇧⌘T</kbd></td><td class="wrap">손가락 위치 표시</td></tr>
-              <tr><td><kbd class="kbd">⌘,</kbd></td><td class="wrap">설정</td></tr>
-              <tr><td><kbd class="kbd">⌘/</kbd></td><td class="wrap">GestureHub 조작 방법</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘I</kbd></td><td class="wrap">Show or hide the Inspector</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd></td><td class="wrap">Inspector Gesture · Scenario · Test · Device tabs</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘F</kbd></td><td class="wrap">Show Device Frame</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘T</kbd></td><td class="wrap">Show Finger Positions</td></tr>
+              <tr><td><kbd class="kbd">⌘,</kbd></td><td class="wrap">Settings</td></tr>
+              <tr><td><kbd class="kbd">⌘/</kbd></td><td class="wrap">GestureHub Controls</td></tr>
             </tbody>
           </table>
         </div>
@@ -472,104 +511,104 @@
 
       <!-- 9. gesturectl -->
       <section id="cli" aria-labelledby="cli-title">
-        <h2 id="cli-title"><span class="num" aria-hidden="true">09</span>gesturectl 명령</h2>
-        <p class="section-intro">앱과 같은 엔진을 쓰는 명령줄 도구 <code>gesturectl</code>이 앱 안에 들어 있습니다. 스크립트와 CI에서 같은 제스처를 보낼 때 씁니다.</p>
-        <p>위치는 <code>/Applications/GestureHub.app/Contents/MacOS/gesturectl</code>입니다. 자주 쓴다면 셸 설정 파일에 별칭을 걸어 두세요. 전체 명령은 <code>gesturectl --help</code>로 봅니다.</p>
-        <div class="terminal" role="group" aria-label="별칭 설정 예시">
+        <h2 id="cli-title"><span class="num" aria-hidden="true">09</span>gesturectl commands</h2>
+        <p class="section-intro">The app includes <code>gesturectl</code>, a command-line tool that uses the same engine as the app. Use it to send the same gestures from scripts and CI.</p>
+        <p>It lives at <code>/Applications/GestureHub.app/Contents/MacOS/gesturectl</code>. If you use it often, add an alias in your shell configuration file. See every command with <code>gesturectl --help</code>.</p>
+        <div class="terminal" role="group" aria-label="Alias setup example">
           <div class="term-bar"><i></i><i></i><i></i><span>~/.zshrc</span></div>
 <pre tabindex="0"><code>alias gesturectl=/Applications/GestureHub.app/Contents/MacOS/gesturectl</code></pre>
         </div>
 
-        <h3 id="cli-basics">좌표와 대상 기기</h3>
+        <h3 id="cli-basics">Coordinates and target device</h3>
         <ul>
-          <li>좌표는 화면 너비·높이 대비 0~1 비율이고, 왼쪽 위가 <code>0 0</code>입니다. 화면 한가운데는 <code>0.5 0.5</code>입니다.</li>
-          <li>대상 기기는 <code>--udid</code>로 정합니다. 생략하면 빌린 기기, 환경 변수 <code>GESTUREHUB_UDID</code>, 비어 있는 첫 번째 부팅된 기기 순으로 고릅니다.</li>
-          <li>조작 명령은 실행되는 동안 기기를 잠깐 빌립니다. 다른 에이전트가 쓰는 중이면 <code>--wait</code>초(기본 30초)까지 차례를 기다립니다.</li>
+          <li>Coordinates are 0-1 ratios of the screen width and height, with <code>0 0</code> at the top left. The center of the screen is <code>0.5 0.5</code>.</li>
+          <li>Choose the target device with <code>--udid</code>. If you leave it out, GestureHub picks, in order, the device you leased, the <code>GESTUREHUB_UDID</code> environment variable, then the first available booted device.</li>
+          <li>Control commands briefly lease the device while they run. If another agent is using it, they wait their turn for up to <code>--wait</code> seconds (30 by default).</li>
         </ul>
 
-        <h3 id="cli-gestures">제스처 보내기</h3>
-        <div class="terminal" role="group" aria-label="제스처 명령 예시">
-          <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
-<pre tabindex="0"><code><span class="c"># 기기 목록(임대·보호 상태 포함)</span>
+        <h3 id="cli-gestures">Sending gestures</h3>
+        <div class="terminal" role="group" aria-label="Gesture command examples">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># List devices (with lease and protection status)</span>
 <span class="p">$</span> gesturectl list
 
-<span class="c"># 화면 가운데를 두 손가락으로 두 번 탭</span>
+<span class="c"># Double tap the center of the screen with two fingers</span>
 <span class="p">$</span> gesturectl tap 0.5 0.5 --fingers 2 --taps 2
 
-<span class="c"># 세 손가락으로 위로 쓸기</span>
+<span class="c"># Three-finger swipe up</span>
 <span class="p">$</span> gesturectl swipe up --fingers 3
 
-<span class="c"># 다섯 손가락으로 오므리기</span>
+<span class="c"># Five-finger pinch in</span>
 <span class="p">$</span> gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5
 
-<span class="c"># 세 손가락으로 90도 돌리기</span>
+<span class="c"># Rotate 90 degrees with three fingers</span>
 <span class="p">$</span> gesturectl rotate 0.5 0.5 --degrees 90 --fingers 3
 
-<span class="c"># 아래 가장자리에서 쓸어 올려 홈으로</span>
+<span class="c"># Swipe up from the bottom edge to go Home</span>
 <span class="p">$</span> gesturectl edge bottom
 
-<span class="c"># 두 손가락으로 끌기</span>
+<span class="c"># Two-finger drag</span>
 <span class="p">$</span> gesturectl drag 0.5 0.7 0.5 0.3 --fingers 2 --duration 0.5</code></pre>
         </div>
 
-        <h3 id="cli-device">버튼, 입력, 화면</h3>
-        <div class="terminal" role="group" aria-label="기기 명령 예시">
-          <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
+        <h3 id="cli-device">Buttons, input and screen</h3>
+        <div class="terminal" role="group" aria-label="Device command examples">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="p">$</span> gesturectl button home
 <span class="p">$</span> gesturectl button lock --hold 2
-<span class="p">$</span> gesturectl type "안녕하세요 GestureHub"
+<span class="p">$</span> gesturectl type "Hello GestureHub"
 <span class="p">$</span> gesturectl keyboard language ko
 <span class="p">$</span> gesturectl orientation landscapeLeft
 <span class="p">$</span> gesturectl ui appearance dark
 <span class="p">$</span> gesturectl screenshot screen.png</code></pre>
         </div>
 
-        <h3 id="cli-tests">시나리오와 CI</h3>
-        <div class="terminal" role="group" aria-label="시나리오 명령 예시">
-          <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
-<pre tabindex="0"><code><span class="c"># 시나리오를 테스트로 실행하고 JUnit 리포트 남기기</span>
+        <h3 id="cli-tests">Scenarios and CI</h3>
+        <div class="terminal" role="group" aria-label="Scenario command examples">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Run a scenario as a test and write a JUnit report</span>
 <span class="p">$</span> gesturectl run login.json --junit report.xml
 
-<span class="c"># 부팅된 모든 기기에서 차례로(기준 이미지는 기기별로 나뉨)</span>
+<span class="c"># On every booted device in turn (separate baseline images per device)</span>
 <span class="p">$</span> gesturectl run login.json --all-devices
 
-<span class="c"># 화면이 바뀐 것이 맞다면 기준 이미지 다시 저장</span>
+<span class="c"># If the screen changed on purpose, update the baseline images</span>
 <span class="p">$</span> gesturectl run login.json --update-baselines
 
-<span class="c"># XCUITest 코드로 내보내기</span>
+<span class="c"># Export as XCUITest code</span>
 <span class="p">$</span> gesturectl export-xctest login.json --bundle com.example.App --out LoginUITests.swift
 
-<span class="c"># 무작위 제스처로 크래시 찾기</span>
+<span class="c"># Find crashes with random gestures</span>
 <span class="p">$</span> gesturectl monkey --app com.example.App --count 200 --seed 42 --out repro.json</code></pre>
         </div>
-        <p><code>run</code>, <code>monkey</code>, <code>selftest</code>는 실패하면 종료 코드 1을 내므로 GitHub Actions나 Jenkins 단계에 그대로 붙일 수 있습니다.</p>
+        <p><code>run</code>, <code>monkey</code> and <code>selftest</code> exit with code 1 on failure, so they drop straight into GitHub Actions or Jenkins steps.</p>
 
-        <h3 id="cli-library">기기와 런타임 관리</h3>
-        <p>기기 만들기와 런타임 설치는 기기를 빌리지 않고 실행됩니다.</p>
-        <div class="terminal" role="group" aria-label="기기 라이브러리 명령 예시">
-          <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
+        <h3 id="cli-library">Managing devices and runtimes</h3>
+        <p>Creating devices and installing runtimes run without leasing a device.</p>
+        <div class="terminal" role="group" aria-label="Device library command examples">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="p">$</span> gesturectl runtimes --available
 <span class="p">$</span> gesturectl runtime install ios
 <span class="p">$</span> gesturectl devicetypes --family iPhone
-<span class="p">$</span> gesturectl create "테스트 폰" "iPhone 17 Pro" "iOS 27.0" --boot</code></pre>
+<span class="p">$</span> gesturectl create "Test Phone" "iPhone 17 Pro" "iOS 27.0" --boot</code></pre>
         </div>
       </section>
 
       <!-- 10. MCP -->
       <section id="mcp" aria-labelledby="mcp-title">
-        <h2 id="mcp-title"><span class="num" aria-hidden="true">10</span>MCP로 AI 에이전트 연결</h2>
-        <p class="section-intro"><code>gesturectl mcp</code>는 표준 입출력(stdio)으로 동작하는 MCP 서버입니다. 에이전트가 기기를 빌려 탭, 스와이프, 핀치, 글자 입력, 스크린샷, 시나리오 실행 등 41개 도구를 씁니다.</p>
+        <h2 id="mcp-title"><span class="num" aria-hidden="true">10</span>Connecting AI agents with MCP</h2>
+        <p class="section-intro"><code>gesturectl mcp</code> is an MCP server that runs over standard input and output (stdio). An agent leases a device and uses 41 tools, including tap, swipe, pinch, text input, screenshots and scenario runs.</p>
 
-        <h3 id="mcp-register">등록하기</h3>
-        <p>Claude Code에서는 다음 한 줄이면 됩니다. <code>--owner</code>에 준 이름이 앱과 다른 에이전트에게 “누가 쓰는 중”으로 보입니다.</p>
-        <div class="terminal" role="group" aria-label="Claude Code 등록 명령">
-          <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
+        <h3 id="mcp-register">Registering the server</h3>
+        <p>In Claude Code, it takes just one line. The name you pass to <code>--owner</code> is shown to the app and to other agents as who is using the device.</p>
+        <div class="terminal" role="group" aria-label="Claude Code registration command">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="p">$</span> claude mcp add gesturehub -- \
     /Applications/GestureHub.app/Contents/MacOS/gesturectl --owner my-agent mcp</code></pre>
         </div>
-        <p>다른 MCP 클라이언트도 stdio 서버로 같은 명령과 인자를 등록하면 됩니다. 설정 파일 형식은 클라이언트마다 다르니 각 클라이언트의 안내를 따르세요. 흔히 쓰는 형식은 다음과 같습니다.</p>
-        <div class="terminal" role="group" aria-label="MCP 설정 파일 예시">
-          <div class="term-bar"><i></i><i></i><i></i><span>MCP 설정(JSON)</span></div>
+        <p>Other MCP clients work too: register the same command and arguments as a stdio server. The config file format varies by client, so follow each client's instructions. A common format looks like this.</p>
+        <div class="terminal" role="group" aria-label="MCP config file example">
+          <div class="term-bar"><i></i><i></i><i></i><span>MCP config (JSON)</span></div>
 <pre tabindex="0"><code>{
   "mcpServers": {
     "gesturehub": {
@@ -580,41 +619,41 @@
 }</code></pre>
         </div>
 
-        <h3 id="mcp-flow">에이전트가 쓰는 흐름</h3>
+        <h3 id="mcp-flow">How an agent works with it</h3>
         <ol class="step-list">
-          <li><code>list_devices</code>로 기기와 사용 상태를 봅니다.</li>
-          <li><code>acquire_device</code>로 기기를 빌리고 token을 받습니다. udid 대신 이름·런타임·기기군 조건을 주면 빈 기기를 고르고, 없으면 꺼진 기기를 켭니다. <code>create</code>를 켜면 새 기기를 만듭니다.</li>
-          <li>조작 도구에 token을 함께 줍니다. 좌표는 명령줄과 같은 0~1 비율입니다.</li>
-          <li>다 쓰면 <code>release_device</code>로 돌려줍니다. 세션이 끝나도 임대는 저절로 풀립니다.</li>
+          <li>Check devices and their status with <code>list_devices</code>.</li>
+          <li>Lease a device and get a token with <code>acquire_device</code>. Pass name, runtime or device family conditions instead of a udid, and it picks an available device, or boots one that is shut down if none is free. Turn on <code>create</code> to create a new device.</li>
+          <li>Pass the token along with each control tool. Coordinates use the same 0-1 ratios as the command line.</li>
+          <li>When finished, hand the device back with <code>release_device</code>. The lease is also released automatically when the session ends.</li>
         </ol>
 
-        <h3 id="mcp-tools">도구 묶음</h3>
+        <h3 id="mcp-tools">Tool groups</h3>
         <dl class="defs">
-          <dt>기기 임대</dt><dd><code>list_devices</code>, <code>acquire_device</code>, <code>release_device</code>, <code>lease_status</code></dd>
-          <dt>제스처</dt><dd><code>tap</code>, <code>long_press</code>, <code>drag</code>, <code>swipe</code>, <code>pinch</code>, <code>rotate_gesture</code>, <code>edge_swipe</code>, <code>touch</code></dd>
-          <dt>버튼·기기</dt><dd><code>press_button</code>, <code>device_control</code>(힌지, 크라운, 사이드·동작 버튼, 카메라 제어, TV 리모컨), <code>set_orientation</code>, <code>list_displays</code></dd>
-          <dt>입력</dt><dd><code>type_text</code>, <code>keyboard_status</code>, <code>set_hardware_keyboard</code>, <code>toggle_software_keyboard</code>, <code>set_input_language</code>, <code>add_keyboard</code></dd>
-          <dt>화면·환경</dt><dd><code>screenshot</code>, <code>set_appearance</code>, <code>set_content_size</code>, <code>set_increase_contrast</code>, <code>get_ui_settings</code>, <code>set_location</code></dd>
-          <dt>앱·시나리오</dt><dd><code>launch_app</code>, <code>terminate_app</code>, <code>install_app</code>, <code>open_url</code>, <code>run_scenario</code></dd>
-          <dt>기기·런타임 관리</dt><dd><code>list_runtimes</code>, <code>list_device_types</code>, <code>create_device</code>, <code>install_runtime</code>, <code>runtime_job_status</code>, <code>cancel_runtime_job</code>, <code>device_catalog</code>, <code>update_device_catalog</code></dd>
+          <dt>Device leases</dt><dd><code>list_devices</code>, <code>acquire_device</code>, <code>release_device</code>, <code>lease_status</code></dd>
+          <dt>Gestures</dt><dd><code>tap</code>, <code>long_press</code>, <code>drag</code>, <code>swipe</code>, <code>pinch</code>, <code>rotate_gesture</code>, <code>edge_swipe</code>, <code>touch</code></dd>
+          <dt>Buttons and device</dt><dd><code>press_button</code>, <code>device_control</code> (hinge, Crown, side and Action buttons, Camera Control, TV remote), <code>set_orientation</code>, <code>list_displays</code></dd>
+          <dt>Input</dt><dd><code>type_text</code>, <code>keyboard_status</code>, <code>set_hardware_keyboard</code>, <code>toggle_software_keyboard</code>, <code>set_input_language</code>, <code>add_keyboard</code></dd>
+          <dt>Screen and environment</dt><dd><code>screenshot</code>, <code>set_appearance</code>, <code>set_content_size</code>, <code>set_increase_contrast</code>, <code>get_ui_settings</code>, <code>set_location</code></dd>
+          <dt>Apps and scenarios</dt><dd><code>launch_app</code>, <code>terminate_app</code>, <code>install_app</code>, <code>open_url</code>, <code>run_scenario</code></dd>
+          <dt>Device and runtime management</dt><dd><code>list_runtimes</code>, <code>list_device_types</code>, <code>create_device</code>, <code>install_runtime</code>, <code>runtime_job_status</code>, <code>cancel_runtime_job</code>, <code>device_catalog</code>, <code>update_device_catalog</code></dd>
         </dl>
 
-        <h3 id="lease">사람과 에이전트가 함께 쓰기(기기 임대)</h3>
-        <p>여러 에이전트와 사람이 같은 시뮬레이터를 동시에 건드리지 않도록 기기마다 임대를 잡습니다.</p>
+        <h3 id="lease">Sharing devices between people and agents (device leases)</h3>
+        <p>Each device gets a lease, so multiple agents and people never touch the same simulator at the same time.</p>
         <ul>
-          <li>GestureHub에서 사람이 조작하는 동안에는 에이전트가 그 기기를 가져가지 않습니다. 조작을 20초쯤 멈추면 다시 빌려줄 수 있는 상태가 됩니다.</li>
-          <li>에이전트가 쓰는 기기를 열면 화면 위에 “<span class="ui">이름 사용 중</span>” 표시가 뜨고, 화면은 보기만 됩니다. 꼭 써야 하면 <span class="ui">가져오기</span>를 누릅니다. 이때 그 에이전트의 다음 조작은 거절되고 진행 중이던 작업이 실패할 수 있습니다.</li>
-          <li>기기 메뉴의 <span class="ui">에이전트 사용 현황</span>에서 누가 어떤 목적으로 쓰는지, 남은 시간을 보고 <span class="ui">임대 강제로 풀기</span>를 할 수 있습니다.</li>
-          <li>에이전트가 아예 건드리지 않게 하려면 기기 메뉴에서 <span class="ui">에이전트 사용 금지(보호 기기)</span>를 켜세요. 명령줄에서는 <code>gesturectl protect --udid UDID</code>입니다.</li>
-          <li>임대는 기본 15분이고 도구를 쓸 때마다 늘어납니다. 다른 세션이 받은 token은 받아 주지 않습니다.</li>
+          <li>While a person is controlling a device in GestureHub, agents won't take it. After about 20 seconds without input, it becomes available to lease again.</li>
+          <li>When you open a device an agent is using, an “<span class="ui">In use by name</span>” badge appears over the screen, and the screen is view-only. If you really need it, click <span class="ui">Take Over</span>. The agent's next action is then rejected, and any task in progress may fail.</li>
+          <li>In the Device menu, <span class="ui">Agent Usage</span> shows who is using which device, for what purpose and how much time is left, and lets you <span class="ui">Force Release Lease</span>.</li>
+          <li>To keep agents away from a device entirely, turn on <span class="ui">Block Agents (Protected Device)</span> in the Device menu. On the command line, use <code>gesturectl protect --udid UDID</code>.</li>
+          <li>Leases last 15 minutes by default and extend each time a tool is used. Tokens issued to another session are not accepted.</li>
         </ul>
-        <div class="terminal" role="group" aria-label="명령줄에서 임대 쓰기 예시">
-          <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
-<pre tabindex="0"><code><span class="c"># 조건으로 기기를 빌리고 token 받기</span>
+        <div class="terminal" role="group" aria-label="Command-line lease example">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Lease a device by conditions and get a token</span>
 <span class="p">$</span> gesturectl lease acquire --name "iPhone 17 Pro" --runtime "iOS 27.0" \
-    --purpose "로그인 시험" --json
+    --purpose "Sign-in test" --json
 
-<span class="c"># 받은 token으로 조작하고, 끝나면 돌려주기</span>
+<span class="c"># Control it with the token, then hand it back when done</span>
 <span class="p">$</span> gesturectl --lease TOKEN swipe up --fingers 3
 <span class="p">$</span> gesturectl lease release --lease TOKEN</code></pre>
         </div>
@@ -622,106 +661,106 @@
 
       <!-- 11. 자체 시험 -->
       <section id="selftest" aria-labelledby="selftest-title">
-        <h2 id="selftest-title"><span class="num" aria-hidden="true">11</span>자체 시험(GestureLab)</h2>
-        <p class="section-intro">GestureLab은 GestureHub 안에 들어 있는 검증용 iOS 앱입니다. 표준 제스처를 보내고, 앱의 UIKit 인식기가 기대대로 인식했는지 판정합니다. 지금 쓰는 Xcode와 런타임에서 멀티터치가 제대로 들어가는지 확인할 때 씁니다.</p>
-        <h3 id="selftest-app">앱에서</h3>
+        <h2 id="selftest-title"><span class="num" aria-hidden="true">11</span>Self-test (GestureLab)</h2>
+        <p class="section-intro">GestureLab is a verification iOS app bundled with GestureHub. It sends standard gestures and checks whether the app's UIKit gesture recognizers recognized them as expected. Use it to confirm that multi-touch gets through correctly with your current Xcode and runtime.</p>
+        <h3 id="selftest-app">In the app</h3>
         <ol class="step-list">
-          <li><span class="ui">기기 › GestureLab 설치·실행</span>을 고르거나, 테스트 탭의 <span class="ui">GestureLab 제스처 검증</span>에서 <span class="ui">설치·실행</span>을 누릅니다.</li>
-          <li><span class="ui">전체 검증</span>을 누릅니다. 항목마다 통과 여부가 표시되고, 위에 통과 개수가 나옵니다.</li>
-          <li>항목 목록을 펼치면 하나씩 다시 실행할 수 있습니다. 실패한 항목에 커서를 올리면 무엇이 빠졌는지 보입니다.</li>
+          <li>Choose <span class="ui">Device › Install and Run GestureLab</span>, or click <span class="ui">Install and Run</span> under <span class="ui">GestureLab Gesture Verification</span> in the Test tab.</li>
+          <li>Click <span class="ui">Verify All</span>. Each item shows whether it passed, and the number of passes appears at the top.</li>
+          <li>Expand the item list to run items again one by one. Hover over a failed item to see what was missing.</li>
         </ol>
-        <h3 id="selftest-cli">명령줄에서</h3>
-        <div class="terminal" role="group" aria-label="자체 시험 명령 예시">
-          <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
-<pre tabindex="0"><code><span class="c"># 표준 제스처 모음 검증(GestureLab이 설치되어 있어야 함)</span>
+        <h3 id="selftest-cli">On the command line</h3>
+        <div class="terminal" role="group" aria-label="Self-test command examples">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Verify the standard gesture set (requires GestureLab)</span>
 <span class="p">$</span> gesturectl selftest
 
-<span class="c"># 이름에 "핀치"가 들어간 항목만</span>
-<span class="p">$</span> gesturectl selftest --only 핀치
+<span class="c"># Only items with "90°" in the name (three-finger rotation)</span>
+<span class="p">$</span> gesturectl selftest --only 90°
 
-<span class="c"># GestureLab용 예제 시나리오를 만들어 테스트로 실행</span>
+<span class="c"># Create a sample GestureLab scenario and run it as a test</span>
 <span class="p">$</span> gesturectl example lab.json
 <span class="p">$</span> gesturectl run lab.json</code></pre>
         </div>
-        <p>항목마다 <code>PASS</code> 또는 <code>FAIL</code>이 찍히고, 하나라도 실패하면 종료 코드 1로 끝납니다.</p>
+        <p>Each item prints <code>PASS</code> or <code>FAIL</code>, and if even one fails, the command exits with code 1.</p>
       </section>
 
       <!-- 12. 설정과 테마 -->
       <section id="settings" aria-labelledby="settings-title">
-        <h2 id="settings-title"><span class="num" aria-hidden="true">12</span>설정과 테마</h2>
-        <p class="section-intro">설정은 <kbd class="kbd">⌘,</kbd>로 엽니다. <span class="ui">일반</span>, <span class="ui">테마</span>, <span class="ui">고급</span> 탭이 있습니다.</p>
+        <h2 id="settings-title"><span class="num" aria-hidden="true">12</span>Settings and themes</h2>
+        <p class="section-intro">Open Settings with <kbd class="kbd">⌘,</kbd>. It has <span class="ui">General</span>, <span class="ui">Theme</span> and <span class="ui">Advanced</span> tabs.</p>
         <dl class="defs">
-          <dt>일반</dt><dd>기기 프레임 보기, 닿은 손가락 표시와 꼬리, 앱 방향에 맞춰 미러 자동 회전, 여러 손가락 간격, 가장자리 시스템 제스처, Mac 키보드 입력 전달</dd>
-          <dt>테마</dt><dd>시스템·라이트·다크와 개발 도구 색 조합 12종(Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). 투명도를 켜면 기기 뒤 캔버스로 바탕화면이 비칩니다. 손쉬운 사용의 “투명도 줄이기”가 켜져 있으면 불투명하게 그립니다.</dd>
-          <dt>고급</dt><dd>지금 쓰는 Xcode Developer 디렉터리, 기기 프레임 위치, <code>gesturectl</code> 위치</dd>
+          <dt>General</dt><dd>Show device frame, touch indicators and trails, rotate mirror to match app orientation, multi-finger spacing, edge system gestures, Mac keyboard input forwarding</dd>
+          <dt>Themes</dt><dd>System, Light and Dark, plus 12 developer-tool palettes (Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). Turn on translucency and your desktop shows through the canvas behind the device. When “Reduce transparency” is on in Accessibility settings, the window is drawn opaque.</dd>
+          <dt>Advanced</dt><dd>The current Xcode Developer directory, the device frame location, and the <code>gesturectl</code> location</dd>
         </dl>
-        <p>테마는 <span class="ui">보기 › 테마</span>에서 빠르게 바꿉니다. <span class="ui">테마 둘러보기</span>에서 공개 저장소 <a href="https://github.com/bbdyno/gesturehub-themes">gesturehub-themes</a>의 테마를 앱 안으로 받고, <code>.ghtheme</code> 파일을 설정 창에 끌어 놓거나 Finder에서 열어 가져올 수도 있습니다.</p>
+        <p>Switch themes quickly from <span class="ui">View › Theme</span>. Use <span class="ui">Browse Themes</span> to install themes from the public <a href="https://github.com/bbdyno/gesturehub-themes">gesturehub-themes</a> repository right inside the app, or import a <code>.ghtheme</code> file by dropping it on the Settings window or opening it in Finder.</p>
       </section>
 
       <!-- 13. 문제 해결 -->
       <section id="trouble" aria-labelledby="trouble-title">
-        <h2 id="trouble-title"><span class="num" aria-hidden="true">13</span>문제 해결</h2>
+        <h2 id="trouble-title"><span class="num" aria-hidden="true">13</span>Troubleshooting</h2>
 
-        <h3 id="t-connect">“CoreSimulator에 연결하지 못했습니다”가 뜹니다</h3>
-        <p>Xcode를 찾지 못한 경우입니다. GestureHub는 환경 변수 <code>DEVELOPER_DIR</code>, <code>xcode-select -p</code>가 가리키는 Xcode 순으로 찾고, 둘 다 없으면 <code>/Applications/Xcode.app</code>을 씁니다. Command Line Tools만 선택되어 있다면 Xcode를 고르세요. 지금 쓰는 경로는 <span class="ui">설정 › 고급</span>에서 확인합니다.</p>
-        <div class="terminal" role="group" aria-label="Xcode 경로 확인 명령">
-          <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
+        <h3 id="t-connect">“Couldn't connect to CoreSimulator” appears</h3>
+        <p>GestureHub couldn't find Xcode. It looks for Xcode in the <code>DEVELOPER_DIR</code> environment variable, then at the path <code>xcode-select -p</code> points to, and if neither is set, it uses <code>/Applications/Xcode.app</code>. If only the Command Line Tools are selected, choose Xcode instead. Check the path in use in <span class="ui">Settings › Advanced</span>.</p>
+        <div class="terminal" role="group" aria-label="Commands to check the Xcode path">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="p">$</span> xcode-select -p
 <span class="p">$</span> sudo xcode-select -s /Applications/Xcode.app</code></pre>
         </div>
 
-        <h3 id="t-no-device">기기가 목록에 없거나 화면이 비어 있습니다</h3>
-        <p>툴바 기기 메뉴의 <span class="ui">부팅해서 열기</span>에서 기기를 켜거나 <kbd class="kbd">⌘R</kbd>로 목록을 새로 읽습니다. 맞는 기기가 없으면 <span class="ui">기기 추가…</span><span class="nw">(<kbd class="kbd">⇧⌘N</kbd>)</span>에서 만듭니다. 시뮬레이터가 꺼지거나 다시 시작되면 “다시 연결하는 중”이 표시되고, 다시 켜지면 자동으로 연결합니다.</p>
+        <h3 id="t-no-device">A device is missing from the list, or the screen is blank</h3>
+        <p>Boot the device from <span class="ui">Boot and Open</span> in the device menu in the window toolbar, or reload the list with <kbd class="kbd">⌘R</kbd>. If no matching device exists, create one in <span class="ui">Add Device…</span><span class="nw">(<kbd class="kbd">⇧⌘N</kbd>)</span>. If the simulator shuts down or restarts, “Reconnecting” appears, and GestureHub reconnects automatically once it's back up.</p>
 
-        <h3 id="t-blocked">화면을 눌러도 반응이 없습니다</h3>
+        <h3 id="t-blocked">Clicking the screen does nothing</h3>
         <ul>
-          <li>화면 위에 “<span class="ui">이름 사용 중</span>”이 보이면 에이전트가 기기를 빌린 상태입니다. 끝나기를 기다리거나 <span class="ui">가져오기</span>를 누르세요.</li>
-          <li>제스처나 시나리오가 실행 중이면 직접 조작이 막힙니다. <kbd class="kbd">⌘.</kbd>으로 멈춥니다.</li>
-          <li><span class="ui">손가락 배치</span> 도구에서는 터치를 보내지 않습니다. <span class="ui">직접 터치</span> 도구로 바꾸세요.</li>
+          <li>If “<span class="ui">In use by name</span>” appears over the screen, an agent has leased the device. Wait for it to finish, or click <span class="ui">Take Over</span>.</li>
+          <li>Direct control is blocked while a gesture or scenario is running. Stop it with <kbd class="kbd">⌘.</kbd>.</li>
+          <li>The <span class="ui">Place Fingers</span> tool doesn't send touches. Switch to the <span class="ui">Direct Touch</span> tool.</li>
         </ul>
 
-        <h3 id="t-edge">가장자리 근처를 끌면 홈 화면으로 나갑니다</h3>
-        <p>가장자리 제스처가 켜져 있어서입니다. <kbd class="kbd">⌃</kbd>를 누른 채 드래그하면 이번만 끄고, <span class="ui">설정 › 일반</span>에서 아예 끌 수 있습니다.</p>
+        <h3 id="t-edge">Dragging near an edge sends me to the Home Screen</h3>
+        <p>That's because edge gestures are on. Hold <kbd class="kbd">⌃</kbd> while you drag to turn them off just this once, or turn them off entirely in <span class="ui">Settings › General</span>.</p>
 
-        <h3 id="t-typing">키보드 입력이 기기로 들어가지 않거나 언어가 맞지 않습니다</h3>
+        <h3 id="t-typing">Keyboard input doesn't reach the device, or the language is wrong</h3>
         <ul>
-          <li>먼저 기기 화면을 한 번 클릭하세요. 키 입력은 화면을 클릭한 뒤에 전달됩니다.</li>
-          <li><kbd class="kbd">⌘</kbd> 조합은 앱 단축키로 쓰여 기기로 가지 않습니다.</li>
-          <li>“한국어 키보드가 없습니다” 같은 안내가 뜨면 기기 탭 <span class="ui">키보드</span> 구역에서 <span class="ui">키보드 추가</span>로 해당 언어를 넣습니다.</li>
+          <li>First, click the device screen once. Keystrokes are sent only after you click the screen.</li>
+          <li><kbd class="kbd">⌘</kbd> combinations are used as app shortcuts and don't go to the device.</li>
+          <li>If a message like “No Korean keyboard” appears, add that language with <span class="ui">Add Keyboard</span> in the <span class="ui">Keyboard</span> section of the Device tab.</li>
         </ul>
 
-        <h3 id="t-hinge">힌지를 바꿨는데 바로 반영되지 않습니다</h3>
-        <p>힌지 조작 뒤 10초 동안은 시험용 잠금 때문에 실제 힌지 값이 무시됩니다. 잠시 기다린 뒤 다시 바꾸세요. 화면 전환은 최대 3초쯤 걸릴 수 있습니다.</p>
+        <h3 id="t-hinge">Hinge changes don't take effect right away</h3>
+        <p>For 10 seconds after a hinge change, a testing lock makes the device ignore the real hinge value. Wait a moment, then change it again. Switching displays can take up to about 3 seconds.</p>
 
-        <h3 id="t-baseline">화면 확인 단계가 계속 실패합니다</h3>
-        <p>테스트 탭의 결과 미리보기나 <span class="ui">결과 폴더</span>에서 실제 화면과 차이 이미지를 확인하세요. 화면이 바뀐 것이 맞다면 <span class="ui">기준 이미지 다시 저장</span>을 켜고 한 번 실행하거나 <code>gesturectl run</code>에 <code>--update-baselines</code>를 붙입니다. 여러 기기에서 돌릴 때는 <code>--all-devices</code>를 쓰면 기준 이미지가 기기별로 나뉩니다.</p>
+        <h3 id="t-baseline">A screen check step keeps failing</h3>
+        <p>Check the actual screen and the diff image in the result preview in the Test tab, or in the <span class="ui">Results Folder</span>. If the screen changed on purpose, turn on <span class="ui">Update Baseline Image</span> and run once, or add <code>--update-baselines</code> to <code>gesturectl run</code>. When running on multiple devices, use <code>--all-devices</code> to keep separate baseline images for each device.</p>
 
-        <h3 id="t-cli">gesturectl이 “비어 있는 부팅된 시뮬레이터가 없습니다”라고 합니다</h3>
-        <p>켜진 기기가 모두 보호 기기이거나 다른 에이전트가 쓰는 중입니다. <code>gesturectl list</code>로 상태를 보고 <code>--udid</code>로 기기를 고르거나, 기다릴 시간을 <code>--wait</code>로 늘리세요.</p>
+        <h3 id="t-cli">gesturectl says “No available booted simulator”</h3>
+        <p>All booted devices are either protected or in use by other agents. Check their status with <code>gesturectl list</code>, then pick a device with <code>--udid</code> or wait longer with <code>--wait</code>.</p>
 
-        <h3 id="t-lab">“GestureLab이 설치되어 있지 않습니다”</h3>
-        <p><span class="ui">기기 › GestureLab 설치·실행</span>으로 지금 기기에 먼저 설치하세요. 자체 시험과 예제 시나리오는 GestureLab이 있어야 동작합니다.</p>
+        <h3 id="t-lab">“GestureLab isn't installed”</h3>
+        <p>Install it on the current device first with <span class="ui">Device › Install and Run GestureLab</span>. Self-tests and sample scenarios need GestureLab to work.</p>
 
-        <h3 id="t-xcode">Xcode를 업데이트한 뒤 동작이 이상합니다</h3>
-        <p>GestureHub는 Xcode의 비공개 프레임워크를 씁니다. Xcode가 크게 바뀌면 일부 기능이 멈출 수 있고, 그때는 무엇이 안 되는지 알려 줍니다. 3손가락 이상 메시지 형식은 iOS 27.0 런타임에서 검증했습니다. 문제가 계속되면 <a href="https://github.com/bbdyno/GestureHub/issues">GitHub 이슈</a>에 Xcode 버전, 런타임, 기기 종류와 함께 알려 주세요.</p>
+        <h3 id="t-xcode">Something behaves oddly after updating Xcode</h3>
+        <p>GestureHub uses Xcode's private frameworks. A major Xcode change can stop some features from working, and when that happens, GestureHub tells you what isn't working. The message format for three or more fingers was verified on the iOS 27.0 runtime. If the problem continues, let us know in <a href="https://github.com/bbdyno/GestureHub/issues">GitHub Issues</a> with your Xcode version, runtime and device type.</p>
       </section>
 
       <!-- 14. 개인정보·라이선스 -->
       <section id="privacy" aria-labelledby="privacy-title">
-        <h2 id="privacy-title"><span class="num" aria-hidden="true">14</span>개인정보·라이선스</h2>
-        <h3 id="privacy-data">개인정보</h3>
-        <p>GestureHub에는 계정, 광고, 사용 통계 수집이 없습니다. 시나리오, 기준 이미지, 테마, 기기 임대 기록은 모두 내 Mac에 저장됩니다(<code>~/Library/Application Support/GestureHub</code>, 시나리오 파일 옆 폴더).</p>
-        <p>인터넷에 연결하는 경우는 다음뿐입니다. 모두 내려받기만 하고 내 정보를 보내지 않습니다.</p>
+        <h2 id="privacy-title"><span class="num" aria-hidden="true">14</span>Privacy and license</h2>
+        <h3 id="privacy-data">Privacy</h3>
+        <p>GestureHub has no accounts, no ads and no usage analytics. Scenarios, baseline images, themes and device lease records are all stored on your Mac (<code>~/Library/Application Support/GestureHub</code> and the folders next to your scenario files).</p>
+        <p>GestureHub connects to the internet only in the cases below. Each one only downloads and never sends your information.</p>
         <ul>
-          <li>기기 카탈로그 확인: 하루에 한 번 <a href="https://github.com/bbdyno/gesturehub-devices">gesturehub-devices</a> 저장소의 카탈로그를 받습니다.</li>
-          <li>테마 둘러보기: 설정의 테마 화면을 열면 <a href="https://github.com/bbdyno/gesturehub-themes">gesturehub-themes</a> 저장소의 목록을 받습니다.</li>
-          <li>런타임 받기: 기기 추가 창에서 런타임 목록을 보거나 받을 때 Apple 서버에 연결합니다.</li>
+          <li>Device catalog check: downloads the catalog from the <a href="https://github.com/bbdyno/gesturehub-devices">gesturehub-devices</a> repository once a day.</li>
+          <li>Browse Themes: downloads the list from the <a href="https://github.com/bbdyno/gesturehub-themes">gesturehub-themes</a> repository when you open the Theme screen in Settings.</li>
+          <li>Runtime downloads: connects to Apple's servers when you view or download runtimes in the Add Device window.</li>
         </ul>
-        <h3 id="license">라이선스</h3>
-        <p>GestureHub는 <a href="https://github.com/bbdyno/GestureHub/blob/main/LICENSE">GPL-3.0</a> 라이선스의 무료 오픈 소스입니다. 인스펙터 아이콘에 Phosphor Icons(MIT)와 Lucide(ISC)를 씁니다. 자세한 고지는 <a href="https://github.com/bbdyno/GestureHub/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>에 있습니다.</p>
-        <p>Apple, Xcode, iPhone, iPad, Apple Watch, Apple TV, Vision Pro는 Apple Inc.의 상표입니다. GestureHub는 Apple과 관련이 없습니다.</p>
-        <p>버그와 제안은 <a href="https://github.com/bbdyno/GestureHub/issues">GitHub 이슈</a>로 알려 주세요. 동작 원리와 한계는 <a href="https://github.com/bbdyno/GestureHub/blob/main/ARCHITECTURE.md">기술 노트</a>에 정리되어 있습니다.</p>
-        <a class="back-top" href="#top">맨 위로</a>
+        <h3 id="license">License</h3>
+        <p>GestureHub is free, open source software under the <a href="https://github.com/bbdyno/GestureHub/blob/main/LICENSE">GPL-3.0</a> license. The Inspector icons use Phosphor Icons (MIT) and Lucide (ISC). See <a href="https://github.com/bbdyno/GestureHub/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a> for full notices.</p>
+        <p>Apple, Xcode, iPhone, iPad, Apple Watch, Apple TV and Vision Pro are trademarks of Apple Inc. GestureHub is not affiliated with Apple.</p>
+        <p>Report bugs and ideas in <a href="https://github.com/bbdyno/GestureHub/issues">GitHub Issues</a>. How it works and its limits are covered in the <a href="https://github.com/bbdyno/GestureHub/blob/main/ARCHITECTURE.md">technical notes</a>.</p>
+        <a class="back-top" href="#top">Back to top</a>
       </section>
     </article>
   </main>
@@ -732,16 +771,16 @@
         <img src="../assets/icon-64.png" alt="" width="24" height="24">
         <span>GestureHub</span>
       </div>
-      <p>GPL-3.0 · Apple, Xcode, iPhone, Vision Pro는 Apple Inc.의 상표입니다. GestureHub는 Apple과 관련이 없습니다.</p>
-      <nav aria-label="바닥 링크">
-        <a href="../">홈</a>
+      <p>GPL-3.0 · Apple, Xcode, iPhone and Vision Pro are trademarks of Apple Inc. GestureHub is not affiliated with Apple.</p>
+      <nav aria-label="Footer links">
+        <a href="../">Home</a>
         <a href="https://github.com/bbdyno/GestureHub">GitHub</a>
-        <a href="https://github.com/bbdyno/GestureHub/issues">이슈</a>
-        <a href="https://github.com/bbdyno/gesturehub-themes">테마</a>
+        <a href="https://github.com/bbdyno/GestureHub/issues">Issues</a>
+        <a href="https://github.com/bbdyno/gesturehub-themes">Themes</a>
       </nav>
     </div>
   </footer>
 
-  <script src="guide.js" defer></script>
+  <script src="guide.js?v=76517ee9" defer></script>
 </body>
 </html>

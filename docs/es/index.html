@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GestureHub - Multitáctil y gestos para el simulador de Xcode (iOS Simulator multi-touch)</title>
+  <meta name="description" content="App gratuita para macOS que envía al simulador de iOS de Xcode multitáctil con 3 o más dedos, botones físicos y la bisagra de dispositivos plegables. Mirada y pellizco de Vision Pro, grabación de escenarios, pruebas de regresión visual y automatización con la CLI gesturectl y MCP. Gestos multitáctiles para el simulador de iOS, gratis y de código abierto.">
+  <meta name="theme-color" content="#07080d">
+  <meta property="og:title" content="GestureHub - Multitáctil y gestos para el simulador de Xcode (iOS Simulator multi-touch)">
+  <meta property="og:description" content="App de control multitáctil y automatización de pruebas para el simulador de Xcode. Gratis y de código abierto.">
+  <meta property="og:image" content="https://bbdyno.github.io/GestureHub/assets/og.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://bbdyno.github.io/GestureHub/es/">
+  <meta name="keywords" content="GestureHub, simulador de Xcode, simulador de iOS, multitáctil, gestos, controlar simulador, pruebas de UI, iOS Simulator, multi-touch, multitouch, gestures, XCUITest, MCP, gesturectl">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:url" content="https://bbdyno.github.io/GestureHub/es/">
+  <meta property="og:site_name" content="GestureHub">
+  <meta property="og:locale" content="es_ES">
+  <meta name="twitter:title" content="GestureHub - Multitáctil y gestos para el simulador de Xcode (iOS Simulator multi-touch)">
+  <meta name="twitter:description" content="App de control multitáctil y automatización de pruebas para el simulador de Xcode. Gratis y de código abierto.">
+  <meta name="twitter:image" content="https://bbdyno.github.io/GestureHub/assets/og.jpg">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "GestureHub", "alternateName": ["GestureHub for Xcode Simulator", "gesturectl"], "url": "https://bbdyno.github.io/GestureHub/es/", "image": "https://bbdyno.github.io/GestureHub/assets/og.jpg", "screenshot": "https://bbdyno.github.io/GestureHub/assets/og.jpg", "description": "App para macOS que envía al simulador de iOS de Xcode multitáctil real (3 o más dedos), botones físicos y la bisagra de dispositivos plegables. Grabación de escenarios, pruebas de regresión visual y automatización con la CLI gesturectl y MCP. Gestos multitáctiles para el simulador de iOS.", "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS 26 o posterior (Apple Silicon)", "softwareVersion": "1.0.4", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "downloadUrl": "https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg", "codeRepository": "https://github.com/bbdyno/GestureHub", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "inLanguage": "es", "author": {"@type": "Person", "name": "bbdyno", "url": "https://github.com/bbdyno"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿De verdad es gratis?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Todas las funciones son gratuitas y sin límites, y el código fuente está publicado en GitHub con licencia GPL-3.0."}}, {"@type": "Question", "name": "¿Por qué no está en el App Store?", "acceptedAnswer": {"@type": "Answer", "text": "GestureHub llama directamente a los frameworks del simulador de Xcode para enviar toques. Como esto no cumple las directrices de revisión del App Store, se distribuye desde la web. La app está firmada con Developer ID y notarizada por Apple, así que puedes descargarla y abrirla sin más."}}, {"@type": "Question", "name": "¿Funciona en un iPhone real?", "acceptedAnswer": {"@type": "Answer", "text": "No. Es solo para el simulador de Xcode. Admite simuladores de iPhone, iPad, Apple Watch, Apple TV y Apple Vision Pro."}}, {"@type": "Question", "name": "¿Dejará de funcionar si actualizo Xcode?", "acceptedAnswer": {"@type": "Answer", "text": "Usa frameworks privados, así que un cambio grande en Xcode puede afectarle. Busca las funciones que necesita mientras se ejecuta y, si falta alguna, te dice qué no funciona. Si encuentras un problema, avísanos en GitHub Issues."}}, {"@type": "Question", "name": "¿En qué se diferencia de XCUITest?", "acceptedAnswer": {"@type": "Answer", "text": "Los gestos por coordenadas de XCUITest llegan hasta pellizcar y girar con dos dedos. GestureHub no limita el número de dedos y también envía gestos de borde del sistema. Puedes exportar tus escenarios como código XCUITest y usar ambos juntos."}}, {"@type": "Question", "name": "¿Puedo dejárselo a un agente de IA?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Inicia un servidor MCP con gesturectl mcp y el agente reservará un dispositivo para usar 41 herramientas: tocar, deslizar, hacer capturas, ejecutar escenarios y más. Los agentes no toman un dispositivo que esté usando una persona ni uno marcado como protegido."}}]}</script>
+  <link rel="icon" href="../assets/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/icon-256.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../styles.css?v=a9532896">
+  <link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/">
+  <link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/">
+  <link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/">
+  <link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/">
+  <link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/">
+  <link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/">
+  <link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/">
+  <link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/">
+  <link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/">
+  <link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/">
+  <link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/">
+  <link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/">
+  <link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/">
+  <link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/">
+  <link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Inicio de GestureHub">
+      <img src="../assets/icon-64.png" alt="" width="28" height="28">
+      <span>GestureHub</span>
+    </a>
+    <nav class="links" aria-label="Menú principal">
+      <a href="#features">Funciones</a>
+      <a href="#direct">Control directo</a>
+      <a href="#automation">Automatización</a>
+      <a href="#themes">Temas</a>
+      <a href="guide/">Guía de uso</a>
+      <a href="#faq">Preguntas frecuentes</a>
+    </nav>
+    <div class="nav-cta">
+      <details class="lang-menu">
+        <summary aria-label="Idioma: Español"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm0 0c2.4 2.5 3.6 5.6 3.6 9.25S14.4 18.75 12 21.25M12 2.75C9.6 5.25 8.4 8.35 8.4 12s1.2 6.75 3.6 9.25M3.2 9h17.6M3.2 15h17.6"/></svg><span>Español</span></summary>
+        <ul>
+          <li><a href="../" hreflang="en" lang="en">English</a></li>
+          <li><a href="../ko/" hreflang="ko" lang="ko">한국어</a></li>
+          <li><a href="../ja/" hreflang="ja" lang="ja">日本語</a></li>
+          <li><a href="../zh-hans/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+          <li><a href="../zh-hant/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a></li>
+          <li><a href="../ar/" hreflang="ar" lang="ar">العربية</a></li>
+          <li><a href="../de/" hreflang="de" lang="de">Deutsch</a></li>
+          <li><a href="../fr/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="../es/" hreflang="es" lang="es" aria-current="true">Español</a></li>
+          <li><a href="../it/" hreflang="it" lang="it">Italiano</a></li>
+          <li><a href="../pt/" hreflang="pt" lang="pt">Português</a></li>
+          <li><a href="../nl/" hreflang="nl" lang="nl">Nederlands</a></li>
+          <li><a href="../pl/" hreflang="pl" lang="pl">Polski</a></li>
+          <li><a href="../ru/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../uk/" hreflang="uk" lang="uk">Українська</a></li>
+          <li><a href="../sv/" hreflang="sv" lang="sv">Svenska</a></li>
+        </ul>
+      </details>
+      <a class="icon-link" href="https://github.com/bbdyno/GestureHub" aria-label="Repositorio en GitHub">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+      <a class="btn btn-small" href="#download">Descargar</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 첫 화면 -->
+    <section class="hero">
+      <a class="pill" href="https://github.com/bbdyno/GestureHub/releases/latest">
+        <span class="dot"></span> Gratis · Código abierto (GPL-3.0) · Apple Silicon<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M6 3l5 5-5 5-1-1 4-4-4-4z"/></svg>
+      </a>
+      <h1>El simulador,<br><span class="gradient">en la punta de tus dedos.</span></h1>
+      <p class="lead">Envía <strong>multitáctil real</strong> al simulador de Xcode. Desliza con tres dedos, pellizca con cinco o usa la mirada y el pellizco de Vision Pro directamente con el ratón, y automatiza esos mismos gestos con escenarios, la CLI o MCP.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg" data-download="Funciona con macOS 26 o posterior en un Mac con Apple Silicon">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.27-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.78.74 2.99.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.39-3.68ZM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28Z"/></svg>Descarga gratuita para Mac</a>
+        <a class="btn btn-ghost" href="https://github.com/bbdyno/GestureHub"> Ver en GitHub </a>
+      </div>
+      <p class="fineprint">macOS 26 o posterior · Requiere Xcode y runtimes del simulador · Firmada con Developer ID · Notarizada por Apple</p>
+
+      <figure class="hero-shot reveal">
+        <div class="glow" aria-hidden="true"></div>
+        <picture>
+          <img src="../assets/screens/hero-dark.jpg" width="1600" height="1091" alt="GestureHub con el tema Tokyo Night. Pantalla de iPhone en el centro, barra de herramientas a la izquierda y, a la derecha, el inspector configurando un gesto de pellizco y rotación">
+        </picture>
+        <div class="float-card fc-1" aria-hidden="true">
+          <span class="kbd">⌥</span><span>Arrastra para pellizcar y girar</span>
+        </div>
+        <div class="float-card fc-2" aria-hidden="true">
+          <span class="fingers"><i></i><i></i><i></i></span><span>3 dedos fijados</span>
+        </div>
+      </figure>
+    </section>
+
+    <!-- 숫자 -->
+    <section class="stats reveal" aria-label="De un vistazo">
+      <div><strong>10</strong><span>dedos a la vez</span></div>
+      <div><strong>9</strong><span>gestos precisos</span></div>
+      <div><strong>5</strong><span>familias de dispositivos</span></div>
+      <div><strong>41</strong><span>herramientas MCP</span></div>
+      <div><strong>15</strong><span>temas</span></div>
+    </section>
+
+    <!-- 기능 -->
+    <section id="features" class="section">
+      <p class="eyebrow">Funciones</p>
+      <h2>Lo que Simulator no podía hacer.</h2>
+      <p class="section-lead">La ventana del dispositivo de Xcode llega hasta dos dedos. GestureHub generaliza esa misma vía de entrada para quitar el límite de dedos y añade repetición, grabación y evaluación.</p>
+
+      <div class="bento">
+        <article class="card span-2 tall reveal">
+          <div class="card-text">
+            <h3>Varios dedos con el ratón</h3>
+            <p>Con ⇧clic fijas dedos donde quieras y, al arrastrar, todos se mueven juntos. El pellizco y la rotación del trackpad llegan como dos dedos. Cada dedo en contacto se muestra con su número y su trayectoria.</p>
+          </div>
+          <div class="touch-demo" aria-hidden="true">
+            <div class="phone">
+              <span class="finger f1">1</span><span class="finger f2">2</span><span class="finger f3">3</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M4 12h16M4 17h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="17" cy="7" r="2.2" fill="currentColor"/><circle cx="14" cy="17" r="2.2" fill="currentColor"/></svg>
+          </div>
+          <h3>9 gestos precisos</h3>
+          <p>Toque, mantener pulsado, arrastrar, deslizar, pellizco, rotación, pellizco y rotación, borde, y arrastrar y soltar. Ajusta con números el radio, el ángulo, la duración y la curva de velocidad, y previsualiza la trayectoria en pantalla.</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          </div>
+          <h3>Graba y vuelve a reproducir</h3>
+          <p>Graba tu control directo tal cual y conviértelo en pasos de escenario. Gestos, botones, escritura, comprobaciones de pantalla, barra de estado fija y ubicación, todo en un mismo flujo.</p>
+        </article>
+
+        <article class="card span-2 shot-card reveal">
+          <div class="card-text">
+            <h3>Las pruebas, en el mismo sitio</h3>
+            <p>El paso de comprobación de pantalla compara con una imagen de referencia y guarda las diferencias como imagen. Exporta escenarios como código XCUITest, conecta los resultados JUnit a tu CI y reproduce fallos con pruebas monkey de semilla fija.</p>
+          </div>
+          <img src="../assets/screens/scenario.jpg" width="1600" height="1091" loading="lazy" alt="Pestaña Escenario con varios pasos en el tema Dracula">
+        </article>
+
+        <article class="card span-2 reveal">
+          <div class="card-text">
+            <h3>Sin esperar a nuevos dispositivos ni sistemas</h3>
+            <p>La lista se actualiza en cuanto creas o arrancas un simulador. En la ventana Añadir dispositivo eliges el tipo de dispositivo y el runtime, y si falta un runtime lo descargas de Apple viendo el progreso. Los controles de cada dispositivo se definen en un catálogo JSON, así que los nuevos modelos funcionan sin actualizar la app.</p>
+          </div>
+          <img class="inset-shot" src="../assets/screens/library.jpg" width="1520" height="1120" loading="lazy" alt="Ventana Añadir dispositivo. A la izquierda, la lista de tipos de iPhone; a la derecha, nombre, runtime y la opción de arrancar al crearlo">
+        </article>
+
+        <article class="card reveal">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c2.5-4 5.5-6 9-6s6.5 2 9 6c-2.5 4-5.5 6-9 6s-6.5-2-9-6Z" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          </div>
+          <h3>Vision Pro, también con las manos</h3>
+          <p>Clic para mirar y pellizcar, ⌥ arrastrar para ampliar y girar con las dos manos, ⌘ arrastrar para orbitar el punto de vista. Cambia el nivel de inmersión con la Digital Crown y recorre la sala con los botones de punto de vista.</p>
+        </article>
+
+        <article class="card span-2 reveal">
+          <div class="card-text">
+            <h3>Todos los dispositivos, todos los botones</h3>
+            <p>Botón lateral, botón de acción y Control de la cámara en iPhone y iPad, Digital Crown y botón lateral del Watch, mando del TV y la bisagra del iPhone plegable. Púlsalos directamente sobre el marco real del dispositivo de Xcode.</p>
+          </div>
+          <div class="device-row" aria-label="Dispositivos compatibles">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 5h3"/></svg>iPhone</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>iPad</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3.5"/><path d="M9 6l1-3.5h4L15 6M9 18l1 3.5h4l1-3.5M18 10.5h1.5v3H18"/></svg>Apple Watch</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 20.5h8"/></svg>Apple TV</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5c0-2.5 2-4 5-4h8c3 0 5 1.5 5 4v1.5c0 2.5-1.8 4.5-4.3 4.5-1.6 0-2.5-.9-3.2-2a1.8 1.8 0 0 0-3 0c-.7 1.1-1.6 2-3.2 2C4.8 16.5 3 14.5 3 12z"/></svg>Vision Pro</span>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M8 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <h3>Escribe en cualquier idioma</h3>
+          <p>Haz clic en la pantalla y escribe con el teclado del Mac: el texto llega al dispositivo. El idioma de entrada del dispositivo sigue a la fuente de entrada del Mac, y las frases largas, incluso en coreano, se envían de una vez.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 직접 조작 -->
+    <section id="direct" class="section split">
+      <div class="split-text reveal">
+        <p class="eyebrow">Control directo</p>
+        <h2>Unas pocas teclas modificadoras<br>y cada gesto está a tu alcance.</h2>
+        <p class="section-lead">La barra de indicaciones superior te avisa de lo que harán las teclas que estás pulsando. No hace falta memorizar nada: pruébalas.</p>
+        <ul class="keymap">
+          <li><span class="keys"><span class="kbd wide">Arrastrar</span></span><span>N dedos tocan en paralelo (⌘1-⌘5 para elegir cuántos)</span></li>
+          <li><span class="keys"><span class="kbd">⇧</span><span class="kbd wide">Clic</span></span><span>Fija un dedo en ese punto, hasta 10</span></li>
+          <li><span class="keys"><span class="kbd">⌥</span><span class="kbd wide">Arrastrar</span></span><span>Pellizco y rotación a la vez</span></li>
+          <li><span class="keys"><span class="kbd">⌘</span><span class="kbd wide">Arrastrar</span></span><span>Los dedos fijados siguen pulsando y solo se mueve uno</span></li>
+          <li><span class="keys"><span class="kbd">⌥</span><span class="kbd">⇧</span><span class="kbd wide">Arrastrar</span></span><span>Desplaza varios dedos en paralelo</span></li>
+          <li><span class="keys"><span class="kbd wide">Borde</span></span><span>Gestos del sistema como el indicador de inicio o el Centro de notificaciones</span></li>
+          <li><span class="keys"><span class="kbd wide">Trackpad</span></span><span>Pellizco y rotación con dos dedos, desplazamiento como arrastre</span></li>
+        </ul>
+      </div>
+      <figure class="split-shot reveal">
+        <img src="../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="Pestaña Dispositivo abierta en el tema Catppuccin Latte. Botones físicos y mosaicos de gestos del sistema">
+      </figure>
+    </section>
+
+    <!-- 자동화 -->
+    <section id="automation" class="section">
+      <p class="eyebrow">Automatización</p>
+      <h2>Personas, CI y agentes de IA,<br>con el mismo motor.</h2>
+      <p class="section-lead">Incluye <code>gesturectl</code>, que usa exactamente el mismo motor que la app. Úsalo en scripts y en CI, o inícialo como servidor MCP para que un agente de IA reserve un simulador y lo controle. Gracias a las concesiones de dispositivos, varios agentes y personas no tocan el mismo dispositivo a la vez.</p>
+
+      <div class="code-grid">
+        <div class="terminal reveal">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre><code><span class="c"># Deslizar hacia arriba con tres dedos</span>
+<span class="p">$</span> gesturectl swipe up --fingers 3
+
+<span class="c"># Pellizcar con cinco dedos</span>
+<span class="p">$</span> gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5
+
+<span class="c"># Escenario como prueba, resultados en JUnit</span>
+<span class="p">$</span> gesturectl run login.json --junit report.xml
+
+<span class="c"># En todos los dispositivos arrancados, uno tras otro</span>
+<span class="p">$</span> gesturectl run login.json --all-devices
+
+<span class="c"># Escenario a código XCUITest</span>
+<span class="p">$</span> gesturectl export-xctest login.json --out LoginUITests.swift</code></pre>
+        </div>
+        <div class="terminal reveal">
+          <div class="term-bar"><i></i><i></i><i></i><span>Registro en MCP</span></div>
+<pre><code><span class="c"># Añadir las 41 herramientas de GestureHub a Claude Code</span>
+<span class="p">$</span> claude mcp add gesturehub -- \
+    /Applications/GestureHub.app/Contents/MacOS/gesturectl \
+    --owner my-agent mcp
+
+<span class="c"># Flujo del agente</span>
+acquire_device  → <span class="s">"iPhone 17 Pro"</span> reservar
+tap · swipe · pinch · type_text
+screenshot      → comprobar pantalla
+release_device  → devolver</code></pre>
+        </div>
+      </div>
+
+      <div class="chips reveal" aria-label="Funciones de automatización">
+        <span>Pruebas de regresión visual</span><span>Exportación a XCUITest</span><span>JUnit · códigos de salida</span><span>Pruebas monkey · escenarios de reproducción</span><span>Barra de estado fija a las 9:41</span><span>Push · ubicación · permisos</span><span>Escritura en coreano</span><span>Concesión de dispositivos</span>
+      </div>
+    </section>
+
+    <!-- 테마 -->
+    <section id="themes" class="section split reverse">
+      <figure class="split-shot reveal">
+        <img src="../assets/screens/themes.jpg" width="1320" height="1456" loading="lazy" alt="Pantalla de temas en Ajustes. Vista previa de los temas Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized y Tokyo Night">
+      </figure>
+      <div class="split-text reveal">
+        <p class="eyebrow">Temas</p>
+        <h2>Con los colores que ya conoces.</h2>
+        <p class="section-lead">Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. Elige la misma combinación de colores que usas en tu editor. Con la translucidez activada, el escritorio se transparenta suavemente en el lienzo detrás del dispositivo.</p>
+        <p class="section-lead">Cada tema es un único archivo JSON, así que puedes crear los tuyos y compartirlos. Descárgalos del repositorio público de temas directamente desde la app.</p>
+        <a class="text-link" href="https://github.com/bbdyno/gesturehub-themes">Explorar el repositorio de temas →</a>
+        <div class="swatches" aria-hidden="true">
+          <i style="--c:#bd93f9"></i><i style="--c:#88c0d0"></i><i style="--c:#7aa2f7"></i><i style="--c:#cba6f7"></i><i style="--c:#fe8019"></i><i style="--c:#268bd2"></i><i style="--c:#61afef"></i><i style="--c:#0969da"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- 내려받기 -->
+    <section id="download" class="section download reveal">
+      <div class="download-card">
+        <img class="download-icon" src="../assets/icon-256.png" width="112" height="112" alt="">
+        <h2>Pruébalo gratis ahora.</h2>
+        <p class="section-lead">Sin anuncios, sin cuentas, sin pagos. El código fuente está publicado con licencia GPL-3.0.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-large" href="https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg" data-download="macOS 26 o posterior, Mac con Apple Silicon">Descargar para Mac (.dmg)</a>
+        </div>
+        <ol class="steps">
+          <li><strong>Abrir</strong> Abre el DMG descargado.</li>
+          <li><strong>Mover</strong> Arrastra GestureHub a la carpeta Aplicaciones.</li>
+          <li><strong>Empezar</strong> Arranca un simulador y abre GestureHub.</li>
+        </ol>
+        <dl class="reqs">
+          <div><dt>macOS</dt><dd>26 o posterior, Apple Silicon</dd></div>
+          <div><dt>Xcode</dt><dd>Necesario (con los runtimes del simulador)</dd></div>
+          <div><dt>Firma</dt><dd>Firmada con Developer ID · Notarizada por Apple</dd></div>
+        </dl>
+        <p class="fineprint"><a href="guide/">¿Primera vez? Lee la guía de uso</a> · <a href="https://github.com/bbdyno/GestureHub/releases">Todas las versiones y cambios</a></p>
+      </div>
+    </section>
+
+    <!-- 자주 묻는 질문 -->
+    <section id="faq" class="section faq">
+      <p class="eyebrow">Preguntas frecuentes</p>
+      <h2>Dudas habituales</h2>
+      <div class="faq-list">
+        <details class="reveal">
+          <summary>¿De verdad es gratis?</summary>
+          <p>Sí. Todas las funciones son gratuitas y sin límites, y el código fuente está publicado en GitHub con licencia GPL-3.0.</p>
+        </details>
+        <details class="reveal">
+          <summary>¿Por qué no está en el App Store?</summary>
+          <p>GestureHub llama directamente a los frameworks del simulador de Xcode para enviar toques. Como esto no cumple las directrices de revisión del App Store, se distribuye desde la web. La app está firmada con Developer ID y notarizada por Apple, así que puedes descargarla y abrirla sin más.</p>
+        </details>
+        <details class="reveal">
+          <summary>¿Funciona en un iPhone real?</summary>
+          <p>No. Es solo para el simulador de Xcode. Admite simuladores de iPhone, iPad, Apple Watch, Apple TV y Apple Vision Pro.</p>
+        </details>
+        <details class="reveal">
+          <summary>¿Dejará de funcionar si actualizo Xcode?</summary>
+          <p>Usa frameworks privados, así que un cambio grande en Xcode puede afectarle. Busca las funciones que necesita mientras se ejecuta y, si falta alguna, te dice qué no funciona. Si encuentras un problema, avísanos en GitHub Issues.</p>
+        </details>
+        <details class="reveal">
+          <summary>¿En qué se diferencia de XCUITest?</summary>
+          <p>Los gestos por coordenadas de XCUITest llegan hasta pellizcar y girar con dos dedos. GestureHub no limita el número de dedos y también envía gestos de borde del sistema. Puedes exportar tus escenarios como código XCUITest y usar ambos juntos.</p>
+        </details>
+        <details class="reveal">
+          <summary>¿Puedo dejárselo a un agente de IA?</summary>
+          <p>Sí. Inicia un servidor MCP con <code>gesturectl mcp</code> y el agente reservará un dispositivo para usar 41 herramientas: tocar, deslizar, hacer capturas, ejecutar escenarios y más. Los agentes no toman un dispositivo que esté usando una persona ni uno marcado como protegido.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="brand">
+        <img src="../assets/icon-64.png" alt="" width="24" height="24">
+        <span>GestureHub</span>
+      </div>
+      <p>GPL-3.0 · Apple, Xcode, iPhone y Vision Pro son marcas comerciales de Apple Inc. GestureHub no está afiliado a Apple.</p>
+      <nav aria-label="Enlaces del pie de página">
+        <a href="https://github.com/bbdyno/GestureHub">GitHub</a>
+        <a href="https://github.com/bbdyno/GestureHub/issues">Issues</a>
+        <a href="https://github.com/bbdyno/gesturehub-themes">Temas</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../main.js?v=4a0da6ee" defer></script>
+</body>
+</html>

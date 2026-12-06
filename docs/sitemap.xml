@@ -1,5 +1,611 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://bbdyno.github.io/GestureHub/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority></url>
-  <url><loc>https://bbdyno.github.io/GestureHub/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://bbdyno.github.io/GestureHub/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/ko/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/ja/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/zh-hans/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/zh-hant/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/ar/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/de/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/fr/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/es/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/it/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/pt/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/nl/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/pl/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/ru/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/uk/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/sv/</loc><lastmod>2026-12-06</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/ko/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/ja/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/zh-hans/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/zh-hant/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/ar/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/de/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/fr/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/es/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/it/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/pt/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/nl/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/pl/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/ru/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/uk/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
+  <url><loc>https://bbdyno.github.io/GestureHub/sv/guide/</loc><lastmod>2026-12-06</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/"/>
+  </url>
 </urlset>

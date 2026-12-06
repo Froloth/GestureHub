@@ -14366,25 +14366,25 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "导入"
+            "value" : "接管"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "輸入"
+            "value" : "接管"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "استرداد"
+            "value" : "تولّي"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importieren"
+            "value" : "Übernehmen"
           }
         },
         "fr" : {
@@ -14414,7 +14414,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importeer"
+            "value" : "Overnemen"
           }
         },
         "pl" : {

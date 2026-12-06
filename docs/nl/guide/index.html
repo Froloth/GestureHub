@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handleiding - GestureHub</title>
+  <meta name="description" content="De handleiding van GestureHub. Stap voor stap van installatie en eerste start, directe bediening met meerdere vingers, hardwareknoppen en vouwbare apparaten, scenario&#x27;s opnemen en testen, gesturectl-opdrachten en MCP-koppeling tot probleemoplossing.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
+  <meta property="og:title" content="Handleiding GestureHub">
+  <meta property="og:description" content="Zo gebruik je GestureHub, dat echte multitouch naar de Xcode-simulator stuurt, van begin tot eind.">
+  <meta property="og:image" content="https://bbdyno.github.io/GestureHub/assets/og.jpg">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://bbdyno.github.io/GestureHub/nl/guide/">
+  <meta property="og:url" content="https://bbdyno.github.io/GestureHub/nl/guide/">
+  <meta property="og:site_name" content="GestureHub">
+  <meta property="og:locale" content="nl_NL">
+  <link rel="icon" href="../../assets/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="../../assets/icon-256.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../../styles.css?v=a9532896">
+  <link rel="stylesheet" href="../../guide/guide.css?v=fb263f51">
+  <link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/">
+  <link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/">
+  <link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/">
+  <link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/">
+  <link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/">
+  <link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/">
+  <link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/">
+  <link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/">
+  <link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/">
+  <link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/">
+  <link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/">
+  <link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/">
+  <link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/">
+  <link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/">
+  <link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/">
+</head>
+<body class="guide-page">
+  <a class="skip-link" href="#content">Ga naar inhoud</a>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="../" aria-label="Naar de startpagina van GestureHub">
+      <img src="../../assets/icon-64.png" alt="" width="28" height="28">
+      <span>GestureHub</span>
+    </a>
+    <nav class="links" aria-label="Hoofdmenu">
+      <a href="../">Home</a>
+      <a href="../#features">Functies</a>
+      <a href="../#automation">Automatisering</a>
+      <a href="./" aria-current="page">Handleiding</a>
+      <a href="../#faq">Veelgestelde vragen</a>
+    </nav>
+    <div class="nav-cta">
+      <details class="lang-menu">
+        <summary aria-label="Taal: Nederlands"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm0 0c2.4 2.5 3.6 5.6 3.6 9.25S14.4 18.75 12 21.25M12 2.75C9.6 5.25 8.4 8.35 8.4 12s1.2 6.75 3.6 9.25M3.2 9h17.6M3.2 15h17.6"/></svg><span>Nederlands</span></summary>
+        <ul>
+          <li><a href="../../guide/" hreflang="en" lang="en">English</a></li>
+          <li><a href="../../ko/guide/" hreflang="ko" lang="ko">한국어</a></li>
+          <li><a href="../../ja/guide/" hreflang="ja" lang="ja">日本語</a></li>
+          <li><a href="../../zh-hans/guide/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+          <li><a href="../../zh-hant/guide/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a></li>
+          <li><a href="../../ar/guide/" hreflang="ar" lang="ar">العربية</a></li>
+          <li><a href="../../de/guide/" hreflang="de" lang="de">Deutsch</a></li>
+          <li><a href="../../fr/guide/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="../../es/guide/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="../../it/guide/" hreflang="it" lang="it">Italiano</a></li>
+          <li><a href="../../pt/guide/" hreflang="pt" lang="pt">Português</a></li>
+          <li><a href="../../nl/guide/" hreflang="nl" lang="nl" aria-current="true">Nederlands</a></li>
+          <li><a href="../../pl/guide/" hreflang="pl" lang="pl">Polski</a></li>
+          <li><a href="../../ru/guide/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../../uk/guide/" hreflang="uk" lang="uk">Українська</a></li>
+          <li><a href="../../sv/guide/" hreflang="sv" lang="sv">Svenska</a></li>
+        </ul>
+      </details>
+      <a class="icon-link" href="https://github.com/bbdyno/GestureHub" aria-label="GitHub-repository">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+      <a class="btn btn-small" href="../#download">Download</a>
+    </div>
+  </header>
+
+  <main id="top" class="guide-shell">
+    <header class="guide-hero">
+      <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> Handleiding</p>
+      <h1>Handleiding GestureHub</h1>
+      <p class="lead">Van installatie via bediening met meerdere vingers, vouwbare apparaten en scenariotests tot automatisering met <code>gesturectl</code> en MCP, stap voor stap. Je kunt ook alleen de delen lezen die je nodig hebt.</p>
+      <ul class="hero-meta" aria-label="Uitgangspunt van deze handleiding">
+        <li>Gebaseerd op GestureHub 1.0.4</li>
+        <li>macOS 26 of nieuwer · Apple Silicon</li>
+        <li>Gratis · GPL-3.0</li>
+      </ul>
+    </header>
+
+    <details class="toc" id="toc" open>
+      <summary>Inhoud <span class="toc-current" aria-hidden="true"></span></summary>
+      <nav aria-label="Inhoud">
+        <p class="toc-title">Inhoud</p>
+        <ol>
+          <li><a href="#start">Aan de slag</a></li>
+          <li><a href="#touch">Het scherm bedienen</a></li>
+          <li><a href="#keyboard">Tekst invoeren</a></li>
+          <li><a href="#device">Knoppen, draaien en apparaatmenu</a></li>
+          <li><a href="#foldable">Vouwbare apparaten (iPhone Duo)</a></li>
+          <li><a href="#scenario">Scenario's opnemen en afspelen</a></li>
+          <li><a href="#testing">Testen</a></li>
+          <li><a href="#shortcuts">Toetscombinaties</a></li>
+          <li><a href="#cli">gesturectl-opdrachten</a></li>
+          <li><a href="#mcp">AI-agents koppelen via MCP</a></li>
+          <li><a href="#selftest">Zelftest (GestureLab)</a></li>
+          <li><a href="#settings">Instellingen en thema's</a></li>
+          <li><a href="#trouble">Probleemoplossing</a></li>
+          <li><a href="#privacy">Privacy en licentie</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <article class="doc" id="content" tabindex="-1">
+
+      <!-- 1. 시작하기 -->
+      <section id="start" aria-labelledby="start-title">
+        <h2 id="start-title"><span class="num" aria-hidden="true">01</span>Aan de slag</h2>
+        <p class="section-intro">GestureHub is een macOS-app die echte multitouch naar de Xcode-simulator stuurt. Installeer de app, kies een apparaat en je kunt meteen aan de slag.</p>
+
+        <h3 id="requirements">Systeemvereisten</h3>
+        <dl class="defs">
+          <dt>macOS</dt><dd>macOS 26 of nieuwer, Mac met Apple Silicon</dd>
+          <dt>Xcode</dt><dd>Xcode en simulatorruntimes moeten geïnstalleerd zijn. Getest met Xcode 27.2.</dd>
+          <dt>Doelapparaten</dt><dd>Simulators voor iPhone, iPad, Apple Watch, Apple TV en Apple Vision Pro. Echte apparaten (iPhone via USB of wifi) worden niet ondersteund.</dd>
+        </dl>
+
+        <h3 id="install">Installatie</h3>
+        <ol class="step-list">
+          <li><a href="https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg">Download GestureHub.dmg.</a></li>
+          <li>Open de DMG en sleep GestureHub naar de map Apps.</li>
+          <li>Open GestureHub. De app is ondertekend met een Developer ID en genotariseerd door Apple, dus hij opent meteen.</li>
+        </ol>
+        <p>Omdat GestureHub de simulatorframeworks van Xcode rechtstreeks gebruikt, wordt de app via GitHub verspreid in plaats van via de App Store. Eerdere versies en wijzigingen vind je op de <a href="https://github.com/bbdyno/GestureHub/releases">releasepagina</a>.</p>
+
+        <h3 id="first-run">Eerste start en een apparaat kiezen</h3>
+        <p>Draait er geen simulator, dan zie je in het midden <span class="ui">Kies de simulator die je wilt bedienen</span>. Klik bij een actief apparaat op <span class="ui">Open</span> en bij een uitgeschakelde iPhone of iPad op <span class="ui">Start op</span> om verbinding te maken.</p>
+        <p>Daarna wissel je van apparaat via het <strong>apparaatmenu</strong> links in de knoppenbalk. Het zit op dezelfde plek als de keuze van het uitvoerdoel in Xcode.</p>
+        <ul>
+          <li><span class="ui">Actief</span>: apparaten die aan staan. Kies er een om meteen verbinding te maken.</li>
+          <li><span class="ui">Start op en open</span>: toont uitgeschakelde apparaten per apparaatfamilie (iPhone, iPad, Apple Watch, Apple TV, Apple Vision). Kies er een om het op te starten en te verbinden.</li>
+          <li>Voor het huidige apparaat kun je <span class="ui">Installeer en start GestureLab</span>, <span class="ui">Blokkeer voor agents (beschermd apparaat)</span> en <span class="ui">Zet apparaat uit</span> kiezen.</li>
+          <li><span class="ui">Ververs lijst</span> <span class="nw">(<kbd class="kbd">⌘R</kbd>)</span>. Maak of start je een simulator, dan wordt de lijst vanzelf bijgewerkt.</li>
+        </ul>
+
+        <h4>Een nieuw apparaat maken</h4>
+        <p>Staat het apparaat dat je wilt er niet tussen, open dan <span class="ui">Apparaat › Voeg apparaat toe…</span> <span class="nw">(<kbd class="kbd">⇧⌘N</kbd>)</span>. Kies in het tabblad <span class="ui">Nieuw apparaat</span> een apparaattype en runtime en klik op <span class="ui">Maak apparaat aan</span>. Staat <span class="ui">Start na aanmaken</span> aan, dan start het apparaat meteen op. Is er geen runtime geïnstalleerd, download er dan een van de servers van Apple in het tabblad <span class="ui">Runtime</span> of voeg een eerder gedownloade schijfkopie toe.</p>
+        <figure>
+          <img src="../../assets/screens/library.jpg" width="1520" height="1120" loading="lazy" alt="Venster ‘Voeg apparaat toe’. Links een lijst met iPhone-apparaattypen, rechts naam, runtime en de optie ‘Start na aanmaken’.">
+          <figcaption>Venster ‘Voeg apparaat toe’, met de tabbladen ‘Nieuw apparaat’, ‘Runtime’ en ‘Apparaatcatalogus’.</figcaption>
+        </figure>
+
+        <h3 id="layout">Indeling van het scherm</h3>
+        <figure>
+          <picture>
+            <source media="(prefers-color-scheme: light)" srcset="../assets/screens/hero-light.jpg">
+            <img src="../../assets/screens/hero-dark.jpg" width="1600" height="1091" loading="lazy" alt="Hoofdvenster van GestureHub. In het midden het iPhone-scherm, links de gereedschapsbalk, bovenaan de hintbalk, onderaan de bedieningsbalk voor hardwareknoppen, rechts de inspector waarin je gebaren instelt.">
+          </picture>
+          <figcaption>Rond het apparaatscherm in het midden zitten de gereedschapsbalk, de hintbalk, de bedieningsbalk en de inspector.</figcaption>
+        </figure>
+        <ul>
+          <li><strong>Gereedschapsbalk links</strong>: toont de drie gereedschappen, het aantal vingers bij slepen en het aantal vastgezette vingers.</li>
+          <li><strong>Hintbalk bovenaan</strong>: laat zien wat er gebeurt met de speciale toetsen die je indrukt. Je leert het al doende, zonder iets uit je hoofd te leren.</li>
+          <li><strong>Coördinaten rechtsboven</strong>: tonen de positie van de aanwijzer in punten (pt), en boven een rand welke rand het is.</li>
+          <li><strong>Bedieningsbalk onderaan</strong>: apparaatknoppen zoals Home, vergrendelen, volume en draaien.</li>
+          <li><strong>Inspector rechts</strong>: verdeeld in de tabbladen <span class="ui">Gebaren</span>, <span class="ui">Scenario</span>, <span class="ui">Test</span> en <span class="ui">Apparaat</span>. Wissel van tabblad met <kbd class="kbd">⌥⌘1</kbd> tot <kbd class="kbd">⌥⌘4</kbd> en toon of verberg de inspector met <kbd class="kbd">⌥⌘I</kbd>.</li>
+          <li><strong>Rechts in de knoppenbalk</strong>: knoppen voor opnemen, apparaatframe <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, vingers tonen <span class="nw">(<kbd class="kbd">⇧⌘T</kbd>)</span> en de inspector.</li>
+        </ul>
+        <p>Een overzicht van de bediening vind je altijd terug via <span class="ui">Help › GestureHub bedienen</span> <span class="nw">(<kbd class="kbd">⌘/</kbd>)</span>.</p>
+      </section>
+
+      <!-- 2. 화면 조작 -->
+      <section id="touch" aria-labelledby="touch-title">
+        <h2 id="touch-title"><span class="num" aria-hidden="true">02</span>Het scherm bedienen</h2>
+        <p class="section-intro">Wat je met muis of trackpad op het apparaatscherm in het midden doet, komt als multitouch in de simulator aan. Vingers die het scherm raken, zie je met nummer en spoor.</p>
+
+        <h3 id="tools">Drie gereedschappen</h3>
+        <p>Kies ze bovenaan de gereedschapsbalk links of via <span class="ui">Bediening › Gereedschap</span>.</p>
+        <dl class="defs">
+          <dt>Directe aanraking</dt><dd>Het standaardgereedschap. Klikken en slepen worden direct aanrakingen.</dd>
+          <dt>Vingers plaatsen</dt><dd>Klik om een vinger neer te zetten, sleep een geplaatste vinger om hem te verplaatsen en klik erop om hem weg te halen. Dit gereedschap verstuurt geen aanrakingen. Ga na het plaatsen terug naar Directe aanraking en sleep, dan raken alle vingers samen het scherm.</dd>
+          <dt>Gebaarpositie kiezen</dt><dd>Wijs op het scherm het begin- en eindpunt aan van het gebaar dat je in de inspector hebt gekozen. Meer hierover lees je bij <a href="#precise">precisiegebaren</a>.</dd>
+        </dl>
+
+        <h3 id="tap-drag">Tikken en slepen</h3>
+        <ul>
+          <li><strong>Klikken</strong> is tikken, <strong>dubbelklikken</strong> is dubbeltikken en <strong>slepen</strong> is met een vinger op het scherm bewegen.</li>
+          <li>Het aantal vingers bij slepen stel je in met de knoppen <span class="ui">+</span> en <span class="ui">-</span> in de gereedschapsbalk of met <kbd class="kbd">⌘1</kbd> tot <kbd class="kbd">⌘5</kbd>. Zet je het op 3 en sleep je omhoog, dan veeg je met drie vingers.</li>
+          <li>De afstand tussen meerdere vingers wijzig je via <span class="ui">Instellingen › Algemeen › Afstand tussen vingers</span>.</li>
+        </ul>
+
+        <h3 id="pins">Vastgezette vingers</h3>
+        <p>Zet vingers neer waar je wilt en beweeg ze samen. Handig voor gebaren waarbij de positie van de vingers telt, zoals knijpen met vijf vingers.</p>
+        <ol class="step-list">
+          <li>Houd <kbd class="kbd">⇧</kbd> ingedrukt en klik op het scherm om daar een vinger vast te zetten. Je kunt er maximaal 10 plaatsen.</li>
+          <li>Klik je nogmaals met <kbd class="kbd">⇧</kbd> op een vastgezette vinger, dan verdwijnt hij. Met <kbd class="kbd">⇧</kbd>-slepen verplaats je hem.</li>
+          <li>Zijn er vingers vastgezet, dan tikt een gewone klik met al die vingers tegelijk en beweegt slepen ze allemaal samen.</li>
+          <li>Klaar? Druk op <kbd class="kbd">Esc</kbd>, klik op de wisknop in de gereedschapsbalk of kies <span class="ui">Bediening › Wis alle vastgezette vingers</span> <span class="nw">(<kbd class="kbd">⌘⌫</kbd>)</span>.</li>
+        </ol>
+
+        <h3 id="modifiers">Knijpen, draaien en verplaatsen</h3>
+        <div class="table-wrap" role="region" aria-label="Handelingen per speciale toets" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Invoer</th><th scope="col">Zonder vastgezette vingers</th><th scope="col">Met vastgezette vingers</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><kbd class="kbd">⌥</kbd>-slepen</th><td class="wrap">Knijpen en draaien rond het midden van het scherm (2 of meer vingers)</td><td class="wrap">Knijpen en draaien rond het midden van de vastgezette vingers</td></tr>
+              <tr><th scope="row"><kbd class="kbd">⌥</kbd> ingedrukt houden</th><td class="wrap">Laat vooraf zien waar de vingers het scherm raken (zoals in de oude Simulator)</td><td class="wrap">-</td></tr>
+              <tr><th scope="row"><kbd class="kbd">⌥⇧</kbd>-slepen</th><td class="wrap">Meerdere vingers parallel verplaatsen</td><td class="wrap">-</td></tr>
+              <tr><th scope="row"><kbd class="kbd">⌘</kbd>-slepen</th><td class="wrap">-</td><td class="wrap">Vastgezette vingers blijven liggen, alleen een extra vinger bij de aanwijzer beweegt</td></tr>
+              <tr><th scope="row">Trackpad</th><td class="wrap" colspan="2">Knijpen/draaien met twee vingers, scrollen als slepen met één vinger</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="edges">Randgebaren</h3>
+        <p>Begin je met slepen aan de rand van het scherm, dan wordt dat verstuurd als systeemgebaar, zoals vegen over de Home-indicator, het Berichtgevingscentrum of het Bedieningspaneel. Staat de aanwijzer boven een rand, dan zie je naast de coördinaten rechtsboven welke rand het is.</p>
+        <ul>
+          <li>Werkt bij slepen met één vinger.</li>
+          <li>Wil je vlak bij de rand gewoon in de app slepen, houd dan <kbd class="kbd">⌃</kbd> ingedrukt tijdens het slepen. Het systeemgebaar staat dan alleen deze ene keer uit.</li>
+          <li>Wil je het altijd uitzetten, schakel dan <span class="ui">Instellingen › Algemeen › Gebaren vanaf de rand als systeemgebaar versturen</span> uit.</li>
+        </ul>
+
+        <h3 id="context-menu">Contextmenu</h3>
+        <p>Klik met de rechtermuisknop op het scherm om voor die plek direct het volgende te doen.</p>
+        <ul>
+          <li>Hier een vinger vastzetten, alle vastgezette vingers wissen</li>
+          <li>Hier met N vingers tikken, lang drukken, dubbeltikken</li>
+          <li>Hier als beginpunt of eindpunt van het gebaar instellen</li>
+          <li>Coördinaten kopiëren</li>
+        </ul>
+
+        <h3 id="precise">Precisiegebaren (tabblad Gebaren)</h3>
+        <p>Wat met de hand lastig lukt, stel je met getallen in via het tabblad <span class="ui">Gebaren</span> <span class="nw">(<kbd class="kbd">⌥⌘1</kbd>)</span> van de inspector. Er zijn 9 soorten: tikken, lang drukken, slepen, vegen, knijpen, draaien, knijpen/draaien, rand en slepen en neerzetten.</p>
+        <ol class="step-list">
+          <li>Kies de soort en stel positie, aantal vingers (maximaal 10), afstand, duur, straal, draaihoek en snelheidscurve in. De positie is een verhouding (0 tot 1) van de breedte en hoogte van het scherm.</li>
+          <li>Wil je de positie op het scherm aanwijzen, klik dan op de positieknop in de balk onderaan of kies het gereedschap <span class="ui">Gebaarpositie kiezen</span>. Klikken zet het beginpunt, <kbd class="kbd">⇧</kbd>-klikken het eindpunt, slepen bepaalt richting en afstand.</li>
+          <li>Klik op <span class="ui">Voer uit</span> <span class="nw">(<kbd class="kbd">⌘↩</kbd>)</span>. Druk op <kbd class="kbd">⌘.</kbd> om tijdens het uitvoeren te stoppen.</li>
+          <li>Tevreden? Bewaar het met <span class="ui">Voeg toe aan scenario</span> <span class="nw">(<kbd class="kbd">⌘D</kbd>)</span>.</li>
+        </ol>
+        <p>Het ingestelde pad wordt vooraf op het scherm getekend, samen met de duur, het aantal vingers en het aantal samples.</p>
+      </section>
+
+      <!-- 3. 글자 입력 -->
+      <section id="keyboard" aria-labelledby="keyboard-title">
+        <h2 id="keyboard-title"><span class="num" aria-hidden="true">03</span>Tekst invoeren</h2>
+        <p class="section-intro">Klik één keer op het apparaatscherm en typ op het Mac-toetsenbord: de invoer gaat naar het apparaat. Ook Koreaans komt er zo in. Combinaties met <kbd class="kbd">⌘</kbd> gaan niet naar het apparaat, maar werken als toetscombinaties van GestureHub.</p>
+        <p>De instellingen voor invoer staan in het gedeelte <span class="ui">Toetsenbord</span> van het tabblad <span class="ui">Apparaat</span> in de inspector.</p>
+        <ul>
+          <li><span class="ui">Invoermethode</span>: kies tussen het Mac-toetsenbord (gekoppeld als hardwaretoetsenbord) en het schermtoetsenbord. Wisselen kan ook met <kbd class="kbd">⇧⌘K</kbd>.</li>
+          <li><span class="ui">Toon/verberg schermtoetsenbord</span>: <kbd class="kbd">⌘K</kbd> of de toetsenbordknop in de bedieningsbalk.</li>
+          <li><span class="ui">Invoertaal</span>: wijzigt direct de invoertaal van het apparaat. Ook te vinden in het menu <span class="ui">Apparaat › Invoertaal</span>. Heeft het apparaat de taal nog niet, voeg die dan eerst toe met <span class="ui">Voeg toetsenbord toe</span>.</li>
+          <li><span class="ui">Volg invoerbron van Mac</span>: staat dit aan, dan wisselt de invoertaal van het apparaat mee als je op de Mac van invoerbron wisselt (bijvoorbeeld tussen Koreaans en Engels). Staat standaard aan.</li>
+          <li><span class="ui">Te versturen tekst</span>: verstuurt een lange tekst in één keer. Engels en Koreaans gaan als toetsaanslagen, andere tekens via plakken.</li>
+        </ul>
+        <p>Wil je geen toetsaanslagen naar het apparaat sturen, schakel dan <span class="ui">Instellingen › Algemeen › Na klik op scherm Mac-toetsenbordinvoer naar apparaat sturen</span> uit.</p>
+      </section>
+
+      <!-- 4. 버튼·회전·기기 메뉴 -->
+      <section id="device" aria-labelledby="device-title">
+        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>Knoppen, draaien en apparaatmenu</h2>
+        <p class="section-intro">Hardwareknoppen druk je in via de bedieningsbalk onderaan, het apparaatframe, het tabblad Apparaat in de inspector of het menu <span class="ui">Apparaat</span> in de menubalk.</p>
+
+        <h3 id="control-bar">Bedieningsbalk onderaan (iPhone en iPad)</h3>
+        <div class="table-wrap" role="region" aria-label="Knoppen in de bedieningsbalk" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Knop</th><th scope="col">Toetscombinatie</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Home</th><td><kbd class="kbd">⇧⌘H</kbd></td></tr>
+              <tr><th scope="row">Vergrendel</th><td><kbd class="kbd">⌘L</kbd></td></tr>
+              <tr><th scope="row">Volume omlaag · omhoog</th><td><kbd class="kbd">⇧⌘↓</kbd> · <kbd class="kbd">⇧⌘↑</kbd></td></tr>
+              <tr><th scope="row">Draai naar links · rechts</th><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td></tr>
+              <tr><th scope="row">Schudden</th><td><kbd class="kbd">⌃⌘Z</kbd></td></tr>
+              <tr><th scope="row">Toon/verberg schermtoetsenbord</th><td><kbd class="kbd">⌘K</kbd></td></tr>
+              <tr><th scope="row">Screenshot direct bewaren (bureaublad)</th><td><kbd class="kbd">⌘S</kbd></td></tr>
+              <tr><th scope="row">Bewaar screenshot als</th><td><kbd class="kbd">⇧⌘S</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Staat het apparaatframe aan <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, dan kun je direct op de knoppen aan de zijkant van het frame klikken. Een klik drukt op de volume-, aan/uit- of actieknop, ingedrukt houden is lang drukken. Wil je een screenshot op het klembord in plaats van in een bestand, kies dan <span class="ui">Apparaat › Kopieer screenshot</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>.</p>
+
+        <h3 id="device-tab">Tabblad Apparaat in de inspector</h3>
+        <figure>
+          <img src="../../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="Het tabblad Apparaat van de inspector in het thema Catppuccin Latte. Je ziet tegels voor hardwareknoppen en voor Home- en systeemgebaren.">
+          <figcaption>Tabblad Apparaat. Knoppen en systeemgebaren voor de apparaatfamilie verschijnen als tegels.</figcaption>
+        </figure>
+        <ul>
+          <li><span class="ui">Hardwareknoppen</span>: Home, vergrendelen (aan/uit), zijkant, Siri, volume, Apple Pay. Op iPhone komen daar de actieknop en Camerabediening bij. Zet je <span class="ui">Lang drukken</span> aan, dan wordt een knop 1,5 seconde ingedrukt, zodat je bijvoorbeeld Siri of het uitschakelmenu kunt controleren.</li>
+          <li><span class="ui">Home- en systeemgebaren</span>: naar beginscherm, appkiezer, Berichtgevingscentrum, Bedieningspaneel en terug, met één klik.</li>
+          <li><span class="ui">Scherm en omgeving</span>: stand van het apparaat, weergavemodus (licht/donker), tekstgrootte, verhoogd contrast, schudden.</li>
+          <li><span class="ui">URL/deeplink</span>: opent adressen zoals <code>https://…</code> of <code>myapp://…</code> op het apparaat.</li>
+          <li><span class="ui">Logboek</span>: houdt bij welke handelingen je hebt verstuurd en wat het resultaat was.</li>
+        </ul>
+
+        <h3 id="rotation">Draaien</h3>
+        <p>Draai het apparaat met <kbd class="kbd">⌘←</kbd> en <kbd class="kbd">⌘→</kbd>. Staat <span class="ui">Weergave › Draai spiegeling automatisch mee met app-stand</span> aan, dan draait het beeld mee als de app liggend gaat. In het tabblad Apparaat kun je bij <span class="ui">Richting</span> ook zelf staand of liggend kiezen.</p>
+
+        <h3 id="device-menu">Apparaatmenu</h3>
+        <p>Het menu <span class="ui">Apparaat</span> in de menubalk bevat het volgende.</p>
+        <ul>
+          <li>Home, Vergrendel, Volume omhoog/omlaag, Schudden</li>
+          <li>Toon/verberg schermtoetsenbord, Typ met Mac-toetsenbord/Typ met schermtoetsenbord, Invoertaal</li>
+          <li>Draai naar links, Draai naar rechts, Vouwen (alleen bij vouwbare apparaten)</li>
+          <li>Bewaar screenshot (direct), Bewaar als…, Kopieer screenshot</li>
+          <li>Installeer en start GestureLab, Voeg apparaat toe…, Ververs apparaatlijst</li>
+        </ul>
+
+        <h3 id="other-devices">Apple Watch · Apple TV · Vision Pro</h3>
+        <p>De bedieningsbalk en het tabblad Apparaat passen zich aan de apparaatfamilie aan.</p>
+        <div class="mini-grid">
+          <div>
+            <h4>Apple Watch</h4>
+            <p>De bedieningsbalk heeft Crown indrukken <span class="nw">(<kbd class="kbd">⇧⌘H</kbd>)</span>, Crown omhoog/omlaag en de zijknop. Scrollen op het scherm draait als aan de Crown. De actieknop is er alleen op de Apple Watch Ultra.</p>
+          </div>
+          <div>
+            <h4>Apple TV</h4>
+            <p>De bedieningsbalk heeft TV (Home, <kbd class="kbd">⇧⌘H</kbd>), Terug (Menu, <kbd class="kbd">Esc</kbd>) en Afspelen/pauze <span class="nw">(<kbd class="kbd">spatiebalk</kbd>)</span>. Na een klik op het scherm werken ook de pijltoetsen en Return als afstandsbediening.</p>
+          </div>
+          <div>
+            <h4>Apple Vision Pro</h4>
+            <p>Klikken is kijken en vastpakken, slepen is vastpakken en verslepen, <kbd class="kbd">⌥</kbd>-slepen is knijpen met twee handen, <kbd class="kbd">⌘</kbd>-slepen draait het gezichtspunt rond, <kbd class="kbd">⌘⌥</kbd>-slepen verplaatst het gezichtspunt en scrollen is de Digital Crown.</p>
+          </div>
+        </div>
+        <p>Kies in het tabblad Apparaat van Vision Pro de <span class="ui">Sleepmodus</span>. Om vensters te verplaatsen volgt <span class="ui">Venster volgen</span> de aanwijzer beter, om lijsten te scrollen <span class="ui">Scrollen</span>. De knoppen <span class="ui">Gezichtspunt (hoofd)</span> verplaatsen 25 cm en draaien 15° per keer. Bij Apple TV en Vision Pro is de gereedschapsbalk links er niet.</p>
+      </section>
+
+      <!-- 5. 접는 기기 -->
+      <section id="foldable" aria-labelledby="foldable-title">
+        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>Vouwbare apparaten (iPhone Duo)</h2>
+        <p class="section-intro">Open je een vouwbaar apparaat met twee schermen, zoals de iPhone Duo, dan verschijnen vooraan in de bedieningsbalk vouwknoppen. Beweeg je het scharnier, dan zoekt GestureHub het actieve scherm en toont dat.</p>
+
+        <h3 id="fold-buttons">Vouwknoppen in de bedieningsbalk</h3>
+        <div class="table-wrap" role="region" aria-label="Vouwstanden" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Knop</th><th scope="col">Stand</th><th scope="col">Toetscombinatie</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Dichtgevouwen</th><td class="wrap">Helemaal dichtgevouwen. Het buitenscherm staat aan.</td><td><kbd class="kbd">⌃⌘1</kbd></td></tr>
+              <tr><th scope="row">Half open</th><td class="wrap">Scharnier op 100°. Rechtop als een boek.</td><td><kbd class="kbd">⌃⌘2</kbd></td></tr>
+              <tr><th scope="row">Opengevouwen</th><td class="wrap">Helemaal opengevouwen. Het binnenscherm staat aan.</td><td><kbd class="kbd">⌃⌘3</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>De knop van de huidige stand heeft de accentkleur. Dezelfde handelingen staan in het menu <span class="ui">Apparaat › Vouwen</span>. Dat menu verschijnt alleen als je een vouwbaar apparaat hebt geopend.</p>
+
+        <h3 id="hinge-angle">De scharnierhoek instellen</h3>
+        <p>Klik op de hoekknop naast de vouwknoppen (bijvoorbeeld <span class="ui">180°</span>) om de popover <span class="ui">Scharnierhoek</span> te openen. Verschuif de schuifregelaar in stappen van 5° tussen 0° en 180°. Laat je los, dan beweegt het scharnier naar die hoek. Onder 100° gaat het buitenscherm aan.</p>
+        <p>Ook in het gedeelte <span class="ui">Vouwen</span> bovenaan het tabblad <span class="ui">Apparaat</span> van de inspector kun je stand en hoek wijzigen en bij <span class="ui">Actief scherm</span> zien of het buitenscherm of het binnenscherm aan staat.</p>
+
+        <h3 id="lit-display">Het beeld volgt het actieve scherm</h3>
+        <p>Beweeg je het scharnier, dan gaat in het apparaat het ene scherm uit en het andere aan. GestureHub wacht tot de overgangsanimatie klaar is, verplaatst dan de spiegeling en het invoerdoel naar het actieve scherm en draait het beeld naar de standaardstand van dat scherm. Op het buitenscherm in dichtgevouwen stand kun je net als op het binnenscherm in opengevouwen stand tikken, slepen en gebaren met meerdere vingers versturen. Verandert een agent of de opdrachtregel het scharnier, dan controleert GestureHub elke 2 seconden welk scherm actief is en volgt het.</p>
+        <div class="callout warn">
+          <p><span class="callout-title">Goed om te weten</span>Het scharnier wordt bewogen via een testfunctie van het systeem. Daarom wordt de echte scharnierwaarde na een wijziging 10 seconden genegeerd.</p>
+        </div>
+
+        <h3 id="fold-automation">Vouwen automatiseren</h3>
+        <ul>
+          <li>Scenario: kies Dichtgevouwen, Half open of Opengevouwen via <span class="ui">Voeg stap toe › Scharnier</span>. Alleen beschikbaar bij vouwbare apparaten.</li>
+          <li>Opdrachtregel: <code>gesturectl hinge closed</code>, <code>book</code>, <code>open</code>, een getal tussen 0 en 1 of een hoek zoals <code>90deg</code>.</li>
+          <li>MCP: geef de tool <code>device_control</code> de waarde <code>control: "hinge"</code> en daarbij <code>posture</code> of <code>value</code>.</li>
+        </ul>
+        <div class="terminal" role="group" aria-label="Voorbeeldopdrachten voor vouwbare apparaten">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Een iPhone Duo maken en meteen opstarten</span>
+<span class="p">$</span> gesturectl create "Mijn Duo" "iPhone Duo" "iOS 27.0" --boot
+
+<span class="c"># Half openvouwen, een hoek opgeven, helemaal openvouwen</span>
+<span class="p">$</span> gesturectl hinge book
+<span class="p">$</span> gesturectl hinge 120deg
+<span class="p">$</span> gesturectl hinge open
+
+<span class="c"># Actief scherm bekijken</span>
+<span class="p">$</span> gesturectl displays</code></pre>
+        </div>
+      </section>
+
+      <!-- 6. 시나리오 -->
+      <section id="scenario" aria-labelledby="scenario-title">
+        <h2 id="scenario-title"><span class="num" aria-hidden="true">06</span>Scenario's opnemen en afspelen</h2>
+        <p class="section-intro">Een scenario is een reeks stappen, zoals gebaren, knoppen, tekstinvoer en schermcontroles. Je maakt en speelt het af in het tabblad <span class="ui">Scenario</span> <span class="nw">(<kbd class="kbd">⌥⌘2</kbd>)</span> van de inspector.</p>
+        <figure>
+          <img src="../../assets/screens/scenario.jpg" width="1600" height="1091" loading="lazy" alt="Tabblad ‘Scenario’ met meerdere stappen in het thema Dracula">
+          <figcaption>Tabblad Scenario. Bij elke stap zie je een samenvatting en de wachttijd tot de volgende stap.</figcaption>
+        </figure>
+
+        <h3 id="record">Directe bediening opnemen</h3>
+        <ol class="step-list">
+          <li>Klik op de opnameknop in de knoppenbalk of druk op <kbd class="kbd">⇧⌘R</kbd>. Het gereedschap wisselt naar Directe aanraking en op het scherm verschijnt <span class="ui">Opname bezig · Stop</span>.</li>
+          <li>Bedien het scherm zoals je gewend bent. Meerdere vingers, vastgezette vingers en randgebaren worden allemaal vastgelegd.</li>
+          <li>Druk opnieuw op <kbd class="kbd">⇧⌘R</kbd> of klik op <span class="ui">Opname bezig · Stop</span>, dan worden de opgenomen aanrakingen als één stap aan het scenario toegevoegd. De wachttijd vóór de eerste aanraking wordt eraf geknipt.</li>
+        </ol>
+
+        <h3 id="add-steps">Stappen toevoegen</h3>
+        <p>Gebaren uit het tabblad Gebaren voeg je toe met <kbd class="kbd">⌘D</kbd>. Het menu <span class="ui">Voeg stap toe</span> onderaan het tabblad Scenario bevat het volgende.</p>
+        <dl class="defs">
+          <dt>Bediening</dt><dd>Huidig ingesteld gebaar, 1 s wachten, hardwareknop, tekstinvoer, stand, schudden</dd>
+          <dt>Controle</dt><dd>Schermcontrole (vergelijk met referentieafbeelding), screenshot maken</dd>
+          <dt>Omgeving</dt><dd>Statusbalk vastzetten (9:41), statusbalk herstellen, GestureLab opnieuw starten, locatie, weergavemodus, tekstgrootte, verhoogd contrast, scharnier (vouwbare apparaten)</dd>
+        </dl>
+
+        <h3 id="edit-steps">Stappen bewerken</h3>
+        <ul>
+          <li>Sleep stappen om de volgorde te wijzigen.</li>
+          <li>Zet je het vinkje links van een stap uit, dan wordt die stap overgeslagen bij het uitvoeren.</li>
+          <li>Klik met de rechtermuisknop op een stap voor <span class="ui">Voer alleen deze stap uit</span>, <span class="ui">Wijzig in tabblad ‘Gebaren’</span>, <span class="ui">Dupliceer</span> en <span class="ui">Verwijder</span>.</li>
+        </ul>
+
+        <h3 id="run-scenario">Uitvoeren en bewaren</h3>
+        <ul>
+          <li><span class="ui">Voer uit</span> verstuurt de stappen na elkaar. <span class="ui">Test</span> beoordeelt tijdens het uitvoeren ook de schermcontroles en bewaart de resultaten. Druk op <kbd class="kbd">⌘.</kbd> om te stoppen.</li>
+          <li>Via het menu <span class="ui">…</span> naast de scenarionaam maak je een nieuw scenario, open, bewaar of bewaar je het als. Scenario's worden bewaard als JSON-bestanden, en hetzelfde bestand gebruik je ongewijzigd in <code>gesturectl run</code> en in <code>run_scenario</code> van MCP.</li>
+          <li>Weet je niet waar je moet beginnen? Maak dan een voorbeeldscenario met <span class="ui">Vul met standaardgebaren</span>.</li>
+        </ul>
+      </section>
+
+      <!-- 7. 테스트 -->
+      <section id="testing" aria-labelledby="testing-title">
+        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>Testen</h2>
+        <p class="section-intro">In het tabblad <span class="ui">Test</span> <span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span> van de inspector voer je scenario's uit als test, exporteer je ze als XCUITest-code en draai je monkeytests.</p>
+        <figure>
+          <img src="../../assets/screens/test.jpg" width="1600" height="1091" loading="lazy" alt="Tabblad Test. Na elkaar de gedeelten scenariotest, XCUITest exporteren, monkeytest en GestureLab-gebarenvalidatie.">
+          <figcaption>Tabblad Test. Van boven naar beneden: scenariotest, XCUITest exporteren, monkeytest en GestureLab-gebarenvalidatie.</figcaption>
+        </figure>
+
+        <h3 id="screen-check">Schermcontrole en referentieafbeeldingen</h3>
+        <ol class="step-list">
+          <li>Voeg een stap <span class="ui">Schermcontrole</span> toe aan het scenario.</li>
+          <li>Bij de eerste testrun wordt het scherm van dat moment bewaard als referentieafbeelding.</li>
+          <li>Daarna wordt vergeleken met de referentieafbeelding. Wijken meer pixels af dan de tolerantie (standaard 1%), dan geldt de test als mislukt en worden het echte scherm en een verschilafbeelding bewaard. De statusbalk bovenaan met de klok telt niet mee in de vergelijking.</li>
+        </ol>
+        <p>Referentieafbeeldingen komen in de map <code>naam.baselines</code> naast het scenariobestand, resultaten in de map <code>naam.results</code>. Met de knop <span class="ui">Resultatenmap</span> open je die in de Finder. Test je een scenario dat nog niet is bewaard, dan wordt het automatisch bewaard in de map Application Support van de app (<code>~/Library/Application Support/GestureHub/Scenarios</code>).</p>
+        <p>Is het scherm bewust veranderd, zet dan <span class="ui">Bewaar referentieafbeelding opnieuw</span> aan en voer de test één keer uit. Het huidige scherm wordt dan de nieuwe referentie.</p>
+
+        <h3 id="reports">JUnit en XCUITest exporteren</h3>
+        <ul>
+          <li><span class="ui">JUnit</span>: bewaart het laatste testresultaat als JUnit-XML voor CI.</li>
+          <li><span class="ui">Exporteer als XCUITest-code…</span>: vul de bundel-ID van de app in en zet het scenario om naar XCTest-UI-testcode. Gebaren met drie of meer vingers, die XCUITest niet ondersteunt, worden als commentaar gemarkeerd. Voer die delen uit met <code>gesturectl</code>.</li>
+        </ul>
+
+        <h3 id="monkey">Monkeytest</h3>
+        <p>Verstuurt willekeurige gebaren zoals tikken, vegen en knijpen met meerdere vingers en kijkt of de app crasht. Stel de bundel-ID, het aantal gebaren (10 tot 1000) en de seed in en klik op <span class="ui">Start monkeytest</span>. Met dezelfde seed krijg je dezelfde volgorde. Crasht de app, dan open je de <span class="ui">Crashlog</span> en laad je de gebaren tot dat moment direct als <span class="ui">Reproductiescenario</span>.</p>
+      </section>
+
+      <!-- 8. 키보드 단축키 -->
+      <section id="shortcuts" aria-labelledby="shortcuts-title">
+        <h2 id="shortcuts-title"><span class="num" aria-hidden="true">08</span>Toetscombinaties</h2>
+        <p class="section-intro">Symbolen: <kbd class="kbd">⌘</kbd> Command, <kbd class="kbd">⌥</kbd> Option, <kbd class="kbd">⇧</kbd> Shift, <kbd class="kbd">⌃</kbd> Control, <kbd class="kbd">⌫</kbd> Delete</p>
+
+        <div class="table-wrap shortcut-table" role="region" aria-label="Toetscombinaties voor bediening en gebaren" tabindex="0">
+          <table>
+            <caption>Bediening en gebaren</caption>
+            <thead><tr><th scope="col">Toetscombinatie</th><th scope="col">Handeling</th></tr></thead>
+            <tbody>
+              <tr><td><kbd class="kbd">⌘1</kbd>~<kbd class="kbd">⌘5</kbd></td><td class="wrap">Aantal vingers bij slepen</td></tr>
+              <tr><td><kbd class="kbd">⌘⌫</kbd></td><td class="wrap">Wis alle vastgezette vingers (na een klik op het scherm werkt ook <kbd class="kbd">Esc</kbd>)</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘R</kbd></td><td class="wrap">Opname van directe bediening starten/stoppen</td></tr>
+              <tr><td><kbd class="kbd">⌘↩</kbd></td><td class="wrap">Gekozen gebaar uitvoeren</td></tr>
+              <tr><td><kbd class="kbd">⌘.</kbd></td><td class="wrap">Lopend gebaar of scenario stoppen</td></tr>
+              <tr><td><kbd class="kbd">⌘D</kbd></td><td class="wrap">Voeg toe aan scenario</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap shortcut-table" role="region" aria-label="Toetscombinaties voor het apparaat" tabindex="0">
+          <table>
+            <caption>Apparaat</caption>
+            <thead><tr><th scope="col">Toetscombinatie</th><th scope="col">Handeling</th></tr></thead>
+            <tbody>
+              <tr><td><kbd class="kbd">⇧⌘H</kbd></td><td class="wrap">Home (Apple Watch en Vision Pro: Crown indrukken, Apple TV: TV-knop)</td></tr>
+              <tr><td><kbd class="kbd">⌘L</kbd></td><td class="wrap">Vergrendel</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘↑</kbd> · <kbd class="kbd">⇧⌘↓</kbd></td><td class="wrap">Volume omhoog · omlaag</td></tr>
+              <tr><td><kbd class="kbd">⌃⌘Z</kbd></td><td class="wrap">Schudden</td></tr>
+              <tr><td><kbd class="kbd">⌘K</kbd></td><td class="wrap">Toon/verberg schermtoetsenbord</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Wisselen tussen typen met Mac-toetsenbord en schermtoetsenbord</td></tr>
+              <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Draai naar links · rechts</td></tr>
+              <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Dichtgevouwen · Half open · Opengevouwen (vouwbare apparaten)</td></tr>
+              <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Screenshot direct bewaren (bewaarlocatie voor screenshots van macOS, standaard het bureaublad)</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Bewaar screenshot als</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Kopieer screenshot</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘N</kbd></td><td class="wrap">Voeg apparaat toe</td></tr>
+              <tr><td><kbd class="kbd">⌘R</kbd></td><td class="wrap">Ververs apparaatlijst</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap shortcut-table" role="region" aria-label="Toetscombinaties voor weergave en venster" tabindex="0">
+          <table>
+            <caption>Weergave en venster</caption>
+            <thead><tr><th scope="col">Toetscombinatie</th><th scope="col">Handeling</th></tr></thead>
+            <tbody>
+              <tr><td><kbd class="kbd">⌥⌘I</kbd></td><td class="wrap">Toon/verberg inspector</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd></td><td class="wrap">Inspector-tabbladen Gebaren · Scenario · Test · Apparaat</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘F</kbd></td><td class="wrap">Toon apparaatframe</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘T</kbd></td><td class="wrap">Toon vingerposities</td></tr>
+              <tr><td><kbd class="kbd">⌘,</kbd></td><td class="wrap">Instellingen</td></tr>
+              <tr><td><kbd class="kbd">⌘/</kbd></td><td class="wrap">GestureHub bedienen</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. gesturectl -->
+      <section id="cli" aria-labelledby="cli-title">
+        <h2 id="cli-title"><span class="num" aria-hidden="true">09</span>gesturectl-opdrachten</h2>
+        <p class="section-intro">In de app zit de opdrachtregeltool <code>gesturectl</code>, die dezelfde engine gebruikt als de app. Daarmee verstuur je dezelfde gebaren vanuit scripts en CI.</p>
+        <p>De tool staat in <code>/Applications/GestureHub.app/Contents/MacOS/gesturectl</code>. Gebruik je hem vaak, maak dan een alias in het configuratiebestand van je shell. Alle opdrachten zie je met <code>gesturectl --help</code>.</p>
+        <div class="terminal" role="group" aria-label="Voorbeeld van een alias">
+          <div class="term-bar"><i></i><i></i><i></i><span>~/.zshrc</span></div>
+<pre tabindex="0"><code>alias gesturectl=/Applications/GestureHub.app/Contents/MacOS/gesturectl</code></pre>
+        </div>
+
+        <h3 id="cli-basics">Coördinaten en doelapparaat</h3>
+        <ul>
+          <li>Coördinaten zijn een verhouding van 0 tot 1 van de breedte en hoogte van het scherm, met <code>0 0</code> linksboven. Het midden van het scherm is <code>0.5 0.5</code>.</li>
+          <li>Het doelapparaat kies je met <code>--udid</code>. Laat je dat weg, dan wordt in deze volgorde gekozen: het gereserveerde apparaat, de omgevingsvariabele <code>GESTUREHUB_UDID</code>, het eerste vrije opgestarte apparaat.</li>
+          <li>Bedieningsopdrachten reserveren het apparaat zolang ze lopen. Gebruikt een andere agent het, dan wacht de opdracht maximaal <code>--wait</code> seconden (standaard 30) op zijn beurt.</li>
+        </ul>
+
+        <h3 id="cli-gestures">Gebaren versturen</h3>
+        <div class="terminal" role="group" aria-label="Voorbeelden van gebaaropdrachten">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Apparaatlijst (met reserverings- en beschermingsstatus)</span>
+<span class="p">$</span> gesturectl list
+
+<span class="c"># Midden van het scherm dubbeltikken met twee vingers</span>
+<span class="p">$</span> gesturectl tap 0.5 0.5 --fingers 2 --taps 2
+
+<span class="c"># Met drie vingers omhoog vegen</span>
+<span class="p">$</span> gesturectl swipe up --fingers 3
+
+<span class="c"># Met vijf vingers samenknijpen</span>
+<span class="p">$</span> gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5
+
+<span class="c"># Met drie vingers 90 graden draaien</span>
+<span class="p">$</span> gesturectl rotate 0.5 0.5 --degrees 90 --fingers 3
+
+<span class="c"># Vanaf de onderrand omhoog vegen naar het beginscherm</span>
+<span class="p">$</span> gesturectl edge bottom
+
+<span class="c"># Met twee vingers slepen</span>
+<span class="p">$</span> gesturectl drag 0.5 0.7 0.5 0.3 --fingers 2 --duration 0.5</code></pre>
+        </div>
+
+        <h3 id="cli-device">Knoppen, invoer en scherm</h3>
+        <div class="terminal" role="group" aria-label="Voorbeelden van apparaatopdrachten">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="p">$</span> gesturectl button home
+<span class="p">$</span> gesturectl button lock --hold 2
+<span class="p">$</span> gesturectl type "Hallo GestureHub"
+<span class="p">$</span> gesturectl keyboard language ko
+<span class="p">$</span> gesturectl orientation landscapeLeft
+<span class="p">$</span> gesturectl ui appearance dark
+<span class="p">$</span> gesturectl screenshot screen.png</code></pre>
+        </div>
+
+        <h3 id="cli-tests">Scenario's en CI</h3>
+        <div class="terminal" role="group" aria-label="Voorbeelden van scenario-opdrachten">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Scenario als test uitvoeren en een JUnit-rapport bewaren</span>
+<span class="p">$</span> gesturectl run login.json --junit report.xml
+
+<span class="c"># Na elkaar op alle opgestarte apparaten (referentieafbeeldingen per apparaat)</span>
+<span class="p">$</span> gesturectl run login.json --all-devices
+
+<span class="c"># Is het scherm bewust veranderd, referentieafbeeldingen opnieuw bewaren</span>
+<span class="p">$</span> gesturectl run login.json --update-baselines
+
+<span class="c"># Exporteren als XCUITest-code</span>
+<span class="p">$</span> gesturectl export-xctest login.json --bundle com.example.App --out LoginUITests.swift
+
+<span class="c"># Crashes zoeken met willekeurige gebaren</span>
+<span class="p">$</span> gesturectl monkey --app com.example.App --count 200 --seed 42 --out repro.json</code></pre>
+        </div>
+        <p><code>run</code>, <code>monkey</code> en <code>selftest</code> eindigen bij een fout met exitcode 1, dus je kunt ze zo als stap in GitHub Actions of Jenkins opnemen.</p>
+
+        <h3 id="cli-library">Apparaten en runtimes beheren</h3>
+        <p>Apparaten maken en runtimes installeren werkt zonder een apparaat te reserveren.</p>
+        <div class="terminal" role="group" aria-label="Voorbeelden van opdrachten voor de apparaatbibliotheek">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="p">$</span> gesturectl runtimes --available
+<span class="p">$</span> gesturectl runtime install ios
+<span class="p">$</span> gesturectl devicetypes --family iPhone
+<span class="p">$</span> gesturectl create "Testtelefoon" "iPhone 17 Pro" "iOS 27.0" --boot</code></pre>
+        </div>
+      </section>
+
+      <!-- 10. MCP -->
+      <section id="mcp" aria-labelledby="mcp-title">
+        <h2 id="mcp-title"><span class="num" aria-hidden="true">10</span>AI-agents koppelen via MCP</h2>
+        <p class="section-intro"><code>gesturectl mcp</code> is een MCP-server die werkt via standaardinvoer en -uitvoer (stdio). Agents reserveren een apparaat en gebruiken 41 tools, waaronder tikken, vegen, knijpen, tekstinvoer, screenshots en scenario's uitvoeren.</p>
+
+        <h3 id="mcp-register">Registreren</h3>
+        <p>In Claude Code is één regel genoeg. De naam die je bij <code>--owner</code> opgeeft, zien de app en andere agents als ‘wie het apparaat gebruikt’.</p>
+        <div class="terminal" role="group" aria-label="Registratieopdracht voor Claude Code">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="p">$</span> claude mcp add gesturehub -- \
+    /Applications/GestureHub.app/Contents/MacOS/gesturectl --owner my-agent mcp</code></pre>
+        </div>
+        <p>Andere MCP-clients registreer je als stdio-server met dezelfde opdracht en argumenten. De indeling van het configuratiebestand verschilt per client, dus volg de instructies van je client. Een veelgebruikte indeling ziet er zo uit.</p>
+        <div class="terminal" role="group" aria-label="Voorbeeld van een MCP-configuratiebestand">
+          <div class="term-bar"><i></i><i></i><i></i><span>MCP-configuratie (JSON)</span></div>
+<pre tabindex="0"><code>{
+  "mcpServers": {
+    "gesturehub": {
+      "command": "/Applications/GestureHub.app/Contents/MacOS/gesturectl",
+      "args": ["--owner", "my-agent", "mcp"]
+    }
+  }
+}</code></pre>
+        </div>
+
+        <h3 id="mcp-flow">Zo werkt een agent</h3>
+        <ol class="step-list">
+          <li>Met <code>list_devices</code> bekijkt hij de apparaten en hun gebruiksstatus.</li>
+          <li>Met <code>acquire_device</code> reserveert hij een apparaat en krijgt hij een token. Geeft hij in plaats van een udid voorwaarden op voor naam, runtime of apparaatfamilie, dan wordt een vrij apparaat gekozen of, als er geen is, een uitgeschakeld apparaat opgestart. Met <code>create</code> wordt een nieuw apparaat gemaakt.</li>
+          <li>Hij geeft het token mee aan de bedieningstools. Coördinaten zijn net als op de opdrachtregel een verhouding van 0 tot 1.</li>
+          <li>Is hij klaar, dan geeft hij het apparaat terug met <code>release_device</code>. Ook als de sessie eindigt, vervalt de reservering vanzelf.</li>
+        </ol>
+
+        <h3 id="mcp-tools">Toolgroepen</h3>
+        <dl class="defs">
+          <dt>Apparaatreservering</dt><dd><code>list_devices</code>, <code>acquire_device</code>, <code>release_device</code>, <code>lease_status</code></dd>
+          <dt>Gebaren</dt><dd><code>tap</code>, <code>long_press</code>, <code>drag</code>, <code>swipe</code>, <code>pinch</code>, <code>rotate_gesture</code>, <code>edge_swipe</code>, <code>touch</code></dd>
+          <dt>Knoppen en apparaat</dt><dd><code>press_button</code>, <code>device_control</code> (scharnier, Crown, zij- en actieknop, Camerabediening, tv-afstandsbediening), <code>set_orientation</code>, <code>list_displays</code></dd>
+          <dt>Invoer</dt><dd><code>type_text</code>, <code>keyboard_status</code>, <code>set_hardware_keyboard</code>, <code>toggle_software_keyboard</code>, <code>set_input_language</code>, <code>add_keyboard</code></dd>
+          <dt>Scherm en omgeving</dt><dd><code>screenshot</code>, <code>set_appearance</code>, <code>set_content_size</code>, <code>set_increase_contrast</code>, <code>get_ui_settings</code>, <code>set_location</code></dd>
+          <dt>Apps en scenario's</dt><dd><code>launch_app</code>, <code>terminate_app</code>, <code>install_app</code>, <code>open_url</code>, <code>run_scenario</code></dd>
+          <dt>Apparaten en runtimes beheren</dt><dd><code>list_runtimes</code>, <code>list_device_types</code>, <code>create_device</code>, <code>install_runtime</code>, <code>runtime_job_status</code>, <code>cancel_runtime_job</code>, <code>device_catalog</code>, <code>update_device_catalog</code></dd>
+        </dl>
+
+        <h3 id="lease">Samenwerken met agents (apparaatreservering)</h3>
+        <p>Zodat agents en mensen niet tegelijk aan dezelfde simulator zitten, krijgt elk apparaat een reservering.</p>
+        <ul>
+          <li>Zolang iemand een apparaat in GestureHub bedient, neemt een agent het niet over. Stopt de bediening zo'n 20 seconden, dan kan het weer worden uitgeleend.</li>
+          <li>Open je een apparaat dat een agent gebruikt, dan verschijnt bovenaan het scherm ‘<span class="ui">In gebruik door naam</span>’ en kun je het scherm alleen bekijken. Moet je het toch gebruiken, klik dan op <span class="ui">Overnemen</span>. De volgende handeling van die agent wordt dan geweigerd en lopend werk kan mislukken.</li>
+          <li>Via <span class="ui">Gebruik door agents</span> in het apparaatmenu zie je wie welk apparaat gebruikt, waarvoor en hoe lang nog, en kun je de <span class="ui">Reservering geforceerd opheffen</span>.</li>
+          <li>Wil je dat agents een apparaat helemaal niet aanraken, zet dan <span class="ui">Blokkeer voor agents (beschermd apparaat)</span> aan in het apparaatmenu. Op de opdrachtregel is dat <code>gesturectl protect --udid UDID</code>.</li>
+          <li>Een reservering duurt standaard 15 minuten en wordt bij elk toolgebruik verlengd. Tokens van een andere sessie worden niet geaccepteerd.</li>
+        </ul>
+        <div class="terminal" role="group" aria-label="Voorbeeld van reserveringen op de opdrachtregel">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Apparaat reserveren op voorwaarden en een token krijgen</span>
+<span class="p">$</span> gesturectl lease acquire --name "iPhone 17 Pro" --runtime "iOS 27.0" \
+    --purpose "Inlogtest" --json
+
+<span class="c"># Bedienen met het token en daarna teruggeven</span>
+<span class="p">$</span> gesturectl --lease TOKEN swipe up --fingers 3
+<span class="p">$</span> gesturectl lease release --lease TOKEN</code></pre>
+        </div>
+      </section>
+
+      <!-- 11. 자체 시험 -->
+      <section id="selftest" aria-labelledby="selftest-title">
+        <h2 id="selftest-title"><span class="num" aria-hidden="true">11</span>Zelftest (GestureLab)</h2>
+        <p class="section-intro">GestureLab is een iOS-testapp die in GestureHub zit. Het verstuurt standaardgebaren en controleert of de UIKit-herkenners van de app ze herkennen zoals verwacht. Gebruik het om te controleren of multitouch goed aankomt met je huidige Xcode en runtime.</p>
+        <h3 id="selftest-app">In de app</h3>
+        <ol class="step-list">
+          <li>Kies <span class="ui">Apparaat › Installeer en start GestureLab</span> of klik in het tabblad Test bij <span class="ui">GestureLab-gebarenvalidatie</span> op <span class="ui">Installeer en start</span>.</li>
+          <li>Klik op <span class="ui">Valideer alles</span>. Bij elk onderdeel zie je of het is geslaagd, en bovenaan staat hoeveel er zijn geslaagd.</li>
+          <li>Klap de lijst uit om onderdelen één voor één opnieuw uit te voeren. Houd de aanwijzer boven een mislukt onderdeel om te zien wat er ontbrak.</li>
+        </ol>
+        <h3 id="selftest-cli">Op de opdrachtregel</h3>
+        <div class="terminal" role="group" aria-label="Voorbeelden van zelftestopdrachten">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Standaardgebaren valideren (GestureLab moet geïnstalleerd zijn)</span>
+<span class="p">$</span> gesturectl selftest
+
+<span class="c"># Alleen items met "90°" in de naam (draaien met drie vingers)</span>
+<span class="p">$</span> gesturectl selftest --only 90°
+
+<span class="c"># Een voorbeeldscenario voor GestureLab maken en als test uitvoeren</span>
+<span class="p">$</span> gesturectl example lab.json
+<span class="p">$</span> gesturectl run lab.json</code></pre>
+        </div>
+        <p>Elk onderdeel krijgt <code>PASS</code> of <code>FAIL</code>, en mislukt er ook maar één, dan eindigt de opdracht met exitcode 1.</p>
+      </section>
+
+      <!-- 12. 설정과 테마 -->
+      <section id="settings" aria-labelledby="settings-title">
+        <h2 id="settings-title"><span class="num" aria-hidden="true">12</span>Instellingen en thema's</h2>
+        <p class="section-intro">Open Instellingen met <kbd class="kbd">⌘,</kbd>. Er zijn de tabbladen <span class="ui">Algemeen</span>, <span class="ui">Thema</span> en <span class="ui">Geavanceerd</span>.</p>
+        <dl class="defs">
+          <dt>Algemeen</dt><dd>Apparaatframe tonen, vingers en hun spoor tonen, spiegeling automatisch meedraaien met app-stand, afstand tussen vingers, randgebaren van het systeem, Mac-toetsenbordinvoer doorsturen</dd>
+          <dt>Thema's</dt><dd>Systeem, licht, donker en 12 kleurenschema's uit ontwikkeltools (Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). Met transparantie aan schemert het bureaublad door het canvas achter het apparaat. Staat ‘Verminder transparantie’ aan in Toegankelijkheid, dan wordt alles ondoorzichtig weergegeven.</dd>
+          <dt>Geavanceerd</dt><dd>De huidige Developer-map van Xcode, de locatie van apparaatframes en de locatie van <code>gesturectl</code></dd>
+        </dl>
+        <p>Wissel snel van thema via <span class="ui">Weergave › Thema</span>. Met <span class="ui">Blader door thema's</span> haal je thema's uit de openbare repository <a href="https://github.com/bbdyno/gesturehub-themes">gesturehub-themes</a> in de app. Je kunt ook een <code>.ghtheme</code>-bestand naar het instellingenvenster slepen of in de Finder openen om het te importeren.</p>
+      </section>
+
+      <!-- 13. 문제 해결 -->
+      <section id="trouble" aria-labelledby="trouble-title">
+        <h2 id="trouble-title"><span class="num" aria-hidden="true">13</span>Probleemoplossing</h2>
+
+        <h3 id="t-connect">Je ziet ‘Kan geen verbinding maken met CoreSimulator’</h3>
+        <p>Xcode is niet gevonden. GestureHub zoekt eerst via de omgevingsvariabele <code>DEVELOPER_DIR</code>, dan in de Xcode waarnaar <code>xcode-select -p</code> verwijst, en als beide ontbreken gebruikt het <code>/Applications/Xcode.app</code>. Is alleen Command Line Tools geselecteerd, kies dan Xcode. Het pad dat nu wordt gebruikt, zie je via <span class="ui">Instellingen › Geavanceerd</span>.</p>
+        <div class="terminal" role="group" aria-label="Opdracht om het Xcode-pad te controleren">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="p">$</span> xcode-select -p
+<span class="p">$</span> sudo xcode-select -s /Applications/Xcode.app</code></pre>
+        </div>
+
+        <h3 id="t-no-device">Een apparaat staat niet in de lijst of het scherm is leeg</h3>
+        <p>Start het apparaat op via <span class="ui">Start op en open</span> in het apparaatmenu in de knoppenbalk of lees de lijst opnieuw in met <kbd class="kbd">⌘R</kbd>. Is er geen geschikt apparaat, maak er dan een via <span class="ui">Voeg apparaat toe…</span> <span class="nw">(<kbd class="kbd">⇧⌘N</kbd>)</span>. Gaat een simulator uit of start hij opnieuw op, dan zie je ‘Opnieuw verbinden’, en zodra hij weer aan staat, maakt GestureHub automatisch verbinding.</p>
+
+        <h3 id="t-blocked">Het scherm reageert niet als ik klik</h3>
+        <ul>
+          <li>Zie je bovenaan het scherm ‘<span class="ui">In gebruik door naam</span>’, dan heeft een agent het apparaat gereserveerd. Wacht tot hij klaar is of klik op <span class="ui">Overnemen</span>.</li>
+          <li>Loopt er een gebaar of scenario, dan is directe bediening geblokkeerd. Stop het met <kbd class="kbd">⌘.</kbd>.</li>
+          <li>Het gereedschap <span class="ui">Vingers plaatsen</span> verstuurt geen aanrakingen. Wissel naar het gereedschap <span class="ui">Directe aanraking</span>.</li>
+        </ul>
+
+        <h3 id="t-edge">Slepen bij de rand brengt me naar het beginscherm</h3>
+        <p>Dat komt doordat randgebaren aan staan. Sleep je met <kbd class="kbd">⌃</kbd> ingedrukt, dan staan ze alleen deze keer uit, en via <span class="ui">Instellingen › Algemeen</span> kun je ze helemaal uitzetten.</p>
+
+        <h3 id="t-typing">Toetsenbordinvoer komt niet op het apparaat aan of de taal klopt niet</h3>
+        <ul>
+          <li>Klik eerst één keer op het apparaatscherm. Toetsaanslagen worden pas doorgegeven nadat je op het scherm hebt geklikt.</li>
+          <li>Combinaties met <kbd class="kbd">⌘</kbd> zijn toetscombinaties van de app en gaan niet naar het apparaat.</li>
+          <li>Zie je een melding als ‘Het apparaat heeft geen Koreaans toetsenbord’, voeg die taal dan toe met <span class="ui">Voeg toetsenbord toe</span> in het gedeelte <span class="ui">Toetsenbord</span> van het tabblad Apparaat.</li>
+        </ul>
+
+        <h3 id="t-hinge">Een scharnierwijziging wordt niet meteen doorgevoerd</h3>
+        <p>Na een scharnierwijziging wordt de echte scharnierwaarde 10 seconden genegeerd vanwege een testvergrendeling. Wacht even en wijzig het opnieuw. Het wisselen van scherm kan tot ongeveer 3 seconden duren.</p>
+
+        <h3 id="t-baseline">Een schermcontrole mislukt steeds</h3>
+        <p>Bekijk het echte scherm en de verschilafbeelding in de resultaatvoorvertoning van het tabblad Test of in de <span class="ui">Resultatenmap</span>. Is het scherm bewust veranderd, zet dan <span class="ui">Bewaar referentieafbeelding opnieuw</span> aan en voer de test één keer uit, of voeg <code>--update-baselines</code> toe aan <code>gesturectl run</code>. Test je op meerdere apparaten, gebruik dan <code>--all-devices</code>, zodat de referentieafbeeldingen per apparaat gescheiden blijven.</p>
+
+        <h3 id="t-cli">gesturectl meldt ‘geen vrije opgestarte simulator’</h3>
+        <p>Alle apparaten die aan staan, zijn beschermd of worden door andere agents gebruikt. Bekijk de status met <code>gesturectl list</code> en kies een apparaat met <code>--udid</code>, of verleng de wachttijd met <code>--wait</code>.</p>
+
+        <h3 id="t-lab">‘GestureLab is niet geïnstalleerd’</h3>
+        <p>Installeer het eerst op het huidige apparaat via <span class="ui">Apparaat › Installeer en start GestureLab</span>. De zelftest en de voorbeeldscenario's werken alleen met GestureLab.</p>
+
+        <h3 id="t-xcode">Na een update van Xcode werkt iets niet goed</h3>
+        <p>GestureHub gebruikt privéframeworks van Xcode. Bij grote wijzigingen in Xcode kunnen sommige functies stoppen, en dan laat de app zien wat niet werkt. Het berichtformaat voor drie of meer vingers is getest met de runtime iOS 27.0. Blijft het probleem bestaan, meld het dan via een <a href="https://github.com/bbdyno/GestureHub/issues">GitHub-issue</a> met de versie van Xcode, de runtime en het apparaattype.</p>
+      </section>
+
+      <!-- 14. 개인정보·라이선스 -->
+      <section id="privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title"><span class="num" aria-hidden="true">14</span>Privacy en licentie</h2>
+        <h3 id="privacy-data">Privacy</h3>
+        <p>GestureHub heeft geen account, geen advertenties en verzamelt geen gebruiksstatistieken. Scenario's, referentieafbeeldingen, thema's en reserveringsgegevens worden allemaal op je eigen Mac bewaard (<code>~/Library/Application Support/GestureHub</code> en mappen naast scenariobestanden).</p>
+        <p>Er wordt alleen in de volgende gevallen verbinding met internet gemaakt. Er wordt dan alleen iets gedownload en geen informatie over jou verstuurd.</p>
+        <ul>
+          <li>Apparaatcatalogus controleren: één keer per dag wordt de catalogus uit de repository <a href="https://github.com/bbdyno/gesturehub-devices">gesturehub-devices</a> gedownload.</li>
+          <li>Door thema's bladeren: open je het themascherm in Instellingen, dan wordt de lijst uit de repository <a href="https://github.com/bbdyno/gesturehub-themes">gesturehub-themes</a> gedownload.</li>
+          <li>Runtimes downloaden: bekijk of download je runtimes in het venster ‘Voeg apparaat toe’, dan wordt verbinding gemaakt met de servers van Apple.</li>
+        </ul>
+        <h3 id="license">Licentie</h3>
+        <p>GestureHub is gratis opensourcesoftware onder de licentie <a href="https://github.com/bbdyno/GestureHub/blob/main/LICENSE">GPL-3.0</a>. Voor de symbolen in de inspector worden Phosphor Icons (MIT) en Lucide (ISC) gebruikt. De volledige vermeldingen staan in <a href="https://github.com/bbdyno/GestureHub/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.</p>
+        <p>Apple, Xcode, iPhone, iPad, Apple Watch, Apple TV en Vision Pro zijn handelsmerken van Apple Inc. GestureHub is niet verbonden aan Apple.</p>
+        <p>Meld bugs en suggesties via een <a href="https://github.com/bbdyno/GestureHub/issues">GitHub-issue</a>. Hoe het werkt en wat de beperkingen zijn, lees je in de <a href="https://github.com/bbdyno/GestureHub/blob/main/ARCHITECTURE.md">technische notities</a>.</p>
+        <a class="back-top" href="#top">Naar boven</a>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="brand">
+        <img src="../../assets/icon-64.png" alt="" width="24" height="24">
+        <span>GestureHub</span>
+      </div>
+      <p>GPL-3.0 · Apple, Xcode, iPhone en Vision Pro zijn handelsmerken van Apple Inc. GestureHub is niet verbonden aan Apple.</p>
+      <nav aria-label="Voettekstlinks">
+        <a href="../">Home</a>
+        <a href="https://github.com/bbdyno/GestureHub">GitHub</a>
+        <a href="https://github.com/bbdyno/GestureHub/issues">Issues</a>
+        <a href="https://github.com/bbdyno/gesturehub-themes">Thema's</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../../guide/guide.js?v=76517ee9" defer></script>
+</body>
+</html>

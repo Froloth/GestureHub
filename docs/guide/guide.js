@@ -57,3 +57,21 @@
   window.addEventListener('hashchange', schedule);
   update();
 })();
+
+// 언어를 직접 고르면 기억해, 영어 첫 페이지가 브라우저 언어로 다시 보내지 않게 한다. 바깥을 누르면 메뉴를 닫는다.
+document.querySelectorAll('.lang-menu').forEach((menu) => {
+  menu.querySelectorAll('a[hreflang]').forEach((a) => a.addEventListener('click', () => { try { localStorage.setItem('gh-lang', a.hreflang); } catch (e) {} }));
+  document.addEventListener('click', (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); } });
+});
+
+// 위 막대가 한 줄에 다 들어가지 않으면(긴 번역) 가운데 메뉴를 숨긴다.
+(() => {
+  const nav = document.querySelector('.nav');
+  if (!nav) return;
+  const links = nav.querySelector('.links');
+  const fit = () => { nav.classList.remove('nav-tight'); if (links && links.scrollWidth > links.clientWidth + 1) nav.classList.add('nav-tight'); };
+  fit();
+  addEventListener('resize', fit);
+  document.fonts && document.fonts.ready.then(fit);
+})();

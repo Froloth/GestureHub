@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GestureHub - Xcode 模拟器多点触控与手势操控 App (iOS Simulator multi-touch)</title>
+  <meta name="description" content="免费的 macOS App，可向 Xcode iOS 模拟器发送三指及以上的多点触控、硬件按钮和折叠设备铰链操作。支持 Vision Pro 注视与捏合、场景录制与视觉回归测试，以及 gesturectl CLI 和 MCP 自动化。Multi-touch gestures for the iOS Simulator, free and open source.">
+  <meta name="theme-color" content="#07080d">
+  <meta property="og:title" content="GestureHub - Xcode 模拟器多点触控与手势操控 App (iOS Simulator multi-touch)">
+  <meta property="og:description" content="适用于 Xcode 模拟器的多点触控操控与测试自动化 App。免费，开源。">
+  <meta property="og:image" content="https://bbdyno.github.io/GestureHub/assets/og.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://bbdyno.github.io/GestureHub/zh-hans/">
+  <meta name="keywords" content="GestureHub, Xcode 模拟器, iOS 模拟器, 多点触控, 手势, 模拟器操控, UI 测试, iOS Simulator, multi-touch, multitouch, gestures, XCUITest, MCP, gesturectl">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:url" content="https://bbdyno.github.io/GestureHub/zh-hans/">
+  <meta property="og:site_name" content="GestureHub">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:title" content="GestureHub - Xcode 模拟器多点触控与手势操控 App (iOS Simulator multi-touch)">
+  <meta name="twitter:description" content="适用于 Xcode 模拟器的多点触控操控与测试自动化 App。免费，开源。">
+  <meta name="twitter:image" content="https://bbdyno.github.io/GestureHub/assets/og.jpg">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "GestureHub", "alternateName": ["GestureHub for Xcode Simulator", "gesturectl"], "url": "https://bbdyno.github.io/GestureHub/zh-hans/", "image": "https://bbdyno.github.io/GestureHub/assets/og.jpg", "screenshot": "https://bbdyno.github.io/GestureHub/assets/og.jpg", "description": "可向 Xcode iOS 模拟器发送真正的多点触控（三指及以上）、硬件按钮和折叠设备铰链操作的 macOS App。支持场景录制、视觉回归测试，以及 gesturectl CLI 和 MCP 自动化。Multi-touch gestures for the iOS Simulator.", "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS 26 或更高版本（Apple 芯片）", "softwareVersion": "1.0.4", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "downloadUrl": "https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg", "codeRepository": "https://github.com/bbdyno/GestureHub", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "inLanguage": "zh-Hans", "author": {"@type": "Person", "name": "bbdyno", "url": "https://github.com/bbdyno"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "真的免费吗？", "acceptedAnswer": {"@type": "Answer", "text": "是的。所有功能均可免费使用，没有任何限制。源代码以 GPL-3.0 许可证在 GitHub 上公开。"}}, {"@type": "Question", "name": "为什么不在 App Store 上架？", "acceptedAnswer": {"@type": "Answer", "text": "GestureHub 直接调用 Xcode 的模拟器框架来发送触摸。这种方式不符合 App Store 审核标准，因此通过网站发布。App 使用 Developer ID 签名并经过 Apple 公证，下载后即可直接打开。"}}, {"@type": "Question", "name": "能在真实的 iPhone 上使用吗？", "acceptedAnswer": {"@type": "Answer", "text": "不能。仅适用于 Xcode 模拟器。支持 iPhone、iPad、Apple Watch、Apple TV 和 Apple Vision Pro 模拟器。"}}, {"@type": "Question", "name": "更新 Xcode 后会不会失效？", "acceptedAnswer": {"@type": "Answer", "text": "由于使用了私有框架，Xcode 发生较大变化时可能会受到影响。所需功能会在运行时查找，找不到时会告诉你哪些功能无法使用。如遇问题，请通过 GitHub Issue 反馈。"}}, {"@type": "Question", "name": "和 XCUITest 有什么不同？", "acceptedAnswer": {"@type": "Answer", "text": "XCUITest 的坐标手势最多支持双指捏合和旋转。GestureHub 不限手指数量，还能发送系统边缘手势。制作好的场景可以导出为 XCUITest 代码，两者可以配合使用。"}}, {"@type": "Question", "name": "可以交给 AI 智能体吗？", "acceptedAnswer": {"@type": "Answer", "text": "可以。用 gesturectl mcp 启动 MCP 服务器后，智能体即可租用设备，使用轻点、轻扫、截屏、运行场景等 41 个工具。正在由人操控的设备和被设为受保护的设备，智能体不会占用。"}}]}</script>
+  <link rel="icon" href="../assets/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/icon-256.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../styles.css?v=a9532896">
+  <link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/">
+  <link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/">
+  <link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/">
+  <link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/">
+  <link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/">
+  <link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/">
+  <link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/">
+  <link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/">
+  <link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/">
+  <link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/">
+  <link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/">
+  <link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/">
+  <link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/">
+  <link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/">
+  <link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="返回 GestureHub 首页">
+      <img src="../assets/icon-64.png" alt="" width="28" height="28">
+      <span>GestureHub</span>
+    </a>
+    <nav class="links" aria-label="主菜单">
+      <a href="#features">功能</a>
+      <a href="#direct">直接操控</a>
+      <a href="#automation">自动化</a>
+      <a href="#themes">主题</a>
+      <a href="guide/">使用手册</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <div class="nav-cta">
+      <details class="lang-menu">
+        <summary aria-label="语言: 简体中文"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm0 0c2.4 2.5 3.6 5.6 3.6 9.25S14.4 18.75 12 21.25M12 2.75C9.6 5.25 8.4 8.35 8.4 12s1.2 6.75 3.6 9.25M3.2 9h17.6M3.2 15h17.6"/></svg><span>简体中文</span></summary>
+        <ul>
+          <li><a href="../" hreflang="en" lang="en">English</a></li>
+          <li><a href="../ko/" hreflang="ko" lang="ko">한국어</a></li>
+          <li><a href="../ja/" hreflang="ja" lang="ja">日本語</a></li>
+          <li><a href="../zh-hans/" hreflang="zh-Hans" lang="zh-Hans" aria-current="true">简体中文</a></li>
+          <li><a href="../zh-hant/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a></li>
+          <li><a href="../ar/" hreflang="ar" lang="ar">العربية</a></li>
+          <li><a href="../de/" hreflang="de" lang="de">Deutsch</a></li>
+          <li><a href="../fr/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="../es/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="../it/" hreflang="it" lang="it">Italiano</a></li>
+          <li><a href="../pt/" hreflang="pt" lang="pt">Português</a></li>
+          <li><a href="../nl/" hreflang="nl" lang="nl">Nederlands</a></li>
+          <li><a href="../pl/" hreflang="pl" lang="pl">Polski</a></li>
+          <li><a href="../ru/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../uk/" hreflang="uk" lang="uk">Українська</a></li>
+          <li><a href="../sv/" hreflang="sv" lang="sv">Svenska</a></li>
+        </ul>
+      </details>
+      <a class="icon-link" href="https://github.com/bbdyno/GestureHub" aria-label="GitHub 仓库">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+      <a class="btn btn-small" href="#download">下载</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 첫 화면 -->
+    <section class="hero">
+      <a class="pill" href="https://github.com/bbdyno/GestureHub/releases/latest">
+        <span class="dot"></span> 免费 · 开源（GPL-3.0） · Apple 芯片<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M6 3l5 5-5 5-1-1 4-4-4-4z"/></svg>
+      </a>
+      <h1>操控模拟器，<br><span class="gradient">如同指尖触摸。</span></h1>
+      <p class="lead">向 Xcode 模拟器发送<strong>真正的多点触控</strong>。三指轻扫、五指捏合，乃至 Vision Pro 的注视与捏合，都能直接用鼠标完成，同样的操作还能通过场景、CLI 和 MCP 自动化。</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg" data-download="可在搭载 Apple 芯片、运行 macOS 26 或更高版本的 Mac 上运行">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.27-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.78.74 2.99.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.39-3.68ZM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28Z"/></svg>免费下载 Mac 版</a>
+        <a class="btn btn-ghost" href="https://github.com/bbdyno/GestureHub"> 在 GitHub 上查看 </a>
+      </div>
+      <p class="fineprint">macOS 26 或更高版本 · 需要 Xcode 和模拟器运行时 · Developer ID 签名 · 已通过 Apple 公证</p>
+
+      <figure class="hero-shot reveal">
+        <div class="glow" aria-hidden="true"></div>
+        <picture>
+          <img src="../assets/screens/hero-dark.jpg" width="1600" height="1091" alt="Tokyo Night 主题下的 GestureHub。中间是 iPhone 屏幕，左侧是工具栏，右侧检查器中正在设置捏合和旋转手势">
+        </picture>
+        <div class="float-card fc-1" aria-hidden="true">
+          <span class="kbd">⌥</span><span>拖移即可捏合和旋转</span>
+        </div>
+        <div class="float-card fc-2" aria-hidden="true">
+          <span class="fingers"><i></i><i></i><i></i></span><span>固定 3 个手指</span>
+        </div>
+      </figure>
+    </section>
+
+    <!-- 숫자 -->
+    <section class="stats reveal" aria-label="一览">
+      <div><strong>10</strong><span>指同时触摸</span></div>
+      <div><strong>9</strong><span>种精确手势</span></div>
+      <div><strong>5</strong><span>类设备</span></div>
+      <div><strong>41</strong><span>个 MCP 工具</span></div>
+      <div><strong>15</strong><span>款主题</span></div>
+    </section>
+
+    <!-- 기능 -->
+    <section id="features" class="section">
+      <p class="eyebrow">功能</p>
+      <h2>Simulator 做不到的，现在都能做。</h2>
+      <p class="section-lead">Xcode 的设备窗口最多只支持两根手指。GestureHub 将同一输入路径通用化，取消了手指数量限制，并增加了重复、记录和判定功能。</p>
+
+      <div class="bento">
+        <article class="card span-2 tall reveal">
+          <div class="card-text">
+            <h3>用鼠标操控多根手指</h3>
+            <p>⇧点按可将手指放在任意位置，拖移时放好的手指会一起移动。触控板的捏合和旋转也会原样变成双指操作。触摸中的手指会以编号和轨迹显示。</p>
+          </div>
+          <div class="touch-demo" aria-hidden="true">
+            <div class="phone">
+              <span class="finger f1">1</span><span class="finger f2">2</span><span class="finger f3">3</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M4 12h16M4 17h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="17" cy="7" r="2.2" fill="currentColor"/><circle cx="14" cy="17" r="2.2" fill="currentColor"/></svg>
+          </div>
+          <h3>9 种精确手势</h3>
+          <p>轻点、长按、拖移、轻扫、捏合、旋转、捏合和旋转、边缘、拖放。半径、角度、时间、速度曲线都能用数值调整，还能在屏幕上预览路径。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          </div>
+          <h3>录制，然后重放</h3>
+          <p>将直接操控原样录制为场景步骤。手势、按钮、文字输入、屏幕检查、固定状态栏乃至位置，都能串成一个流程。</p>
+        </article>
+
+        <article class="card span-2 shot-card reveal">
+          <div class="card-text">
+            <h3>测试也在一处完成</h3>
+            <p>屏幕检查步骤会与基准图像比较，并将变化之处保存为差异图像。可将场景导出为 XCUITest 代码，把 JUnit 结果接入 CI，并用固定种子的猴子测试重现崩溃。</p>
+          </div>
+          <img src="../assets/screens/scenario.jpg" width="1600" height="1091" loading="lazy" alt="Dracula 主题下，“场景”标签页中包含多个步骤">
+        </article>
+
+        <article class="card span-2 reveal">
+          <div class="card-text">
+            <h3>无需等待新设备和新系统</h3>
+            <p>创建或启动模拟器后，列表会立即更新。在添加设备窗口中选择设备类型和运行时即可创建，缺少的运行时可以边看进度边直接从 Apple 下载。各设备的操作由 JSON 目录定义，新设备无需更新 App 即可使用。</p>
+          </div>
+          <img class="inset-shot" src="../assets/screens/library.jpg" width="1520" height="1120" loading="lazy" alt="添加设备窗口。左侧是 iPhone 设备类型列表，右侧是名称、运行时和“创建后立即启动”设置">
+        </article>
+
+        <article class="card reveal">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c2.5-4 5.5-6 9-6s6.5 2 9 6c-2.5 4-5.5 6-9 6s-6.5-2-9-6Z" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          </div>
+          <h3>Vision Pro 也能上手</h3>
+          <p>点按即注视并捏合，⌥ 拖移为双手缩放和旋转，⌘ 拖移为视点环绕旋转。用数码表冠调整沉浸程度，用视点按钮在房间里四处走动。</p>
+        </article>
+
+        <article class="card span-2 reveal">
+          <div class="card-text">
+            <h3>所有设备，所有按钮</h3>
+            <p>iPhone 和 iPad 的侧边按钮、操作按钮、相机控制，Apple Watch 的表冠和侧边按钮，Apple TV 遥控器，乃至折叠 iPhone 的铰链。都能在 Xcode 的真实设备边框上直接按下。</p>
+          </div>
+          <div class="device-row" aria-label="支持的设备">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 5h3"/></svg>iPhone</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>iPad</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3.5"/><path d="M9 6l1-3.5h4L15 6M9 18l1 3.5h4l1-3.5M18 10.5h1.5v3H18"/></svg>Apple Watch</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 20.5h8"/></svg>Apple TV</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5c0-2.5 2-4 5-4h8c3 0 5 1.5 5 4v1.5c0 2.5-1.8 4.5-4.3 4.5-1.6 0-2.5-.9-3.2-2a1.8 1.8 0 0 0-3 0c-.7 1.1-1.6 2-3.2 2C4.8 16.5 3 14.5 3 12z"/></svg>Vision Pro</span>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M8 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <h3>文字输入也很顺手</h3>
+          <p>点按屏幕后用 Mac 键盘输入，文字就会进入设备。设备输入语言会跟随 Mac 的输入法切换，长段文字也能一次发送。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 직접 조작 -->
+    <section id="direct" class="section split">
+      <div class="split-text reveal">
+        <p class="eyebrow">直接操控</p>
+        <h2>几个修饰键，<br>所有手势尽在指尖。</h2>
+        <p class="section-lead">顶部的提示栏会提前告诉你当前按下的修饰键会触发什么。无需记忆，按下试试就知道。</p>
+        <ul class="keymap">
+          <li><span class="keys"><span class="kbd wide">拖移</span></span><span>N 根手指并排触摸（用 ⌘1 至 ⌘5 设定数量）</span></li>
+          <li><span class="keys"><span class="kbd">⇧</span><span class="kbd wide">点按</span></span><span>在该位置固定手指，最多 10 根</span></li>
+          <li><span class="keys"><span class="kbd">⌥</span><span class="kbd wide">拖移</span></span><span>同时捏合和旋转</span></li>
+          <li><span class="keys"><span class="kbd">⌘</span><span class="kbd wide">拖移</span></span><span>固定手指保持按住，只移动一根手指</span></li>
+          <li><span class="keys"><span class="kbd">⌥</span><span class="kbd">⇧</span><span class="kbd wide">拖移</span></span><span>多指平移</span></li>
+          <li><span class="keys"><span class="kbd wide">边缘</span></span><span>主屏幕指示条、通知中心等系统手势</span></li>
+          <li><span class="keys"><span class="kbd wide">触控板</span></span><span>捏合和旋转为双指，滚动以拖移传递</span></li>
+        </ul>
+      </div>
+      <figure class="split-shot reveal">
+        <img src="../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="Catppuccin Latte 主题下打开“设备”标签页的样子。硬件按钮和系统手势磁贴">
+      </figure>
+    </section>
+
+    <!-- 자동화 -->
+    <section id="automation" class="section">
+      <p class="eyebrow">自动化</p>
+      <h2>人、CI 和 AI 智能体，<br>共用同一个引擎。</h2>
+      <p class="section-lead">随附与 App 完全相同引擎的 <code>gesturectl</code>。可用于脚本和 CI；作为 MCP 服务器启动后，AI 智能体可以租用模拟器并直接操控。借助设备租用机制，多个智能体和人不会同时操作同一台设备。</p>
+
+      <div class="code-grid">
+        <div class="terminal reveal">
+          <div class="term-bar"><i></i><i></i><i></i><span>终端</span></div>
+<pre><code><span class="c"># 三指向上轻扫</span>
+<span class="p">$</span> gesturectl swipe up --fingers 3
+
+<span class="c"># 五指向内捏合</span>
+<span class="p">$</span> gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5
+
+<span class="c"># 以测试方式运行场景，结果输出为 JUnit</span>
+<span class="p">$</span> gesturectl run login.json --junit report.xml
+
+<span class="c"># 在所有已启动的设备上依次运行</span>
+<span class="p">$</span> gesturectl run login.json --all-devices
+
+<span class="c"># 将场景导出为 XCUITest 代码</span>
+<span class="p">$</span> gesturectl export-xctest login.json --out LoginUITests.swift</code></pre>
+        </div>
+        <div class="terminal reveal">
+          <div class="term-bar"><i></i><i></i><i></i><span>注册 MCP</span></div>
+<pre><code><span class="c"># 为 Claude Code 添加 41 个 GestureHub 工具</span>
+<span class="p">$</span> claude mcp add gesturehub -- \
+    /Applications/GestureHub.app/Contents/MacOS/gesturectl \
+    --owner my-agent mcp
+
+<span class="c"># 智能体的使用流程</span>
+acquire_device  → <span class="s">"iPhone 17 Pro"</span> 租用
+tap · swipe · pinch · type_text
+screenshot      → 查看屏幕
+release_device  → 归还</code></pre>
+        </div>
+      </div>
+
+      <div class="chips reveal" aria-label="自动化功能">
+        <span>视觉回归测试</span><span>导出 XCUITest</span><span>JUnit · 退出代码</span><span>猴子测试 · 重现场景</span><span>状态栏固定为 9:41</span><span>推送 · 位置 · 权限</span><span>多语言文字输入</span><span>设备租用</span>
+      </div>
+    </section>
+
+    <!-- 테마 -->
+    <section id="themes" class="section split reverse">
+      <figure class="split-shot reveal">
+        <img src="../assets/screens/themes.jpg" width="1320" height="1456" loading="lazy" alt="设置中的主题界面。Catppuccin、Dracula、GitHub、Gruvbox、Nord、One Dark、Solarized、Tokyo Night 主题预览">
+      </figure>
+      <div class="split-text reveal">
+        <p class="eyebrow">主题</p>
+        <h2>用顺手的配色。</h2>
+        <p class="section-lead">Dracula、Nord、Tokyo Night、Catppuccin、Gruvbox、Solarized、One Dark、GitHub。直接选用你在编辑器里熟悉的配色。开启透明度后，桌面会透过设备背后的画布隐约可见。</p>
+        <p class="section-lead">主题只是一个 JSON 文件，你可以自己制作并分享。还能从公开的主题仓库直接导入 App。</p>
+        <a class="text-link" href="https://github.com/bbdyno/gesturehub-themes">浏览主题仓库 →</a>
+        <div class="swatches" aria-hidden="true">
+          <i style="--c:#bd93f9"></i><i style="--c:#88c0d0"></i><i style="--c:#7aa2f7"></i><i style="--c:#cba6f7"></i><i style="--c:#fe8019"></i><i style="--c:#268bd2"></i><i style="--c:#61afef"></i><i style="--c:#0969da"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- 내려받기 -->
+    <section id="download" class="section download reveal">
+      <div class="download-card">
+        <img class="download-icon" src="../assets/icon-256.png" width="112" height="112" alt="">
+        <h2>现在就免费试试吧。</h2>
+        <p class="section-lead">没有广告，无需账户，也无需付费。源代码以 GPL-3.0 公开。</p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-large" href="https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg" data-download="可在搭载 Apple 芯片、运行 macOS 26 或更高版本的 Mac 上运行">下载 Mac 版 (.dmg)</a>
+        </div>
+        <ol class="steps">
+          <li><strong>打开</strong> 打开下载的 DMG。</li>
+          <li><strong>移动</strong> 将 GestureHub 拖到“应用程序”文件夹。</li>
+          <li><strong>开始</strong> 启动一台模拟器，然后打开 GestureHub。</li>
+        </ol>
+        <dl class="reqs">
+          <div><dt>macOS</dt><dd>26 或更高版本，Apple 芯片</dd></div>
+          <div><dt>Xcode</dt><dd>需要安装（包括模拟器运行时）</dd></div>
+          <div><dt>签名</dt><dd>Developer ID 签名 · 已通过 Apple 公证</dd></div>
+        </dl>
+        <p class="fineprint"><a href="guide/">初次使用请看使用手册</a> · <a href="https://github.com/bbdyno/GestureHub/releases">所有版本与更新记录</a></p>
+      </div>
+    </section>
+
+    <!-- 자주 묻는 질문 -->
+    <section id="faq" class="section faq">
+      <p class="eyebrow">常见问题</p>
+      <h2>你可能想知道</h2>
+      <div class="faq-list">
+        <details class="reveal">
+          <summary>真的免费吗？</summary>
+          <p>是的。所有功能均可免费使用，没有任何限制。源代码以 GPL-3.0 许可证在 GitHub 上公开。</p>
+        </details>
+        <details class="reveal">
+          <summary>为什么不在 App Store 上架？</summary>
+          <p>GestureHub 直接调用 Xcode 的模拟器框架来发送触摸。这种方式不符合 App Store 审核标准，因此通过网站发布。App 使用 Developer ID 签名并经过 Apple 公证，下载后即可直接打开。</p>
+        </details>
+        <details class="reveal">
+          <summary>能在真实的 iPhone 上使用吗？</summary>
+          <p>不能。仅适用于 Xcode 模拟器。支持 iPhone、iPad、Apple Watch、Apple TV 和 Apple Vision Pro 模拟器。</p>
+        </details>
+        <details class="reveal">
+          <summary>更新 Xcode 后会不会失效？</summary>
+          <p>由于使用了私有框架，Xcode 发生较大变化时可能会受到影响。所需功能会在运行时查找，找不到时会告诉你哪些功能无法使用。如遇问题，请通过 GitHub Issue 反馈。</p>
+        </details>
+        <details class="reveal">
+          <summary>和 XCUITest 有什么不同？</summary>
+          <p>XCUITest 的坐标手势最多支持双指捏合和旋转。GestureHub 不限手指数量，还能发送系统边缘手势。制作好的场景可以导出为 XCUITest 代码，两者可以配合使用。</p>
+        </details>
+        <details class="reveal">
+          <summary>可以交给 AI 智能体吗？</summary>
+          <p>可以。用 <code>gesturectl mcp</code> 启动 MCP 服务器后，智能体即可租用设备，使用轻点、轻扫、截屏、运行场景等 41 个工具。正在由人操控的设备和被设为受保护的设备，智能体不会占用。</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="brand">
+        <img src="../assets/icon-64.png" alt="" width="24" height="24">
+        <span>GestureHub</span>
+      </div>
+      <p>GPL-3.0 · Apple、Xcode、iPhone、Vision Pro 是 Apple Inc. 的商标。GestureHub 与 Apple 无关。</p>
+      <nav aria-label="页脚链接">
+        <a href="https://github.com/bbdyno/GestureHub">GitHub</a>
+        <a href="https://github.com/bbdyno/GestureHub/issues">Issue</a>
+        <a href="https://github.com/bbdyno/gesturehub-themes">主题</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../main.js?v=4a0da6ee" defer></script>
+</body>
+</html>

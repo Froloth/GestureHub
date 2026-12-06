@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>使用手冊 - GestureHub</title>
+  <meta name="description" content="GestureHub 使用手冊。依序介紹安裝與首次啟動、多指直接操控、硬體按鈕與摺疊裝置、情境錄製與測試、gesturectl 指令與 MCP 連接，以及疑難排解。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
+  <meta property="og:title" content="GestureHub 使用手冊">
+  <meta property="og:description" content="從頭到尾學會使用 GestureHub，為 Xcode 模擬器帶來真正的多點觸控。">
+  <meta property="og:image" content="https://bbdyno.github.io/GestureHub/assets/og.jpg">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/">
+  <meta property="og:url" content="https://bbdyno.github.io/GestureHub/zh-hant/guide/">
+  <meta property="og:site_name" content="GestureHub">
+  <meta property="og:locale" content="zh_TW">
+  <link rel="icon" href="../../assets/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="../../assets/icon-256.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../../styles.css?v=a9532896">
+  <link rel="stylesheet" href="../../guide/guide.css?v=fb263f51">
+  <link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/">
+  <link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/">
+  <link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/">
+  <link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/">
+  <link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/">
+  <link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/">
+  <link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/">
+  <link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/">
+  <link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/">
+  <link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/">
+  <link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/">
+  <link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/">
+  <link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/">
+  <link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/">
+  <link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/">
+</head>
+<body class="guide-page">
+  <a class="skip-link" href="#content">跳到主要內容</a>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="../" aria-label="回到 GestureHub 首頁">
+      <img src="../../assets/icon-64.png" alt="" width="28" height="28">
+      <span>GestureHub</span>
+    </a>
+    <nav class="links" aria-label="主選單">
+      <a href="../">首頁</a>
+      <a href="../#features">功能</a>
+      <a href="../#automation">自動化</a>
+      <a href="./" aria-current="page">使用手冊</a>
+      <a href="../#faq">常見問題</a>
+    </nav>
+    <div class="nav-cta">
+      <details class="lang-menu">
+        <summary aria-label="語言: 繁體中文"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm0 0c2.4 2.5 3.6 5.6 3.6 9.25S14.4 18.75 12 21.25M12 2.75C9.6 5.25 8.4 8.35 8.4 12s1.2 6.75 3.6 9.25M3.2 9h17.6M3.2 15h17.6"/></svg><span>繁體中文</span></summary>
+        <ul>
+          <li><a href="../../guide/" hreflang="en" lang="en">English</a></li>
+          <li><a href="../../ko/guide/" hreflang="ko" lang="ko">한국어</a></li>
+          <li><a href="../../ja/guide/" hreflang="ja" lang="ja">日本語</a></li>
+          <li><a href="../../zh-hans/guide/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+          <li><a href="../../zh-hant/guide/" hreflang="zh-Hant" lang="zh-Hant" aria-current="true">繁體中文</a></li>
+          <li><a href="../../ar/guide/" hreflang="ar" lang="ar">العربية</a></li>
+          <li><a href="../../de/guide/" hreflang="de" lang="de">Deutsch</a></li>
+          <li><a href="../../fr/guide/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="../../es/guide/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="../../it/guide/" hreflang="it" lang="it">Italiano</a></li>
+          <li><a href="../../pt/guide/" hreflang="pt" lang="pt">Português</a></li>
+          <li><a href="../../nl/guide/" hreflang="nl" lang="nl">Nederlands</a></li>
+          <li><a href="../../pl/guide/" hreflang="pl" lang="pl">Polski</a></li>
+          <li><a href="../../ru/guide/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../../uk/guide/" hreflang="uk" lang="uk">Українська</a></li>
+          <li><a href="../../sv/guide/" hreflang="sv" lang="sv">Svenska</a></li>
+        </ul>
+      </details>
+      <a class="icon-link" href="https://github.com/bbdyno/GestureHub" aria-label="GitHub 儲存庫">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+      <a class="btn btn-small" href="../#download">下載</a>
+    </div>
+  </header>
+
+  <main id="top" class="guide-shell">
+    <header class="guide-hero">
+      <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> 使用手冊</p>
+      <h1>GestureHub 使用手冊</h1>
+      <p class="lead">從安裝、多指操控、摺疊裝置、情境測試，到 <code>gesturectl</code> 與 MCP 自動化，依序說明。也可以只挑需要的部分閱讀。</p>
+      <ul class="hero-meta" aria-label="本手冊適用範圍">
+        <li>適用於 GestureHub 1.0.4</li>
+        <li>macOS 26 或以上版本 · Apple Silicon</li>
+        <li>免費 · GPL-3.0</li>
+      </ul>
+    </header>
+
+    <details class="toc" id="toc" open>
+      <summary>目錄 <span class="toc-current" aria-hidden="true"></span></summary>
+      <nav aria-label="目錄">
+        <p class="toc-title">目錄</p>
+        <ol>
+          <li><a href="#start">開始使用</a></li>
+          <li><a href="#touch">畫面操控</a></li>
+          <li><a href="#keyboard">文字輸入</a></li>
+          <li><a href="#device">按鈕、旋轉與裝置選單</a></li>
+          <li><a href="#foldable">摺疊裝置（iPhone Duo）</a></li>
+          <li><a href="#scenario">情境錄製與播放</a></li>
+          <li><a href="#testing">測試</a></li>
+          <li><a href="#shortcuts">鍵盤快速鍵</a></li>
+          <li><a href="#cli">gesturectl 指令</a></li>
+          <li><a href="#mcp">透過 MCP 連接 AI 代理程式</a></li>
+          <li><a href="#selftest">自我測試（GestureLab）</a></li>
+          <li><a href="#settings">設定與主題</a></li>
+          <li><a href="#trouble">疑難排解</a></li>
+          <li><a href="#privacy">隱私權與授權</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <article class="doc" id="content" tabindex="-1">
+
+      <!-- 1. 시작하기 -->
+      <section id="start" aria-labelledby="start-title">
+        <h2 id="start-title"><span class="num" aria-hidden="true">01</span>開始使用</h2>
+        <p class="section-intro">GestureHub 是為 Xcode 模擬器帶來真正多點觸控的 macOS App。安裝後只要選一台裝置就能馬上使用。</p>
+
+        <h3 id="requirements">系統需求</h3>
+        <dl class="defs">
+          <dt>macOS</dt><dd>macOS 26 或以上版本，Apple Silicon Mac</dd>
+          <dt>Xcode</dt><dd>需要安裝 Xcode 與模擬器執行階段。已在 Xcode 27.2 上驗證。</dd>
+          <dt>支援裝置</dt><dd>iPhone、iPad、Apple Watch、Apple TV、Apple Vision Pro 模擬器。不支援實體裝置（USB 或無線連接的 iPhone）。</dd>
+        </dl>
+
+        <h3 id="install">安裝</h3>
+        <ol class="step-list">
+          <li><a href="https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg">下載 GestureHub.dmg。</a></li>
+          <li>打開 DMG，將 GestureHub 拖到「應用程式」檔案夾。</li>
+          <li>執行 GestureHub。App 以 Developer ID 簽署並經過 Apple 公證，可直接打開。</li>
+        </ol>
+        <p>由於直接使用 Xcode 的模擬器框架，GestureHub 不在 App Store 而是在 GitHub 發佈。舊版本與更新內容請見<a href="https://github.com/bbdyno/GestureHub/releases">版本發佈頁面</a>。</p>
+
+        <h3 id="first-run">首次啟動與選擇裝置</h3>
+        <p>沒有已開機的模擬器時，畫面中央會顯示<span class="ui">請選擇要操控的模擬器</span>。已開機的裝置按<span class="ui">打開</span>，關機的 iPhone 或 iPad 按<span class="ui">開機</span>即可連接。</p>
+        <p>之後可在工具列左側的<strong>裝置選單</strong>切換裝置，位置和 Xcode 中選擇執行目標的地方相同。</p>
+        <ul>
+          <li><span class="ui">執行中</span>：已開機的裝置，選取後立即連接。</li>
+          <li><span class="ui">開機並打開</span>：依裝置類別（iPhone、iPad、Apple Watch、Apple TV、Apple Vision）顯示關機中的裝置，選取後開機並連接。</li>
+          <li>可對目前的裝置執行<span class="ui">安裝並執行 GestureLab</span>、<span class="ui">禁止代理程式使用（受保護裝置）</span>、<span class="ui">關閉裝置</span>。</li>
+          <li><span class="ui">重新整理列表</span><span class="nw">(<kbd class="kbd">⌘R</kbd>)</span>。新建或啟動模擬器時，列表會自動更新。</li>
+        </ul>
+
+        <h4>建立新裝置</h4>
+        <p>找不到想要的裝置時，請打開<span class="ui">裝置 › 加入裝置…</span><span class="nw">(<kbd class="kbd">⇧⌘N</kbd>)</span>。在<span class="ui">新裝置</span>標籤頁選擇裝置類型與執行階段，然後按<span class="ui">建立裝置</span>。開啟<span class="ui">建立後立即開機</span>就會馬上開機。若沒有已安裝的執行階段，可在<span class="ui">執行階段</span>標籤頁從 Apple 伺服器下載，或加入已下載的磁碟映像檔。</p>
+        <figure>
+          <img src="../../assets/screens/library.jpg" width="1520" height="1120" loading="lazy" alt="「加入裝置」視窗。左側是 iPhone 裝置類型列表，右側有名稱、執行階段與「建立後立即開機」設定。">
+          <figcaption>「加入裝置」視窗，分為「新裝置」、「執行階段」、「裝置目錄」標籤頁。</figcaption>
+        </figure>
+
+        <h3 id="layout">畫面配置</h3>
+        <figure>
+          <picture>
+            <source media="(prefers-color-scheme: light)" srcset="../assets/screens/hero-light.jpg">
+            <img src="../../assets/screens/hero-dark.jpg" width="1600" height="1091" loading="lazy" alt="GestureHub 主視窗。中間是 iPhone 畫面，左側是工具列，上方是提示列，下方是硬體按鈕控制列，右側是設定手勢的檢閱器。">
+          </picture>
+          <figcaption>以中間的裝置畫面為中心，四周是工具列、提示列、控制列與檢閱器。</figcaption>
+        </figure>
+        <ul>
+          <li><strong>左側工具列</strong>：顯示三種工具、拖移時觸控的手指數，以及已固定的手指數。</li>
+          <li><strong>上方提示列</strong>：告訴你目前按下的輔助鍵會產生什麼動作。不必死記，邊按邊學就好。</li>
+          <li><strong>右上角座標</strong>：以點（pt）顯示游標位置，游標在邊緣上時會標示是哪一側邊緣。</li>
+          <li><strong>下方控制列</strong>：主畫面、鎖定、音量、旋轉等裝置按鈕。</li>
+          <li><strong>右側檢閱器</strong>：分為<span class="ui">手勢</span>、<span class="ui">情境</span>、<span class="ui">測試</span>、<span class="ui">裝置</span>標籤頁。用 <kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd> 切換標籤頁，用 <kbd class="kbd">⌥⌘I</kbd> 顯示或隱藏。</li>
+          <li><strong>工具列右側</strong>：有錄製、裝置邊框<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>、顯示手指<span class="nw">(<kbd class="kbd">⇧⌘T</kbd>)</span>與檢閱器按鈕。</li>
+        </ul>
+        <p>隨時可以在<span class="ui">輔助說明 › GestureHub 操作方式</span><span class="nw">(<kbd class="kbd">⌘/</kbd>)</span>重新查看操作摘要。</p>
+      </section>
+
+      <!-- 2. 화면 조작 -->
+      <section id="touch" aria-labelledby="touch-title">
+        <h2 id="touch-title"><span class="num" aria-hidden="true">02</span>畫面操控</h2>
+        <p class="section-intro">用滑鼠或觸控式軌跡板操作中間的裝置畫面，動作就會以多點觸控傳送到模擬器。觸控中的手指會以編號與軌跡顯示。</p>
+
+        <h3 id="tools">三種工具</h3>
+        <p>在左側工具列上方，或從<span class="ui">操作 › 工具</span>選擇。</p>
+        <dl class="defs">
+          <dt>直接觸控</dt><dd>預設工具。按一下與拖移會直接變成觸控。</dd>
+          <dt>放置手指</dt><dd>按一下放置手指，拖移可移動已放置的手指，再按一下即可移除。此工具不會傳送觸控。放好後切回「直接觸控」再拖移，所有手指就會一起觸控。</dd>
+          <dt>指定手勢位置</dt><dd>在畫面上點出檢閱器中所選手勢的起點與終點。詳細方法請見<a href="#precise">精確手勢</a>。</dd>
+        </dl>
+
+        <h3 id="tap-drag">點一下與拖移</h3>
+        <ul>
+          <li><strong>按一下</strong>是點一下，<strong>按兩下</strong>是點兩下，<strong>拖移</strong>是手指按住並移動。</li>
+          <li>拖移時觸控的手指數，可用工具列的 <span class="ui">+</span>、<span class="ui">-</span> 按鈕或 <kbd class="kbd">⌘1</kbd>~<kbd class="kbd">⌘5</kbd> 設定。手指數設為 3 並向上拖移，就是三指滑動。</li>
+          <li>多根手指之間的間距可在<span class="ui">設定 › 一般 › 多指間距</span>更改。</li>
+        </ul>
+
+        <h3 id="pins">固定手指</h3>
+        <p>把手指固定在想要的位置，再一起移動。適合五指捏合這類手指位置很重要的動作。</p>
+        <ol class="step-list">
+          <li>按住 <kbd class="kbd">⇧</kbd> 並按一下畫面，手指就會固定在該處，最多可放 10 根。</li>
+          <li>對已固定的手指再次 <kbd class="kbd">⇧</kbd> 按一下即可移除，<kbd class="kbd">⇧</kbd> 拖移則可移動位置。</li>
+          <li>有固定手指時，直接按一下會依手指數同時點一下，拖移則會讓所有手指一起移動。</li>
+          <li>用完後按 <kbd class="kbd">Esc</kbd>、按工具列的清除按鈕，或選擇<span class="ui">操作 › 清除所有固定手指</span><span class="nw">(<kbd class="kbd">⌘⌫</kbd>)</span>。</li>
+        </ol>
+
+        <h3 id="modifiers">捏合、旋轉與平行移動</h3>
+        <div class="table-wrap" role="region" aria-label="各輔助鍵的動作" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">輸入</th><th scope="col">沒有固定手指時</th><th scope="col">有固定手指時</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><kbd class="kbd">⌥</kbd> 拖移</th><td class="wrap">以畫面中心為基準捏合與旋轉（2 根手指以上）</td><td class="wrap">以固定手指的中心為基準捏合與旋轉</td></tr>
+              <tr><th scope="row">按住 <kbd class="kbd">⌥</kbd></th><td class="wrap">預先顯示手指將觸控的位置（舊版 Simulator 方式）</td><td class="wrap">-</td></tr>
+              <tr><th scope="row"><kbd class="kbd">⌥⇧</kbd> 拖移</th><td class="wrap">多根手指平行移動</td><td class="wrap">-</td></tr>
+              <tr><th scope="row"><kbd class="kbd">⌘</kbd> 拖移</th><td class="wrap">-</td><td class="wrap">固定手指保持按住，再加上游標的一根手指移動</td></tr>
+              <tr><th scope="row">觸控式軌跡板</th><td class="wrap" colspan="2">捏合與旋轉以雙指傳送，捲動則以單指拖移傳送</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="edges">邊緣手勢</h3>
+        <p>從畫面邊緣開始拖移，會以系統手勢傳送，例如主畫面指示條滑動、通知中心、控制中心。游標位於邊緣上時，右上角座標旁會標示是哪一側邊緣。</p>
+        <ul>
+          <li>以單指拖移時才會作用。</li>
+          <li>若要在邊緣附近進行 App 內的一般拖移，請按住 <kbd class="kbd">⌃</kbd> 再拖移。只有這一次會關閉系統手勢。</li>
+          <li>若要一律關閉，請關閉<span class="ui">設定 › 一般 › 從邊緣開始時作為系統手勢傳送</span>。</li>
+        </ul>
+
+        <h3 id="context-menu">右鍵選單</h3>
+        <p>在畫面上按右鍵，即可針對該位置直接執行以下動作。</p>
+        <ul>
+          <li>在此固定手指、清除所有固定手指</li>
+          <li>以 N 根手指在此點一下、按住、點兩下</li>
+          <li>將此處設為手勢起點、手勢終點</li>
+          <li>拷貝座標</li>
+        </ul>
+
+        <h3 id="precise">精確手勢（「手勢」標籤頁）</h3>
+        <p>難以徒手完成的動作，可在檢閱器的<span class="ui">手勢</span>標籤頁<span class="nw">(<kbd class="kbd">⌥⌘1</kbd>)</span>用數字調整。共有點一下、按住、拖移、滑動、捏合、旋轉、捏合和旋轉、邊緣、拖放 9 種。</p>
+        <ol class="step-list">
+          <li>選擇類型後，設定位置、手指數（最多 10 根）、間距、時間、半徑、旋轉角度與速度曲線。位置是相對於螢幕寬度與高度的比例（0~1）。</li>
+          <li>若要在畫面上點選位置，請按下方列中的指定位置按鈕，或選擇<span class="ui">指定手勢位置</span>工具。按一下設定起點，<kbd class="kbd">⇧</kbd> 按一下設定終點，拖移則決定方向與距離。</li>
+          <li>按<span class="ui">執行</span><span class="nw">(<kbd class="kbd">⌘↩</kbd>)</span>。執行中要停止時按 <kbd class="kbd">⌘.</kbd>。</li>
+          <li>滿意的話，用<span class="ui">加入情境</span><span class="nw">(<kbd class="kbd">⌘D</kbd>)</span>存起來。</li>
+        </ol>
+        <p>設定的路徑會預先畫在畫面上，並一併顯示時間、手指數與取樣數。</p>
+      </section>
+
+      <!-- 3. 글자 입력 -->
+      <section id="keyboard" aria-labelledby="keyboard-title">
+        <h2 id="keyboard-title"><span class="num" aria-hidden="true">03</span>文字輸入</h2>
+        <p class="section-intro">在裝置畫面上按一下後，用 Mac 鍵盤打字就會輸入到裝置，韓文也能直接輸入。<kbd class="kbd">⌘</kbd> 組合鍵不會傳到裝置，而是作為 GestureHub 的快速鍵。</p>
+        <p>與輸入相關的設定集中在檢閱器<span class="ui">裝置</span>標籤頁的<span class="ui">鍵盤</span>區塊。</p>
+        <ul>
+          <li><span class="ui">輸入方式</span>：在 Mac 鍵盤（以硬體鍵盤連接）與螢幕鍵盤之間選擇，也可以用 <kbd class="kbd">⇧⌘K</kbd> 切換。</li>
+          <li><span class="ui">顯示/隱藏螢幕鍵盤</span>：<kbd class="kbd">⌘K</kbd> 或控制列的鍵盤按鈕。</li>
+          <li><span class="ui">輸入語言</span>：立即切換裝置的輸入語言，<span class="ui">裝置 › 輸入語言</span>選單中也有。裝置上沒有的語言，請先用<span class="ui">加入鍵盤</span>加入。</li>
+          <li><span class="ui">跟隨 Mac 輸入方式（韓/英）</span>：開啟後，在 Mac 上切換輸入方式時，裝置的輸入語言也會跟著切換。預設為開啟。</li>
+          <li><span class="ui">要傳送的文字</span>：一次送出長句。英文與韓文以按鍵輸入，其他字元則以貼上方式輸入。</li>
+        </ul>
+        <p>若不想把按鍵輸入傳到裝置，請關閉<span class="ui">設定 › 一般 › 按一下畫面後，將 Mac 鍵盤輸入傳送到裝置</span>。</p>
+      </section>
+
+      <!-- 4. 버튼·회전·기기 메뉴 -->
+      <section id="device" aria-labelledby="device-title">
+        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>按鈕、旋轉與裝置選單</h2>
+        <p class="section-intro">硬體按鈕可從下方控制列、裝置邊框、檢閱器的「裝置」標籤頁，或選單列的<span class="ui">裝置</span>選單按下。</p>
+
+        <h3 id="control-bar">下方控制列（iPhone、iPad）</h3>
+        <div class="table-wrap" role="region" aria-label="控制列按鈕" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">按鈕</th><th scope="col">快速鍵</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">主畫面</th><td><kbd class="kbd">⇧⌘H</kbd></td></tr>
+              <tr><th scope="row">鎖定</th><td><kbd class="kbd">⌘L</kbd></td></tr>
+              <tr><th scope="row">調低音量 · 調高音量</th><td><kbd class="kbd">⇧⌘↓</kbd> · <kbd class="kbd">⇧⌘↑</kbd></td></tr>
+              <tr><th scope="row">向左旋轉 · 向右旋轉</th><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td></tr>
+              <tr><th scope="row">搖動</th><td><kbd class="kbd">⌃⌘Z</kbd></td></tr>
+              <tr><th scope="row">顯示/隱藏螢幕鍵盤</th><td><kbd class="kbd">⌘K</kbd></td></tr>
+              <tr><th scope="row">直接儲存截圖（桌面）</th><td><kbd class="kbd">⌘S</kbd></td></tr>
+              <tr><th scope="row">截圖儲存為</th><td><kbd class="kbd">⇧⌘S</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>開啟裝置邊框<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>後，可直接按一下邊框側面的按鈕。按一下會按下音量、電源或動作按鈕，按住則為長按。若要把截圖存到剪貼板而非檔案，請選擇<span class="ui">裝置 › 拷貝截圖</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>。</p>
+
+        <h3 id="device-tab">檢閱器的「裝置」標籤頁</h3>
+        <figure>
+          <img src="../../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="Catppuccin Latte 主題下打開檢閱器「裝置」標籤頁的畫面，可看到硬體按鈕方塊與主畫面、系統手勢方塊。">
+          <figcaption>「裝置」標籤頁。依裝置類別以方塊顯示對應的按鈕與系統手勢。</figcaption>
+        </figure>
+        <ul>
+          <li><span class="ui">硬體按鈕</span>：主畫面、鎖定（電源）、側邊、Siri、音量、Apple Pay。iPhone 上還有動作按鈕與相機控制。開啟<span class="ui">按住</span>後，按鈕會被按住 1.5 秒，可以檢查 Siri 或電源選單等動作。</li>
+          <li><span class="ui">主畫面與系統手勢</span>：一鍵傳送回到主畫面、App 切換器、通知中心、控制中心、返回。</li>
+          <li><span class="ui">畫面與環境</span>：裝置方向、螢幕模式（淺色、深色）、文字大小、增加對比、搖動。</li>
+          <li><span class="ui">URL 與深層連結</span>：在裝置上打開 <code>https://…</code> 或 <code>myapp://…</code> 網址。</li>
+          <li><span class="ui">記錄</span>：累積至今傳送過的操作與結果。</li>
+        </ul>
+
+        <h3 id="rotation">旋轉</h3>
+        <p>用 <kbd class="kbd">⌘←</kbd>、<kbd class="kbd">⌘→</kbd> 旋轉裝置。開啟<span class="ui">檢視 › 隨 App 方向自動旋轉鏡像</span>時，App 轉為橫向，畫面也會跟著轉。也可以在「裝置」標籤頁的<span class="ui">方向</span>直接選擇直向或橫向。</p>
+
+        <h3 id="device-menu">裝置選單</h3>
+        <p>選單列的<span class="ui">裝置</span>選單包含以下項目。</p>
+        <ul>
+          <li>主畫面、鎖定、調高/調低音量、搖動</li>
+          <li>顯示/隱藏螢幕鍵盤、用 Mac 鍵盤輸入/用螢幕鍵盤輸入、輸入語言</li>
+          <li>向左旋轉、向右旋轉、摺疊（僅限摺疊裝置）</li>
+          <li>儲存截圖（直接儲存）、截圖儲存為…、拷貝截圖</li>
+          <li>安裝並執行 GestureLab、加入裝置…、重新整理裝置列表</li>
+        </ul>
+
+        <h3 id="other-devices">Apple Watch · Apple TV · Vision Pro</h3>
+        <p>控制列與「裝置」標籤頁會依裝置類別而不同。</p>
+        <div class="mini-grid">
+          <div>
+            <h4>Apple Watch</h4>
+            <p>控制列上有按下錶冠<span class="nw">(<kbd class="kbd">⇧⌘H</kbd>)</span>、錶冠向上/向下與側邊按鈕。在螢幕上捲動即可像錶冠一樣旋轉。動作按鈕僅 Apple Watch Ultra 具備。</p>
+          </div>
+          <div>
+            <h4>Apple TV</h4>
+            <p>控制列上有 TV（主畫面，<kbd class="kbd">⇧⌘H</kbd>）、返回（選單，<kbd class="kbd">Esc</kbd>）與播放/暫停<span class="nw">(<kbd class="kbd">Space</kbd>)</span>。按一下畫面後，方向鍵與 Return 也能當作遙控器使用。</p>
+          </div>
+          <div>
+            <h4>Apple Vision Pro</h4>
+            <p>按一下是注視並捏合，拖移是捏住並拖動，<kbd class="kbd">⌥</kbd> 拖移是雙手捏合，<kbd class="kbd">⌘</kbd> 拖移是環繞旋轉視點，<kbd class="kbd">⌘⌥</kbd> 拖移是移動視點，捲動則是數位錶冠。</p>
+          </div>
+        </div>
+        <p>在 Vision Pro 的「裝置」標籤頁選擇<span class="ui">拖移方式</span>。移動視窗時用<span class="ui">跟隨視窗</span>，捲動列表時用<span class="ui">捲動</span>，會更貼合游標。<span class="ui">視點（頭部）</span>按鈕每次移動 25cm、旋轉 15°。Apple TV 與 Vision Pro 不會顯示左側工具列。</p>
+      </section>
+
+      <!-- 5. 접는 기기 -->
+      <section id="foldable" aria-labelledby="foldable-title">
+        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>摺疊裝置（iPhone Duo）</h2>
+        <p class="section-intro">打開像 iPhone Duo 這種有兩個螢幕的摺疊裝置時，控制列最前方會出現摺疊按鈕。移動鉸鏈時，GestureHub 會找到亮起的螢幕並顯示該螢幕。</p>
+
+        <h3 id="fold-buttons">控制列的摺疊按鈕</h3>
+        <div class="table-wrap" role="region" aria-label="摺疊狀態" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">按鈕</th><th scope="col">狀態</th><th scope="col">快速鍵</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">闔上</th><td class="wrap">完全摺起的狀態，外螢幕亮起。</td><td><kbd class="kbd">⌃⌘1</kbd></td></tr>
+              <tr><th scope="row">半展開</th><td class="wrap">鉸鏈 100°，像書本一樣立起的狀態。</td><td><kbd class="kbd">⌃⌘2</kbd></td></tr>
+              <tr><th scope="row">展開</th><td class="wrap">完全展開的狀態，內螢幕亮起。</td><td><kbd class="kbd">⌃⌘3</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>目前狀態的按鈕會以強調色顯示。同樣的動作也在<span class="ui">裝置 › 摺疊</span>選單中，此選單只有打開摺疊裝置時才會出現。</p>
+
+        <h3 id="hinge-angle">調整鉸鏈角度</h3>
+        <p>按摺疊按鈕旁的角度按鈕（例如 <span class="ui">180°</span>），會打開<span class="ui">鉸鏈角度</span>彈出式視窗。以 5° 為單位在 0° 到 180° 之間移動滑桿，放開後鉸鏈就會轉到該角度。摺到 100° 以下時，外螢幕會亮起。</p>
+        <p>在檢閱器<span class="ui">裝置</span>標籤頁最上方的<span class="ui">摺疊</span>區塊，也能更改狀態與角度，並確認目前<span class="ui">亮起的螢幕</span>是外螢幕還是內螢幕。</p>
+
+        <h3 id="lit-display">跟著亮起的螢幕切換畫面</h3>
+        <p>移動鉸鏈時，裝置中的外螢幕與內螢幕會一個熄滅、一個亮起。GestureHub 會等轉場動畫結束，再把鏡像與輸入目標移到亮起的螢幕，並依該螢幕的預設方向重新旋轉。闔上時的外螢幕，和展開時的內螢幕一樣，都能傳送點一下、拖移與多指手勢。即使代理程式或命令列更改了鉸鏈，也會每 2 秒確認亮起的螢幕並跟著切換。</p>
+        <div class="callout warn">
+          <p><span class="callout-title">注意事項</span>鉸鏈是透過系統的測試用功能移動，因此操作後 10 秒內會忽略實際的鉸鏈值。</p>
+        </div>
+
+        <h3 id="fold-automation">自動化摺疊</h3>
+        <ul>
+          <li>情境：在<span class="ui">加入步驟 › 鉸鏈</span>選擇闔上、半展開或展開。僅在摺疊裝置上出現。</li>
+          <li>命令列：<code>gesturectl hinge closed</code>、<code>book</code>、<code>open</code>、0~1 之間的數字，或 <code>90deg</code> 這類角度皆可。</li>
+          <li>MCP：對 <code>device_control</code> 工具傳入 <code>control: "hinge"</code> 與 <code>posture</code> 或 <code>value</code>。</li>
+        </ul>
+        <div class="terminal" role="group" aria-label="摺疊裝置指令範例">
+          <div class="term-bar"><i></i><i></i><i></i><span>終端機</span></div>
+<pre tabindex="0"><code><span class="c"># 建立 iPhone Duo 裝置並立即開機</span>
+<span class="p">$</span> gesturectl create "我的 Duo" "iPhone Duo" "iOS 27.0" --boot
+
+<span class="c"># 半展開、以角度指定、完全展開</span>
+<span class="p">$</span> gesturectl hinge book
+<span class="p">$</span> gesturectl hinge 120deg
+<span class="p">$</span> gesturectl hinge open
+
+<span class="c"># 確認目前亮起的螢幕</span>
+<span class="p">$</span> gesturectl displays</code></pre>
+        </div>
+      </section>
+
+      <!-- 6. 시나리오 -->
+      <section id="scenario" aria-labelledby="scenario-title">
+        <h2 id="scenario-title"><span class="num" aria-hidden="true">06</span>情境錄製與播放</h2>
+        <p class="section-intro">情境是將手勢、按鈕、文字輸入、畫面檢查等步驟依序串起來的流程。在檢閱器的<span class="ui">情境</span>標籤頁<span class="nw">(<kbd class="kbd">⌥⌘2</kbd>)</span>建立與執行。</p>
+        <figure>
+          <img src="../../assets/screens/scenario.jpg" width="1600" height="1091" loading="lazy" alt="Dracula 主題下，「情境」標籤頁中有多個步驟的畫面">
+          <figcaption>「情境」標籤頁。每個步驟都會顯示摘要，以及到下一個步驟前的等待時間。</figcaption>
+        </figure>
+
+        <h3 id="record">錄製直接操控</h3>
+        <ol class="step-list">
+          <li>按工具列的錄製按鈕，或按 <kbd class="kbd">⇧⌘R</kbd>。工具會切換為直接觸控，畫面上方會出現<span class="ui">錄製中 · 停止</span>標示。</li>
+          <li>像平常一樣操作畫面。多根手指、固定手指、邊緣手勢都會被記錄下來。</li>
+          <li>再按一次 <kbd class="kbd">⇧⌘R</kbd> 或按<span class="ui">錄製中 · 停止</span>，錄好的觸控就會作為一個步驟加入情境。第一次觸控前的等待時間會被剪掉。</li>
+        </ol>
+
+        <h3 id="add-steps">加入步驟</h3>
+        <p>在「手勢」標籤頁建立的手勢，用 <kbd class="kbd">⌘D</kbd> 加入。「情境」標籤頁下方的<span class="ui">加入步驟</span>選單包含以下項目。</p>
+        <dl class="defs">
+          <dt>操作</dt><dd>目前設定的手勢、等待 1 秒、硬體按鈕、輸入文字、方向、搖動</dd>
+          <dt>檢查</dt><dd>畫面檢查（與基準影像比較）、截圖</dd>
+          <dt>環境</dt><dd>固定狀態列（9:41）、還原狀態列、重新執行 GestureLab、位置、螢幕模式、文字大小、增加對比、鉸鏈（摺疊裝置）</dd>
+        </dl>
+
+        <h3 id="edit-steps">編輯步驟</h3>
+        <ul>
+          <li>拖移步驟即可調整順序。</li>
+          <li>取消勾選步驟左側的核取方塊，執行時就會略過。</li>
+          <li>在步驟上按右鍵，可選擇<span class="ui">僅執行此步驟</span>、<span class="ui">在「手勢」標籤頁中編輯</span>、<span class="ui">複製</span>、<span class="ui">刪除</span>。</li>
+        </ul>
+
+        <h3 id="run-scenario">執行與儲存</h3>
+        <ul>
+          <li><span class="ui">執行</span>會依序傳送各步驟。<span class="ui">測試</span>會在執行時判定畫面檢查步驟並記錄結果。要停止時按 <kbd class="kbd">⌘.</kbd>。</li>
+          <li>在情境名稱旁的 <span class="ui">…</span> 選單中，可新增情境、打開、儲存、儲存為。情境會存成 JSON 檔案，同一個檔案可直接用於 <code>gesturectl run</code> 與 MCP 的 <code>run_scenario</code>。</li>
+          <li>不知道從何開始的話，試試用<span class="ui">用基本手勢集填入</span>建立範例情境。</li>
+        </ul>
+      </section>
+
+      <!-- 7. 테스트 -->
+      <section id="testing" aria-labelledby="testing-title">
+        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>測試</h2>
+        <p class="section-intro">在檢閱器的<span class="ui">測試</span>標籤頁<span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span>以測試方式執行情境、輸出為 XCUITest 程式碼，以及執行猴子測試。</p>
+        <figure>
+          <img src="../../assets/screens/test.jpg" width="1600" height="1091" loading="lazy" alt="「測試」標籤頁。依序有情境測試、輸出 XCUITest、猴子測試、GestureLab 手勢驗證區塊。">
+          <figcaption>「測試」標籤頁。由上而下依序為情境測試、輸出 XCUITest、猴子測試、GestureLab 手勢驗證。</figcaption>
+        </figure>
+
+        <h3 id="screen-check">畫面檢查與基準影像</h3>
+        <ol class="step-list">
+          <li>在情境中加入<span class="ui">畫面檢查</span>步驟。</li>
+          <li>第一次執行測試時，當下的畫面會儲存為基準影像。</li>
+          <li>之後會與基準影像比較，不同像素超過容差（預設 1%）就判定為失敗，並保留實際畫面與差異影像。畫面上方有時鐘的狀態列區域不列入比較。</li>
+        </ol>
+        <p>基準影像會存在情境檔案旁的 <code>名稱.baselines</code> 檔案夾，執行結果則存在 <code>名稱.results</code> 檔案夾。按<span class="ui">結果檔案夾</span>按鈕可在 Finder 中打開。測試尚未儲存的情境時，會自動存到 App 支援檔案夾（<code>~/Library/Application Support/GestureHub/Scenarios</code>）。</p>
+        <p>如果畫面是刻意更改的，請開啟<span class="ui">重新儲存基準影像</span>並執行一次，這次的畫面就會成為新的基準。</p>
+
+        <h3 id="reports">JUnit 與輸出 XCUITest</h3>
+        <ul>
+          <li><span class="ui">JUnit</span>：將最近一次測試結果儲存為 CI 用的 JUnit XML。</li>
+          <li><span class="ui">輸出為 XCUITest 程式碼…</span>：輸入 App 的 Bundle ID，將情境轉換為 XCTest UI 測試程式碼。XCUITest 不支援的三指以上動作會以註解標示，該部分請用 <code>gesturectl</code> 執行。</li>
+        </ul>
+
+        <h3 id="monkey">猴子測試</h3>
+        <p>隨機傳送點一下、滑動、多指捏合等手勢，觀察 App 是否當機。設定 App 的 Bundle ID、手勢數（10~1000 次）與種子，然後按<span class="ui">開始猴子測試</span>。使用相同種子會重現相同順序。App 當機時可打開<span class="ui">當機記錄</span>，並把截至當時的手勢直接載入為<span class="ui">重現情境</span>。</p>
+      </section>
+
+      <!-- 8. 키보드 단축키 -->
+      <section id="shortcuts" aria-labelledby="shortcuts-title">
+        <h2 id="shortcuts-title"><span class="num" aria-hidden="true">08</span>鍵盤快速鍵</h2>
+        <p class="section-intro">符號說明：<kbd class="kbd">⌘</kbd> Command、<kbd class="kbd">⌥</kbd> Option、<kbd class="kbd">⇧</kbd> Shift、<kbd class="kbd">⌃</kbd> Control、<kbd class="kbd">⌫</kbd> Delete</p>
+
+        <div class="table-wrap shortcut-table" role="region" aria-label="操作與手勢快速鍵" tabindex="0">
+          <table>
+            <caption>操作與手勢</caption>
+            <thead><tr><th scope="col">快速鍵</th><th scope="col">動作</th></tr></thead>
+            <tbody>
+              <tr><td><kbd class="kbd">⌘1</kbd>~<kbd class="kbd">⌘5</kbd></td><td class="wrap">拖移時的手指數</td></tr>
+              <tr><td><kbd class="kbd">⌘⌫</kbd></td><td class="wrap">清除所有固定手指（已按一下畫面時也可按 <kbd class="kbd">Esc</kbd>）</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘R</kbd></td><td class="wrap">開始/停止錄製直接操控</td></tr>
+              <tr><td><kbd class="kbd">⌘↩</kbd></td><td class="wrap">執行選取的手勢</td></tr>
+              <tr><td><kbd class="kbd">⌘.</kbd></td><td class="wrap">停止執行中的手勢或情境</td></tr>
+              <tr><td><kbd class="kbd">⌘D</kbd></td><td class="wrap">加入情境</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap shortcut-table" role="region" aria-label="裝置快速鍵" tabindex="0">
+          <table>
+            <caption>裝置</caption>
+            <thead><tr><th scope="col">快速鍵</th><th scope="col">動作</th></tr></thead>
+            <tbody>
+              <tr><td><kbd class="kbd">⇧⌘H</kbd></td><td class="wrap">主畫面（Apple Watch 與 Vision Pro 為按下錶冠，Apple TV 為 TV 按鈕）</td></tr>
+              <tr><td><kbd class="kbd">⌘L</kbd></td><td class="wrap">鎖定</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘↑</kbd> · <kbd class="kbd">⇧⌘↓</kbd></td><td class="wrap">調高音量 · 調低音量</td></tr>
+              <tr><td><kbd class="kbd">⌃⌘Z</kbd></td><td class="wrap">搖動</td></tr>
+              <tr><td><kbd class="kbd">⌘K</kbd></td><td class="wrap">顯示/隱藏螢幕鍵盤</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">切換用 Mac 鍵盤輸入 · 用螢幕鍵盤輸入</td></tr>
+              <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">向左旋轉 · 向右旋轉</td></tr>
+              <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">闔上 · 半展開 · 展開（摺疊裝置）</td></tr>
+              <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">直接儲存截圖（macOS 截圖儲存位置，預設為桌面）</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">截圖儲存為</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">拷貝截圖</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘N</kbd></td><td class="wrap">加入裝置</td></tr>
+              <tr><td><kbd class="kbd">⌘R</kbd></td><td class="wrap">重新整理裝置列表</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap shortcut-table" role="region" aria-label="顯示方式與視窗快速鍵" tabindex="0">
+          <table>
+            <caption>顯示方式與視窗</caption>
+            <thead><tr><th scope="col">快速鍵</th><th scope="col">動作</th></tr></thead>
+            <tbody>
+              <tr><td><kbd class="kbd">⌥⌘I</kbd></td><td class="wrap">顯示/隱藏檢閱器</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd></td><td class="wrap">檢閱器的「手勢」、「情境」、「測試」、「裝置」標籤頁</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘F</kbd></td><td class="wrap">顯示裝置邊框</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘T</kbd></td><td class="wrap">顯示手指位置</td></tr>
+              <tr><td><kbd class="kbd">⌘,</kbd></td><td class="wrap">設定</td></tr>
+              <tr><td><kbd class="kbd">⌘/</kbd></td><td class="wrap">GestureHub 操作方式</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. gesturectl -->
+      <section id="cli" aria-labelledby="cli-title">
+        <h2 id="cli-title"><span class="num" aria-hidden="true">09</span>gesturectl 指令</h2>
+        <p class="section-intro">App 內附與 App 使用相同引擎的命令列工具 <code>gesturectl</code>，可在指令碼與 CI 中傳送相同的手勢。</p>
+        <p>位置在 <code>/Applications/GestureHub.app/Contents/MacOS/gesturectl</code>。經常使用的話，可在 Shell 設定檔中設定別名。完整指令請用 <code>gesturectl --help</code> 查看。</p>
+        <div class="terminal" role="group" aria-label="別名設定範例">
+          <div class="term-bar"><i></i><i></i><i></i><span>~/.zshrc</span></div>
+<pre tabindex="0"><code>alias gesturectl=/Applications/GestureHub.app/Contents/MacOS/gesturectl</code></pre>
+        </div>
+
+        <h3 id="cli-basics">座標與目標裝置</h3>
+        <ul>
+          <li>座標是相對於螢幕寬度與高度的 0~1 比例，左上角為 <code>0 0</code>，畫面正中央為 <code>0.5 0.5</code>。</li>
+          <li>目標裝置以 <code>--udid</code> 指定。省略時，依序選擇已租用的裝置、環境變數 <code>GESTUREHUB_UDID</code>、第一台空閒且已開機的裝置。</li>
+          <li>操作指令在執行期間會暫時租用裝置。若其他代理程式正在使用，會等待最多 <code>--wait</code> 秒（預設 30 秒）。</li>
+        </ul>
+
+        <h3 id="cli-gestures">傳送手勢</h3>
+        <div class="terminal" role="group" aria-label="手勢指令範例">
+          <div class="term-bar"><i></i><i></i><i></i><span>終端機</span></div>
+<pre tabindex="0"><code><span class="c"># 裝置列表（含租用與保護狀態）</span>
+<span class="p">$</span> gesturectl list
+
+<span class="c"># 以兩指在畫面中央點兩下</span>
+<span class="p">$</span> gesturectl tap 0.5 0.5 --fingers 2 --taps 2
+
+<span class="c"># 三指向上滑動</span>
+<span class="p">$</span> gesturectl swipe up --fingers 3
+
+<span class="c"># 五指向內捏合</span>
+<span class="p">$</span> gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5
+
+<span class="c"># 以三指旋轉 90 度</span>
+<span class="p">$</span> gesturectl rotate 0.5 0.5 --degrees 90 --fingers 3
+
+<span class="c"># 從下邊緣向上滑動回到主畫面</span>
+<span class="p">$</span> gesturectl edge bottom
+
+<span class="c"># 以兩指拖移</span>
+<span class="p">$</span> gesturectl drag 0.5 0.7 0.5 0.3 --fingers 2 --duration 0.5</code></pre>
+        </div>
+
+        <h3 id="cli-device">按鈕、輸入與畫面</h3>
+        <div class="terminal" role="group" aria-label="裝置指令範例">
+          <div class="term-bar"><i></i><i></i><i></i><span>終端機</span></div>
+<pre tabindex="0"><code><span class="p">$</span> gesturectl button home
+<span class="p">$</span> gesturectl button lock --hold 2
+<span class="p">$</span> gesturectl type "你好 GestureHub"
+<span class="p">$</span> gesturectl keyboard language ko
+<span class="p">$</span> gesturectl orientation landscapeLeft
+<span class="p">$</span> gesturectl ui appearance dark
+<span class="p">$</span> gesturectl screenshot screen.png</code></pre>
+        </div>
+
+        <h3 id="cli-tests">情境與 CI</h3>
+        <div class="terminal" role="group" aria-label="情境指令範例">
+          <div class="term-bar"><i></i><i></i><i></i><span>終端機</span></div>
+<pre tabindex="0"><code><span class="c"># 以測試方式執行情境並產生 JUnit 報告</span>
+<span class="p">$</span> gesturectl run login.json --junit report.xml
+
+<span class="c"># 在所有已開機的裝置上依序執行（基準影像依裝置分開）</span>
+<span class="p">$</span> gesturectl run login.json --all-devices
+
+<span class="c"># 若畫面是刻意更改的，重新儲存基準影像</span>
+<span class="p">$</span> gesturectl run login.json --update-baselines
+
+<span class="c"># 輸出為 XCUITest 程式碼</span>
+<span class="p">$</span> gesturectl export-xctest login.json --bundle com.example.App --out LoginUITests.swift
+
+<span class="c"># 以隨機手勢找出當機</span>
+<span class="p">$</span> gesturectl monkey --app com.example.App --count 200 --seed 42 --out repro.json</code></pre>
+        </div>
+        <p><code>run</code>、<code>monkey</code>、<code>selftest</code> 失敗時會以結束代碼 1 結束，可直接加入 GitHub Actions 或 Jenkins 步驟中。</p>
+
+        <h3 id="cli-library">裝置與執行階段管理</h3>
+        <p>建立裝置與安裝執行階段不需租用裝置即可執行。</p>
+        <div class="terminal" role="group" aria-label="裝置資料庫指令範例">
+          <div class="term-bar"><i></i><i></i><i></i><span>終端機</span></div>
+<pre tabindex="0"><code><span class="p">$</span> gesturectl runtimes --available
+<span class="p">$</span> gesturectl runtime install ios
+<span class="p">$</span> gesturectl devicetypes --family iPhone
+<span class="p">$</span> gesturectl create "測試手機" "iPhone 17 Pro" "iOS 27.0" --boot</code></pre>
+        </div>
+      </section>
+
+      <!-- 10. MCP -->
+      <section id="mcp" aria-labelledby="mcp-title">
+        <h2 id="mcp-title"><span class="num" aria-hidden="true">10</span>透過 MCP 連接 AI 代理程式</h2>
+        <p class="section-intro"><code>gesturectl mcp</code> 是透過標準輸入輸出（stdio）運作的 MCP 伺服器。代理程式會租用裝置，使用點一下、滑動、捏合、文字輸入、截圖、執行情境等 41 個工具。</p>
+
+        <h3 id="mcp-register">註冊</h3>
+        <p>在 Claude Code 中只要一行指令。<code>--owner</code> 指定的名稱，會讓 App 與其他代理程式看到「誰正在使用」。</p>
+        <div class="terminal" role="group" aria-label="Claude Code 註冊指令">
+          <div class="term-bar"><i></i><i></i><i></i><span>終端機</span></div>
+<pre tabindex="0"><code><span class="p">$</span> claude mcp add gesturehub -- \
+    /Applications/GestureHub.app/Contents/MacOS/gesturectl --owner my-agent mcp</code></pre>
+        </div>
+        <p>其他 MCP 用戶端也只要以 stdio 伺服器註冊相同的指令與參數即可。設定檔格式因用戶端而異，請依照各用戶端的說明。常見格式如下。</p>
+        <div class="terminal" role="group" aria-label="MCP 設定檔範例">
+          <div class="term-bar"><i></i><i></i><i></i><span>MCP 設定（JSON）</span></div>
+<pre tabindex="0"><code>{
+  "mcpServers": {
+    "gesturehub": {
+      "command": "/Applications/GestureHub.app/Contents/MacOS/gesturectl",
+      "args": ["--owner", "my-agent", "mcp"]
+    }
+  }
+}</code></pre>
+        </div>
+
+        <h3 id="mcp-flow">代理程式的使用流程</h3>
+        <ol class="step-list">
+          <li>用 <code>list_devices</code> 查看裝置與使用狀態。</li>
+          <li>用 <code>acquire_device</code> 租用裝置並取得 token。不給 udid 而改給名稱、執行階段、裝置類別等條件時，會挑選空閒的裝置，沒有的話會啟動關機中的裝置。開啟 <code>create</code> 則會建立新裝置。</li>
+          <li>呼叫操作工具時一併傳入 token。座標與命令列相同，為 0~1 比例。</li>
+          <li>用完後以 <code>release_device</code> 歸還。工作階段結束時，租用也會自動解除。</li>
+        </ol>
+
+        <h3 id="mcp-tools">工具分類</h3>
+        <dl class="defs">
+          <dt>裝置租用</dt><dd><code>list_devices</code>, <code>acquire_device</code>, <code>release_device</code>, <code>lease_status</code></dd>
+          <dt>手勢</dt><dd><code>tap</code>, <code>long_press</code>, <code>drag</code>, <code>swipe</code>, <code>pinch</code>, <code>rotate_gesture</code>, <code>edge_swipe</code>, <code>touch</code></dd>
+          <dt>按鈕與裝置</dt><dd><code>press_button</code>、<code>device_control</code>（鉸鏈、錶冠、側邊按鈕與動作按鈕、相機控制、TV 遙控器）、<code>set_orientation</code>、<code>list_displays</code></dd>
+          <dt>輸入</dt><dd><code>type_text</code>, <code>keyboard_status</code>, <code>set_hardware_keyboard</code>, <code>toggle_software_keyboard</code>, <code>set_input_language</code>, <code>add_keyboard</code></dd>
+          <dt>畫面與環境</dt><dd><code>screenshot</code>, <code>set_appearance</code>, <code>set_content_size</code>, <code>set_increase_contrast</code>, <code>get_ui_settings</code>, <code>set_location</code></dd>
+          <dt>App 與情境</dt><dd><code>launch_app</code>, <code>terminate_app</code>, <code>install_app</code>, <code>open_url</code>, <code>run_scenario</code></dd>
+          <dt>裝置與執行階段管理</dt><dd><code>list_runtimes</code>, <code>list_device_types</code>, <code>create_device</code>, <code>install_runtime</code>, <code>runtime_job_status</code>, <code>cancel_runtime_job</code>, <code>device_catalog</code>, <code>update_device_catalog</code></dd>
+        </dl>
+
+        <h3 id="lease">人與代理程式共用裝置（裝置租用）</h3>
+        <p>為了避免多個代理程式與使用者同時操作同一台模擬器，每台裝置都會設定租用。</p>
+        <ul>
+          <li>有人在 GestureHub 中操控時，代理程式不會拿走該裝置。停止操作約 20 秒後，裝置會回到可出借的狀態。</li>
+          <li>打開代理程式正在使用的裝置時，畫面上方會顯示「<span class="ui">名稱 使用中</span>」，畫面只能檢視。真的需要使用時請按<span class="ui">接管</span>。這時該代理程式的下一個操作會被拒絕，進行中的工作也可能失敗。</li>
+          <li>在裝置選單的<span class="ui">代理程式使用狀況</span>中，可查看誰為了什麼目的在使用、剩餘時間，並執行<span class="ui">強制釋放租用</span>。</li>
+          <li>若要讓代理程式完全不碰某台裝置，請在裝置選單中開啟<span class="ui">禁止代理程式使用（受保護裝置）</span>。命令列則是 <code>gesturectl protect --udid UDID</code>。</li>
+          <li>租用預設為 15 分鐘，每次使用工具時都會延長。不接受其他工作階段取得的 token。</li>
+        </ul>
+        <div class="terminal" role="group" aria-label="在命令列使用租用的範例">
+          <div class="term-bar"><i></i><i></i><i></i><span>終端機</span></div>
+<pre tabindex="0"><code><span class="c"># 依條件租用裝置並取得 token</span>
+<span class="p">$</span> gesturectl lease acquire --name "iPhone 17 Pro" --runtime "iOS 27.0" \
+    --purpose "登入測試" --json
+
+<span class="c"># 以取得的 token 操作，完成後歸還</span>
+<span class="p">$</span> gesturectl --lease TOKEN swipe up --fingers 3
+<span class="p">$</span> gesturectl lease release --lease TOKEN</code></pre>
+        </div>
+      </section>
+
+      <!-- 11. 자체 시험 -->
+      <section id="selftest" aria-labelledby="selftest-title">
+        <h2 id="selftest-title"><span class="num" aria-hidden="true">11</span>自我測試（GestureLab）</h2>
+        <p class="section-intro">GestureLab 是內建於 GestureHub 的驗證用 iOS App。它會傳送標準手勢，並判定 App 的 UIKit 辨識器是否如預期辨識。可用來確認在目前的 Xcode 與執行階段中，多點觸控是否正確送達。</p>
+        <h3 id="selftest-app">在 App 中</h3>
+        <ol class="step-list">
+          <li>選擇<span class="ui">裝置 › 安裝並執行 GestureLab</span>，或在「測試」標籤頁的<span class="ui">GestureLab 手勢驗證</span>中按<span class="ui">安裝並執行</span>。</li>
+          <li>按<span class="ui">全部驗證</span>。每個項目都會顯示是否通過，上方會顯示通過數量。</li>
+          <li>展開項目列表即可逐一重新執行。將游標移到失敗的項目上，就能看到缺少了什麼。</li>
+        </ol>
+        <h3 id="selftest-cli">在命令列中</h3>
+        <div class="terminal" role="group" aria-label="自我測試指令範例">
+          <div class="term-bar"><i></i><i></i><i></i><span>終端機</span></div>
+<pre tabindex="0"><code><span class="c"># 驗證標準手勢集（需已安裝 GestureLab）</span>
+<span class="p">$</span> gesturectl selftest
+
+<span class="c"># 只執行名稱含 "90°" 的項目(三指旋轉)</span>
+<span class="p">$</span> gesturectl selftest --only 90°
+
+<span class="c"># 建立 GestureLab 範例情境並以測試方式執行</span>
+<span class="p">$</span> gesturectl example lab.json
+<span class="p">$</span> gesturectl run lab.json</code></pre>
+        </div>
+        <p>每個項目會印出 <code>PASS</code> 或 <code>FAIL</code>，只要有一項失敗，就會以結束代碼 1 結束。</p>
+      </section>
+
+      <!-- 12. 설정과 테마 -->
+      <section id="settings" aria-labelledby="settings-title">
+        <h2 id="settings-title"><span class="num" aria-hidden="true">12</span>設定與主題</h2>
+        <p class="section-intro">用 <kbd class="kbd">⌘,</kbd> 打開設定，有<span class="ui">一般</span>、<span class="ui">主題</span>、<span class="ui">進階</span>標籤頁。</p>
+        <dl class="defs">
+          <dt>一般</dt><dd>顯示裝置邊框、顯示觸控的手指與拖尾、隨 App 方向自動旋轉鏡像、多指間距、邊緣系統手勢、傳送 Mac 鍵盤輸入</dd>
+          <dt>主題</dt><dd>系統、淺色、深色，以及 12 種開發工具配色（Catppuccin、Dracula、GitHub、Gruvbox、Nord、One Dark、Solarized、Tokyo Night）。開啟透明度後，桌面會從裝置後方的畫布透出。若開啟了「輔助使用」中的「減少透明度」，則會以不透明方式繪製。</dd>
+          <dt>進階</dt><dd>目前使用的 Xcode Developer 目錄、裝置邊框位置、<code>gesturectl</code> 位置</dd>
+        </dl>
+        <p>在<span class="ui">檢視 › 主題</span>中可快速切換主題。在<span class="ui">瀏覽主題</span>中可將公開儲存庫 <a href="https://github.com/bbdyno/gesturehub-themes">gesturehub-themes</a> 的主題下載到 App 中，也可以把 <code>.ghtheme</code> 檔案拖到設定視窗，或在 Finder 中打開來匯入。</p>
+      </section>
+
+      <!-- 13. 문제 해결 -->
+      <section id="trouble" aria-labelledby="trouble-title">
+        <h2 id="trouble-title"><span class="num" aria-hidden="true">13</span>疑難排解</h2>
+
+        <h3 id="t-connect">出現「無法連線到 CoreSimulator」</h3>
+        <p>這表示找不到 Xcode。GestureHub 會依序尋找環境變數 <code>DEVELOPER_DIR</code>、<code>xcode-select -p</code> 指向的 Xcode，兩者都沒有時使用 <code>/Applications/Xcode.app</code>。如果只選取了 Command Line Tools，請改選 Xcode。目前使用的路徑可在<span class="ui">設定 › 進階</span>中確認。</p>
+        <div class="terminal" role="group" aria-label="確認 Xcode 路徑的指令">
+          <div class="term-bar"><i></i><i></i><i></i><span>終端機</span></div>
+<pre tabindex="0"><code><span class="p">$</span> xcode-select -p
+<span class="p">$</span> sudo xcode-select -s /Applications/Xcode.app</code></pre>
+        </div>
+
+        <h3 id="t-no-device">裝置不在列表中，或畫面是空白的</h3>
+        <p>從工具列裝置選單的<span class="ui">開機並打開</span>啟動裝置，或按 <kbd class="kbd">⌘R</kbd> 重新讀取列表。沒有合適的裝置時，請在<span class="ui">加入裝置…</span><span class="nw">(<kbd class="kbd">⇧⌘N</kbd>)</span>中建立。模擬器關機或重新啟動時會顯示「正在重新連線」，重新開機後會自動連接。</p>
+
+        <h3 id="t-blocked">按畫面沒有反應</h3>
+        <ul>
+          <li>畫面上方顯示「<span class="ui">名稱 使用中</span>」時，表示代理程式正在租用該裝置。請等它結束，或按<span class="ui">接管</span>。</li>
+          <li>手勢或情境執行中時，直接操控會被擋住。按 <kbd class="kbd">⌘.</kbd> 停止。</li>
+          <li><span class="ui">放置手指</span>工具不會傳送觸控。請切換為<span class="ui">直接觸控</span>工具。</li>
+        </ul>
+
+        <h3 id="t-edge">在邊緣附近拖移就回到主畫面</h3>
+        <p>這是因為邊緣手勢已開啟。按住 <kbd class="kbd">⌃</kbd> 拖移可暫時關閉，也可以在<span class="ui">設定 › 一般</span>中完全關閉。</p>
+
+        <h3 id="t-typing">鍵盤輸入沒有傳到裝置，或語言不對</h3>
+        <ul>
+          <li>請先在裝置畫面上按一下。按鍵輸入要在按一下畫面後才會傳送。</li>
+          <li><kbd class="kbd">⌘</kbd> 組合鍵會作為 App 快速鍵，不會傳到裝置。</li>
+          <li>出現「裝置上沒有韓文鍵盤」之類的提示時，請在「裝置」標籤頁的<span class="ui">鍵盤</span>區塊用<span class="ui">加入鍵盤</span>加入該語言。</li>
+        </ul>
+
+        <h3 id="t-hinge">更改鉸鏈後沒有立即反映</h3>
+        <p>操作鉸鏈後的 10 秒內，因為測試用鎖定，實際的鉸鏈值會被忽略。請稍候再更改。畫面切換最多可能需要約 3 秒。</p>
+
+        <h3 id="t-baseline">畫面檢查步驟一直失敗</h3>
+        <p>請在「測試」標籤頁的結果預覽或<span class="ui">結果檔案夾</span>中查看實際畫面與差異影像。如果畫面是刻意更改的，請開啟<span class="ui">重新儲存基準影像</span>並執行一次，或在 <code>gesturectl run</code> 加上 <code>--update-baselines</code>。在多台裝置上執行時使用 <code>--all-devices</code>，基準影像會依裝置分開。</p>
+
+        <h3 id="t-cli">gesturectl 顯示「沒有空閒且已開機的模擬器」</h3>
+        <p>已開機的裝置全都是受保護裝置，或正由其他代理程式使用。請用 <code>gesturectl list</code> 查看狀態，再以 <code>--udid</code> 選擇裝置，或用 <code>--wait</code> 延長等待時間。</p>
+
+        <h3 id="t-lab">「未安裝 GestureLab」</h3>
+        <p>請先用<span class="ui">裝置 › 安裝並執行 GestureLab</span>安裝到目前的裝置。自我測試與範例情境需要 GestureLab 才能運作。</p>
+
+        <h3 id="t-xcode">更新 Xcode 後運作不正常</h3>
+        <p>GestureHub 使用 Xcode 的非公開框架。Xcode 大幅變動時，部分功能可能會停止運作，屆時會告訴你哪些功能無法使用。三指以上的訊息格式已在 iOS 27.0 執行階段上驗證。若問題持續，請在 <a href="https://github.com/bbdyno/GestureHub/issues">GitHub issue</a> 中附上 Xcode 版本、執行階段與裝置類型回報。</p>
+      </section>
+
+      <!-- 14. 개인정보·라이선스 -->
+      <section id="privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title"><span class="num" aria-hidden="true">14</span>隱私權與授權</h2>
+        <h3 id="privacy-data">隱私權</h3>
+        <p>GestureHub 沒有帳號、廣告，也不收集使用統計資料。情境、基準影像、主題與裝置租用記錄全都儲存在你的 Mac 上（<code>~/Library/Application Support/GestureHub</code>，以及情境檔案旁的檔案夾）。</p>
+        <p>只有以下情況會連上網路，而且都只會下載，不會傳送你的資訊。</p>
+        <ul>
+          <li>檢查裝置目錄：每天一次從 <a href="https://github.com/bbdyno/gesturehub-devices">gesturehub-devices</a> 儲存庫下載目錄。</li>
+          <li>瀏覽主題：打開設定中的主題畫面時，從 <a href="https://github.com/bbdyno/gesturehub-themes">gesturehub-themes</a> 儲存庫下載列表。</li>
+          <li>下載執行階段：在「加入裝置」視窗中查看或下載執行階段列表時，會連線到 Apple 伺服器。</li>
+        </ul>
+        <h3 id="license">授權</h3>
+        <p>GestureHub 是採用 <a href="https://github.com/bbdyno/GestureHub/blob/main/LICENSE">GPL-3.0</a> 授權的免費開放原始碼軟體。檢閱器圖示使用 Phosphor Icons（MIT）與 Lucide（ISC）。詳細聲明請見 <a href="https://github.com/bbdyno/GestureHub/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>。</p>
+        <p>Apple、Xcode、iPhone、iPad、Apple Watch、Apple TV、Vision Pro 是 Apple Inc. 的商標。GestureHub 與 Apple 無關。</p>
+        <p>錯誤回報與建議，請透過 <a href="https://github.com/bbdyno/GestureHub/issues">GitHub issue</a> 告訴我們。運作原理與限制整理在<a href="https://github.com/bbdyno/GestureHub/blob/main/ARCHITECTURE.md">技術筆記</a>中。</p>
+        <a class="back-top" href="#top">回到頂端</a>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="brand">
+        <img src="../../assets/icon-64.png" alt="" width="24" height="24">
+        <span>GestureHub</span>
+      </div>
+      <p>GPL-3.0 · Apple、Xcode、iPhone、Vision Pro 是 Apple Inc. 的商標。GestureHub 與 Apple 無關。</p>
+      <nav aria-label="頁尾連結">
+        <a href="../">首頁</a>
+        <a href="https://github.com/bbdyno/GestureHub">GitHub</a>
+        <a href="https://github.com/bbdyno/GestureHub/issues">Issue</a>
+        <a href="https://github.com/bbdyno/gesturehub-themes">主題</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../../guide/guide.js?v=76517ee9" defer></script>
+</body>
+</html>

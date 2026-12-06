@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Посібник - GestureHub</title>
+  <meta name="description" content="Посібник користувача GestureHub: встановлення й перший запуск, пряме керування кількома пальцями, апаратні кнопки й складні пристрої, запис сценаріїв і тести, команди gesturectl і підключення MCP, розв’язання проблем. Усе по черзі.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
+  <meta property="og:title" content="Посібник GestureHub">
+  <meta property="og:description" content="Як користуватися GestureHub, що надсилає справжній мультитач у симулятор Xcode: від початку до кінця.">
+  <meta property="og:image" content="https://bbdyno.github.io/GestureHub/assets/og.jpg">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://bbdyno.github.io/GestureHub/uk/guide/">
+  <meta property="og:url" content="https://bbdyno.github.io/GestureHub/uk/guide/">
+  <meta property="og:site_name" content="GestureHub">
+  <meta property="og:locale" content="uk_UA">
+  <link rel="icon" href="../../assets/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="../../assets/icon-256.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../../styles.css?v=a9532896">
+  <link rel="stylesheet" href="../../guide/guide.css?v=fb263f51">
+  <link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/">
+  <link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/">
+  <link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/">
+  <link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/">
+  <link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/">
+  <link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/">
+  <link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/">
+  <link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/">
+  <link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/">
+  <link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/">
+  <link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/">
+  <link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/">
+  <link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/">
+  <link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/">
+  <link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/">
+</head>
+<body class="guide-page">
+  <a class="skip-link" href="#content">Перейти до вмісту</a>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="../" aria-label="GestureHub: на головну">
+      <img src="../../assets/icon-64.png" alt="" width="28" height="28">
+      <span>GestureHub</span>
+    </a>
+    <nav class="links" aria-label="Головне меню">
+      <a href="../">Головна</a>
+      <a href="../#features">Функції</a>
+      <a href="../#automation">Автоматизація</a>
+      <a href="./" aria-current="page">Посібник</a>
+      <a href="../#faq">Запитання й відповіді</a>
+    </nav>
+    <div class="nav-cta">
+      <details class="lang-menu">
+        <summary aria-label="Мова: Українська"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm0 0c2.4 2.5 3.6 5.6 3.6 9.25S14.4 18.75 12 21.25M12 2.75C9.6 5.25 8.4 8.35 8.4 12s1.2 6.75 3.6 9.25M3.2 9h17.6M3.2 15h17.6"/></svg><span>Українська</span></summary>
+        <ul>
+          <li><a href="../../guide/" hreflang="en" lang="en">English</a></li>
+          <li><a href="../../ko/guide/" hreflang="ko" lang="ko">한국어</a></li>
+          <li><a href="../../ja/guide/" hreflang="ja" lang="ja">日本語</a></li>
+          <li><a href="../../zh-hans/guide/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+          <li><a href="../../zh-hant/guide/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a></li>
+          <li><a href="../../ar/guide/" hreflang="ar" lang="ar">العربية</a></li>
+          <li><a href="../../de/guide/" hreflang="de" lang="de">Deutsch</a></li>
+          <li><a href="../../fr/guide/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="../../es/guide/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="../../it/guide/" hreflang="it" lang="it">Italiano</a></li>
+          <li><a href="../../pt/guide/" hreflang="pt" lang="pt">Português</a></li>
+          <li><a href="../../nl/guide/" hreflang="nl" lang="nl">Nederlands</a></li>
+          <li><a href="../../pl/guide/" hreflang="pl" lang="pl">Polski</a></li>
+          <li><a href="../../ru/guide/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../../uk/guide/" hreflang="uk" lang="uk" aria-current="true">Українська</a></li>
+          <li><a href="../../sv/guide/" hreflang="sv" lang="sv">Svenska</a></li>
+        </ul>
+      </details>
+      <a class="icon-link" href="https://github.com/bbdyno/GestureHub" aria-label="Репозиторій на GitHub">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+      <a class="btn btn-small" href="../#download">Завантажити</a>
+    </div>
+  </header>
+
+  <main id="top" class="guide-shell">
+    <header class="guide-hero">
+      <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> Посібник</p>
+      <h1>Посібник GestureHub</h1>
+      <p class="lead">По черзі: від встановлення до керування кількома пальцями, складних пристроїв, тестів на сценаріях і автоматизації через <code>gesturectl</code> та MCP. Можна читати лише потрібні розділи.</p>
+      <ul class="hero-meta" aria-label="Для якої версії цей посібник">
+        <li>Для GestureHub 1.0.4</li>
+        <li>macOS 26 або новіша · Apple Silicon</li>
+        <li>Безкоштовно · GPL-3.0</li>
+      </ul>
+    </header>
+
+    <details class="toc" id="toc" open>
+      <summary>Зміст <span class="toc-current" aria-hidden="true"></span></summary>
+      <nav aria-label="Зміст">
+        <p class="toc-title">Зміст</p>
+        <ol>
+          <li><a href="#start">Початок роботи</a></li>
+          <li><a href="#touch">Керування екраном</a></li>
+          <li><a href="#keyboard">Введення тексту</a></li>
+          <li><a href="#device">Кнопки, обертання й меню «Пристрій»</a></li>
+          <li><a href="#foldable">Складні пристрої (iPhone Duo)</a></li>
+          <li><a href="#scenario">Запис і відтворення сценаріїв</a></li>
+          <li><a href="#testing">Тести</a></li>
+          <li><a href="#shortcuts">Клавіатурні скорочення</a></li>
+          <li><a href="#cli">Команди gesturectl</a></li>
+          <li><a href="#mcp">Підключення ШІ-агентів через MCP</a></li>
+          <li><a href="#selftest">Самоперевірка (GestureLab)</a></li>
+          <li><a href="#settings">Параметри й теми</a></li>
+          <li><a href="#trouble">Розв’язання проблем</a></li>
+          <li><a href="#privacy">Конфіденційність і ліцензія</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <article class="doc" id="content" tabindex="-1">
+
+      <!-- 1. 시작하기 -->
+      <section id="start" aria-labelledby="start-title">
+        <h2 id="start-title"><span class="num" aria-hidden="true">01</span>Початок роботи</h2>
+        <p class="section-intro">GestureHub надсилає справжній мультитач у симулятор Xcode. Встановіть програму, виберіть пристрій, і можна починати.</p>
+
+        <h3 id="requirements">Системні вимоги</h3>
+        <dl class="defs">
+          <dt>macOS</dt><dd>macOS 26 або новіша, Mac з Apple Silicon</dd>
+          <dt>Xcode</dt><dd>Мають бути встановлені Xcode і середовища виконання симулятора. Перевірено на Xcode 27.2.</dd>
+          <dt>Цільові пристрої</dt><dd>Симулятори iPhone, iPad, Apple Watch, Apple TV і Apple Vision Pro. Реальні пристрої (iPhone через USB або Wi-Fi) не підтримуються.</dd>
+        </dl>
+
+        <h3 id="install">Встановлення</h3>
+        <ol class="step-list">
+          <li><a href="https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg">Завантажте GestureHub.dmg.</a></li>
+          <li>Відкрийте DMG і перетягніть GestureHub у папку «Програми».</li>
+          <li>Запустіть GestureHub. Програма підписана Developer ID і нотаризована Apple, тому відкривається одразу.</li>
+        </ol>
+        <p>GestureHub напряму використовує фреймворки симулятора з Xcode, тому поширюється через GitHub, а не App Store. Попередні версії та список змін є на <a href="https://github.com/bbdyno/GestureHub/releases">сторінці релізів</a>.</p>
+
+        <h3 id="first-run">Перший запуск і вибір пристрою</h3>
+        <p>Якщо жоден симулятор не запущено, у центрі з’явиться <span class="ui">Виберіть симулятор для керування</span>. Натисніть <span class="ui">Відкрити</span> для запущеного пристрою або <span class="ui">Запустити</span> для вимкненого iPhone чи iPad, щоб підключитися.</p>
+        <p>Далі пристрій змінюється в <strong>меню пристроїв</strong> ліворуч на панелі інструментів вікна. Це те саме місце, де в Xcode вибирають ціль запуску.</p>
+        <ul>
+          <li><span class="ui">Виконується</span>: запущені пристрої. Виберіть пристрій, і він одразу підключиться.</li>
+          <li><span class="ui">Запустити й відкрити</span>: вимкнені пристрої за сімействами (iPhone, iPad, Apple Watch, Apple TV, Apple Vision). Виберіть пристрій, і він увімкнеться та підключиться.</li>
+          <li>Для поточного пристрою доступні <span class="ui">Встановити й запустити GestureLab</span>, <span class="ui">Заборонити агентам (захищений пристрій)</span> і <span class="ui">Вимкнути пристрій</span>.</li>
+          <li><span class="ui">Оновити список</span><span class="nw">(<kbd class="kbd">⌘R</kbd>)</span>. Коли ви створюєте або вмикаєте симулятор, список оновлюється сам.</li>
+        </ul>
+
+        <h4>Створення нового пристрою</h4>
+        <p>Якщо потрібного пристрою немає, відкрийте <span class="ui">Пристрій › Додати пристрій…</span><span class="nw">(<kbd class="kbd">⇧⌘N</kbd>)</span>. На вкладці <span class="ui">Новий пристрій</span> виберіть тип пристрою й середовище виконання та натисніть <span class="ui">Створити пристрій</span>. Якщо ввімкнено параметр <span class="ui">Увімкнути після створення</span>, пристрій одразу запуститься. Якщо встановлених середовищ виконання немає, на вкладці <span class="ui">Середовище виконання</span> завантажте його із сервера Apple або додайте заздалегідь завантажений образ диска.</p>
+        <figure>
+          <img src="../../assets/screens/library.jpg" width="1520" height="1120" loading="lazy" alt="Вікно додавання пристрою. Ліворуч список типів iPhone, праворуч назва, середовище виконання й параметр «Увімкнути після створення».">
+          <figcaption>Вікно додавання пристрою з вкладками «Новий пристрій», «Середовище виконання» і «Каталог пристроїв».</figcaption>
+        </figure>
+
+        <h3 id="layout">Інтерфейс</h3>
+        <figure>
+          <picture>
+            <source media="(prefers-color-scheme: light)" srcset="../assets/screens/hero-light.jpg">
+            <img src="../../assets/screens/hero-dark.jpg" width="1600" height="1091" loading="lazy" alt="Головне вікно GestureHub. У центрі екран iPhone, ліворуч панель інструментів, угорі рядок підказок, унизу панель апаратних кнопок, праворуч інспектор із налаштуваннями жестів.">
+          </picture>
+          <figcaption>Екран пристрою в центрі оточують панель інструментів, рядок підказок, панель керування та інспектор.</figcaption>
+        </figure>
+        <ul>
+          <li><strong>Панель інструментів ліворуч</strong>: три інструменти, кількість пальців під час перетягування й кількість закріплених пальців.</li>
+          <li><strong>Рядок підказок угорі</strong>: показує, що зробить натиснута зараз комбінація клавіш. Запам’ятовувати нічого не треба, можна вчитися на ходу.</li>
+          <li><strong>Координати праворуч угорі</strong>: положення курсора в пунктах (pt), а над краєм екрана вказано, який це край.</li>
+          <li><strong>Панель керування внизу</strong>: кнопки пристрою, як-от «Додому», блокування, гучність і поворот.</li>
+          <li><strong>Інспектор праворуч</strong>: вкладки <span class="ui">Жести</span>, <span class="ui">Сценарій</span>, <span class="ui">Тест</span> і <span class="ui">Пристрій</span>. <kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd> перемикають вкладки, <kbd class="kbd">⌥⌘I</kbd> показує або ховає інспектор.</li>
+          <li><strong>Праворуч на панелі інструментів вікна</strong>: кнопки запису, рамки пристрою<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, показу пальців<span class="nw">(<kbd class="kbd">⇧⌘T</kbd>)</span> та інспектора.</li>
+        </ul>
+        <p>Коротку довідку з керування завжди можна відкрити в <span class="ui">Довідка › Керування в GestureHub</span><span class="nw">(<kbd class="kbd">⌘/</kbd>)</span>.</p>
+      </section>
+
+      <!-- 2. 화면 조작 -->
+      <section id="touch" aria-labelledby="touch-title">
+        <h2 id="touch-title"><span class="num" aria-hidden="true">02</span>Керування екраном</h2>
+        <p class="section-intro">Усе, що ви робите мишею чи трекпедом на екрані пристрою в центрі, надходить у симулятор як мультитач. Пальці, що торкаються, видно з номерами й траєкторіями.</p>
+
+        <h3 id="tools">Три інструменти</h3>
+        <p>Інструмент вибирається вгорі панелі інструментів ліворуч або в <span class="ui">Керування › Інструменти</span>.</p>
+        <dl class="defs">
+          <dt>Прямий дотик</dt><dd>Інструмент за замовчуванням. Клацання й перетягування одразу стають дотиками.</dd>
+          <dt>Розміщення пальців</dt><dd>Клацанням ви ставите палець, перетягуванням пересуваєте його, а клацанням по ньому прибираєте. Цей інструмент дотиків не надсилає. Розмістіть пальці, поверніться до прямого дотику й перетягніть: торкнуться всі пальці разом.</dd>
+          <dt>Вказання положення жесту</dt><dd>Задайте на екрані початкову й кінцеву точки жесту, вибраного в інспекторі. Докладніше в розділі <a href="#precise">Точні жести</a>.</dd>
+        </dl>
+
+        <h3 id="tap-drag">Дотик і перетягування</h3>
+        <ul>
+          <li><strong>Клацання</strong> дає дотик, <strong>подвійне клацання</strong> дає подвійний дотик, а <strong>перетягування</strong> веде палець екраном, не відриваючи його.</li>
+          <li>Скільки пальців торкається під час перетягування, задають кнопки <span class="ui">+</span> і <span class="ui">-</span> на панелі інструментів або <kbd class="kbd">⌘1</kbd>~<kbd class="kbd">⌘5</kbd>. Поставте 3 й потягніть угору, і вийде посування трьома пальцями.</li>
+          <li>Відстань між пальцями змінюється в <span class="ui">Параметри › Загальні › Відстань між пальцями</span>.</li>
+        </ul>
+
+        <h3 id="pins">Закріплені пальці</h3>
+        <p>Закріпіть пальці в потрібних точках і рухайте їх усі разом. Знадобиться там, де важливе положення пальців, наприклад для щипка п’ятьма пальцями.</p>
+        <ol class="step-list">
+          <li>Утримуючи <kbd class="kbd">⇧</kbd>, клацніть екран, і в цій точці закріпиться палець. Можна поставити до 10 пальців.</li>
+          <li><kbd class="kbd">⇧</kbd>-клацання по закріпленому пальцю прибирає його, а <kbd class="kbd">⇧</kbd>-перетягування переміщує.</li>
+          <li>Якщо є закріплені пальці, звичайне клацання торкається екрана одразу всіма ними, а перетягування рухає їх разом.</li>
+          <li>Закінчивши, натисніть <kbd class="kbd">Esc</kbd>, кнопку очищення на панелі інструментів або виберіть <span class="ui">Керування › Прибрати всі закріплені пальці</span><span class="nw">(<kbd class="kbd">⌘⌫</kbd>)</span>.</li>
+        </ol>
+
+        <h3 id="modifiers">Щипок, обертання й паралельне зміщення</h3>
+        <div class="table-wrap" role="region" aria-label="Дії з модифікаторами" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Введення</th><th scope="col">Без закріплених пальців</th><th scope="col">Із закріпленими пальцями</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><kbd class="kbd">⌥</kbd>-перетягування</th><td class="wrap">Щипок і обертання навколо центру екрана (від 2 пальців)</td><td class="wrap">Щипок і обертання навколо центру закріплених пальців</td></tr>
+              <tr><th scope="row">Утримання <kbd class="kbd">⌥</kbd></th><td class="wrap">Заздалегідь показує, де торкнуться пальці (як у старому Simulator)</td><td class="wrap">-</td></tr>
+              <tr><th scope="row"><kbd class="kbd">⌥⇧</kbd>-перетягування</th><td class="wrap">Паралельне зміщення кількох пальців</td><td class="wrap">-</td></tr>
+              <tr><th scope="row"><kbd class="kbd">⌘</kbd>-перетягування</th><td class="wrap">-</td><td class="wrap">Закріплені пальці лишаються на місці, рухається лише доданий палець під курсором</td></tr>
+              <tr><th scope="row">Трекпед</th><td class="wrap" colspan="2">Щипок і обертання передаються двома пальцями, прокручування передається перетягуванням одного пальця</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="edges">Жести від краю</h3>
+        <p>Перетягування, розпочате від краю екрана, надсилається як системний жест: посування індикатора «Додому», Центр сповіщень, Центр керування тощо. Коли курсор над краєм, поруч із координатами праворуч угорі показано, який це край.</p>
+        <ul>
+          <li>Працює під час перетягування одним пальцем.</li>
+          <li>Щоб зробити біля краю звичайне перетягування всередині програми, утримуйте <kbd class="kbd">⌃</kbd>. Так системний жест вимикається лише цього разу.</li>
+          <li>Щоб вимкнути його назовсім, вимкніть <span class="ui">Параметри › Загальні › Надсилати жести від краю як системні</span>.</li>
+        </ul>
+
+        <h3 id="context-menu">Контекстне меню</h3>
+        <p>Клацніть екран правою кнопкою, щоб одразу зробити з цією точкою таке.</p>
+        <ul>
+          <li>Закріпити тут палець, прибрати всі закріплені пальці</li>
+          <li>Дотик тут N пальцями, тривале натискання, подвійний дотик</li>
+          <li>Зробити цю точку початком або кінцем жесту</li>
+          <li>Скопіювати координати</li>
+        </ul>
+
+        <h3 id="precise">Точні жести (вкладка «Жести»)</h3>
+        <p>Дії, які важко виконати рукою, задаються числами на вкладці <span class="ui">Жести</span><span class="nw">(<kbd class="kbd">⌥⌘1</kbd>)</span> інспектора. Доступно 9 видів: дотик, тривале натискання, перетягування, посування, щипок, обертання, щипок і обертання, край і перенесення.</p>
+        <ol class="step-list">
+          <li>Виберіть вид і задайте положення, кількість пальців (до 10), відстань між ними, тривалість, радіус, кут обертання й криву швидкості. Положення задається як частка ширини й висоти екрана (0~1).</li>
+          <li>Щоб вказати положення на екрані, натисніть кнопку вказання положення на нижній панелі або виберіть інструмент <span class="ui">Вказання положення жесту</span>. Клацання задає початкову точку, <kbd class="kbd">⇧</kbd>-клацання задає кінцеву, а перетягування задає напрямок і відстань.</li>
+          <li>Натисніть <span class="ui">Виконати</span><span class="nw">(<kbd class="kbd">⌘↩</kbd>)</span>. Щоб зупинити виконання, натисніть <kbd class="kbd">⌘.</kbd>.</li>
+          <li>Якщо результат влаштовує, збережіть його через <span class="ui">Додати до сценарію</span><span class="nw">(<kbd class="kbd">⌘D</kbd>)</span>.</li>
+        </ol>
+        <p>Заданий шлях заздалегідь малюється на екрані разом із тривалістю, кількістю пальців і кількістю зразків.</p>
+      </section>
+
+      <!-- 3. 글자 입력 -->
+      <section id="keyboard" aria-labelledby="keyboard-title">
+        <h2 id="keyboard-title"><span class="num" aria-hidden="true">03</span>Введення тексту</h2>
+        <p class="section-intro">Клацніть один раз екран пристрою й друкуйте на клавіатурі Mac, текст потрапить на пристрій. Корейська теж вводиться як є. Сполучення з <kbd class="kbd">⌘</kbd> на пристрій не йдуть, вони працюють як клавіатурні скорочення GestureHub.</p>
+        <p>Параметри введення зібрано в розділі <span class="ui">Клавіатура</span> на вкладці <span class="ui">Пристрій</span> інспектора.</p>
+        <ul>
+          <li><span class="ui">Спосіб введення</span>: клавіатура Mac (підключається як апаратна) або екранна клавіатура. Перемикається також сполученням <kbd class="kbd">⇧⌘K</kbd>.</li>
+          <li><span class="ui">Показати/сховати екранну клавіатуру</span>: <kbd class="kbd">⌘K</kbd> або кнопка клавіатури на панелі керування.</li>
+          <li><span class="ui">Мова введення</span>: одразу змінює мову введення на пристрої. Вона є й у меню <span class="ui">Пристрій › Мова введення</span>. Якщо потрібної мови на пристрої немає, спершу додайте її через <span class="ui">Додати клавіатуру</span>.</li>
+          <li><span class="ui">Відповідно до джерела введення Mac</span>: якщо ввімкнено, під час зміни джерела введення на Mac мова введення пристрою змінюється слідом. Увімкнено за замовчуванням.</li>
+          <li><span class="ui">Текст для надсилання</span>: надсилає довгий текст за один раз. Латиниця й корейська вводяться клавішами, інші символи вставляються з буфера обміну.</li>
+        </ul>
+        <p>Якщо не хочете надсилати натискання клавіш на пристрій, вимкніть <span class="ui">Параметри › Загальні › Після клацання по екрану надсилати введення з клавіатури Mac на пристрій</span>.</p>
+      </section>
+
+      <!-- 4. 버튼·회전·기기 메뉴 -->
+      <section id="device" aria-labelledby="device-title">
+        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>Кнопки, обертання й меню «Пристрій»</h2>
+        <p class="section-intro">Апаратні кнопки можна натискати на нижній панелі керування, на рамці пристрою, на вкладці «Пристрій» інспектора й у меню <span class="ui">Пристрій</span> на смузі меню.</p>
+
+        <h3 id="control-bar">Нижня панель керування (iPhone і iPad)</h3>
+        <div class="table-wrap" role="region" aria-label="Кнопки панелі керування" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Кнопка</th><th scope="col">Скорочення</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Додому</th><td><kbd class="kbd">⇧⌘H</kbd></td></tr>
+              <tr><th scope="row">Блокування</th><td><kbd class="kbd">⌘L</kbd></td></tr>
+              <tr><th scope="row">Зменшити · збільшити гучність</th><td><kbd class="kbd">⇧⌘↓</kbd> · <kbd class="kbd">⇧⌘↑</kbd></td></tr>
+              <tr><th scope="row">Повернути ліворуч · праворуч</th><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td></tr>
+              <tr><th scope="row">Струсити</th><td><kbd class="kbd">⌃⌘Z</kbd></td></tr>
+              <tr><th scope="row">Показати/сховати екранну клавіатуру</th><td><kbd class="kbd">⌘K</kbd></td></tr>
+              <tr><th scope="row">Зберегти знімок екрана (на робочий стіл)</th><td><kbd class="kbd">⌘S</kbd></td></tr>
+              <tr><th scope="row">Зберегти знімок екрана як…</th><td><kbd class="kbd">⇧⌘S</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Якщо рамку пристрою ввімкнено<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, кнопки на бічних гранях рамки можна натискати просто клацанням. Клацання натискає кнопки гучності, живлення й дії, а утримання дає тривале натискання. Щоб отримати знімок екрана в буфер обміну замість файла, виберіть <span class="ui">Пристрій › Скопіювати знімок екрана</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>.</p>
+
+        <h3 id="device-tab">Вкладка «Пристрій» в інспекторі</h3>
+        <figure>
+          <img src="../../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="Тема Catppuccin Latte, в інспекторі відкрито вкладку «Пристрій». Видно плитки апаратних кнопок, а також плитки «Додому» й системних жестів.">
+          <figcaption>Вкладка «Пристрій». Кнопки й системні жести для цього сімейства пристроїв показано плитками.</figcaption>
+        </figure>
+        <ul>
+          <li><span class="ui">Апаратні кнопки</span>: «Додому», блокування (живлення), бічна, Siri, гучність, Apple Pay. На iPhone також є кнопка дії та Керування камерою. Увімкніть <span class="ui">Тривале натискання</span>, щоб утримувати кнопку 1,5 секунди й перевірити, наприклад, Siri чи меню живлення.</li>
+          <li><span class="ui">Додому й системні жести</span>: одним натисканням надсилають перехід на Початковий екран, Перемикач програм, Центр сповіщень, Центр керування й «Назад».</li>
+          <li><span class="ui">Екран і середовище</span>: орієнтація пристрою, оформлення (світле чи темне), розмір тексту, збільшення контрасту, струшування.</li>
+          <li><span class="ui">URL і діплінки</span>: відкриває на пристрої адреси <code>https://…</code> або <code>myapp://…</code>.</li>
+          <li><span class="ui">Журнал</span>: тут накопичуються надіслані дії та їхні результати.</li>
+        </ul>
+
+        <h3 id="rotation">Обертання</h3>
+        <p><kbd class="kbd">⌘←</kbd> і <kbd class="kbd">⌘→</kbd> обертають пристрій. Якщо ввімкнено <span class="ui">Перегляд › Повертати дзеркало за орієнтацією програми</span>, екран обертається слідом за програмою, коли вона переходить в альбомну орієнтацію. Портретну чи альбомну орієнтацію можна вибрати й вручну в розділі <span class="ui">Орієнтація</span> на вкладці «Пристрій».</p>
+
+        <h3 id="device-menu">Меню «Пристрій»</h3>
+        <p>У меню <span class="ui">Пристрій</span> на смузі меню є таке.</p>
+        <ul>
+          <li>Додому, блокування, збільшення й зменшення гучності, струшування</li>
+          <li>Показати/сховати екранну клавіатуру, введення з клавіатури Mac або з екранної клавіатури, мова введення</li>
+          <li>Повернути ліворуч, повернути праворуч, складання (лише на складних пристроях)</li>
+          <li>Зберегти знімок екрана (одразу), Зберегти як…, Скопіювати знімок екрана</li>
+          <li>Встановити й запустити GestureLab, Додати пристрій…, Оновити список пристроїв</li>
+        </ul>
+
+        <h3 id="other-devices">Apple Watch · Apple TV · Vision Pro</h3>
+        <p>Панель керування й вкладка «Пристрій» залежать від сімейства пристрою.</p>
+        <div class="mini-grid">
+          <div>
+            <h4>Apple Watch</h4>
+            <p>На панелі керування є натискання Digital Crown<span class="nw">(<kbd class="kbd">⇧⌘H</kbd>)</span>, Digital Crown угору й униз і бічна кнопка. Прокручування над екраном обертає Digital Crown. Кнопка дії є лише на Apple Watch Ultra.</p>
+          </div>
+          <div>
+            <h4>Apple TV</h4>
+            <p>На панелі керування є TV (Додому, <kbd class="kbd">⇧⌘H</kbd>), Назад (Menu, <kbd class="kbd">Esc</kbd>) і Відтворити/пауза<span class="nw">(<kbd class="kbd">Space</kbd>)</span>. Якщо екран вибрано клацанням, стрілки й Return теж працюють як пульт.</p>
+          </div>
+          <div>
+            <h4>Apple Vision Pro</h4>
+            <p>Клацання: погляд і щипок. Перетягування: захоплення й перенесення. <kbd class="kbd">⌥</kbd>-перетягування: щипок двома руками. <kbd class="kbd">⌘</kbd>-перетягування: обертання точки огляду по орбіті. <kbd class="kbd">⌘⌥</kbd>-перетягування: зсув точки огляду. Прокручування: Digital Crown.</p>
+          </div>
+        </div>
+        <p>На вкладці «Пристрій» для Vision Pro виберіть <span class="ui">Режим перетягування</span>. Для переміщення вікон краще підходить <span class="ui">Стежити за вікном</span>, для прокручування списків <span class="ui">Прокручування</span>: так рух точніше стежить за курсором. Кнопки <span class="ui">Точка огляду (голова)</span> зсувають її на 25 см і повертають на 15° за раз. На Apple TV і Vision Pro панелі інструментів ліворуч немає.</p>
+      </section>
+
+      <!-- 5. 접는 기기 -->
+      <section id="foldable" aria-labelledby="foldable-title">
+        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>Складні пристрої (iPhone Duo)</h2>
+        <p class="section-intro">Якщо відкрити складний пристрій із двома екранами, наприклад iPhone Duo, на початку панелі керування з’являться кнопки складання. Коли шарнір рухається, GestureHub знаходить активний екран і показує його.</p>
+
+        <h3 id="fold-buttons">Кнопки складання на панелі керування</h3>
+        <div class="table-wrap" role="region" aria-label="Стани складання" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Кнопка</th><th scope="col">Стан</th><th scope="col">Скорочення</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Складено</th><td class="wrap">Повністю складено. Вмикається зовнішній екран.</td><td><kbd class="kbd">⌃⌘1</kbd></td></tr>
+              <tr><th scope="row">Напіврозкладено</th><td class="wrap">Шарнір на 100°. Пристрій стоїть, як розгорнута книжка.</td><td><kbd class="kbd">⌃⌘2</kbd></td></tr>
+              <tr><th scope="row">Розкладено</th><td class="wrap">Повністю розкладено. Вмикається внутрішній екран.</td><td><kbd class="kbd">⌃⌘3</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Кнопку поточного стану виділено кольором акценту. Ті самі дії є в меню <span class="ui">Пристрій › Складання</span>. Це меню з’являється, лише коли відкрито складний пристрій.</p>
+
+        <h3 id="hinge-angle">Налаштування кута шарніра</h3>
+        <p>Натисніть кнопку кута поруч із кнопками складання (наприклад, <span class="ui">180°</span>), і відкриється вікно <span class="ui">Кут шарніра</span>. Повзунок рухається від 0° до 180° із кроком 5°, і коли ви його відпускаєте, шарнір повертається на цей кут. Якщо скласти менше ніж на 100°, увімкнеться зовнішній екран.</p>
+        <p>Стан і кут можна змінювати й у розділі <span class="ui">Складання</span> угорі вкладки <span class="ui">Пристрій</span> інспектора. Там само видно, який екран зараз <span class="ui">Активний екран</span>: зовнішній чи внутрішній.</p>
+
+        <h3 id="lit-display">Екран перемикається слідом за активним</h3>
+        <p>Коли шарнір рухається, один з екранів пристрою, зовнішній або внутрішній, вимикається, а інший вмикається. GestureHub чекає кінця анімації переходу, переносить дзеркалювання й ціль введення на активний екран і повертає зображення за початковою орієнтацією цього екрана. На зовнішній екран у складеному стані можна надсилати дотики, перетягування й жести кількома пальцями так само, як на внутрішній у розкладеному. Навіть якщо шарнір змінює агент або командний рядок, GestureHub кожні 2 секунди перевіряє активний екран і перемикається на нього.</p>
+        <div class="callout warn">
+          <p><span class="callout-title">Зверніть увагу</span>Шарнір керується через тестову функцію системи, тому протягом 10 секунд після зміни реальне значення шарніра ігнорується.</p>
+        </div>
+
+        <h3 id="fold-automation">Автоматизація складання</h3>
+        <ul>
+          <li>Сценарій: у <span class="ui">Додати крок › Шарнір</span> виберіть «Складено», «Напіврозкладено» або «Розкладено». Пункт є лише для складних пристроїв.</li>
+          <li>Командний рядок: <code>gesturectl hinge closed</code>, <code>book</code>, <code>open</code>, число від 0 до 1 або кут на кшталт <code>90deg</code>.</li>
+          <li>MCP: передайте інструменту <code>device_control</code> параметр <code>control: "hinge"</code> і <code>posture</code> або <code>value</code>.</li>
+        </ul>
+        <div class="terminal" role="group" aria-label="Приклад команд для складного пристрою">
+          <div class="term-bar"><i></i><i></i><i></i><span>Термінал</span></div>
+<pre tabindex="0"><code><span class="c"># Створити пристрій iPhone Duo й одразу ввімкнути</span>
+<span class="p">$</span> gesturectl create "Мій Duo" "iPhone Duo" "iOS 27.0" --boot
+
+<span class="c"># Напіврозкласти, задати кут, розкласти повністю</span>
+<span class="p">$</span> gesturectl hinge book
+<span class="p">$</span> gesturectl hinge 120deg
+<span class="p">$</span> gesturectl hinge open
+
+<span class="c"># Дізнатися активний екран</span>
+<span class="p">$</span> gesturectl displays</code></pre>
+        </div>
+      </section>
+
+      <!-- 6. 시나리오 -->
+      <section id="scenario" aria-labelledby="scenario-title">
+        <h2 id="scenario-title"><span class="num" aria-hidden="true">06</span>Запис і відтворення сценаріїв</h2>
+        <p class="section-intro">Сценарій об’єднує по черзі кроки: жести, кнопки, введення тексту, перевірку екрана тощо. Сценарії створюються й запускаються на вкладці <span class="ui">Сценарій</span><span class="nw">(<kbd class="kbd">⌥⌘2</kbd>)</span> інспектора.</p>
+        <figure>
+          <img src="../../assets/screens/scenario.jpg" width="1600" height="1091" loading="lazy" alt="Тема Dracula: на вкладці «Сценарій» кілька кроків">
+          <figcaption>Вкладка «Сценарій». Для кожного кроку видно короткий опис і паузу до наступного кроку.</figcaption>
+        </figure>
+
+        <h3 id="record">Запис прямого керування</h3>
+        <ol class="step-list">
+          <li>Натисніть кнопку запису на панелі інструментів вікна або <kbd class="kbd">⇧⌘R</kbd>. Інструмент перемкнеться на прямий дотик, а над екраном з’явиться <span class="ui">Триває запис · Зупинити</span>.</li>
+          <li>Керуйте екраном як зазвичай. Кілька пальців, закріплені пальці й жести від краю теж записуються.</li>
+          <li>Знову натисніть <kbd class="kbd">⇧⌘R</kbd> або <span class="ui">Триває запис · Зупинити</span>, і записані дотики додадуться до сценарію одним кроком. Очікування до першого дотику обрізається.</li>
+        </ol>
+
+        <h3 id="add-steps">Додавання кроків</h3>
+        <p>Жест, створений на вкладці «Жести», додається сполученням <kbd class="kbd">⌘D</kbd>. У меню <span class="ui">Додати крок</span> унизу вкладки «Сценарій» є таке.</p>
+        <dl class="defs">
+          <dt>Керування</dt><dd>Поточний налаштований жест, Чекати 1 с, апаратна кнопка, введення тексту, орієнтація, струшування</dd>
+          <dt>Перевірка</dt><dd>Перевірка екрана (порівняння з еталоном), знімок екрана</dd>
+          <dt>Середовище</dt><dd>Рядок стану: 9:41, звичайний рядок стану, перезапуск GestureLab, локація, оформлення, розмір тексту, збільшення контрасту, шарнір (складні пристрої)</dd>
+        </dl>
+
+        <h3 id="edit-steps">Редагування кроків</h3>
+        <ul>
+          <li>Перетягуйте кроки, щоб змінити порядок.</li>
+          <li>Зніміть позначку ліворуч від кроку, і його буде пропущено під час виконання.</li>
+          <li>У контекстному меню кроку є <span class="ui">Виконати лише цей крок</span>, <span class="ui">Змінити на вкладці «Жести»</span>, <span class="ui">Дублювати</span> і <span class="ui">Видалити</span>.</li>
+        </ul>
+
+        <h3 id="run-scenario">Виконання й збереження</h3>
+        <ul>
+          <li><span class="ui">Виконати</span> надсилає кроки по черзі. <span class="ui">Тест</span> під час виконання оцінює кроки перевірки екрана й зберігає результати. Щоб зупинити, натисніть <kbd class="kbd">⌘.</kbd>.</li>
+          <li>Меню <span class="ui">…</span> поруч із назвою сценарію дає змогу створити новий сценарій, відкрити, зберегти або зберегти під іншою назвою. Сценарії зберігаються в JSON-файлах, і той самий файл без змін запускається через <code>gesturectl run</code> і MCP-інструмент <code>run_scenario</code>.</li>
+          <li>Не знаєте, з чого почати? Створіть приклад сценарію командою <span class="ui">Заповнити базовими жестами</span>.</li>
+        </ul>
+      </section>
+
+      <!-- 7. 테스트 -->
+      <section id="testing" aria-labelledby="testing-title">
+        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>Тести</h2>
+        <p class="section-intro">На вкладці <span class="ui">Тест</span><span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span> інспектора сценарії запускаються як тести й експортуються в код XCUITest, а ще тут запускаються monkey-тести.</p>
+        <figure>
+          <img src="../../assets/screens/test.jpg" width="1600" height="1091" loading="lazy" alt="Вкладка «Тест». По черзі йдуть розділи: тест сценарію, експорт у XCUITest, monkey-тест і перевірка жестів у GestureLab.">
+          <figcaption>Вкладка «Тест». Згори вниз: тест сценарію, експорт у XCUITest, monkey-тест, перевірка жестів у GestureLab.</figcaption>
+        </figure>
+
+        <h3 id="screen-check">Перевірка екрана й еталони</h3>
+        <ol class="step-list">
+          <li>Додайте до сценарію крок <span class="ui">Перевірка екрана</span>.</li>
+          <li>Під час першого запуску тесту поточний екран зберігається як еталон.</li>
+          <li>Під час наступних запусків екран порівнюється з еталоном. Якщо частка відмінних пікселів перевищує допуск (за замовчуванням 1%), крок вважається проваленим, а реальний екран і зображення відмінностей зберігаються. Рядок стану вгорі екрана, де показано годинник, у порівнянні не бере участі.</li>
+        </ol>
+        <p>Еталони створюються в папці <code>назва.baselines</code> поруч із файлом сценарію, результати в папці <code>назва.results</code>. Кнопка <span class="ui">Папка результатів</span> відкриває її у Finder. Якщо тестувати незбережений сценарій, він автоматично збережеться в папку підтримки програми (<code>~/Library/Application Support/GestureHub/Scenarios</code>).</p>
+        <p>Якщо екран змінився навмисно, увімкніть <span class="ui">Перезберегти еталон</span> і запустіть тест один раз. Поточний екран стане новим еталоном.</p>
+
+        <h3 id="reports">Експорт у JUnit і XCUITest</h3>
+        <ul>
+          <li><span class="ui">JUnit</span>: зберігає результат останнього тесту в JUnit XML для CI.</li>
+          <li><span class="ui">Експорт у XCUITest…</span>: введіть ідентифікатор пакета програми, і сценарій перетвориться на код UI-тесту XCTest. Дії трьома й більше пальцями, яких XCUITest не підтримує, позначаються коментарями. Ці частини запускайте через <code>gesturectl</code>.</li>
+        </ul>
+
+        <h3 id="monkey">Monkey-тест</h3>
+        <p>Надсилає випадкові жести, як-от дотики, посування й щипки кількома пальцями, і стежить, чи не впаде програма. Задайте ідентифікатор пакета програми, кількість жестів (від 10 до 1000) і сід, потім натисніть <span class="ui">Почати monkey-тест</span>. З тим самим сідом повторюється та сама послідовність. Якщо програма впала, можна відкрити <span class="ui">Журнал збою</span> й одразу завантажити жести до збою як <span class="ui">Сценарій відтворення</span>.</p>
+      </section>
+
+      <!-- 8. 키보드 단축키 -->
+      <section id="shortcuts" aria-labelledby="shortcuts-title">
+        <h2 id="shortcuts-title"><span class="num" aria-hidden="true">08</span>Клавіатурні скорочення</h2>
+        <p class="section-intro">Позначення: <kbd class="kbd">⌘</kbd> Command, <kbd class="kbd">⌥</kbd> Option, <kbd class="kbd">⇧</kbd> Shift, <kbd class="kbd">⌃</kbd> Control, <kbd class="kbd">⌫</kbd> Delete</p>
+
+        <div class="table-wrap shortcut-table" role="region" aria-label="Клавіатурні скорочення для керування й жестів" tabindex="0">
+          <table>
+            <caption>Керування й жести</caption>
+            <thead><tr><th scope="col">Скорочення</th><th scope="col">Дія</th></tr></thead>
+            <tbody>
+              <tr><td><kbd class="kbd">⌘1</kbd>~<kbd class="kbd">⌘5</kbd></td><td class="wrap">Кількість пальців під час перетягування</td></tr>
+              <tr><td><kbd class="kbd">⌘⌫</kbd></td><td class="wrap">Прибрати всі закріплені пальці (якщо екран вибрано клацанням, працює й <kbd class="kbd">Esc</kbd>)</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘R</kbd></td><td class="wrap">Почати або зупинити запис прямого керування</td></tr>
+              <tr><td><kbd class="kbd">⌘↩</kbd></td><td class="wrap">Виконати вибраний жест</td></tr>
+              <tr><td><kbd class="kbd">⌘.</kbd></td><td class="wrap">Зупинити жест або сценарій, що виконується</td></tr>
+              <tr><td><kbd class="kbd">⌘D</kbd></td><td class="wrap">Додати до сценарію</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap shortcut-table" role="region" aria-label="Клавіатурні скорочення для пристрою" tabindex="0">
+          <table>
+            <caption>Пристрій</caption>
+            <thead><tr><th scope="col">Скорочення</th><th scope="col">Дія</th></tr></thead>
+            <tbody>
+              <tr><td><kbd class="kbd">⇧⌘H</kbd></td><td class="wrap">Додому (на Apple Watch і Vision Pro натискання Digital Crown, на Apple TV кнопка TV)</td></tr>
+              <tr><td><kbd class="kbd">⌘L</kbd></td><td class="wrap">Блокування</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘↑</kbd> · <kbd class="kbd">⇧⌘↓</kbd></td><td class="wrap">Збільшити · зменшити гучність</td></tr>
+              <tr><td><kbd class="kbd">⌃⌘Z</kbd></td><td class="wrap">Струсити</td></tr>
+              <tr><td><kbd class="kbd">⌘K</kbd></td><td class="wrap">Показати/сховати екранну клавіатуру</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Перемикання введення: клавіатура Mac · екранна клавіатура</td></tr>
+              <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Повернути ліворуч · праворуч</td></tr>
+              <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Складено · напіврозкладено · розкладено (складні пристрої)</td></tr>
+              <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Одразу зберегти знімок екрана (у папку знімків macOS, за замовчуванням робочий стіл)</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Зберегти знімок екрана як…</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Скопіювати знімок екрана</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘N</kbd></td><td class="wrap">Додати пристрій</td></tr>
+              <tr><td><kbd class="kbd">⌘R</kbd></td><td class="wrap">Оновити список пристроїв</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap shortcut-table" role="region" aria-label="Клавіатурні скорочення для перегляду й вікон" tabindex="0">
+          <table>
+            <caption>Перегляд і вікна</caption>
+            <thead><tr><th scope="col">Скорочення</th><th scope="col">Дія</th></tr></thead>
+            <tbody>
+              <tr><td><kbd class="kbd">⌥⌘I</kbd></td><td class="wrap">Показати або сховати інспектор</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd></td><td class="wrap">Вкладки інспектора «Жести» · «Сценарій» · «Тест» · «Пристрій»</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘F</kbd></td><td class="wrap">Показувати рамку пристрою</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘T</kbd></td><td class="wrap">Показувати положення пальців</td></tr>
+              <tr><td><kbd class="kbd">⌘,</kbd></td><td class="wrap">Параметри</td></tr>
+              <tr><td><kbd class="kbd">⌘/</kbd></td><td class="wrap">Керування в GestureHub</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. gesturectl -->
+      <section id="cli" aria-labelledby="cli-title">
+        <h2 id="cli-title"><span class="num" aria-hidden="true">09</span>Команди gesturectl</h2>
+        <p class="section-intro">Усередині програми є інструмент командного рядка <code>gesturectl</code> з тим самим рушієм. Він потрібен, щоб надсилати ті самі жести зі скриптів і CI.</p>
+        <p>Він розташований у <code>/Applications/GestureHub.app/Contents/MacOS/gesturectl</code>. Якщо користуєтеся ним часто, задайте псевдонім у файлі налаштувань оболонки. Повний список команд показує <code>gesturectl --help</code>.</p>
+        <div class="terminal" role="group" aria-label="Приклад псевдоніма">
+          <div class="term-bar"><i></i><i></i><i></i><span>~/.zshrc</span></div>
+<pre tabindex="0"><code>alias gesturectl=/Applications/GestureHub.app/Contents/MacOS/gesturectl</code></pre>
+        </div>
+
+        <h3 id="cli-basics">Координати й цільовий пристрій</h3>
+        <ul>
+          <li>Координати задаються частками від 0 до 1 за шириною й висотою екрана, лівий верхній кут дорівнює <code>0 0</code>. Центр екрана: <code>0.5 0.5</code>.</li>
+          <li>Цільовий пристрій задається через <code>--udid</code>. Якщо його не вказати, вибирається по черзі: орендований пристрій, змінна середовища <code>GESTUREHUB_UDID</code>, перший вільний запущений пристрій.</li>
+          <li>Команди керування на час виконання ненадовго беруть пристрій в оренду. Якщо ним користується інший агент, команда чекає своєї черги до <code>--wait</code> секунд (за замовчуванням 30).</li>
+        </ul>
+
+        <h3 id="cli-gestures">Надсилання жестів</h3>
+        <div class="terminal" role="group" aria-label="Приклад команд жестів">
+          <div class="term-bar"><i></i><i></i><i></i><span>Термінал</span></div>
+<pre tabindex="0"><code><span class="c"># Список пристроїв (зі станом оренди й захисту)</span>
+<span class="p">$</span> gesturectl list
+
+<span class="c"># Подвійний дотик двома пальцями в центрі екрана</span>
+<span class="p">$</span> gesturectl tap 0.5 0.5 --fingers 2 --taps 2
+
+<span class="c"># Посунути вгору трьома пальцями</span>
+<span class="p">$</span> gesturectl swipe up --fingers 3
+
+<span class="c"># Щипок: звести п’ять пальців</span>
+<span class="p">$</span> gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5
+
+<span class="c"># Повернути на 90 градусів трьома пальцями</span>
+<span class="p">$</span> gesturectl rotate 0.5 0.5 --degrees 90 --fingers 3
+
+<span class="c"># Посунути вгору від нижнього краю, на Початковий екран</span>
+<span class="p">$</span> gesturectl edge bottom
+
+<span class="c"># Перетягти двома пальцями</span>
+<span class="p">$</span> gesturectl drag 0.5 0.7 0.5 0.3 --fingers 2 --duration 0.5</code></pre>
+        </div>
+
+        <h3 id="cli-device">Кнопки, введення й екран</h3>
+        <div class="terminal" role="group" aria-label="Приклад команд пристрою">
+          <div class="term-bar"><i></i><i></i><i></i><span>Термінал</span></div>
+<pre tabindex="0"><code><span class="p">$</span> gesturectl button home
+<span class="p">$</span> gesturectl button lock --hold 2
+<span class="p">$</span> gesturectl type "Привіт, GestureHub"
+<span class="p">$</span> gesturectl keyboard language ko
+<span class="p">$</span> gesturectl orientation landscapeLeft
+<span class="p">$</span> gesturectl ui appearance dark
+<span class="p">$</span> gesturectl screenshot screen.png</code></pre>
+        </div>
+
+        <h3 id="cli-tests">Сценарії та CI</h3>
+        <div class="terminal" role="group" aria-label="Приклад команд сценаріїв">
+          <div class="term-bar"><i></i><i></i><i></i><span>Термінал</span></div>
+<pre tabindex="0"><code><span class="c"># Запустити сценарій як тест і зберегти звіт JUnit</span>
+<span class="p">$</span> gesturectl run login.json --junit report.xml
+
+<span class="c"># По черзі на всіх запущених пристроях (еталони окремо для кожного)</span>
+<span class="p">$</span> gesturectl run login.json --all-devices
+
+<span class="c"># Якщо екран змінився навмисно, перезберегти еталони</span>
+<span class="p">$</span> gesturectl run login.json --update-baselines
+
+<span class="c"># Експорт у код XCUITest</span>
+<span class="p">$</span> gesturectl export-xctest login.json --bundle com.example.App --out LoginUITests.swift
+
+<span class="c"># Пошук збоїв випадковими жестами</span>
+<span class="p">$</span> gesturectl monkey --app com.example.App --count 200 --seed 42 --out repro.json</code></pre>
+        </div>
+        <p><code>run</code>, <code>monkey</code> і <code>selftest</code> у разі невдачі завершуються з кодом 1, тому їх можна одразу додавати кроками в GitHub Actions або Jenkins.</p>
+
+        <h3 id="cli-library">Керування пристроями й середовищами виконання</h3>
+        <p>Створення пристроїв і встановлення середовищ виконання не потребують оренди пристрою.</p>
+        <div class="terminal" role="group" aria-label="Приклад команд бібліотеки пристроїв">
+          <div class="term-bar"><i></i><i></i><i></i><span>Термінал</span></div>
+<pre tabindex="0"><code><span class="p">$</span> gesturectl runtimes --available
+<span class="p">$</span> gesturectl runtime install ios
+<span class="p">$</span> gesturectl devicetypes --family iPhone
+<span class="p">$</span> gesturectl create "Тестовий телефон" "iPhone 17 Pro" "iOS 27.0" --boot</code></pre>
+        </div>
+      </section>
+
+      <!-- 10. MCP -->
+      <section id="mcp" aria-labelledby="mcp-title">
+        <h2 id="mcp-title"><span class="num" aria-hidden="true">10</span>Підключення ШІ-агентів через MCP</h2>
+        <p class="section-intro"><code>gesturectl mcp</code> запускає MCP-сервер, що працює через стандартне введення-виведення (stdio). Агент бере пристрій в оренду й користується 41 інструментом: дотики, посування, щипки, введення тексту, знімки екрана, запуск сценаріїв тощо.</p>
+
+        <h3 id="mcp-register">Реєстрація</h3>
+        <p>У Claude Code досить одного рядка. Ім’я, передане в <code>--owner</code>, програма й інші агенти бачать як «хто зараз використовує».</p>
+        <div class="terminal" role="group" aria-label="Команда реєстрації в Claude Code">
+          <div class="term-bar"><i></i><i></i><i></i><span>Термінал</span></div>
+<pre tabindex="0"><code><span class="p">$</span> claude mcp add gesturehub -- \
+    /Applications/GestureHub.app/Contents/MacOS/gesturectl --owner my-agent mcp</code></pre>
+        </div>
+        <p>Інші MCP-клієнти теж досить налаштувати на stdio-сервер із тією самою командою й аргументами. Формат файла налаштувань у кожного клієнта свій, тому дотримуйтеся його інструкції. Поширений формат виглядає так.</p>
+        <div class="terminal" role="group" aria-label="Приклад файла налаштувань MCP">
+          <div class="term-bar"><i></i><i></i><i></i><span>Налаштування MCP (JSON)</span></div>
+<pre tabindex="0"><code>{
+  "mcpServers": {
+    "gesturehub": {
+      "command": "/Applications/GestureHub.app/Contents/MacOS/gesturectl",
+      "args": ["--owner", "my-agent", "mcp"]
+    }
+  }
+}</code></pre>
+        </div>
+
+        <h3 id="mcp-flow">Як працює агент</h3>
+        <ol class="step-list">
+          <li><code>list_devices</code> показує пристрої та їхню зайнятість.</li>
+          <li><code>acquire_device</code> бере пристрій в оренду й повертає token. Якщо замість udid указати умови (назва, середовище виконання, сімейство), вибирається вільний пристрій, а якщо такого немає, вмикається вимкнений. З параметром <code>create</code> створюється новий пристрій.</li>
+          <li>Передавайте token разом з інструментами керування. Координати, як і в командному рядку, задаються частками від 0 до 1.</li>
+          <li>Закінчивши, поверніть пристрій через <code>release_device</code>. Коли сеанс завершується, оренда знімається автоматично.</li>
+        </ol>
+
+        <h3 id="mcp-tools">Групи інструментів</h3>
+        <dl class="defs">
+          <dt>Оренда пристроїв</dt><dd><code>list_devices</code>, <code>acquire_device</code>, <code>release_device</code>, <code>lease_status</code></dd>
+          <dt>Жести</dt><dd><code>tap</code>, <code>long_press</code>, <code>drag</code>, <code>swipe</code>, <code>pinch</code>, <code>rotate_gesture</code>, <code>edge_swipe</code>, <code>touch</code></dd>
+          <dt>Кнопки й пристрій</dt><dd><code>press_button</code>, <code>device_control</code> (шарнір, Digital Crown, бічна кнопка й кнопка дії, Керування камерою, пульт TV), <code>set_orientation</code>, <code>list_displays</code></dd>
+          <dt>Введення</dt><dd><code>type_text</code>, <code>keyboard_status</code>, <code>set_hardware_keyboard</code>, <code>toggle_software_keyboard</code>, <code>set_input_language</code>, <code>add_keyboard</code></dd>
+          <dt>Екран і середовище</dt><dd><code>screenshot</code>, <code>set_appearance</code>, <code>set_content_size</code>, <code>set_increase_contrast</code>, <code>get_ui_settings</code>, <code>set_location</code></dd>
+          <dt>Програми й сценарії</dt><dd><code>launch_app</code>, <code>terminate_app</code>, <code>install_app</code>, <code>open_url</code>, <code>run_scenario</code></dd>
+          <dt>Керування пристроями й середовищами виконання</dt><dd><code>list_runtimes</code>, <code>list_device_types</code>, <code>create_device</code>, <code>install_runtime</code>, <code>runtime_job_status</code>, <code>cancel_runtime_job</code>, <code>device_catalog</code>, <code>update_device_catalog</code></dd>
+        </dl>
+
+        <h3 id="lease">Спільна робота людей і агентів (оренда пристроїв)</h3>
+        <p>Щоб кілька агентів і людей не чіпали один симулятор одночасно, на кожен пристрій оформлюється оренда.</p>
+        <ul>
+          <li>Поки людина керує пристроєм у GestureHub, агент його не забере. Якщо близько 20 секунд нічого не робити, пристрій знову можна віддати в оренду.</li>
+          <li>Якщо відкрити пристрій, яким користується агент, над екраном з’явиться «<span class="ui">Використовує ім’я</span>», а екран буде доступний лише для перегляду. Якщо пристрій дуже потрібен, натисніть <span class="ui">Забрати</span>. Тоді наступну дію агента буде відхилено, а його поточна робота може завершитися помилкою.</li>
+          <li>Пункт <span class="ui">Використання агентами</span> у меню «Пристрій» показує, хто й з якою метою використовує пристрій і скільки залишилося часу. Там само можна вибрати <span class="ui">Примусово зняти оренду</span>.</li>
+          <li>Щоб агенти взагалі не чіпали пристрій, увімкніть у меню «Пристрій» <span class="ui">Заборонити агентам (захищений пристрій)</span>. У командному рядку: <code>gesturectl protect --udid UDID</code>.</li>
+          <li>За замовчуванням оренда триває 15 хвилин і подовжується щоразу, коли використовується інструмент. Token, отриманий іншим сеансом, не приймається.</li>
+        </ul>
+        <div class="terminal" role="group" aria-label="Приклад оренди з командного рядка">
+          <div class="term-bar"><i></i><i></i><i></i><span>Термінал</span></div>
+<pre tabindex="0"><code><span class="c"># Орендувати пристрій за умовами й отримати token</span>
+<span class="p">$</span> gesturectl lease acquire --name "iPhone 17 Pro" --runtime "iOS 27.0" \
+    --purpose "Перевірка входу" --json
+
+<span class="c"># Керувати з отриманим token, а наприкінці повернути</span>
+<span class="p">$</span> gesturectl --lease TOKEN swipe up --fingers 3
+<span class="p">$</span> gesturectl lease release --lease TOKEN</code></pre>
+        </div>
+      </section>
+
+      <!-- 11. 자체 시험 -->
+      <section id="selftest" aria-labelledby="selftest-title">
+        <h2 id="selftest-title"><span class="num" aria-hidden="true">11</span>Самоперевірка (GestureLab)</h2>
+        <p class="section-intro">У GestureHub вбудовано перевірну програму для iOS, GestureLab. Вона надсилає стандартні жести й перевіряє, чи розпізнали їх розпізнавачі UIKit у програмі так, як очікувалося. З її допомогою можна переконатися, що мультитач правильно доходить за поточних Xcode і середовища виконання.</p>
+        <h3 id="selftest-app">У програмі</h3>
+        <ol class="step-list">
+          <li>Виберіть <span class="ui">Пристрій › Встановити й запустити GestureLab</span> або натисніть <span class="ui">Встановити й запустити</span> у розділі <span class="ui">Перевірка жестів у GestureLab</span> на вкладці «Тест».</li>
+          <li>Натисніть <span class="ui">Перевірити все</span>. Для кожного пункту з’явиться результат, а вгорі відобразиться кількість пройдених.</li>
+          <li>Розгорніть список пунктів, щоб запускати їх по одному. Наведіть курсор на провалений пункт, щоб побачити, чого бракувало.</li>
+        </ol>
+        <h3 id="selftest-cli">У командному рядку</h3>
+        <div class="terminal" role="group" aria-label="Приклад команд самоперевірки">
+          <div class="term-bar"><i></i><i></i><i></i><span>Термінал</span></div>
+<pre tabindex="0"><code><span class="c"># Перевірка стандартного набору жестів (потрібен встановлений GestureLab)</span>
+<span class="p">$</span> gesturectl selftest
+
+<span class="c"># Лише пункти, у назві яких є "90°" (поворот трьома пальцями)</span>
+<span class="p">$</span> gesturectl selftest --only 90°
+
+<span class="c"># Створити приклад сценарію для GestureLab і запустити як тест</span>
+<span class="p">$</span> gesturectl example lab.json
+<span class="p">$</span> gesturectl run lab.json</code></pre>
+        </div>
+        <p>Для кожного пункту виводиться <code>PASS</code> або <code>FAIL</code>, і якщо хоча б один провалено, команда завершується з кодом 1.</p>
+      </section>
+
+      <!-- 12. 설정과 테마 -->
+      <section id="settings" aria-labelledby="settings-title">
+        <h2 id="settings-title"><span class="num" aria-hidden="true">12</span>Параметри й теми</h2>
+        <p class="section-intro">Параметри відкриваються сполученням <kbd class="kbd">⌘,</kbd>. У них є вкладки <span class="ui">Загальні</span>, <span class="ui">Тема</span> і <span class="ui">Додатково</span>.</p>
+        <dl class="defs">
+          <dt>Загальні</dt><dd>Показ рамки пристрою, показ пальців, що торкаються, і їхніх слідів, поворот дзеркала за орієнтацією програми, відстань між пальцями, системні жести від краю, передавання введення з клавіатури Mac</dd>
+          <dt>Теми</dt><dd>Системна, світла й темна теми та 12 колірних схем з інструментів розробки (Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). З увімкненою прозорістю робочий стіл просвічує крізь полотно за пристроєм. Якщо в Доступності ввімкнено «Зменшити прозорість», вікно відображається непрозорим.</dd>
+          <dt>Додатково</dt><dd>Поточна папка Xcode Developer, розташування рамок пристроїв, розташування <code>gesturectl</code></dd>
+        </dl>
+        <p>Тему можна швидко змінити в <span class="ui">Перегляд › Тема</span>. В <span class="ui">Огляд тем</span> теми з відкритого репозиторію <a href="https://github.com/bbdyno/gesturehub-themes">gesturehub-themes</a> завантажуються просто в програму, а файл <code>.ghtheme</code> можна імпортувати, перетягнувши його у вікно параметрів або відкривши у Finder.</p>
+      </section>
+
+      <!-- 13. 문제 해결 -->
+      <section id="trouble" aria-labelledby="trouble-title">
+        <h2 id="trouble-title"><span class="num" aria-hidden="true">13</span>Розв’язання проблем</h2>
+
+        <h3 id="t-connect">З’являється «Не вдалося підключитися до CoreSimulator»</h3>
+        <p>Отже, Xcode не знайдено. GestureHub шукає Xcode по черзі: у змінній середовища <code>DEVELOPER_DIR</code>, потім за шляхом з <code>xcode-select -p</code>, а якщо немає ні того, ні іншого, використовує <code>/Applications/Xcode.app</code>. Якщо вибрано лише Command Line Tools, виберіть Xcode. Поточний шлях можна переглянути в <span class="ui">Параметри › Додатково</span>.</p>
+        <div class="terminal" role="group" aria-label="Команда перевірки шляху до Xcode">
+          <div class="term-bar"><i></i><i></i><i></i><span>Термінал</span></div>
+<pre tabindex="0"><code><span class="p">$</span> xcode-select -p
+<span class="p">$</span> sudo xcode-select -s /Applications/Xcode.app</code></pre>
+        </div>
+
+        <h3 id="t-no-device">Пристрою немає в списку або екран порожній</h3>
+        <p>Увімкніть пристрій через <span class="ui">Запустити й відкрити</span> у меню пристроїв на панелі інструментів вікна або перечитайте список сполученням <kbd class="kbd">⌘R</kbd>. Якщо відповідного пристрою немає, створіть його в <span class="ui">Додати пристрій…</span><span class="nw">(<kbd class="kbd">⇧⌘N</kbd>)</span>. Якщо симулятор вимкнеться або перезапуститься, з’явиться «Повторне підключення», а коли він знову ввімкнеться, підключення відновиться автоматично.</p>
+
+        <h3 id="t-blocked">Екран не реагує на натискання</h3>
+        <ul>
+          <li>Якщо над екраном видно «<span class="ui">Використовує ім’я</span>», пристрій орендовано агентом. Дочекайтеся завершення або натисніть <span class="ui">Забрати</span>.</li>
+          <li>Поки виконується жест або сценарій, пряме керування заблоковано. Зупиніть виконання сполученням <kbd class="kbd">⌘.</kbd>.</li>
+          <li>Інструмент <span class="ui">Розміщення пальців</span> дотиків не надсилає. Перемкніться на <span class="ui">Прямий дотик</span>.</li>
+        </ul>
+
+        <h3 id="t-edge">Перетягування біля краю викидає на Початковий екран</h3>
+        <p>Так спрацьовують жести від краю. Перетягування з <kbd class="kbd">⌃</kbd> вимикає їх на один раз, а в <span class="ui">Параметри › Загальні</span> їх можна вимкнути зовсім.</p>
+
+        <h3 id="t-typing">Введення з клавіатури не доходить до пристрою або мова не та</h3>
+        <ul>
+          <li>Спершу клацніть один раз екран пристрою. Натискання клавіш передаються лише після клацання по екрану.</li>
+          <li>Сполучення з <kbd class="kbd">⌘</kbd> працюють як клавіатурні скорочення програми й на пристрій не йдуть.</li>
+          <li>Якщо з’явилося повідомлення на кшталт «На пристрої немає корейської клавіатури», додайте потрібну мову через <span class="ui">Додати клавіатуру</span> у розділі <span class="ui">Клавіатура</span> на вкладці «Пристрій».</li>
+        </ul>
+
+        <h3 id="t-hinge">Шарнір змінено, але зміна застосовується не одразу</h3>
+        <p>Протягом 10 секунд після зміни шарніра реальне значення ігнорується через тестове блокування. Зачекайте трохи й змініть знову. Перемикання екрана може тривати до 3 секунд.</p>
+
+        <h3 id="t-baseline">Крок перевірки екрана постійно не проходить</h3>
+        <p>Перегляньте реальний екран і зображення відмінностей у попередньому перегляді результату на вкладці «Тест» або в <span class="ui">Папка результатів</span>. Якщо екран змінився навмисно, увімкніть <span class="ui">Перезберегти еталон</span> і запустіть тест один раз або додайте <code>--update-baselines</code> до <code>gesturectl run</code>. Під час запуску на кількох пристроях використовуйте <code>--all-devices</code>, і еталони зберігатимуться окремо для кожного пристрою.</p>
+
+        <h3 id="t-cli">gesturectl пише «Немає вільного запущеного симулятора»</h3>
+        <p>Усі ввімкнені пристрої захищені або зайняті іншими агентами. Перегляньте стан через <code>gesturectl list</code> і виберіть пристрій за допомогою <code>--udid</code> або збільште час очікування через <code>--wait</code>.</p>
+
+        <h3 id="t-lab">«GestureLab не встановлено»</h3>
+        <p>Спершу встановіть його на поточний пристрій через <span class="ui">Пристрій › Встановити й запустити GestureLab</span>. Самоперевірка й приклад сценарію працюють лише з GestureLab.</p>
+
+        <h3 id="t-xcode">Після оновлення Xcode програма працює дивно</h3>
+        <p>GestureHub використовує закриті фреймворки Xcode. За суттєвих змін Xcode частина функцій може перестати працювати, і тоді програма повідомить, що саме не працює. Формат повідомлень для трьох і більше пальців перевірено на середовищі виконання iOS 27.0. Якщо проблема не зникає, напишіть у <a href="https://github.com/bbdyno/GestureHub/issues">GitHub Issues</a>, указавши версію Xcode, середовище виконання й тип пристрою.</p>
+      </section>
+
+      <!-- 14. 개인정보·라이선스 -->
+      <section id="privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title"><span class="num" aria-hidden="true">14</span>Конфіденційність і ліцензія</h2>
+        <h3 id="privacy-data">Конфіденційність</h3>
+        <p>У GestureHub немає облікових записів, реклами й збору статистики. Сценарії, еталони, теми й записи про оренду пристроїв зберігаються лише на вашому Mac (<code>~/Library/Application Support/GestureHub</code> і папки поруч із файлами сценаріїв).</p>
+        <p>Програма підключається до інтернету лише в таких випадках. Усюди тільки завантаження, ваші дані нікуди не надсилаються.</p>
+        <ul>
+          <li>Перевірка каталогу пристроїв: раз на день завантажується каталог з репозиторію <a href="https://github.com/bbdyno/gesturehub-devices">gesturehub-devices</a>.</li>
+          <li>Огляд тем: коли відкривається екран тем у параметрах, завантажується список з репозиторію <a href="https://github.com/bbdyno/gesturehub-themes">gesturehub-themes</a>.</li>
+          <li>Завантаження середовищ виконання: під час перегляду або завантаження списку середовищ виконання у вікні додавання пристрою програма підключається до серверів Apple.</li>
+        </ul>
+        <h3 id="license">Ліцензія</h3>
+        <p>GestureHub поширюється безкоштовно, з відкритим вихідним кодом, за ліцензією <a href="https://github.com/bbdyno/GestureHub/blob/main/LICENSE">GPL-3.0</a>. Для значків інспектора використано Phosphor Icons (MIT) і Lucide (ISC). Докладні повідомлення у файлі <a href="https://github.com/bbdyno/GestureHub/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.</p>
+        <p>Apple, Xcode, iPhone, iPad, Apple Watch, Apple TV і Vision Pro є торговельними марками Apple Inc. GestureHub не пов’язаний з Apple.</p>
+        <p>Про помилки й пропозиції пишіть у <a href="https://github.com/bbdyno/GestureHub/issues">GitHub Issues</a>. Принцип роботи й обмеження описано в <a href="https://github.com/bbdyno/GestureHub/blob/main/ARCHITECTURE.md">технічних нотатках</a>.</p>
+        <a class="back-top" href="#top">Угору</a>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="brand">
+        <img src="../../assets/icon-64.png" alt="" width="24" height="24">
+        <span>GestureHub</span>
+      </div>
+      <p>GPL-3.0 · Apple, Xcode, iPhone і Vision Pro є торговельними марками Apple Inc. GestureHub не пов’язаний з Apple.</p>
+      <nav aria-label="Посилання внизу сторінки">
+        <a href="../">Головна</a>
+        <a href="https://github.com/bbdyno/GestureHub">GitHub</a>
+        <a href="https://github.com/bbdyno/GestureHub/issues">Issues</a>
+        <a href="https://github.com/bbdyno/gesturehub-themes">Теми</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../../guide/guide.js?v=76517ee9" defer></script>
+</body>
+</html>

@@ -195,6 +195,9 @@
   .guide-page .nav { background: rgba(255, 255, 255, 0.72); box-shadow: 0 10px 40px rgba(20, 30, 70, 0.08); }
   .guide-page .links a:hover, .guide-page .links a[aria-current="page"] { color: var(--text); background: rgba(20, 24, 48, 0.06); }
   .guide-page .icon-link:hover { color: var(--text); background: rgba(20, 24, 48, 0.06); }
+  .guide-page .lang-menu summary:hover, .guide-page .lang-menu[open] summary { color: var(--text); background: rgba(20, 24, 48, 0.06); }
+  .guide-page .lang-menu ul { background: #ffffff; box-shadow: 0 20px 60px rgba(20, 30, 70, 0.16); }
+  .guide-page .lang-menu a:hover, .guide-page .lang-menu a[aria-current] { color: var(--text); background: rgba(20, 24, 48, 0.06); }
   .guide-page .btn-small { background: #11131b; color: #fff; }
   .guide-page .btn-small:hover { background: #2a2e3c; }
   .guide-page .eyebrow { background: linear-gradient(90deg, #2f5fd0, #6a3cd4); -webkit-background-clip: text; background-clip: text; }
@@ -210,3 +213,14 @@
 @media (prefers-color-scheme: light) and (max-width: 1000px) {
   .guide-page .toc { background: rgba(255, 255, 255, 0.86); }
 }
+
+/* 오른쪽에서 왼쪽으로 쓰는 언어(아랍어) */
+[dir="rtl"] .skip-link { left: auto; right: 16px; }
+[dir="rtl"] .guide-hero .lead, [dir="rtl"] .doc caption, [dir="rtl"] .doc th, [dir="rtl"] .doc td { text-align: right; }
+[dir="rtl"] .doc h2 .num { margin-right: 0; margin-left: 12px; }
+[dir="rtl"] .doc ul, [dir="rtl"] .doc ol { padding-left: 0; padding-right: 1.3em; }
+[dir="rtl"] .step-list li { padding: 14px 58px 14px 18px; }
+[dir="rtl"] .step-list li::before { left: auto; right: 18px; }
+[dir="rtl"] .callout { border-left: 1px solid var(--line); border-right: 3px solid var(--blue); }
+[dir="rtl"] .callout.warn { border-right-color: #f5a524; }
+@media (max-width: 1000px) { [dir="rtl"] .toc summary .toc-current { margin-left: 0; margin-right: auto; } }

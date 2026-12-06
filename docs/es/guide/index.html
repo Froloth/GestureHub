@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guía de uso - GestureHub</title>
+  <meta name="description" content="Guía de uso de GestureHub. Instalación y primer arranque, control directo con varios dedos, botones físicos y dispositivos plegables, grabación de escenarios y pruebas, comandos de gesturectl y conexión MCP, y solución de problemas, paso a paso.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
+  <meta property="og:title" content="Guía de uso de GestureHub">
+  <meta property="og:description" content="Cómo usar de principio a fin GestureHub, la app que envía multitáctil real al simulador de Xcode.">
+  <meta property="og:image" content="https://bbdyno.github.io/GestureHub/assets/og.jpg">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://bbdyno.github.io/GestureHub/es/guide/">
+  <meta property="og:url" content="https://bbdyno.github.io/GestureHub/es/guide/">
+  <meta property="og:site_name" content="GestureHub">
+  <meta property="og:locale" content="es_ES">
+  <link rel="icon" href="../../assets/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="../../assets/icon-256.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../../styles.css?v=a9532896">
+  <link rel="stylesheet" href="../../guide/guide.css?v=fb263f51">
+  <link rel="alternate" hreflang="en" href="https://bbdyno.github.io/GestureHub/guide/">
+  <link rel="alternate" hreflang="ko" href="https://bbdyno.github.io/GestureHub/ko/guide/">
+  <link rel="alternate" hreflang="ja" href="https://bbdyno.github.io/GestureHub/ja/guide/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://bbdyno.github.io/GestureHub/zh-hans/guide/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://bbdyno.github.io/GestureHub/zh-hant/guide/">
+  <link rel="alternate" hreflang="ar" href="https://bbdyno.github.io/GestureHub/ar/guide/">
+  <link rel="alternate" hreflang="de" href="https://bbdyno.github.io/GestureHub/de/guide/">
+  <link rel="alternate" hreflang="fr" href="https://bbdyno.github.io/GestureHub/fr/guide/">
+  <link rel="alternate" hreflang="es" href="https://bbdyno.github.io/GestureHub/es/guide/">
+  <link rel="alternate" hreflang="it" href="https://bbdyno.github.io/GestureHub/it/guide/">
+  <link rel="alternate" hreflang="pt" href="https://bbdyno.github.io/GestureHub/pt/guide/">
+  <link rel="alternate" hreflang="nl" href="https://bbdyno.github.io/GestureHub/nl/guide/">
+  <link rel="alternate" hreflang="pl" href="https://bbdyno.github.io/GestureHub/pl/guide/">
+  <link rel="alternate" hreflang="ru" href="https://bbdyno.github.io/GestureHub/ru/guide/">
+  <link rel="alternate" hreflang="uk" href="https://bbdyno.github.io/GestureHub/uk/guide/">
+  <link rel="alternate" hreflang="sv" href="https://bbdyno.github.io/GestureHub/sv/guide/">
+  <link rel="alternate" hreflang="x-default" href="https://bbdyno.github.io/GestureHub/guide/">
+</head>
+<body class="guide-page">
+  <a class="skip-link" href="#content">Saltar al contenido</a>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="../" aria-label="Ir al inicio de GestureHub">
+      <img src="../../assets/icon-64.png" alt="" width="28" height="28">
+      <span>GestureHub</span>
+    </a>
+    <nav class="links" aria-label="Menú principal">
+      <a href="../">Inicio</a>
+      <a href="../#features">Funciones</a>
+      <a href="../#automation">Automatización</a>
+      <a href="./" aria-current="page">Guía de uso</a>
+      <a href="../#faq">Preguntas frecuentes</a>
+    </nav>
+    <div class="nav-cta">
+      <details class="lang-menu">
+        <summary aria-label="Idioma: Español"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm0 0c2.4 2.5 3.6 5.6 3.6 9.25S14.4 18.75 12 21.25M12 2.75C9.6 5.25 8.4 8.35 8.4 12s1.2 6.75 3.6 9.25M3.2 9h17.6M3.2 15h17.6"/></svg><span>Español</span></summary>
+        <ul>
+          <li><a href="../../guide/" hreflang="en" lang="en">English</a></li>
+          <li><a href="../../ko/guide/" hreflang="ko" lang="ko">한국어</a></li>
+          <li><a href="../../ja/guide/" hreflang="ja" lang="ja">日本語</a></li>
+          <li><a href="../../zh-hans/guide/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+          <li><a href="../../zh-hant/guide/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a></li>
+          <li><a href="../../ar/guide/" hreflang="ar" lang="ar">العربية</a></li>
+          <li><a href="../../de/guide/" hreflang="de" lang="de">Deutsch</a></li>
+          <li><a href="../../fr/guide/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="../../es/guide/" hreflang="es" lang="es" aria-current="true">Español</a></li>
+          <li><a href="../../it/guide/" hreflang="it" lang="it">Italiano</a></li>
+          <li><a href="../../pt/guide/" hreflang="pt" lang="pt">Português</a></li>
+          <li><a href="../../nl/guide/" hreflang="nl" lang="nl">Nederlands</a></li>
+          <li><a href="../../pl/guide/" hreflang="pl" lang="pl">Polski</a></li>
+          <li><a href="../../ru/guide/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../../uk/guide/" hreflang="uk" lang="uk">Українська</a></li>
+          <li><a href="../../sv/guide/" hreflang="sv" lang="sv">Svenska</a></li>
+        </ul>
+      </details>
+      <a class="icon-link" href="https://github.com/bbdyno/GestureHub" aria-label="Repositorio en GitHub">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+      <a class="btn btn-small" href="../#download">Descargar</a>
+    </div>
+  </header>
+
+  <main id="top" class="guide-shell">
+    <header class="guide-hero">
+      <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> Guía de uso</p>
+      <h1>Guía de uso de GestureHub</h1>
+      <p class="lead">Te guía paso a paso desde la instalación hasta el control con varios dedos, los dispositivos plegables, las pruebas con escenarios y la automatización con <code>gesturectl</code> y MCP. Puedes leer solo las partes que necesites.</p>
+      <ul class="hero-meta" aria-label="Versión de referencia de esta guía">
+        <li>Basada en GestureHub 1.0.4</li>
+        <li>macOS 26 o posterior · Apple Silicon</li>
+        <li>Gratis · GPL-3.0</li>
+      </ul>
+    </header>
+
+    <details class="toc" id="toc" open>
+      <summary>Contenido <span class="toc-current" aria-hidden="true"></span></summary>
+      <nav aria-label="Contenido">
+        <p class="toc-title">Contenido</p>
+        <ol>
+          <li><a href="#start">Primeros pasos</a></li>
+          <li><a href="#touch">Control de la pantalla</a></li>
+          <li><a href="#keyboard">Escritura</a></li>
+          <li><a href="#device">Botones, rotación y menú Dispositivo</a></li>
+          <li><a href="#foldable">Dispositivos plegables (iPhone Duo)</a></li>
+          <li><a href="#scenario">Grabar y reproducir escenarios</a></li>
+          <li><a href="#testing">Pruebas</a></li>
+          <li><a href="#shortcuts">Atajos de teclado</a></li>
+          <li><a href="#cli">Comandos de gesturectl</a></li>
+          <li><a href="#mcp">Conectar agentes de IA con MCP</a></li>
+          <li><a href="#selftest">Autoprueba (GestureLab)</a></li>
+          <li><a href="#settings">Ajustes y temas</a></li>
+          <li><a href="#trouble">Solución de problemas</a></li>
+          <li><a href="#privacy">Privacidad y licencia</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <article class="doc" id="content" tabindex="-1">
+
+      <!-- 1. 시작하기 -->
+      <section id="start" aria-labelledby="start-title">
+        <h2 id="start-title"><span class="num" aria-hidden="true">01</span>Primeros pasos</h2>
+        <p class="section-intro">GestureHub es una app para macOS que envía multitáctil real al simulador de Xcode. Instálala, elige un dispositivo y listo.</p>
+
+        <h3 id="requirements">Requisitos</h3>
+        <dl class="defs">
+          <dt>macOS</dt><dd>macOS 26 o posterior, Mac con Apple Silicon</dd>
+          <dt>Xcode</dt><dd>Necesitas Xcode y los runtimes del simulador instalados. Verificado con Xcode 27.2.</dd>
+          <dt>Dispositivos compatibles</dt><dd>Simuladores de iPhone, iPad, Apple Watch, Apple TV y Apple Vision Pro. No admite dispositivos físicos (iPhone por USB o red).</dd>
+        </dl>
+
+        <h3 id="install">Instalación</h3>
+        <ol class="step-list">
+          <li><a href="https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg">Descarga GestureHub.dmg.</a></li>
+          <li>Abre el DMG y arrastra GestureHub a la carpeta Aplicaciones.</li>
+          <li>Abre GestureHub. Está firmada con Developer ID y notarizada por Apple, así que se abre sin más.</li>
+        </ol>
+        <p>Como usa directamente los frameworks del simulador de Xcode, se distribuye en GitHub y no en el App Store. Las versiones anteriores y los cambios están en la <a href="https://github.com/bbdyno/GestureHub/releases">página de versiones</a>.</p>
+
+        <h3 id="first-run">Primer arranque y elección de dispositivo</h3>
+        <p>Si no hay ningún simulador encendido, en el centro aparece <span class="ui">Elige el simulador que quieres controlar</span>. Pulsa <span class="ui">Abrir</span> en un dispositivo encendido o <span class="ui">Arrancar</span> en un iPhone o iPad apagado para conectarte.</p>
+        <p>Después, cambia de dispositivo con el <strong>menú de dispositivos</strong> a la izquierda de la barra de herramientas superior. Está en el mismo sitio donde eliges el destino de ejecución en Xcode.</p>
+        <ul>
+          <li><span class="ui">En ejecución</span>: dispositivos encendidos. Al elegir uno, se conecta enseguida.</li>
+          <li><span class="ui">Arrancar y abrir</span>: muestra los dispositivos apagados por familia (iPhone, iPad, Apple Watch, Apple TV, Apple Vision). Al elegir uno, se arranca y se conecta.</li>
+          <li>Para el dispositivo actual puedes usar <span class="ui">Instalar y abrir GestureLab</span>, <span class="ui">Bloquear agentes (dispositivo protegido)</span> y <span class="ui">Apagar dispositivo</span>.</li>
+          <li><span class="ui">Actualizar lista</span><span class="nw">(<kbd class="kbd">⌘R</kbd>)</span>. La lista cambia sola cuando creas o arrancas un simulador.</li>
+        </ul>
+
+        <h4>Crear un dispositivo</h4>
+        <p>Si no tienes el dispositivo que buscas, abre <span class="ui">Dispositivo › Añadir dispositivo…</span><span class="nw">(<kbd class="kbd">⇧⌘N</kbd>)</span>. En la pestaña <span class="ui">Nuevo dispositivo</span>, elige el tipo y el runtime y pulsa <span class="ui">Crear dispositivo</span>. Con <span class="ui">Arrancar al crearlo</span> activado, arranca enseguida. Si no hay runtimes instalados, en la pestaña <span class="ui">Runtime</span> descarga uno de los servidores de Apple o añade una imagen de disco que ya hayas descargado.</p>
+        <figure>
+          <img src="../../assets/screens/library.jpg" width="1520" height="1120" loading="lazy" alt="Ventana Añadir dispositivo. A la izquierda, la lista de tipos de iPhone; a la derecha, el nombre, el runtime y la opción de arrancar al crearlo.">
+          <figcaption>Ventana Añadir dispositivo, con las pestañas Nuevo dispositivo, Runtime y Catálogo de dispositivos.</figcaption>
+        </figure>
+
+        <h3 id="layout">La ventana</h3>
+        <figure>
+          <picture>
+            <source media="(prefers-color-scheme: light)" srcset="../assets/screens/hero-light.jpg">
+            <img src="../../assets/screens/hero-dark.jpg" width="1600" height="1091" loading="lazy" alt="Ventana principal de GestureHub. Pantalla de iPhone en el centro, barra de herramientas a la izquierda, barra de indicaciones arriba, barra de controles de botones físicos abajo e inspector para configurar gestos a la derecha.">
+          </picture>
+          <figcaption>La pantalla del dispositivo ocupa el centro, rodeada por la barra de herramientas, la barra de indicaciones, la barra de controles y el inspector.</figcaption>
+        </figure>
+        <ul>
+          <li><strong>Barra de herramientas izquierda</strong>: muestra las tres herramientas, el número de dedos que tocan al arrastrar y el número de dedos fijados.</li>
+          <li><strong>Barra de indicaciones superior</strong>: te dice lo que harán las teclas modificadoras que estás pulsando. No hace falta memorizar nada, aprendes probando.</li>
+          <li><strong>Coordenadas arriba a la derecha</strong>: muestran la posición del cursor en puntos (pt) e indican qué borde hay bajo el cursor cuando está sobre uno.</li>
+          <li><strong>Barra de controles inferior</strong>: botones del dispositivo como inicio, bloqueo, volumen y rotación.</li>
+          <li><strong>Inspector a la derecha</strong>: tiene las pestañas <span class="ui">Gestos</span>, <span class="ui">Escenario</span>, <span class="ui">Prueba</span> y <span class="ui">Dispositivo</span>. Cambia de pestaña con <kbd class="kbd">⌥⌘1</kbd>-<kbd class="kbd">⌥⌘4</kbd> y muéstralo u ocúltalo con <kbd class="kbd">⌥⌘I</kbd>.</li>
+          <li><strong>Derecha de la barra de herramientas superior</strong>: botones de grabar, marco del dispositivo<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, mostrar dedos<span class="nw">(<kbd class="kbd">⇧⌘T</kbd>)</span> e inspector.</li>
+        </ul>
+        <p>Puedes volver a ver el resumen de controles cuando quieras en <span class="ui">Ayuda › Cómo usar GestureHub</span><span class="nw">(<kbd class="kbd">⌘/</kbd>)</span>.</p>
+      </section>
+
+      <!-- 2. 화면 조작 -->
+      <section id="touch" aria-labelledby="touch-title">
+        <h2 id="touch-title"><span class="num" aria-hidden="true">02</span>Control de la pantalla</h2>
+        <p class="section-intro">Lo que haces con el ratón o el trackpad sobre la pantalla del dispositivo llega al simulador como multitáctil. Cada dedo en contacto se muestra con su número y su trayectoria.</p>
+
+        <h3 id="tools">Tres herramientas</h3>
+        <p>Elígelas en la parte superior de la barra de herramientas izquierda o en <span class="ui">Controles › Herramientas</span>.</p>
+        <dl class="defs">
+          <dt>Toque directo</dt><dd>La herramienta predeterminada. Los clics y arrastres se convierten en toques tal cual.</dd>
+          <dt>Colocar dedos</dt><dd>Haz clic para colocar un dedo, arrástralo para moverlo y haz clic para quitarlo. Esta herramienta no envía toques. Después de colocarlos, vuelve a Toque directo y arrastra: todos tocarán a la vez.</dd>
+          <dt>Situar gesto</dt><dd>Marca en la pantalla el punto inicial y final del gesto elegido en el inspector. Los detalles están en <a href="#precise">Gestos precisos</a>.</dd>
+        </dl>
+
+        <h3 id="tap-drag">Toques y arrastres</h3>
+        <ul>
+          <li><strong>Clic</strong> es un toque, <strong>doble clic</strong> es un doble toque y <strong>arrastrar</strong> es deslizar el dedo sin levantarlo.</li>
+          <li>El número de dedos que tocan al arrastrar se ajusta con los botones <span class="ui">+</span> y <span class="ui">-</span> de la barra de herramientas o con <kbd class="kbd">⌘1</kbd>-<kbd class="kbd">⌘5</kbd>. Con 3 dedos, arrastrar hacia arriba es un deslizamiento con tres dedos.</li>
+          <li>La separación entre dedos se cambia en <span class="ui">Ajustes › General › Separación entre dedos</span>.</li>
+        </ul>
+
+        <h3 id="pins">Dedos fijados</h3>
+        <p>Deja dedos fijados donde quieras y muévelos todos a la vez. Sirve para gestos en los que importa la posición de cada dedo, como un pellizco con cinco dedos.</p>
+        <ol class="step-list">
+          <li>Mantén pulsada <kbd class="kbd">⇧</kbd> y haz clic en la pantalla para fijar un dedo en ese punto. Puedes colocar hasta 10.</li>
+          <li>Vuelve a hacer <kbd class="kbd">⇧</kbd>clic en un dedo fijado para quitarlo, o <kbd class="kbd">⇧</kbd>arrastra para moverlo.</li>
+          <li>Con dedos fijados, un clic normal toca con todos ellos a la vez y un arrastre los mueve juntos.</li>
+          <li>Cuando termines, pulsa <kbd class="kbd">Esc</kbd>, usa el botón de borrar de la barra de herramientas o elige <span class="ui">Controles › Quitar todos los dedos fijados</span><span class="nw">(<kbd class="kbd">⌘⌫</kbd>)</span>.</li>
+        </ol>
+
+        <h3 id="modifiers">Pellizco, rotación y desplazamiento paralelo</h3>
+        <div class="table-wrap" role="region" aria-label="Acción según las teclas modificadoras" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Entrada</th><th scope="col">Sin dedos fijados</th><th scope="col">Con dedos fijados</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><kbd class="kbd">⌥</kbd> arrastrar</th><td class="wrap">Pellizco y rotación alrededor del centro de la pantalla (2 o más dedos)</td><td class="wrap">Pellizco y rotación alrededor del centro de los dedos fijados</td></tr>
+              <tr><th scope="row">Mantener <kbd class="kbd">⌥</kbd></th><td class="wrap">Previsualiza dónde tocarán los dedos (como el antiguo Simulator)</td><td class="wrap">-</td></tr>
+              <tr><th scope="row"><kbd class="kbd">⌥⇧</kbd> arrastrar</th><td class="wrap">Desplaza varios dedos en paralelo</td><td class="wrap">-</td></tr>
+              <tr><th scope="row"><kbd class="kbd">⌘</kbd> arrastrar</th><td class="wrap">-</td><td class="wrap">Los dedos fijados siguen pulsando y solo se mueve un dedo más, el del cursor</td></tr>
+              <tr><th scope="row">Trackpad</th><td class="wrap" colspan="2">Pellizco y rotación con dos dedos; el desplazamiento se envía como arrastre con un dedo</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="edges">Gestos de borde</h3>
+        <p>Si empiezas a arrastrar desde el borde de la pantalla, se envía un gesto del sistema, como deslizar el indicador de inicio, abrir el Centro de notificaciones o el Centro de control. Cuando el cursor está sobre un borde, junto a las coordenadas de arriba a la derecha se indica cuál es.</p>
+        <ul>
+          <li>Funciona al arrastrar con un dedo.</li>
+          <li>Para arrastrar normalmente dentro de la app cerca del borde, mantén pulsada <kbd class="kbd">⌃</kbd> mientras arrastras. Así desactivas el gesto del sistema solo esa vez.</li>
+          <li>Para desactivarlo siempre, desmarca <span class="ui">Ajustes › General › Enviar como gesto del sistema si empieza en el borde</span>.</li>
+        </ul>
+
+        <h3 id="context-menu">Menú de clic secundario</h3>
+        <p>Haz clic secundario en la pantalla para hacer lo siguiente en ese punto.</p>
+        <ul>
+          <li>Fijar un dedo aquí, quitar todos los dedos fijados</li>
+          <li>Tocar aquí con N dedos, mantener pulsado, doble toque</li>
+          <li>Usar como punto inicial o final del gesto</li>
+          <li>Copiar coordenadas</li>
+        </ul>
+
+        <h3 id="precise">Gestos precisos (pestaña Gestos)</h3>
+        <p>Los gestos difíciles de hacer a mano se ajustan con números en la pestaña <span class="ui">Gestos</span> del inspector<span class="nw">(<kbd class="kbd">⌥⌘1</kbd>)</span>. Hay 9: toque, mantener pulsado, arrastrar, deslizar, pellizco, rotación, pellizco y rotación, borde, y arrastrar y soltar.</p>
+        <ol class="step-list">
+          <li>Elige el tipo y define la posición, el número de dedos (hasta 10), la separación, la duración, el radio, el ángulo de rotación y la curva de velocidad. La posición es una proporción (0-1) del ancho y el alto de la pantalla.</li>
+          <li>Para marcar la posición en pantalla, pulsa el botón de posición de la barra inferior o elige la herramienta <span class="ui">Situar gesto</span>. Un clic fija el punto inicial, <kbd class="kbd">⇧</kbd>clic el punto final y un arrastre la dirección y la distancia.</li>
+          <li>Pulsa <span class="ui">Ejecutar</span><span class="nw">(<kbd class="kbd">⌘↩</kbd>)</span>. Para detenerlo mientras se ejecuta, pulsa <kbd class="kbd">⌘.</kbd>.</li>
+          <li>Si te gusta, guárdalo con <span class="ui">Añadir al escenario</span><span class="nw">(<kbd class="kbd">⌘D</kbd>)</span>.</li>
+        </ol>
+        <p>La trayectoria configurada se dibuja de antemano sobre la pantalla, junto con la duración, el número de dedos y el número de muestras.</p>
+      </section>
+
+      <!-- 3. 글자 입력 -->
+      <section id="keyboard" aria-labelledby="keyboard-title">
+        <h2 id="keyboard-title"><span class="num" aria-hidden="true">03</span>Escritura</h2>
+        <p class="section-intro">Haz clic una vez en la pantalla del dispositivo y escribe con el teclado del Mac: el texto llega al dispositivo, incluido el coreano. Las combinaciones con <kbd class="kbd">⌘</kbd> no van al dispositivo, sino que funcionan como atajos de GestureHub.</p>
+        <p>Los ajustes de escritura están en la sección <span class="ui">Teclado</span> de la pestaña <span class="ui">Dispositivo</span> del inspector.</p>
+        <ul>
+          <li><span class="ui">Método de entrada</span>: elige entre el teclado del Mac (conectado como teclado físico) y el teclado en pantalla. También puedes cambiarlo con <kbd class="kbd">⇧⌘K</kbd>.</li>
+          <li><span class="ui">Mostrar u ocultar teclado en pantalla</span>: <kbd class="kbd">⌘K</kbd> o el botón de teclado de la barra de controles.</li>
+          <li><span class="ui">Idioma de entrada</span>: cambia al instante el idioma de entrada del dispositivo. También está en el menú <span class="ui">Dispositivo › Idioma de entrada</span>. Si el dispositivo no tiene ese idioma, añádelo antes con <span class="ui">Añadir teclado</span>.</li>
+          <li><span class="ui">Seguir la fuente de entrada del Mac</span>: si está activado, al cambiar de fuente de entrada en el Mac también cambia el idioma de entrada del dispositivo. Está activado por omisión.</li>
+          <li><span class="ui">Texto para enviar</span>: envía una frase larga de una vez. El inglés y el coreano se teclean; los demás caracteres se pegan.</li>
+        </ul>
+        <p>Si no quieres que las pulsaciones vayan al dispositivo, desactiva <span class="ui">Ajustes › General › Tras hacer clic en la pantalla, enviar el teclado del Mac al dispositivo</span>.</p>
+      </section>
+
+      <!-- 4. 버튼·회전·기기 메뉴 -->
+      <section id="device" aria-labelledby="device-title">
+        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>Botones, rotación y menú Dispositivo</h2>
+        <p class="section-intro">Puedes pulsar los botones físicos desde la barra de controles inferior, el marco del dispositivo, la pestaña Dispositivo del inspector o el menú <span class="ui">Dispositivo</span> de la barra de menús.</p>
+
+        <h3 id="control-bar">Barra de controles inferior (iPhone y iPad)</h3>
+        <div class="table-wrap" role="region" aria-label="Botones de la barra de controles" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Botón</th><th scope="col">Atajo</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Inicio</th><td><kbd class="kbd">⇧⌘H</kbd></td></tr>
+              <tr><th scope="row">Bloquear</th><td><kbd class="kbd">⌘L</kbd></td></tr>
+              <tr><th scope="row">Bajar · subir volumen</th><td><kbd class="kbd">⇧⌘↓</kbd> · <kbd class="kbd">⇧⌘↑</kbd></td></tr>
+              <tr><th scope="row">Girar a la izquierda · a la derecha</th><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td></tr>
+              <tr><th scope="row">Agitar</th><td><kbd class="kbd">⌃⌘Z</kbd></td></tr>
+              <tr><th scope="row">Mostrar u ocultar teclado en pantalla</th><td><kbd class="kbd">⌘K</kbd></td></tr>
+              <tr><th scope="row">Guardar captura de pantalla directamente (Escritorio)</th><td><kbd class="kbd">⌘S</kbd></td></tr>
+              <tr><th scope="row">Guardar captura de pantalla como</th><td><kbd class="kbd">⇧⌘S</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Con el marco del dispositivo activado<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, puedes hacer clic directamente en los botones del lateral del marco. Un clic pulsa los botones de volumen, encendido o acción, y mantenerlo hace una pulsación prolongada. Para copiar la captura al portapapeles en lugar de guardarla en un archivo, elige <span class="ui">Dispositivo › Copiar captura de pantalla</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>.</p>
+
+        <h3 id="device-tab">Pestaña Dispositivo del inspector</h3>
+        <figure>
+          <img src="../../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="Pestaña Dispositivo del inspector abierta en el tema Catppuccin Latte. Se ven los mosaicos de botones físicos y de inicio y gestos del sistema.">
+          <figcaption>Pestaña Dispositivo. Los botones y gestos del sistema de cada familia aparecen como mosaicos.</figcaption>
+        </figure>
+        <ul>
+          <li><span class="ui">Botones físicos</span>: inicio, bloqueo (encendido), lateral, Siri, volumen y Apple Pay. En iPhone también aparecen el botón de acción y Control de la cámara. Activa <span class="ui">Mantener pulsado</span> para pulsar el botón durante 1,5 segundos y comprobar acciones como Siri o el menú de apagado.</li>
+          <li><span class="ui">Inicio y gestos del sistema</span>: envía de una vez ir a inicio, el selector de apps, el Centro de notificaciones, el Centro de control y atrás.</li>
+          <li><span class="ui">Pantalla y entorno</span>: orientación del dispositivo, aspecto (claro u oscuro), tamaño del texto, aumentar contraste y agitar.</li>
+          <li><span class="ui">URL y enlaces profundos</span>: abre en el dispositivo direcciones como <code>https://…</code> o <code>myapp://…</code>.</li>
+          <li><span class="ui">Historial</span>: recoge las acciones enviadas hasta ahora y sus resultados.</li>
+        </ul>
+
+        <h3 id="rotation">Rotación</h3>
+        <p>Gira el dispositivo con <kbd class="kbd">⌘←</kbd> y <kbd class="kbd">⌘→</kbd>. Si <span class="ui">Visualización › Girar automáticamente según la orientación de la app</span> está activado, la pantalla gira cuando la app pasa a horizontal. También puedes elegir vertical u horizontal en <span class="ui">Orientación</span> de la pestaña Dispositivo.</p>
+
+        <h3 id="device-menu">Menú Dispositivo</h3>
+        <p>El menú <span class="ui">Dispositivo</span> de la barra de menús incluye lo siguiente.</p>
+        <ul>
+          <li>Inicio, bloquear, subir y bajar volumen, agitar</li>
+          <li>Mostrar u ocultar teclado en pantalla, escribir con el teclado del Mac o con el teclado en pantalla, idioma de entrada</li>
+          <li>Girar a la izquierda, girar a la derecha, plegado (solo en dispositivos plegables)</li>
+          <li>Guardar captura de pantalla (directamente), guardar como…, copiar captura de pantalla</li>
+          <li>Instalar y abrir GestureLab, añadir dispositivo…, actualizar lista de dispositivos</li>
+        </ul>
+
+        <h3 id="other-devices">Apple Watch · Apple TV · Vision Pro</h3>
+        <p>La barra de controles y la pestaña Dispositivo cambian según la familia del dispositivo.</p>
+        <div class="mini-grid">
+          <div>
+            <h4>Apple Watch</h4>
+            <p>La barra de controles tiene pulsar la corona<span class="nw">(<kbd class="kbd">⇧⌘H</kbd>)</span>, corona arriba y abajo, y botón lateral. Desplazarte sobre la pantalla gira la corona. El botón de acción solo existe en el Apple Watch Ultra.</p>
+          </div>
+          <div>
+            <h4>Apple TV</h4>
+            <p>La barra de controles tiene TV (inicio, <kbd class="kbd">⇧⌘H</kbd>), atrás (menú, <kbd class="kbd">Esc</kbd>) y reproducir/pausa<span class="nw">(<kbd class="kbd">Space</kbd>)</span>. Tras hacer clic en la pantalla, las flechas y Return también funcionan como el mando.</p>
+          </div>
+          <div>
+            <h4>Apple Vision Pro</h4>
+            <p>Clic para mirar y pellizcar, arrastrar para pellizcar y arrastrar, <kbd class="kbd">⌥</kbd> arrastrar para pellizcar con las dos manos, <kbd class="kbd">⌘</kbd> arrastrar para orbitar el punto de vista, <kbd class="kbd">⌘⌥</kbd> arrastrar para mover el punto de vista y desplazarte para la Digital Crown.</p>
+          </div>
+        </div>
+        <p>En la pestaña Dispositivo de Vision Pro eliges el <span class="ui">Modo de arrastre</span>. Para mover ventanas, <span class="ui">Seguir ventana</span>; para desplazar listas, <span class="ui">Desplazar</span>: así se sigue mejor el cursor. Los botones de <span class="ui">Punto de vista (cabeza)</span> mueven 25 cm y giran 15° en cada pulsación. En Apple TV y Vision Pro no aparece la barra de herramientas izquierda.</p>
+      </section>
+
+      <!-- 5. 접는 기기 -->
+      <section id="foldable" aria-labelledby="foldable-title">
+        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>Dispositivos plegables (iPhone Duo)</h2>
+        <p class="section-intro">Al abrir un dispositivo plegable con dos pantallas, como el iPhone Duo, aparece un botón de plegado al principio de la barra de controles. Cuando mueves la bisagra, GestureHub detecta qué pantalla está encendida y te la muestra.</p>
+
+        <h3 id="fold-buttons">Botón de plegado de la barra de controles</h3>
+        <div class="table-wrap" role="region" aria-label="Estados de plegado" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Botón</th><th scope="col">Estado</th><th scope="col">Atajo</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Cerrado</th><td class="wrap">Totalmente plegado. Se enciende la pantalla exterior.</td><td><kbd class="kbd">⌃⌘1</kbd></td></tr>
+              <tr><th scope="row">Medio abierto</th><td class="wrap">Bisagra a 100°. De pie, como un libro.</td><td><kbd class="kbd">⌃⌘2</kbd></td></tr>
+              <tr><th scope="row">Abierto</th><td class="wrap">Totalmente desplegado. Se enciende la pantalla interior.</td><td><kbd class="kbd">⌃⌘3</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>El botón del estado actual aparece resaltado. Las mismas acciones están en el menú <span class="ui">Dispositivo › Plegado</span>, que solo aparece con un dispositivo plegable abierto.</p>
+
+        <h3 id="hinge-angle">Ajustar el ángulo de la bisagra</h3>
+        <p>Pulsa el botón de ángulo junto al de plegado (p. ej., <span class="ui">180°</span>) para abrir el popover <span class="ui">Ángulo de la bisagra</span>. Mueve el regulador de 0° a 180° en pasos de 5° y, al soltarlo, la bisagra se mueve a ese ángulo. Por debajo de 100° se enciende la pantalla exterior.</p>
+        <p>En la sección <span class="ui">Plegado</span>, arriba de la pestaña <span class="ui">Dispositivo</span> del inspector, también puedes cambiar el estado y el ángulo, y ver en <span class="ui">Pantalla activa</span> si está encendida la exterior o la interior.</p>
+
+        <h3 id="lit-display">La vista sigue a la pantalla activa</h3>
+        <p>Al mover la bisagra, dentro del dispositivo se apaga una pantalla, la exterior o la interior, y se enciende la otra. GestureHub espera a que termine la animación de transición, lleva la duplicación y el destino de entrada a la pantalla encendida y la gira según su orientación natural. La pantalla exterior en estado cerrado admite toques, arrastres y gestos con varios dedos igual que la interior abierta. Aunque un agente o la línea de comandos cambie la bisagra, comprueba cada 2 segundos qué pantalla está encendida y la sigue.</p>
+        <div class="callout warn">
+          <p><span class="callout-title">A tener en cuenta</span>La bisagra se mueve con una función de pruebas del sistema, así que durante los 10 segundos siguientes a cada cambio se ignora el valor real de la bisagra.</p>
+        </div>
+
+        <h3 id="fold-automation">Automatizar el plegado</h3>
+        <ul>
+          <li>Escenarios: en <span class="ui">Añadir paso › Bisagra</span> elige cerrado, medio abierto o abierto. Solo aparece en dispositivos plegables.</li>
+          <li>Línea de comandos: <code>gesturectl hinge closed</code>, <code>book</code>, <code>open</code>, un número entre 0 y 1 o un ángulo como <code>90deg</code>.</li>
+          <li>MCP: pasa a la herramienta <code>device_control</code> <code>control: "hinge"</code> y <code>posture</code> o <code>value</code>.</li>
+        </ul>
+        <div class="terminal" role="group" aria-label="Ejemplos de comandos para plegables">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Crear un iPhone Duo y arrancarlo</span>
+<span class="p">$</span> gesturectl create "Mi Duo" "iPhone Duo" "iOS 27.0" --boot
+
+<span class="c"># Medio abierto, ángulo concreto, totalmente abierto</span>
+<span class="p">$</span> gesturectl hinge book
+<span class="p">$</span> gesturectl hinge 120deg
+<span class="p">$</span> gesturectl hinge open
+
+<span class="c"># Ver qué pantalla está encendida</span>
+<span class="p">$</span> gesturectl displays</code></pre>
+        </div>
+      </section>
+
+      <!-- 6. 시나리오 -->
+      <section id="scenario" aria-labelledby="scenario-title">
+        <h2 id="scenario-title"><span class="num" aria-hidden="true">06</span>Grabar y reproducir escenarios</h2>
+        <p class="section-intro">Un escenario es una serie de pasos en orden: gestos, botones, escritura, comprobaciones de pantalla y más. Se crean y ejecutan en la pestaña <span class="ui">Escenario</span> del inspector<span class="nw">(<kbd class="kbd">⌥⌘2</kbd>)</span>.</p>
+        <figure>
+          <img src="../../assets/screens/scenario.jpg" width="1600" height="1091" loading="lazy" alt="Pestaña Escenario con varios pasos en el tema Dracula">
+          <figcaption>Pestaña Escenario. Cada paso muestra un resumen y la pausa hasta el siguiente.</figcaption>
+        </figure>
+
+        <h3 id="record">Grabar el control directo</h3>
+        <ol class="step-list">
+          <li>Pulsa el botón de grabar de la barra de herramientas o <kbd class="kbd">⇧⌘R</kbd>. La herramienta pasa a Toque directo y en la pantalla aparece <span class="ui">Grabando · Detener</span>.</li>
+          <li>Usa la pantalla como siempre. Se graban también varios dedos, dedos fijados y gestos de borde.</li>
+          <li>Pulsa otra vez <kbd class="kbd">⇧⌘R</kbd> o <span class="ui">Grabando · Detener</span> y los toques grabados se añaden al escenario como un solo paso. Se recorta la espera anterior al primer toque.</li>
+        </ol>
+
+        <h3 id="add-steps">Añadir pasos</h3>
+        <p>Los gestos creados en la pestaña Gestos se añaden con <kbd class="kbd">⌘D</kbd>. El menú <span class="ui">Añadir paso</span>, debajo de la pestaña Escenario, ofrece lo siguiente.</p>
+        <dl class="defs">
+          <dt>Controles</dt><dd>Gesto configurado, esperar 1 s, botón físico, escribir texto, orientación, agitar</dd>
+          <dt>Comprobación</dt><dd>Comprobación de pantalla (comparar con la imagen de referencia), hacer captura de pantalla</dd>
+          <dt>Entorno</dt><dd>Fijar barra de estado (9:41), restaurar barra de estado, volver a abrir GestureLab, ubicación, aspecto, tamaño del texto, aumentar contraste, bisagra (plegables)</dd>
+        </dl>
+
+        <h3 id="edit-steps">Editar pasos</h3>
+        <ul>
+          <li>Arrastra los pasos para cambiar el orden.</li>
+          <li>Desmarca la casilla a la izquierda de un paso para saltarlo al ejecutar.</li>
+          <li>Con clic secundario en un paso tienes <span class="ui">Ejecutar solo este paso</span>, <span class="ui">Editar en la pestaña Gestos</span>, <span class="ui">Duplicar</span> y <span class="ui">Eliminar</span>.</li>
+        </ul>
+
+        <h3 id="run-scenario">Ejecutar y guardar</h3>
+        <ul>
+          <li><span class="ui">Ejecutar</span> envía los pasos en orden. <span class="ui">Prueba</span> también evalúa los pasos de comprobación de pantalla y guarda los resultados. Para detener, pulsa <kbd class="kbd">⌘.</kbd>.</li>
+          <li>En el menú <span class="ui">…</span> junto al nombre del escenario puedes crear uno nuevo, abrir, guardar y guardar como. Los escenarios se guardan como archivos JSON, y el mismo archivo funciona tal cual con <code>gesturectl run</code> y con <code>run_scenario</code> de MCP.</li>
+          <li>Si no sabes por dónde empezar, crea un escenario de ejemplo con <span class="ui">Rellenar con gestos básicos</span>.</li>
+        </ul>
+      </section>
+
+      <!-- 7. 테스트 -->
+      <section id="testing" aria-labelledby="testing-title">
+        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>Pruebas</h2>
+        <p class="section-intro">En la pestaña <span class="ui">Prueba</span> del inspector<span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span> ejecutas escenarios como pruebas, los exportas como código XCUITest y lanzas pruebas monkey.</p>
+        <figure>
+          <img src="../../assets/screens/test.jpg" width="1600" height="1091" loading="lazy" alt="Pestaña Prueba, con las secciones Prueba de escenario, Exportar a XCUITest, Prueba monkey y Verificación de gestos de GestureLab en orden.">
+          <figcaption>Pestaña Prueba. De arriba abajo: prueba de escenario, exportar a XCUITest, prueba monkey y verificación de gestos de GestureLab.</figcaption>
+        </figure>
+
+        <h3 id="screen-check">Comprobación de pantalla e imágenes de referencia</h3>
+        <ol class="step-list">
+          <li>Añade un paso de <span class="ui">Comprobación de pantalla</span> al escenario.</li>
+          <li>La primera vez que ejecutas la prueba, la pantalla de ese momento se guarda como imagen de referencia.</li>
+          <li>A partir de entonces se compara con la imagen de referencia: si los píxeles distintos superan la tolerancia (1 % por omisión), el paso falla y se guardan la pantalla real y una imagen de diferencias. La barra de estado de arriba, donde está el reloj, se excluye de la comparación.</li>
+        </ol>
+        <p>Las imágenes de referencia se guardan en la carpeta <code>nombre.baselines</code> junto al archivo del escenario, y los resultados en la carpeta <code>nombre.results</code>. El botón <span class="ui">Carpeta de resultados</span> la abre en el Finder. Si pruebas un escenario sin guardar, se guarda automáticamente en la carpeta de soporte de la app (<code>~/Library/Application Support/GestureHub/Scenarios</code>).</p>
+        <p>Si la pantalla cambió a propósito, activa <span class="ui">Actualizar imagen de referencia</span> y ejecuta una vez. La pantalla de esa ejecución pasa a ser la nueva referencia.</p>
+
+        <h3 id="reports">Exportar a JUnit y XCUITest</h3>
+        <ul>
+          <li><span class="ui">JUnit</span>: guarda el último resultado de prueba como JUnit XML para CI.</li>
+          <li><span class="ui">Exportar como código XCUITest…</span>: introduce el ID de paquete de la app y convierte el escenario en código de pruebas de UI de XCTest. Los gestos de 3 o más dedos, que XCUITest no admite, quedan marcados como comentarios: ejecuta esas partes con <code>gesturectl</code>.</li>
+        </ul>
+
+        <h3 id="monkey">Pruebas monkey</h3>
+        <p>Envía gestos aleatorios, como toques, deslizamientos y pellizcos con varios dedos, y vigila si la app falla. Define el ID de paquete de la app, el número de gestos (de 10 a 1000) y la semilla, y pulsa <span class="ui">Iniciar prueba monkey</span>. Con la misma semilla se repite la misma secuencia. Si la app falla, abre el <span class="ui">Registro de fallos</span> y carga al momento los gestos hasta ese punto como <span class="ui">Escenario de reproducción</span>.</p>
+      </section>
+
+      <!-- 8. 키보드 단축키 -->
+      <section id="shortcuts" aria-labelledby="shortcuts-title">
+        <h2 id="shortcuts-title"><span class="num" aria-hidden="true">08</span>Atajos de teclado</h2>
+        <p class="section-intro">Símbolos: <kbd class="kbd">⌘</kbd> Command, <kbd class="kbd">⌥</kbd> Option, <kbd class="kbd">⇧</kbd> Shift, <kbd class="kbd">⌃</kbd> Control, <kbd class="kbd">⌫</kbd> Delete</p>
+
+        <div class="table-wrap shortcut-table" role="region" aria-label="Atajos de controles y gestos" tabindex="0">
+          <table>
+            <caption>Controles y gestos</caption>
+            <thead><tr><th scope="col">Atajo</th><th scope="col">Acción</th></tr></thead>
+            <tbody>
+              <tr><td><kbd class="kbd">⌘1</kbd>~<kbd class="kbd">⌘5</kbd></td><td class="wrap">Dedos al arrastrar</td></tr>
+              <tr><td><kbd class="kbd">⌘⌫</kbd></td><td class="wrap">Quitar todos los dedos fijados (tras hacer clic en la pantalla, también con <kbd class="kbd">Esc</kbd>)</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘R</kbd></td><td class="wrap">Iniciar o detener la grabación del control directo</td></tr>
+              <tr><td><kbd class="kbd">⌘↩</kbd></td><td class="wrap">Ejecutar el gesto seleccionado</td></tr>
+              <tr><td><kbd class="kbd">⌘.</kbd></td><td class="wrap">Detener el gesto o escenario en curso</td></tr>
+              <tr><td><kbd class="kbd">⌘D</kbd></td><td class="wrap">Añadir al escenario</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap shortcut-table" role="region" aria-label="Atajos del dispositivo" tabindex="0">
+          <table>
+            <caption>Dispositivo</caption>
+            <thead><tr><th scope="col">Atajo</th><th scope="col">Acción</th></tr></thead>
+            <tbody>
+              <tr><td><kbd class="kbd">⇧⌘H</kbd></td><td class="wrap">Inicio (en Apple Watch y Vision Pro, pulsar la corona; en Apple TV, botón TV)</td></tr>
+              <tr><td><kbd class="kbd">⌘L</kbd></td><td class="wrap">Bloquear</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘↑</kbd> · <kbd class="kbd">⇧⌘↓</kbd></td><td class="wrap">Subir · bajar volumen</td></tr>
+              <tr><td><kbd class="kbd">⌃⌘Z</kbd></td><td class="wrap">Agitar</td></tr>
+              <tr><td><kbd class="kbd">⌘K</kbd></td><td class="wrap">Mostrar u ocultar teclado en pantalla</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Alternar entre teclado del Mac y teclado en pantalla</td></tr>
+              <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Girar a la izquierda · a la derecha</td></tr>
+              <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Cerrado · medio abierto · abierto (plegables)</td></tr>
+              <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Guardar captura de pantalla directamente (en la ubicación de capturas de macOS, por omisión el Escritorio)</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Guardar captura de pantalla como</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Copiar captura de pantalla</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘N</kbd></td><td class="wrap">Añadir dispositivo</td></tr>
+              <tr><td><kbd class="kbd">⌘R</kbd></td><td class="wrap">Actualizar lista de dispositivos</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap shortcut-table" role="region" aria-label="Atajos de visualización y ventanas" tabindex="0">
+          <table>
+            <caption>Visualización y ventanas</caption>
+            <thead><tr><th scope="col">Atajo</th><th scope="col">Acción</th></tr></thead>
+            <tbody>
+              <tr><td><kbd class="kbd">⌥⌘I</kbd></td><td class="wrap">Mostrar u ocultar el inspector</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd></td><td class="wrap">Pestañas Gestos · Escenario · Prueba · Dispositivo del inspector</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘F</kbd></td><td class="wrap">Mostrar marco del dispositivo</td></tr>
+              <tr><td><kbd class="kbd">⇧⌘T</kbd></td><td class="wrap">Mostrar posición de los dedos</td></tr>
+              <tr><td><kbd class="kbd">⌘,</kbd></td><td class="wrap">Ajustes</td></tr>
+              <tr><td><kbd class="kbd">⌘/</kbd></td><td class="wrap">Cómo usar GestureHub</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. gesturectl -->
+      <section id="cli" aria-labelledby="cli-title">
+        <h2 id="cli-title"><span class="num" aria-hidden="true">09</span>Comandos de gesturectl</h2>
+        <p class="section-intro">La app incluye <code>gesturectl</code>, una herramienta de línea de comandos que usa el mismo motor que la app. Sirve para enviar los mismos gestos desde scripts y CI.</p>
+        <p>Está en <code>/Applications/GestureHub.app/Contents/MacOS/gesturectl</code>. Si lo usas a menudo, crea un alias en el archivo de configuración de tu shell. Consulta todos los comandos con <code>gesturectl --help</code>.</p>
+        <div class="terminal" role="group" aria-label="Ejemplo de alias">
+          <div class="term-bar"><i></i><i></i><i></i><span>~/.zshrc</span></div>
+<pre tabindex="0"><code>alias gesturectl=/Applications/GestureHub.app/Contents/MacOS/gesturectl</code></pre>
+        </div>
+
+        <h3 id="cli-basics">Coordenadas y dispositivo de destino</h3>
+        <ul>
+          <li>Las coordenadas son proporciones de 0 a 1 del ancho y el alto de la pantalla, con <code>0 0</code> en la esquina superior izquierda. El centro de la pantalla es <code>0.5 0.5</code>.</li>
+          <li>El dispositivo de destino se indica con <code>--udid</code>. Si lo omites, se elige en este orden: el dispositivo reservado, la variable de entorno <code>GESTUREHUB_UDID</code> y el primer dispositivo arrancado libre.</li>
+          <li>Los comandos de control reservan el dispositivo brevemente mientras se ejecutan. Si otro agente lo está usando, esperan su turno hasta <code>--wait</code> segundos (30 por omisión).</li>
+        </ul>
+
+        <h3 id="cli-gestures">Enviar gestos</h3>
+        <div class="terminal" role="group" aria-label="Ejemplos de comandos de gestos">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Lista de dispositivos (con estado de concesión y protección)</span>
+<span class="p">$</span> gesturectl list
+
+<span class="c"># Doble toque con dos dedos en el centro de la pantalla</span>
+<span class="p">$</span> gesturectl tap 0.5 0.5 --fingers 2 --taps 2
+
+<span class="c"># Deslizar hacia arriba con tres dedos</span>
+<span class="p">$</span> gesturectl swipe up --fingers 3
+
+<span class="c"># Pellizcar con cinco dedos</span>
+<span class="p">$</span> gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5
+
+<span class="c"># Girar 90° con tres dedos</span>
+<span class="p">$</span> gesturectl rotate 0.5 0.5 --degrees 90 --fingers 3
+
+<span class="c"># Deslizar desde el borde inferior para ir a inicio</span>
+<span class="p">$</span> gesturectl edge bottom
+
+<span class="c"># Arrastrar con dos dedos</span>
+<span class="p">$</span> gesturectl drag 0.5 0.7 0.5 0.3 --fingers 2 --duration 0.5</code></pre>
+        </div>
+
+        <h3 id="cli-device">Botones, escritura y pantalla</h3>
+        <div class="terminal" role="group" aria-label="Ejemplos de comandos del dispositivo">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="p">$</span> gesturectl button home
+<span class="p">$</span> gesturectl button lock --hold 2
+<span class="p">$</span> gesturectl type "¡Hola, GestureHub!"
+<span class="p">$</span> gesturectl keyboard language ko
+<span class="p">$</span> gesturectl orientation landscapeLeft
+<span class="p">$</span> gesturectl ui appearance dark
+<span class="p">$</span> gesturectl screenshot screen.png</code></pre>
+        </div>
+
+        <h3 id="cli-tests">Escenarios y CI</h3>
+        <div class="terminal" role="group" aria-label="Ejemplos de comandos de escenarios">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Ejecutar el escenario como prueba y guardar un informe JUnit</span>
+<span class="p">$</span> gesturectl run login.json --junit report.xml
+
+<span class="c"># En todos los dispositivos arrancados, uno tras otro (imágenes de referencia separadas por dispositivo)</span>
+<span class="p">$</span> gesturectl run login.json --all-devices
+
+<span class="c"># Si el cambio de pantalla es correcto, actualizar la imagen de referencia</span>
+<span class="p">$</span> gesturectl run login.json --update-baselines
+
+<span class="c"># Exportar a código XCUITest</span>
+<span class="p">$</span> gesturectl export-xctest login.json --bundle com.example.App --out LoginUITests.swift
+
+<span class="c"># Buscar fallos con gestos aleatorios</span>
+<span class="p">$</span> gesturectl monkey --app com.example.App --count 200 --seed 42 --out repro.json</code></pre>
+        </div>
+        <p><code>run</code>, <code>monkey</code> y <code>selftest</code> terminan con el código de salida 1 si fallan, así que puedes añadirlos tal cual como pasos de GitHub Actions o Jenkins.</p>
+
+        <h3 id="cli-library">Gestionar dispositivos y runtimes</h3>
+        <p>Crear dispositivos e instalar runtimes no requiere reservar un dispositivo.</p>
+        <div class="terminal" role="group" aria-label="Ejemplos de comandos de la biblioteca de dispositivos">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="p">$</span> gesturectl runtimes --available
+<span class="p">$</span> gesturectl runtime install ios
+<span class="p">$</span> gesturectl devicetypes --family iPhone
+<span class="p">$</span> gesturectl create "Teléfono de prueba" "iPhone 17 Pro" "iOS 27.0" --boot</code></pre>
+        </div>
+      </section>
+
+      <!-- 10. MCP -->
+      <section id="mcp" aria-labelledby="mcp-title">
+        <h2 id="mcp-title"><span class="num" aria-hidden="true">10</span>Conectar agentes de IA con MCP</h2>
+        <p class="section-intro"><code>gesturectl mcp</code> es un servidor MCP que funciona por entrada y salida estándar (stdio). El agente reserva un dispositivo y usa 41 herramientas: tocar, deslizar, pellizcar, escribir, hacer capturas, ejecutar escenarios y más.</p>
+
+        <h3 id="mcp-register">Registro</h3>
+        <p>En Claude Code basta con esta línea. El nombre que pases en <code>--owner</code> es el que la app y los demás agentes verán como “quién lo está usando”.</p>
+        <div class="terminal" role="group" aria-label="Comando de registro en Claude Code">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="p">$</span> claude mcp add gesturehub -- \
+    /Applications/GestureHub.app/Contents/MacOS/gesturectl --owner my-agent mcp</code></pre>
+        </div>
+        <p>En otros clientes MCP, registra el mismo comando y argumentos como servidor stdio. El formato del archivo de configuración varía según el cliente, así que sigue sus instrucciones. Un formato habitual es este.</p>
+        <div class="terminal" role="group" aria-label="Ejemplo de archivo de configuración MCP">
+          <div class="term-bar"><i></i><i></i><i></i><span>Configuración de MCP (JSON)</span></div>
+<pre tabindex="0"><code>{
+  "mcpServers": {
+    "gesturehub": {
+      "command": "/Applications/GestureHub.app/Contents/MacOS/gesturectl",
+      "args": ["--owner", "my-agent", "mcp"]
+    }
+  }
+}</code></pre>
+        </div>
+
+        <h3 id="mcp-flow">Flujo del agente</h3>
+        <ol class="step-list">
+          <li>Con <code>list_devices</code> ve los dispositivos y su estado de uso.</li>
+          <li>Con <code>acquire_device</code> reserva un dispositivo y recibe un token. Si en lugar del udid indica condiciones de nombre, runtime o familia, se elige un dispositivo libre y, si no hay, se arranca uno apagado. Con <code>create</code> activado se crea un dispositivo nuevo.</li>
+          <li>Pasa el token a las herramientas de control. Las coordenadas son las mismas proporciones de 0 a 1 que en la línea de comandos.</li>
+          <li>Al terminar, lo devuelve con <code>release_device</code>. La concesión también se libera sola cuando termina la sesión.</li>
+        </ol>
+
+        <h3 id="mcp-tools">Grupos de herramientas</h3>
+        <dl class="defs">
+          <dt>Concesión de dispositivos</dt><dd><code>list_devices</code>, <code>acquire_device</code>, <code>release_device</code>, <code>lease_status</code></dd>
+          <dt>Gestos</dt><dd><code>tap</code>, <code>long_press</code>, <code>drag</code>, <code>swipe</code>, <code>pinch</code>, <code>rotate_gesture</code>, <code>edge_swipe</code>, <code>touch</code></dd>
+          <dt>Botones y dispositivo</dt><dd><code>press_button</code>, <code>device_control</code> (bisagra, corona, botón lateral y de acción, Control de la cámara, mando del TV), <code>set_orientation</code>, <code>list_displays</code></dd>
+          <dt>Entrada</dt><dd><code>type_text</code>, <code>keyboard_status</code>, <code>set_hardware_keyboard</code>, <code>toggle_software_keyboard</code>, <code>set_input_language</code>, <code>add_keyboard</code></dd>
+          <dt>Pantalla y entorno</dt><dd><code>screenshot</code>, <code>set_appearance</code>, <code>set_content_size</code>, <code>set_increase_contrast</code>, <code>get_ui_settings</code>, <code>set_location</code></dd>
+          <dt>Apps y escenarios</dt><dd><code>launch_app</code>, <code>terminate_app</code>, <code>install_app</code>, <code>open_url</code>, <code>run_scenario</code></dd>
+          <dt>Gestión de dispositivos y runtimes</dt><dd><code>list_runtimes</code>, <code>list_device_types</code>, <code>create_device</code>, <code>install_runtime</code>, <code>runtime_job_status</code>, <code>cancel_runtime_job</code>, <code>device_catalog</code>, <code>update_device_catalog</code></dd>
+        </dl>
+
+        <h3 id="lease">Personas y agentes juntos (concesión de dispositivos)</h3>
+        <p>Cada dispositivo tiene una concesión para que varios agentes y personas no toquen el mismo simulador a la vez.</p>
+        <ul>
+          <li>Mientras una persona usa un dispositivo en GestureHub, los agentes no lo toman. Tras unos 20 segundos sin actividad, vuelve a estar disponible para prestarse.</li>
+          <li>Al abrir un dispositivo que usa un agente, en la pantalla aparece “<span class="ui">En uso por …</span>” con su nombre y la pantalla queda solo para ver. Si de verdad lo necesitas, pulsa <span class="ui">Recuperar</span>. En ese caso, la siguiente acción de ese agente se rechaza y la tarea en curso puede fallar.</li>
+          <li>En <span class="ui">Uso por agentes</span> del menú Dispositivo ves quién lo usa, para qué y cuánto tiempo queda, y puedes usar <span class="ui">Forzar liberación de la concesión</span>.</li>
+          <li>Para que los agentes no lo toquen nunca, activa <span class="ui">Bloquear agentes (dispositivo protegido)</span> en el menú Dispositivo. En la línea de comandos es <code>gesturectl protect --udid UDID</code>.</li>
+          <li>Una concesión dura 15 minutos por omisión y se amplía cada vez que se usa una herramienta. No se aceptan tokens recibidos por otra sesión.</li>
+        </ul>
+        <div class="terminal" role="group" aria-label="Ejemplo de concesiones en la línea de comandos">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Reservar un dispositivo por condiciones y recibir el token</span>
+<span class="p">$</span> gesturectl lease acquire --name "iPhone 17 Pro" --runtime "iOS 27.0" \
+    --purpose "prueba de inicio de sesión" --json
+
+<span class="c"># Usar el token recibido y devolverlo al terminar</span>
+<span class="p">$</span> gesturectl --lease TOKEN swipe up --fingers 3
+<span class="p">$</span> gesturectl lease release --lease TOKEN</code></pre>
+        </div>
+      </section>
+
+      <!-- 11. 자체 시험 -->
+      <section id="selftest" aria-labelledby="selftest-title">
+        <h2 id="selftest-title"><span class="num" aria-hidden="true">11</span>Autoprueba (GestureLab)</h2>
+        <p class="section-intro">GestureLab es una app de iOS de verificación incluida en GestureHub. Envía gestos estándar y evalúa si los reconocedores de UIKit de la app los reconocen como se espera. Úsala para comprobar que el multitáctil llega bien con tu versión de Xcode y tu runtime.</p>
+        <h3 id="selftest-app">Desde la app</h3>
+        <ol class="step-list">
+          <li>Elige <span class="ui">Dispositivo › Instalar y abrir GestureLab</span> o pulsa <span class="ui">Instalar y abrir</span> en <span class="ui">Verificación de gestos de GestureLab</span> de la pestaña Prueba.</li>
+          <li>Pulsa <span class="ui">Verificar todo</span>. Cada elemento muestra si se ha superado, y arriba aparece cuántos han pasado.</li>
+          <li>Despliega la lista para volver a ejecutar elementos uno a uno. Pasa el cursor sobre un elemento fallido para ver qué ha faltado.</li>
+        </ol>
+        <h3 id="selftest-cli">Desde la línea de comandos</h3>
+        <div class="terminal" role="group" aria-label="Ejemplos de comandos de autoprueba">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Verificar los gestos estándar (requiere GestureLab instalado)</span>
+<span class="p">$</span> gesturectl selftest
+
+<span class="c"># Solo los elementos con "90°" en el nombre (rotación con tres dedos)</span>
+<span class="p">$</span> gesturectl selftest --only 90°
+
+<span class="c"># Crear un escenario de ejemplo para GestureLab y ejecutarlo como prueba</span>
+<span class="p">$</span> gesturectl example lab.json
+<span class="p">$</span> gesturectl run lab.json</code></pre>
+        </div>
+        <p>Cada elemento muestra <code>PASS</code> o <code>FAIL</code>, y si alguno falla termina con el código de salida 1.</p>
+      </section>
+
+      <!-- 12. 설정과 테마 -->
+      <section id="settings" aria-labelledby="settings-title">
+        <h2 id="settings-title"><span class="num" aria-hidden="true">12</span>Ajustes y temas</h2>
+        <p class="section-intro">Abre los ajustes con <kbd class="kbd">⌘,</kbd>. Tienen las pestañas <span class="ui">General</span>, <span class="ui">Tema</span> y <span class="ui">Avanzado</span>.</p>
+        <dl class="defs">
+          <dt>General</dt><dd>Mostrar marco del dispositivo, mostrar dedos en contacto y su estela, girar automáticamente según la orientación de la app, separación entre dedos, gestos del sistema en los bordes, enviar el teclado del Mac</dd>
+          <dt>Temas</dt><dd>Sistema, claro, oscuro y 12 combinaciones de colores de herramientas de desarrollo (Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). Con la translucidez activada, el escritorio se transparenta en el lienzo detrás del dispositivo. Si “Reducir transparencia” está activado en Accesibilidad, se dibuja opaco.</dd>
+          <dt>Avanzado</dt><dd>Directorio Developer de Xcode en uso, ubicación de los marcos de dispositivo, ubicación de <code>gesturectl</code></dd>
+        </dl>
+        <p>Cambia de tema rápidamente en <span class="ui">Visualización › Tema</span>. En <span class="ui">Explorar temas</span> descargas en la app temas del repositorio público <a href="https://github.com/bbdyno/gesturehub-themes">gesturehub-themes</a>, y también puedes importar un archivo <code>.ghtheme</code> arrastrándolo a la ventana de ajustes o abriéndolo desde el Finder.</p>
+      </section>
+
+      <!-- 13. 문제 해결 -->
+      <section id="trouble" aria-labelledby="trouble-title">
+        <h2 id="trouble-title"><span class="num" aria-hidden="true">13</span>Solución de problemas</h2>
+
+        <h3 id="t-connect">Aparece “No se ha podido conectar con CoreSimulator”</h3>
+        <p>No se encuentra Xcode. GestureHub lo busca en este orden: la variable de entorno <code>DEVELOPER_DIR</code> y el Xcode al que apunta <code>xcode-select -p</code>; si no hay ninguno, usa <code>/Applications/Xcode.app</code>. Si solo están seleccionadas las Command Line Tools, elige Xcode. Puedes ver la ruta en uso en <span class="ui">Ajustes › Avanzado</span>.</p>
+        <div class="terminal" role="group" aria-label="Comando para comprobar la ruta de Xcode">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="p">$</span> xcode-select -p
+<span class="p">$</span> sudo xcode-select -s /Applications/Xcode.app</code></pre>
+        </div>
+
+        <h3 id="t-no-device">El dispositivo no aparece en la lista o la pantalla está vacía</h3>
+        <p>Arranca el dispositivo desde <span class="ui">Arrancar y abrir</span> en el menú de dispositivos de la barra de herramientas o vuelve a cargar la lista con <kbd class="kbd">⌘R</kbd>. Si no hay un dispositivo adecuado, créalo en <span class="ui">Añadir dispositivo…</span><span class="nw">(<kbd class="kbd">⇧⌘N</kbd>)</span>. Si el simulador se apaga o se reinicia, aparece “Reconectando” y se vuelve a conectar solo cuando arranca.</p>
+
+        <h3 id="t-blocked">La pantalla no responde al pulsarla</h3>
+        <ul>
+          <li>Si en la pantalla ves “<span class="ui">En uso por …</span>”, un agente ha reservado el dispositivo. Espera a que termine o pulsa <span class="ui">Recuperar</span>.</li>
+          <li>Mientras se ejecuta un gesto o escenario, el control directo está bloqueado. Detenlo con <kbd class="kbd">⌘.</kbd>.</li>
+          <li>La herramienta <span class="ui">Colocar dedos</span> no envía toques. Cambia a la herramienta <span class="ui">Toque directo</span>.</li>
+        </ul>
+
+        <h3 id="t-edge">Al arrastrar cerca del borde, vuelve a la pantalla de inicio</h3>
+        <p>Es porque los gestos de borde están activados. Mantén pulsada <kbd class="kbd">⌃</kbd> al arrastrar para desactivarlos esa vez, o desactívalos del todo en <span class="ui">Ajustes › General</span>.</p>
+
+        <h3 id="t-typing">Lo que escribo no llega al dispositivo o el idioma no coincide</h3>
+        <ul>
+          <li>Primero haz clic una vez en la pantalla del dispositivo. Las pulsaciones se envían después de hacer clic en la pantalla.</li>
+          <li>Las combinaciones con <kbd class="kbd">⌘</kbd> son atajos de la app y no llegan al dispositivo.</li>
+          <li>Si aparece un aviso como “El dispositivo no tiene un teclado coreano”, añade ese idioma con <span class="ui">Añadir teclado</span> en la sección <span class="ui">Teclado</span> de la pestaña Dispositivo.</li>
+        </ul>
+
+        <h3 id="t-hinge">Cambio la bisagra y no se aplica enseguida</h3>
+        <p>Durante los 10 segundos siguientes a mover la bisagra, un bloqueo de pruebas hace que se ignore el valor real de la bisagra. Espera un momento y vuelve a cambiarla. El cambio de pantalla puede tardar hasta unos 3 segundos.</p>
+
+        <h3 id="t-baseline">El paso de comprobación de pantalla falla una y otra vez</h3>
+        <p>Revisa la pantalla real y la imagen de diferencias en la vista previa de resultados de la pestaña Prueba o en <span class="ui">Carpeta de resultados</span>. Si el cambio es correcto, activa <span class="ui">Actualizar imagen de referencia</span> y ejecuta una vez, o añade <code>--update-baselines</code> a <code>gesturectl run</code>. Si ejecutas en varios dispositivos, usa <code>--all-devices</code> para que las imágenes de referencia se separen por dispositivo.</p>
+
+        <h3 id="t-cli">gesturectl dice “No hay ningún simulador arrancado libre”</h3>
+        <p>Todos los dispositivos encendidos están protegidos o los está usando otro agente. Consulta el estado con <code>gesturectl list</code> y elige un dispositivo con <code>--udid</code>, o alarga la espera con <code>--wait</code>.</p>
+
+        <h3 id="t-lab">“GestureLab no está instalado”</h3>
+        <p>Instálalo primero en el dispositivo actual con <span class="ui">Dispositivo › Instalar y abrir GestureLab</span>. La autoprueba y los escenarios de ejemplo necesitan GestureLab.</p>
+
+        <h3 id="t-xcode">Algo funciona mal después de actualizar Xcode</h3>
+        <p>GestureHub usa frameworks privados de Xcode. Si Xcode cambia mucho, algunas funciones pueden dejar de funcionar y, en ese caso, te dice qué no funciona. El formato de mensajes para 3 o más dedos se ha verificado con el runtime de iOS 27.0. Si el problema persiste, avísanos en <a href="https://github.com/bbdyno/GestureHub/issues">GitHub Issues</a> indicando la versión de Xcode, el runtime y el tipo de dispositivo.</p>
+      </section>
+
+      <!-- 14. 개인정보·라이선스 -->
+      <section id="privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title"><span class="num" aria-hidden="true">14</span>Privacidad y licencia</h2>
+        <h3 id="privacy-data">Privacidad</h3>
+        <p>GestureHub no tiene cuentas, anuncios ni recopilación de estadísticas de uso. Los escenarios, las imágenes de referencia, los temas y el registro de concesiones se guardan en tu Mac (<code>~/Library/Application Support/GestureHub</code> y la carpeta junto a cada archivo de escenario).</p>
+        <p>Solo se conecta a internet en estos casos. Todos son descargas y no envían tus datos.</p>
+        <ul>
+          <li>Comprobar el catálogo de dispositivos: una vez al día descarga el catálogo del repositorio <a href="https://github.com/bbdyno/gesturehub-devices">gesturehub-devices</a>.</li>
+          <li>Explorar temas: al abrir la pantalla de temas de Ajustes, descarga la lista del repositorio <a href="https://github.com/bbdyno/gesturehub-themes">gesturehub-themes</a>.</li>
+          <li>Obtener runtimes: se conecta a los servidores de Apple al ver o descargar la lista de runtimes en la ventana Añadir dispositivo.</li>
+        </ul>
+        <h3 id="license">Licencia</h3>
+        <p>GestureHub es software libre y de código abierto con licencia <a href="https://github.com/bbdyno/GestureHub/blob/main/LICENSE">GPL-3.0</a>. Los iconos del inspector usan Phosphor Icons (MIT) y Lucide (ISC). Los avisos completos están en <a href="https://github.com/bbdyno/GestureHub/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.</p>
+        <p>Apple, Xcode, iPhone, iPad, Apple Watch, Apple TV y Vision Pro son marcas comerciales de Apple Inc. GestureHub no está afiliado a Apple.</p>
+        <p>Comunica errores y sugerencias en <a href="https://github.com/bbdyno/GestureHub/issues">GitHub Issues</a>. El funcionamiento y los límites se explican en las <a href="https://github.com/bbdyno/GestureHub/blob/main/ARCHITECTURE.md">notas técnicas</a>.</p>
+        <a class="back-top" href="#top">Volver arriba</a>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="brand">
+        <img src="../../assets/icon-64.png" alt="" width="24" height="24">
+        <span>GestureHub</span>
+      </div>
+      <p>GPL-3.0 · Apple, Xcode, iPhone y Vision Pro son marcas comerciales de Apple Inc. GestureHub no está afiliado a Apple.</p>
+      <nav aria-label="Enlaces del pie de página">
+        <a href="../">Inicio</a>
+        <a href="https://github.com/bbdyno/GestureHub">GitHub</a>
+        <a href="https://github.com/bbdyno/GestureHub/issues">Issues</a>
+        <a href="https://github.com/bbdyno/gesturehub-themes">Temas</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../../guide/guide.js?v=76517ee9" defer></script>
+</body>
+</html>
