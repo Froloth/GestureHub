@@ -19,7 +19,7 @@ e gli stessi gesti automatizzati con scenari, una CLI e MCP.
 [![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#agenti-ia-e-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#contributori)
 
-**[Sito web](https://froloth.github.io/GestureHub/)** · **[Download](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Note tecniche](ARCHITECTURE.md)** · **[Registro capacità](docs/CAPABILITY_LEDGER.md)** · **[Temi](https://github.com/bbdyno/gesturehub-themes)**
+**[Sito web](https://froloth.github.io/GestureHub/)** · **[Download](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Note tecniche](ARCHITECTURE.md)** · **[Registro capacità](docs/CAPABILITY_LEDGER.md)** · **[Temi](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -165,7 +165,7 @@ Scegline uno in Impostazioni (⌘,) > **Temi**, oppure cambialo al volo da Vista
 - Di base: Sistema, Chiaro, Scuro
 - 12 palette di strumenti per sviluppatori: Catppuccin Latte e Mocha, Dracula, GitHub Dark e Light, Gruvbox Dark e Light, Nord, One Dark, Solarized Dark e Light, Tokyo Night
 - **Trasparenza**: la scrivania si intravede attraverso l'area di lavoro dietro al dispositivo. Disattivata quando "Riduci trasparenza" è attivo.
-- **Sfoglia temi**: installa i temi direttamente dal repository pubblico [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes), oppure trascina un file `.ghtheme` sull'app.
+- **Sfoglia temi**: installa i temi direttamente dal repository pubblico [gesturehub-themes](https://github.com/Froloth/gesturehub-themes), oppure trascina un file `.ghtheme` sull'app.
 
 Hai creato un tema tutto tuo? Invialo come pull request al repository dei temi.
 

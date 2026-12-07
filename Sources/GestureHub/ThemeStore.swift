@@ -13,9 +13,9 @@ final class ThemeStore: ObservableObject {
     // MARK: 저장소 주소(바꿀 곳은 여기 한 곳)
 
     /// 테마 저장소의 원본 파일 주소. index.json과 themes/*.json을 여기서 받는다.
-    static let defaultCatalogBaseURL = URL(string: "https://raw.githubusercontent.com/bbdyno/gesturehub-themes/main/")!
+    static let defaultCatalogBaseURL = URL(string: "https://raw.githubusercontent.com/Froloth/gesturehub-themes/main/")!
     /// 사람이 보는 저장소 페이지.
-    static let repositoryWebURL = URL(string: "https://github.com/bbdyno/gesturehub-themes")!
+    static let repositoryWebURL = URL(string: "https://github.com/Froloth/gesturehub-themes")!
 
     /// 실제로 쓰는 카탈로그 주소. GESTUREHUB_THEME_CATALOG로 바꿀 수 있다(시험용, file:// 주소도 된다).
     static var catalogBaseURL: URL {

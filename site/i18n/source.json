@@ -499,7 +499,7 @@
    "index.html:271"
   ]
  },
- "<a class=\"text-link\" href=\"https://github.com/bbdyno/gesturehub-themes\">테마 저장소 둘러보기 →</a>": {
+ "<a class=\"text-link\" href=\"https://github.com/Froloth/gesturehub-themes\">테마 저장소 둘러보기 →</a>": {
   "where": [
    "index.html:272"
   ]
@@ -617,7 +617,7 @@
    "guide/index.html:752"
   ]
  },
- "<a href=\"https://github.com/bbdyno/gesturehub-themes\">테마</a>": {
+ "<a href=\"https://github.com/Froloth/gesturehub-themes\">테마</a>": {
   "where": [
    "index.html:354",
    "guide/index.html:753"
@@ -2278,7 +2278,7 @@
    "guide/index.html:666"
   ]
  },
- "테마는 <span class=\"ui\">보기 › 테마</span>에서 빠르게 바꿉니다. <span class=\"ui\">테마 둘러보기</span>에서 공개 저장소 <a href=\"https://github.com/bbdyno/gesturehub-themes\">gesturehub-themes</a>의 테마를 앱 안으로 받고, <code>.ghtheme</code> 파일을 설정 창에 끌어 놓거나 Finder에서 열어 가져올 수도 있습니다.": {
+ "테마는 <span class=\"ui\">보기 › 테마</span>에서 빠르게 바꿉니다. <span class=\"ui\">테마 둘러보기</span>에서 공개 저장소 <a href=\"https://github.com/Froloth/gesturehub-themes\">gesturehub-themes</a>의 테마를 앱 안으로 받고, <code>.ghtheme</code> 파일을 설정 창에 끌어 놓거나 Finder에서 열어 가져올 수도 있습니다.": {
   "where": [
    "guide/index.html:668"
   ]
@@ -2443,12 +2443,12 @@
    "guide/index.html:726"
   ]
  },
- "기기 카탈로그 확인: 하루에 한 번 <a href=\"https://github.com/bbdyno/gesturehub-devices\">gesturehub-devices</a> 저장소의 카탈로그를 받습니다.": {
+ "기기 카탈로그 확인: 하루에 한 번 <a href=\"https://github.com/Froloth/gesturehub-devices\">gesturehub-devices</a> 저장소의 카탈로그를 받습니다.": {
   "where": [
    "guide/index.html:728"
   ]
  },
- "테마 둘러보기: 설정의 테마 화면을 열면 <a href=\"https://github.com/bbdyno/gesturehub-themes\">gesturehub-themes</a> 저장소의 목록을 받습니다.": {
+ "테마 둘러보기: 설정의 테마 화면을 열면 <a href=\"https://github.com/Froloth/gesturehub-themes\">gesturehub-themes</a> 저장소의 목록을 받습니다.": {
   "where": [
    "guide/index.html:729"
   ]

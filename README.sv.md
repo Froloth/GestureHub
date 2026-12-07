@@ -19,7 +19,7 @@ och samma gester kan automatiseras med scenarier, ett CLI och MCP.
 [![MCP v2 (8 domänverktyg)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ai-agenter-och-mcp)
 [![Bidragsgivare](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#bidragsgivare)
 
-**[Webbplats](https://froloth.github.io/GestureHub/)** · **[Ladda ner](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Tekniska anteckningar](ARCHITECTURE.md)** · **[Funktionsöversikt](docs/CAPABILITY_LEDGER.md)** · **[Teman](https://github.com/bbdyno/gesturehub-themes)**
+**[Webbplats](https://froloth.github.io/GestureHub/)** · **[Ladda ner](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Tekniska anteckningar](ARCHITECTURE.md)** · **[Funktionsöversikt](docs/CAPABILITY_LEDGER.md)** · **[Teman](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -165,7 +165,7 @@ Välj ett i Inställningar (⌘,) > **Teman**, eller byt snabbt via Visa > Tema.
 - Grundteman: System, Ljust, Mörkt
 - 12 paletter från utvecklarverktyg: Catppuccin Latte och Mocha, Dracula, GitHub Dark och Light, Gruvbox Dark och Light, Nord, One Dark, Solarized Dark och Light, Tokyo Night
 - **Genomskinlighet**: skrivbordet syns genom ytan bakom enheten. Av när "Minska genomskinlighet" är på.
-- **Bläddra bland teman**: installera teman direkt från det publika förrådet [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes), eller släpp en `.ghtheme`-fil på appen.
+- **Bläddra bland teman**: installera teman direkt från det publika förrådet [gesturehub-themes](https://github.com/Froloth/gesturehub-themes), eller släpp en `.ghtheme`-fil på appen.
 
 Har du gjort ett eget tema? Skicka det som en pull request till temaförrådet.
 
