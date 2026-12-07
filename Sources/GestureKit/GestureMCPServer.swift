@@ -8,7 +8,8 @@ import UniformTypeIdentifiers
 /// GestureHub MCP server: line-delimited JSON-RPC 2.0 over stdio.
 ///
 /// - v2 (default): 8 domain tools (`device`, `gesture`, `input`, `inspect`, `app`, `library`, `webinspector`, `physical`),
-///   each multiplexed by `action`. Object results come back as `structuredContent` plus one compact JSON line of text.
+///   each multiplexed by `action`. Object results come back as `structuredContent` plus a one-line text summary
+///   (≤ 140 characters, never the JSON again); text-native results (AX tree, logs) come back as text only.
 /// - legacy (`legacyTools: true`, `gesturectl mcp --legacy-tools`): the original 41 tools, names and behavior unchanged.
 ///
 /// Leases are tied to this process: when the session ends every lease it holds is released.
@@ -137,6 +138,41 @@ public final class GestureMCPServer: @unchecked Sendable {
 
     public static func compactJSON(_ object: Any) -> String { String(decoding: encode(object), as: UTF8.self) }
 
+    /// Longest summary line returned next to `structuredContent`.
+    public static let summaryLimit = 140
+
+    /// One-line summary of a structured result: identifying fields first, then the rest by key. Arrays become counts
+    /// (`devices=17`), scalars `key=value` (long strings shortened), nested objects and nulls are left to `structuredContent`.
+    public static func summarize(_ object: [String: Any]) -> String {
+        let priority = ["token", "udid", "id", "identifier", "name", "action", "state", "status", "source", "revision"]
+        let keys = priority.filter { object[$0] != nil } + object.keys.filter { !priority.contains($0) }.sorted()
+        var parts: [String] = []
+        for key in keys {
+            guard let value = object[key] else { continue }
+            switch value {
+            case let list as [Any]: parts.append("\(key)=\(list.count)")
+            case let n as NSNumber:
+                parts.append("\(key)=\(CFGetTypeID(n) == CFBooleanGetTypeID() ? (n.boolValue ? "true" : "false") : n.stringValue)")
+            case let text as String:
+                let flat = text.replacingOccurrences(of: "\n", with: " ")
+                parts.append("\(key)=\(flat.count > 48 ? flat.prefix(47) + "…" : flat)")
+            default: continue // dictionaries, NSNull
+            }
+        }
+        return clip(parts.isEmpty ? "ok: see structuredContent" : parts.joined(separator: ", "))
+    }
+
+    /// One line, at most `summaryLimit` characters; cuts at a field boundary when it can.
+    static func clip(_ text: String) -> String {
+        let line = text.replacingOccurrences(of: "\n", with: " ")
+        guard line.count > summaryLimit else { return line }
+        var head = String(line.prefix(summaryLimit - 1))
+        if let comma = head.range(of: ", ", options: .backwards), head.distance(from: head.startIndex, to: comma.lowerBound) > summaryLimit / 2 {
+            head = String(head[..<comma.lowerBound])
+        }
+        return head + "…"
+    }
+
     /// Encodable value → JSONSerialization object (dates as ISO 8601).
     public static func jsonObject<T: Encodable>(_ value: T) -> Any { plain(value) }
 
@@ -148,14 +184,14 @@ public final class GestureMCPServer: @unchecked Sendable {
         return object
     }
 
-    /// One tool result. `data` becomes `structuredContent`; text is the compact JSON line or a plain message.
+    /// One tool result. `data` becomes `structuredContent`; text is a one-line summary of it or a plain message.
     struct Output {
         var content: [[String: Any]]
         var data: [String: Any]?
 
         static func text(_ s: String) -> Output { Output(content: [["type": "text", "text": s]], data: nil) }
-        static func object(_ d: [String: Any]) -> Output {
-            Output(content: [["type": "text", "text": GestureMCPServer.compactJSON(d)]], data: d)
+        static func object(_ d: [String: Any], summary: String? = nil) -> Output {
+            Output(content: [["type": "text", "text": GestureMCPServer.clip(summary ?? GestureMCPServer.summarize(d))]], data: d)
         }
         static func image(_ data: Data, mime: String, note: String) -> Output {
             Output(content: [["type": "image", "data": data.base64EncodedString(), "mimeType": mime], ["type": "text", "text": note]], data: nil)
@@ -477,10 +513,10 @@ public final class GestureMCPServer: @unchecked Sendable {
             return .object(budgetJSON())
         case "handoff_request":
             let request = try handoffs.requestHandoff(udid: try Self.string(args, "udid"), from: identity, reason: Self.optionalString(args, "reason") ?? Self.optionalString(args, "note"))
-            return .object(["request": Self.plain(request)])
+            return .object(["request": Self.plain(request)], summary: "request id=\(request.id) status=\(request.status.rawValue) udid=\(request.udid)")
         case "handoff_decline":
             let request = try handoffs.declineHandoff(requestID: try Self.string(args, "request_id"), by: identity, note: Self.optionalString(args, "note"))
-            return .object(["request": Self.plain(request)])
+            return .object(["request": Self.plain(request)], summary: "request id=\(request.id) status=\(request.status.rawValue) udid=\(request.udid)")
         case "handoff_release":
             let token = try Self.string(args, "token")
             let released = try handoffs.releaseTo(token: token, recipientOwner: try Self.string(args, "to"), store: store)
@@ -677,6 +713,8 @@ public final class GestureMCPServer: @unchecked Sendable {
                 position = posture.position
             } else if let value = Self.double(args, "value") {
                 position = value
+            } else if legacy {
+                throw GestureHubError("value 값이 필요합니다")
             } else {
                 guard let angle = c.liveHingeAngle() else { throw GestureHubError("No hinge angle: not a foldable, or no value/posture given") }
                 return .object(["hinge_degrees": (angle * 10).rounded() / 10])
@@ -695,7 +733,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         default: throw GestureHubError("Unknown control")
         }
         try c.apply(control)
-        if case .hinge(let position, _) = control {
+        if !legacy, case .hinge(let position, _) = control {
             let live = c.liveHingeAngle()
             return .object(["hinge_target_degrees": (position * 1800).rounded() / 10,
                             "hinge_degrees": live.map { ($0 * 10).rounded() / 10 as Any } ?? NSNull(),
@@ -821,8 +859,12 @@ public final class GestureMCPServer: @unchecked Sendable {
             let receipt = try stager.stageSimulator(udid: c.udid, bundleID: try Self.string(args, "bundle_id"),
                                                     timeline: try Self.timeline(args),
                                                     requester: .init(owner: owner, leaseToken: token))
-            return .object(["receipt": Self.plain(receipt)])
+            return .object(["receipt": Self.plain(receipt)], summary: Self.receiptSummary(receipt))
         }
+    }
+
+    static func receiptSummary(_ r: SensorReplayStagingReceipt) -> String {
+        "staged \(r.fileName) events=\(r.summary.eventCount) duration_ms=\(r.summary.durationMs) bytes=\(r.bytes)"
     }
 
     /// Timeline bytes from `timeline` (inline JSON string or object) or `path`.
@@ -944,14 +986,17 @@ public final class GestureMCPServer: @unchecked Sendable {
     func physicalTool(_ action: String, _ args: [String: Any]) throws -> Output {
         precondition(!Thread.isMainThread, "physical calls must run off the main thread")
         func report(_ r: PhysicalInputReport) -> Output {
-            .object(["action": r.action, "acknowledged": r.acknowledged, "message": r.message])
+            .object(["action": r.action, "acknowledged": r.acknowledged, "message": r.message],
+                    summary: r.acknowledged ? "\(r.action) sent; connection drained (\(r.barrierMilliseconds ?? 0) ms). Check the screen to confirm"
+                                            : "\(r.action) submitted; delivery unconfirmed. Check the screen")
         }
         switch action {
         case "list":
             return .object(["devices": Self.plain(try physical.listDevices()),
                             "allowed": physical.allowance.allowedDevice.map { $0.identifier.uuidString } ?? NSNull()])
         case "allow":
-            return .object(["allowed": Self.plain(try physical.allow(deviceID: try Self.string(args, "device")))])
+            let allowed = try physical.allow(deviceID: try Self.string(args, "device"))
+            return .object(["allowed": Self.plain(allowed)], summary: "allowed identifier=\(allowed.identifier.uuidString) platform=\(allowed.platform.rawValue)")
         case "release":
             let raw = try Self.optionalString(args, "device") ?? physicalDevice(args).identifier.uuidString
             if let id = UUID(uuidString: raw), let session = xctestSessions.removeValue(forKey: id) { session.stop() }
@@ -986,7 +1031,7 @@ public final class GestureMCPServer: @unchecked Sendable {
             let receipt = try SensorReplayStager(store: store).stageDevice(
                 identifier: device.identifier.uuidString, bundleID: try Self.string(args, "bundle_id"),
                 timeline: try Self.timeline(args), requester: .init(owner: owner))
-            return .object(["receipt": Self.plain(receipt)])
+            return .object(["receipt": Self.plain(receipt)], summary: Self.receiptSummary(receipt))
         case "xctest_start":
             let device = try physicalDevice(args)
             if let old = xctestSessions.removeValue(forKey: device.identifier) { old.stop() }

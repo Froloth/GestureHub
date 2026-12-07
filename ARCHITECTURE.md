@@ -99,7 +99,7 @@ claude mcp add gesturehub -- /path/to/GestureHub.app/Contents/MacOS/gesturectl -
 | `physical` | list, allow, release, screenshot, tap, swipe, button, type, sensor_replay, xctest_start…xctest_stop | 세션 허용(UUID 한 대) |
 
 프로토콜 규칙:
-- 객체 결과는 `structuredContent`와, 같은 내용을 한 줄로 줄인 compact JSON 텍스트(`sortedKeys`, 슬래시 이스케이프 없음, 들여쓰기 없음)로 돌려줍니다. 여러 줄 JSON은 보내지 않습니다. AX 트리·로그처럼 글이 본체인 결과는 글만 보냅니다.
+- 객체 결과는 `structuredContent`와 140자 이하 한 줄 요약(예: `booted=0, can_boot=true, …`, 배열은 개수)으로 돌려줍니다. 요약에 JSON을 다시 넣지 않습니다. AX 트리·로그처럼 글이 본체인 결과는 글만 보냅니다. `--legacy-tools`는 예전처럼 텍스트에 compact JSON(`sortedKeys`, 슬래시 이스케이프 없음)만 넣고, `gesturectl … --json`도 한 줄 compact JSON을 냅니다.
 - `gesture`·`input`·`app launch|open_url`·`inspect ax_action`에 `describe: true`를 주면 0.25초 뒤 AX 변경분을 결과에 붙입니다. 화면을 보려면 스크린샷보다 이것을 먼저 씁니다.
 - 다른 에이전트가 내 기기를 요청하면 시뮬레이터 도구 결과 끝에 `Handoff:` 줄이 붙습니다.
 - `notifications/*`에는 답하지 않습니다. `tools/list` 크기는 compact JSON 기준 legacy 41개 14431바이트, v2 7771바이트(46.2% 작음)입니다.

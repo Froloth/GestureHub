@@ -28,8 +28,7 @@ func leaseJSON(_ lease: DeviceLease, device: GHSimDeviceInfo? = nil) -> [String:
 }
 
 func printJSON(_ object: Any) {
-    let data = (try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])) ?? Data()
-    print(String(decoding: data, as: UTF8.self))
+    print(GestureMCPServer.compactJSON(object))
 }
 
 func describe(_ lease: DeviceLease) -> String {

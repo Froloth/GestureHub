@@ -74,7 +74,8 @@ iOS 27.2 (24B114), watchOS 27.2 (24S116).
 
 | Capability | OS / Xcode / Runtime | Status | Evidence | Source |
 | --- | --- | --- | --- | --- |
-| v2: 8 domain tools (`device`, `gesture`, `input`, `inspect`, `app`, `library`, `webinspector`, `physical`), `structuredContent`, compact JSON | host | Delivered | unit (`MCPServerV2Tests`) + live `tools/list` from the release binary | PR F |
+| v2: 8 domain tools (`device`, `gesture`, `input`, `inspect`, `app`, `library`, `webinspector`, `physical`); object results as `structuredContent` plus a one-line text summary (≤ 140 chars, no duplicate JSON); AX tree and logs as text only | host | Delivered | unit (`MCPServerV2Tests`) + live session from the release binary | PR F |
+| `--legacy-tools` results: compact JSON in `content[0].text`, no `structuredContent`; `gesturectl … --json` prints one compact line | host | Delivered | unit + release binary | PR F |
 | `tools/list` size: v2 vs legacy | host | Delivered: legacy 14431 B → v2 7771 B (46.2% smaller, compact JSON) | unit + release binary | PR F |
 | `--legacy-tools`: original 41 tools, same names | host | Delivered | unit | PR F |
 | Physical calls off the main thread (serial queue; main run loop kept turning) | host | Delivered | unit (`offMain`) | PR F |

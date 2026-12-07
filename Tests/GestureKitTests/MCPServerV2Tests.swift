@@ -107,28 +107,59 @@ private func firstText(_ result: [String: Any]) -> String {
 
 // MARK: Results
 
-@Test func deviceBudgetReturnsStructuredContentAndCompactText() {
+/// Summary text next to structuredContent: one short line, never the JSON again.
+private func expectSummary(_ text: String, sourceLocation: SourceLocation = #_sourceLocation) {
+    #expect(!text.isEmpty, sourceLocation: sourceLocation)
+    #expect(!text.contains("\n"), "summary must be one line", sourceLocation: sourceLocation)
+    #expect(!text.hasPrefix("{") && !text.hasPrefix("["), "summary must not be raw JSON", sourceLocation: sourceLocation)
+    #expect(text.count <= GestureMCPServer.summaryLimit, "summary is \(text.count) chars", sourceLocation: sourceLocation)
+}
+
+@Test func deviceBudgetReturnsStructuredContentAndSummaryText() {
     let result = call(server(), "device", ["action": "budget"])
     #expect(result["isError"] as? Bool == false)
     let structured = result["structuredContent"] as? [String: Any]
-    #expect(structured?["limits"] is [String: Any])
+    let limits = structured?["limits"] as? [String: Any]
+    for key in ["ceiling", "max_booted", "memory_gib", "free_disk_gib", "automatic"] { #expect(limits?[key] != nil, "limits.\(key)") }
+    #expect(structured?["booted"] is [Any])
+    #expect(structured?["previews"] is [Any])
     #expect(structured?["can_boot"] is Bool)
+    #expect(structured?["total_booted"] is Int)
+    #expect(structured?["unreadable_claims"] is Int)
+    #expect(structured?["process_scan_failed"] is Bool)
     let text = firstText(result)
-    #expect(!text.contains("\n"), "text must be one compact line")
-    #expect(!text.contains("\" : "), "no pretty-printed separators")
-    #expect(text.hasPrefix("{"))
+    print("device budget summary: \(text)")
+    expectSummary(text)
+    #expect(text.contains("can_boot="))
+    #expect(text.contains("total_booted="))
 }
 
-@Test func libraryCatalogReturnsStructuredContentAndCompactText() {
+@Test func libraryCatalogReturnsStructuredContentAndSummaryText() {
     let result = call(server(), "library", ["action": "catalog"])
     #expect(result["isError"] as? Bool == false)
     let structured = result["structuredContent"] as? [String: Any]
     #expect(structured?["revision"] != nil)
+    #expect(structured?["builtin_revision"] != nil)
     #expect(structured?["source"] is String)
+    #expect(structured?["profiles"] is Int)
+    #expect(structured?["remote_url"] is String)
     let text = firstText(result)
-    #expect(!text.contains("\n"))
-    let decoded = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]
-    #expect(decoded?["revision"] != nil)
+    print("library catalog summary: \(text)")
+    expectSummary(text)
+    #expect(text.hasPrefix("source="))
+    #expect(text.contains("revision="))
+}
+
+@Test func summarizeCountsArraysAndClipsLongOutput() {
+    let short = GestureMCPServer.summarize(["devices": [1, 2, 3], "can_boot": true, "total_booted": 0, "limits": ["a": 1], "gone": NSNull()])
+    #expect(short == "can_boot=true, devices=3, total_booted=0")
+    var wide: [String: Any] = ["token": "T1"]
+    for i in 0..<40 { wide["field_\(i)"] = String(repeating: "x", count: 30) }
+    let clipped = GestureMCPServer.summarize(wide)
+    expectSummary(clipped)
+    #expect(clipped.hasPrefix("token=T1, "))
+    #expect(clipped.hasSuffix("…"))
+    #expect(GestureMCPServer.summarize([:]) == "ok: see structuredContent")
 }
 
 @Test func unknownActionIsToolErrorNamingValidActions() {
@@ -149,6 +180,7 @@ private func firstText(_ result: [String: Any]) -> String {
     #expect(result["structuredContent"] == nil)
     let text = firstText(result)
     #expect(!text.contains("\n"))
+    #expect(text.hasPrefix("{"), "legacy keeps compact JSON text")
     let decoded = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]
     #expect(decoded?["builtin_revision"] != nil)
     // v2 tool names are not exposed in legacy mode and vice versa.
