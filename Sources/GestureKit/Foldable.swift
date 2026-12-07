@@ -271,7 +271,7 @@ extension DeviceController {
     /// `orientation-picker-control` vendor HID control; other devices use devicectl.
     public func setDeviceOrientation(_ orientation: DeviceOrientation) throws {
         guard isFoldable else {
-            try setOrientation(orientation)
+            try setDevicectlOrientation(orientation)
             return
         }
         let before = rotationObservation()

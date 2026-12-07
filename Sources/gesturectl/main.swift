@@ -10,7 +10,7 @@ let usage = """
 기기
   list [--json]                          시뮬레이터 목록(임대·보호 상태 포함)
   displays                               화면 포트별 정보(디버그)
-  screenshot <파일.png>                  화면 저장(프레임버퍼에서 바로 읽음)
+  screenshot <파일.png|파일.jpg>          화면 저장(프레임버퍼에서 바로 읽음. .jpg는 1배 JPEG)
 
 제스처 (좌표는 화면 대비 0~1 비율)
   tap <x> <y> [--fingers N] [--taps N] [--spacing S]
@@ -62,7 +62,8 @@ let usage = """
   lease list [--json]                     빌린 기기 목록
   protect --udid U [--note 설명]          보호 기기로 지정(에이전트가 빌릴 수 없음). unprotect로 해제
   pool list | pool prune                  GestureHub가 만든 풀 기기 보기·지우기
-  mcp                                     MCP 서버(stdio)로 동작. 에이전트가 도구로 기기를 빌리고 조작한다
+  mcp [--legacy-tools]                    MCP 서버(stdio)로 동작. 기본은 도메인 도구 8개(v2),
+                                          --legacy-tools는 예전 도구 41개를 그대로 쓴다
 
   조작 명령은 임대가 있어야 실행된다. --lease(또는 GESTUREHUB_LEASE)가 없으면 명령이 끝날 때까지
   짧은 임대를 자동으로 잡고, 다른 에이전트가 쓰는 중이면 --wait초(기본 30초)까지 차례를 기다린다.
@@ -118,6 +119,7 @@ func run() throws {
     if args.isEmpty || args.contains("--help") || args.contains("-h") {
         print(usage)
         print(deviceLibraryUsage)
+        print(serviceUsage)
         print(visionUsage)
         return
     }
@@ -176,8 +178,13 @@ func run() throws {
         return
     }
 
+    if try runServiceCommand(command, hub: hub, owner: owner, json: json, udidOption: udidOption, leaseToken: leaseToken,
+                             note: noteOption, app: bundleOption) {
+        return
+    }
+
     if command == "mcp" {
-        try MCPServer(hub: hub, owner: owner).run()
+        try MCPServer.run(hub: hub, owner: owner, legacyTools: takeFlag("--legacy-tools"))
         return
     }
 
@@ -285,7 +292,7 @@ func run() throws {
 
     // 조작 명령은 임대가 있어야 한다. 임대가 없으면 이 명령이 끝날 때까지만 잡는다.
     var commandLease: DeviceLease?
-    if commandNeedsLease(command) {
+    if commandNeedsLease(command, sub: args.first) {
         if let leaseToken {
             try store.validate(token: leaseToken, udid: udid, extend: 300)
         } else {
@@ -433,12 +440,20 @@ func run() throws {
         }
         try controller.setHinge(position: position, duration: duration ?? 0.4)
         let screen = controller.displays.first(where: \.isCurrent)
-        print(String(format: "힌지 %.0f° · 켜진 화면: %@ (%@)", position * 180, controller.currentDisplayRole ?? "?", screen?.name ?? "?"))
+        let live = controller.liveHingeAngle().map { String(format: " · 실제 %.1f°", $0) } ?? ""
+        print(String(format: "힌지 %.0f°%@ · 켜진 화면: %@ (%@)", position * 180, live, controller.currentDisplayRole ?? "?", screen?.name ?? "?"))
 
     case "screenshot":
         let path = try positional(0, "저장할 파일 경로")
-        try controller.screenshotPNG().write(to: URL(fileURLWithPath: path))
-        print("저장: \(path) (\(Int(controller.pixelSize.width))×\(Int(controller.pixelSize.height)))")
+        if ["jpg", "jpeg"].contains(URL(fileURLWithPath: path).pathExtension.lowercased()) {
+            // JPEG는 1배(포인트 크기)로 줄여 저장한다.
+            let shot = try controller.screenshotJPEG()
+            try shot.data.write(to: URL(fileURLWithPath: path))
+            print("저장: \(path) (\(shot.width)×\(shot.height), JPEG \(shot.data.count)바이트)")
+        } else {
+            try controller.screenshotPNG().write(to: URL(fileURLWithPath: path))
+            print("저장: \(path) (\(Int(controller.pixelSize.width))×\(Int(controller.pixelSize.height)))")
+        }
 
     case "tap", "longpress":
         var spec = GestureSpec(kind: command == "tap" ? .tap : .longPress)
@@ -592,7 +607,10 @@ func run() throws {
         if passed != results.count { exit(1) }
 
     default:
-        throw CLIError(description: "알 수 없는 명령: \(command)\n\n\(usage)")
+        guard try runSimulatorExtraCommand(command, controller: controller, runner: runner, owner: owner, json: json,
+                                           leaseToken: leaseToken ?? commandLease?.token) else {
+            throw CLIError(description: "알 수 없는 명령: \(command)\n\n\(usage)")
+        }
     }
 
     if dump, let data = controller.session.lastTouchMessage {

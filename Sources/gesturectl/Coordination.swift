@@ -24,18 +24,7 @@ func processName(_ pid: Int32) -> String? {
 }
 
 func leaseJSON(_ lease: DeviceLease, device: GHSimDeviceInfo? = nil) -> [String: Any] {
-    var out: [String: Any] = [
-        "udid": lease.udid, "token": lease.token, "owner": lease.owner, "kind": lease.kind.rawValue,
-        "pid": lease.pid, "expiresIn": Int(max(0, lease.remaining)),
-        "acquiredAt": ISO8601DateFormatter().string(from: lease.acquiredAt),
-    ]
-    if let purpose = lease.purpose { out["purpose"] = purpose }
-    if let device {
-        out["name"] = device.name
-        out["runtime"] = device.runtimeName
-        out["family"] = DeviceFamily(device: device).label
-    }
-    return out
+    GestureMCPServer.leaseJSON(lease, device: device)
 }
 
 func printJSON(_ object: Any) {
@@ -67,7 +56,8 @@ func runCoordinationCommand(_ command: String, hub: SimulatorHub, udidOption: St
         switch sub {
         case "acquire":
             var request = LeaseStore.Request(udid: udidOption ?? "", owner: owner, purpose: purpose, kind: .agent,
-                                             ttl: ttl ?? 900, pid: pidOption ?? 0, wait: wait ?? 0)
+                                             ttl: ttl ?? 900, pid: pidOption ?? 0, wait: wait ?? 0,
+                                             identity: AgentIdentity.detectedFromEnvironment())
             let lease: DeviceLease
             if let udidOption {
                 request.udid = udidOption
@@ -160,7 +150,16 @@ func runCoordinationCommand(_ command: String, hub: SimulatorHub, udidOption: St
     }
 }
 
-/// 이 명령이 기기를 조작하는지(임대가 필요한지).
-func commandNeedsLease(_ command: String) -> Bool {
-    !["screenshot", "displays", "list", "devices"].contains(command)
+/// 이 명령이 기기를 조작하는지(임대가 필요한지). sub는 명령 다음 인자(ax의 하위 명령 판단용).
+/// 읽기만 하는 명령(화면·AX 읽기, 로그, 능력)과 시뮬레이터 입력이 아닌 명령(budget, handoff, webinspector, physical)은
+/// 임대를 잡지 않는다. ax tap·action, console(앱을 다시 띄움), photos, 시뮬레이터 sensor-replay는 잡는다.
+func commandNeedsLease(_ command: String, sub: String? = nil) -> Bool {
+    switch command {
+    case "screenshot", "displays", "list", "devices", "logs", "caps", "budget", "handoff", "webinspector", "physical":
+        return false
+    case "ax":
+        return !(sub == nil || sub == "describe" || sub == "wait")
+    default:
+        return true
+    }
 }

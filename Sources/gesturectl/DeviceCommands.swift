@@ -212,190 +212,292 @@ private func installInterruptHandler(_ job: LibraryJob) {
 
 nonisolated(unsafe) private var retainedSignalSources: [DispatchSourceSignal] = []
 
-// MARK: JSON
+// MARK: JSON (shapes live in GestureKit.LibraryJSON so the MCP server and CLI agree)
 
-func runtimeJSON(_ r: SimRuntimeSummary) -> [String: Any] {
-    ["identifier": r.identifier, "name": r.name, "version": r.version, "build": r.build,
-     "platform": r.platform?.rawValue ?? NSNull(), "available": r.isAvailable, "deviceTypes": r.supportedDeviceTypes.count]
-}
+func runtimeJSON(_ r: SimRuntimeSummary) -> [String: Any] { LibraryJSON.runtime(r) }
+func downloadableJSON(_ r: DownloadableRuntime) -> [String: Any] { LibraryJSON.downloadable(r) }
+func deviceTypeJSON(_ t: SimDeviceTypeSummary) -> [String: Any] { LibraryJSON.deviceType(t) }
+func profileJSON(_ p: ResolvedDeviceProfile, descriptor: DeviceDescriptor) -> [String: Any] { LibraryJSON.profile(p, descriptor: descriptor) }
 
-func downloadableJSON(_ r: DownloadableRuntime) -> [String: Any] {
-    ["name": r.name, "platform": r.platform.rawValue, "version": r.version, "build": r.build, "size": r.fileSize,
-     "beta": r.isBeta, "installed": r.isInstalled, "architectures": r.architectures,
-     "installCommand": DeviceLibrary.installCommand(for: r).dropFirst().joined(separator: " ")]
-}
+// MARK: - 진단·협력·웹·실기기 명령
 
-func deviceTypeJSON(_ t: SimDeviceTypeSummary) -> [String: Any] {
-    ["identifier": t.identifier, "name": t.name, "productFamily": t.productFamily, "model": t.modelIdentifier,
-     "family": t.family.rawValue, "familyLabel": t.family.label, "features": t.features, "knownFamily": t.knownFamily,
-     "minRuntime": t.minRuntimeVersion]
-}
+let serviceUsage = """
+진단 (임대 없이 읽기: ax describe·wait, logs, caps / 임대 필요: ax tap·action, console, photos, sensor-replay)
+  ax [describe [--full]]                            화면 접근성(AX) 트리. 같은 에이전트가 다시 부르면 바뀐 줄만
+  ax wait|tap <조건> [--timeout 10]                  조건에 맞는 요소를 기다리기 / 가운데를 탭
+  ax action <조건> [press|increment|decrement|escape]  요소에 AX 동작을 직접 보내기
+      조건: --label L --identifier I --value V --role R --text T --index N [--exact]
+  logs <번들 ID> [--seconds 3] [--filter 단어] [--debug]   앱 통합 로그(최대 --seconds초)
+  console <번들 ID> [--seconds 10] [--filter 단어]          앱을 다시 띄워 stdout/stderr 보기
+  caps [--json]                                     기기 능력(devicectl 정보·화면)
+  photos <파일...>                                   사진 보관함에 이미지·동영상 넣기
+  sensor-replay <번들 ID> <timeline.json> [--device 실기기UUID]   센서 리플레이 타임라인을 앱 Documents에 올리기
 
-func profileJSON(_ p: ResolvedDeviceProfile, descriptor: DeviceDescriptor) -> [String: Any] {
-    var buttons: [String: Any] = [:]
-    for (key, usage) in p.buttons { buttons[key] = ["page": usage.page, "usage": usage.usage] }
-    var crown: Any = NSNull()
-    if let c = p.crown {
-        crown = ["kind": c.kind.rawValue, "press": c.press.map { ["page": $0.page, "usage": $0.usage] as [String: Any] } ?? NSNull()]
-    }
-    return ["deviceType": descriptor.deviceTypeIdentifier, "name": descriptor.deviceTypeName, "family": p.family.rawValue,
-            "familyLabel": p.familyLabel, "matchedFamilyRule": p.matchedFamilyRule, "profiles": p.profileIDs,
-            "touch": p.touch, "multiTouch": p.multiTouch, "hardwareKeyboard": p.hardwareKeyboard, "remote": p.remote,
-            "hinge": p.hinge.map { $0 as Any } ?? NSNull(), "crown": crown, "buttons": buttons,
-            "displays": p.displayCount.map { $0 as Any } ?? NSNull(), "features": p.featureLabels]
-}
+협력·자원 (임대 필요 없음)
+  budget [--json]                                   호스트 자원 예산과 켜진 시뮬레이터·점유 단서
+  handoff list | notices                            기기 넘김 요청 기록 / 나에게 온 알림
+  handoff request --udid U [--note 이유]            쓰는 중인 기기를 달라고 요청(강제로 빼앗지 않음)
+  handoff decline <요청ID> [--note 이유]            요청 거절
+  handoff release --lease T --recipient 받는이       임대를 풀고 받는 쪽에 알리기
 
-// MARK: MCP 도구
+웹 인스펙터 (Safari 없이 WKWebView·Safari 페이지, 임대 필요 없음)
+  webinspector list [--device D]
+  webinspector eval <JS>|navigate <URL>|reload|screenshot <파일>|console|network|cookies
+               [--device D] [--app A] [--page P] [--seconds 5] [--reload-page] [--headers] [--bodies] [--values]
 
-/// 기기 라이브러리 MCP 도구. 기기를 조작하지 않으므로 임대(token)가 필요 없다.
-enum DeviceLibraryTools {
-    /// 뒤에서 도는 런타임 설치 작업.
-    final class JobRecord: @unchecked Sendable {
-        let id: String
-        let job: LibraryJob
-        let lock = NSLock()
-        var last: LibraryJob.Update?
-        init(id: String, job: LibraryJob) { self.id = id; self.job = job }
-        var snapshot: [String: Any] {
-            lock.lock(); defer { lock.unlock() }
-            return ["job_id": id, "command": job.commandLine, "running": job.isRunning,
-                    "progress": last?.fraction.map { $0 as Any } ?? NSNull(), "message": last?.message ?? "",
-                    "finished": last?.finished ?? false, "succeeded": last?.succeeded ?? false]
+실기기 iPhone·iPad·Apple Watch (명령마다 지정한 UUID 한 대만 허용)
+  physical list [--json]
+  physical screenshot <UUID> <파일>
+  physical tap <UUID> <x> <y>                       좌표는 세로 화면 포인트
+  physical swipe <UUID> <x1> <y1> <x2> <y2> [--seconds 0.3]
+  physical button <UUID> <home|lock|side|volumeUp|volumeDown>
+  physical type <UUID> <글자>                        US 키 배열 글자만
+"""
+
+/// 화면에 기대지 않는 명령(budget, handoff, webinspector, physical, 실기기 sensor-replay). 처리했으면 true.
+func runServiceCommand(_ command: String, hub: SimulatorHub, owner: String, json: Bool, udidOption: String?, leaseToken: String?,
+                       note: String?, app: String?) throws -> Bool {
+    switch command {
+    case "budget":
+        let snapshot = SimulatorBudgetInspector.shared.snapshot(hub: hub, store: .shared)
+        if json {
+            let l = snapshot.limits
+            printJSON(["limits": ["ceiling": l.ceiling, "maxBooted": l.maxBooted, "memoryGiB": l.memoryGiB,
+                                  "freeDiskGiB": l.freeDiskGiB.map { $0 as Any } ?? NSNull(), "automatic": l.automatic],
+                       "booted": snapshot.booted.map { ["udid": $0.udid, "name": $0.name,
+                                                        "owners": snapshot.signals(for: $0.udid).map { "\($0.kind.rawValue):\($0.by)" }] },
+                       "previews": snapshot.previews.map { ["udid": $0.udid, "name": $0.name] },
+                       "totalBooted": snapshot.totalBooted, "canBoot": snapshot.canBoot,
+                       "unreadableClaims": snapshot.unreadableClaims, "processScanFailed": snapshot.processScanFailed] as [String: Any])
+        } else {
+            let l = snapshot.limits
+            print("켜진 시뮬레이터 \(snapshot.totalBooted)대 · 한도 \(l.ceiling)대(일반 \(l.maxBooted)대) · \(snapshot.canBoot ? "더 켤 수 있음" : "꽉 참")")
+            print(snapshot.detail)
         }
-    }
+        return true
 
-    nonisolated(unsafe) static var jobs: [String: JobRecord] = [:]
-
-    static var definitions: [[String: Any]] {
-        func tool(_ name: String, _ description: String, _ props: [String: [String: Any]], _ required: [String] = []) -> [String: Any] {
-            ["name": name, "description": description, "inputSchema": ["type": "object", "properties": props, "required": required]]
+    case "handoff":
+        let store = HandoffStore.shared
+        let me = AgentIdentity.detectedFromEnvironment()
+        let sub = args.isEmpty ? "list" : args.removeFirst()
+        func show(_ r: HandoffRequest) {
+            if json { printJSON(GestureMCPServer.jsonObject(r)) }
+            else { print("\(r.id)  \(r.status.rawValue)  \(r.udid)  \(r.from.label)\(r.reason.map { " - \($0)" } ?? "")") }
         }
-        let platforms: [String: Any] = ["type": "string", "enum": SimPlatform.allCases.map(\.rawValue)]
-        return [
-            tool("list_runtimes", "설치된 시뮬레이터 런타임. available=true면 Apple 목록에서 내려받을 수 있는 런타임(설치 여부 포함)",
-                 ["available": ["type": "boolean"], "include_beta": ["type": "boolean"]]),
-            tool("list_device_types", "만들 수 있는 기기 종류(카탈로그로 정한 기기군·능력 포함). runtime을 주면 그 런타임이 지원하는 것만",
-                 ["family": ["type": "string", "description": "iPhone, iPad, watch, tv, vision"],
-                  "runtime": ["type": "string", "description": "예: iOS 27.0"]]),
-            tool("create_device", "새 시뮬레이터 기기를 만든다(임대 필요 없음). 만든 뒤 acquire_device로 빌려 쓴다",
-                 ["name": ["type": "string"], "device_type": ["type": "string", "description": "기기 종류 이름 또는 식별자(예: iPhone Duo)"],
-                  "runtime": ["type": "string", "description": "런타임 이름 또는 식별자(예: iOS 27.0, 플랫폼 이름만 쓰면 최신)"],
-                  "boot": ["type": "boolean", "description": "만든 뒤 부팅(기본 false)"]],
-                 ["name", "device_type", "runtime"]),
-            tool("install_runtime", "런타임을 내려받아 설치한다(수 GB, 뒤에서 실행). 진행은 runtime_job_status로 본다",
-                 ["platform": platforms, "build": ["type": "string", "description": "빌드(비우면 이 Xcode에 맞는 최신)"],
-                  "dry_run": ["type": "boolean", "description": "실행하지 않고 명령만 돌려준다"]], ["platform"]),
-            tool("runtime_job_status", "런타임 설치 작업 진행률", ["job_id": ["type": "string"]]),
-            tool("cancel_runtime_job", "런타임 설치 작업 취소", ["job_id": ["type": "string"]], ["job_id"]),
-            tool("device_catalog", "기기 프로필 카탈로그 상태. device_type을 주면 그 기기에 적용되는 프로필(버튼 HID usage 등)",
-                 ["device_type": ["type": "string"]]),
-            tool("update_device_catalog", "원격 기기 카탈로그를 받아 적용한다", [:]),
-        ]
-    }
-
-    /// 처리한 도구면 결과, 아니면 nil.
-    static func call(_ name: String, _ args: [String: Any]) throws -> [[String: Any]]? {
-        func text(_ object: Any) -> [[String: Any]] {
-            let string: String
-            if let s = object as? String {
-                string = s
-            } else {
-                let data = (try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])) ?? Data()
-                string = String(decoding: data, as: UTF8.self)
+        switch sub {
+        case "list":
+            let requests = store.requests()
+            if json { printJSON(requests.map(GestureMCPServer.jsonObject)) }
+            else if requests.isEmpty { print("넘김 요청이 없습니다") }
+            else { requests.forEach(show) }
+        case "notices":
+            var seen = Set<String>()
+            let notices = (store.pendingNotices(forOwner: owner) + store.pendingNotices(forOwner: me.sessionID)).filter { seen.insert($0.id).inserted }
+            if json { printJSON(notices.map(GestureMCPServer.jsonObject)) }
+            else if notices.isEmpty { print("알림이 없습니다") }
+            else { notices.forEach { print("[\($0.kind.rawValue)] \($0.message)  (\($0.requestID))") } }
+        case "request":
+            guard let udid = udidOption else { throw CLIError(description: "handoff request --udid <UDID> [--note 이유]") }
+            show(try store.requestHandoff(udid: udid, from: me, reason: note))
+        case "decline":
+            guard let id = args.first else { throw CLIError(description: "handoff decline <요청ID> [--note 이유]") }
+            show(try store.declineHandoff(requestID: id, by: me, note: note))
+        case "release":
+            guard let leaseToken, let recipient = takeOption("--recipient") else {
+                throw CLIError(description: "handoff release --lease <token> --recipient <받는 에이전트>")
             }
-            return [["type": "text", "text": string]]
-        }
-        func string(_ key: String) throws -> String {
-            guard let v = args[key] as? String, !v.isEmpty else { throw GestureHubError("\(key) 값이 필요합니다") }
-            return v
-        }
-        switch name {
-        case "list_runtimes":
-            let installed = try DeviceLibrary.runtimes()
-            if (args["available"] as? Bool) == true {
-                let beta = (args["include_beta"] as? Bool) ?? false
-                let list = try DeviceLibrary.downloadableRuntimes(installedBuilds: Set(installed.map(\.build))).filter { beta || !$0.isBeta }
-                return text(list.map(downloadableJSON))
-            }
-            return text(installed.map(runtimeJSON))
-
-        case "list_device_types":
-            var types = try DeviceLibrary.deviceTypes()
-            if let family = args["family"] as? String, !family.isEmpty {
-                let wanted = DeviceFamily(name: family)
-                types = types.filter { $0.family == wanted }
-            }
-            if let runtime = args["runtime"] as? String, !runtime.isEmpty {
-                guard let rt = DeviceLibrary.resolveRuntime(runtime, in: try DeviceLibrary.runtimes()) else {
-                    throw GestureHubError("런타임을 찾지 못했습니다: \(runtime)")
-                }
-                let supported = Set(rt.supportedDeviceTypes)
-                types = types.filter { supported.contains($0.identifier) }
-            }
-            return text(types.map(deviceTypeJSON))
-
-        case "create_device":
-            let types = try DeviceLibrary.deviceTypes()
-            let runtimes = try DeviceLibrary.runtimes()
-            guard let type = DeviceLibrary.resolveDeviceType(try string("device_type"), in: types) else {
-                throw GestureHubError("기기 종류를 찾지 못했습니다. list_device_types로 확인하세요")
-            }
-            guard let rt = DeviceLibrary.resolveRuntime(try string("runtime"), in: runtimes) else {
-                throw GestureHubError("런타임을 찾지 못했습니다. list_runtimes로 확인하세요")
-            }
-            let deviceName = try string("name")
-            let udid = try DeviceLibrary.createDevice(name: deviceName, deviceType: type.identifier, runtime: rt.identifier, runtimes: runtimes)
-            let boot = (args["boot"] as? Bool) ?? false
-            if boot { try DevicePool.boot(udid: udid) }
-            return text(["udid": udid, "name": deviceName, "device_type": type.name, "runtime": rt.name, "booted": boot])
-
-        case "install_runtime":
-            guard let platform = SimPlatform(name: try string("platform")) else { throw GestureHubError("platform은 iOS, watchOS, tvOS, visionOS") }
-            let command = DeviceLibrary.installCommand(platform: platform, build: args["build"] as? String)
-            let dryRun = (args["dry_run"] as? Bool) ?? false
-            let job = LibraryJob(command: command, dryRun: dryRun)
-            if dryRun { return text(["dry_run": true, "command": job.commandLine]) }
-            let record = JobRecord(id: String(UUID().uuidString.prefix(8)).lowercased(), job: job)
-            jobs[record.id] = record
-            job.start { update in
-                record.lock.lock()
-                record.last = update
-                record.lock.unlock()
-            }
-            return text(record.snapshot)
-
-        case "runtime_job_status":
-            if let id = args["job_id"] as? String, !id.isEmpty {
-                guard let record = jobs[id] else { throw GestureHubError("작업을 찾지 못했습니다: \(id)") }
-                return text(record.snapshot)
-            }
-            return text(jobs.values.map(\.snapshot))
-
-        case "cancel_runtime_job":
-            let id = try string("job_id")
-            guard let record = jobs[id] else { throw GestureHubError("작업을 찾지 못했습니다: \(id)") }
-            record.job.cancel()
-            return text("취소를 요청했습니다: \(id)")
-
-        case "device_catalog":
-            let store = DeviceCatalogStore.shared
-            if let query = args["device_type"] as? String, !query.isEmpty {
-                let types = try DeviceLibrary.deviceTypes()
-                let descriptor = DeviceLibrary.resolveDeviceType(query, in: types).map {
-                    DeviceDescriptor(productFamily: $0.productFamily, deviceTypeIdentifier: $0.identifier,
-                                     deviceTypeName: $0.name, modelIdentifier: $0.modelIdentifier)
-                } ?? DeviceDescriptor(productFamily: query, deviceTypeName: query)
-                return text(profileJSON(store.resolve(descriptor), descriptor: descriptor))
-            }
-            let status = store.status
-            return text(["source": status.source.rawValue, "revision": status.revision, "builtin_revision": status.builtinRevision,
-                         "profiles": status.profileCount, "remote_url": status.remoteURL.absoluteString])
-
-        case "update_device_catalog":
-            return text(try DeviceCatalogStore.shared.update().message)
-
+            let lease = try store.releaseTo(token: leaseToken, recipientOwner: recipient)
+            if json { printJSON(["released": lease.udid, "to": recipient]) } else { print("풀고 \(recipient)에게 알렸습니다: \(lease.udid)") }
         default:
-            return nil
+            throw CLIError(description: "handoff 하위 명령: list | notices | request | decline | release")
         }
+        return true
+
+    case "webinspector":
+        try runWebInspectorCommand(json: json, app: app)
+        return true
+
+    case "physical":
+        try GestureMCPServer.offMain { try runPhysicalCommand(json: json) }
+        return true
+
+    case "sensor-replay":
+        guard let device = takeOption("--device") else { return false } // 시뮬레이터는 임대를 잡은 뒤 처리한다.
+        guard args.count >= 2 else { throw CLIError(description: "sensor-replay <번들 ID> <timeline.json> --device <실기기 UUID>") }
+        let bundleID = args[0], data = try Data(contentsOf: URL(fileURLWithPath: args[1]))
+        let receipt = try GestureMCPServer.offMain { () -> SensorReplayStagingReceipt in
+            let manager = PhysicalDeviceManager()
+            let info = try manager.allow(deviceID: device)
+            return try SensorReplayStager().stageDevice(identifier: info.identifier.uuidString, bundleID: bundleID, timeline: data,
+                                                        requester: .init(owner: owner))
+        }
+        printReceipt(receipt, json: json)
+        return true
+
+    default:
+        return false
+    }
+}
+
+private func printReceipt(_ r: SensorReplayStagingReceipt, json: Bool) {
+    if json { printJSON(GestureMCPServer.jsonObject(r)) }
+    else { print("올렸습니다: \(r.path) (\(r.bytes)바이트, 이벤트 \(r.summary.eventCount)개, \(r.summary.durationMs)ms) · 준비 표시 \(r.readyMarker)") }
+}
+
+private func runWebInspectorCommand(json: Bool, app: String?) throws {
+    let sub = args.isEmpty ? "list" : args.removeFirst()
+    let query = WebInspectorQuery(device: takeOption("--device"), app: app, page: takeOption("--page"))
+    let seconds = Double(takeOption("--seconds") ?? "") ?? 5
+    let options = WebInspectorCaptureOptions(seconds: min(60, max(0.5, seconds)), reload: takeFlag("--reload-page"))
+    let client = WebInspectorClient()
+    switch sub {
+    case "list":
+        let listing = client.listTargets(device: query.device)
+        if json { printJSON(GestureMCPServer.jsonObject(listing)); return }
+        for d in listing.devices { print("● \(d.name) (\(d.kind.rawValue) \(d.osVersion))\(d.error.map { " - \($0)" } ?? "")") }
+        for t in listing.targets { print("  \(t.ref)\t\(t.appName)\t\(t.title)\t\(t.url)") }
+        if listing.targets.isEmpty { print("검사할 수 있는 웹 페이지가 없습니다") }
+    case "eval":
+        print(try client.evaluateJS(args.joined(separator: " "), awaitPromise: takeFlag("--await"), on: query))
+    case "navigate":
+        guard let url = args.first else { throw CLIError(description: "webinspector navigate <URL>") }
+        print(try client.navigate(to: url, on: query))
+    case "reload":
+        print(try client.reload(on: query))
+    case "screenshot":
+        guard let path = args.first else { throw CLIError(description: "webinspector screenshot <파일>") }
+        let shot = try client.captureScreenshot(on: query)
+        try shot.imageData.write(to: URL(fileURLWithPath: path))
+        print("저장: \(path) (\(shot.width)×\(shot.height) CSS px, \(shot.mimeType))")
+    case "console":
+        try client.readConsole(on: query, options: options).forEach { print($0) }
+    case "network":
+        let headers = takeFlag("--headers"), bodies = takeFlag("--bodies")
+        try client.readNetwork(on: query, options: options, headers: headers, bodies: bodies).forEach { print($0) }
+    case "cookies":
+        let values = takeFlag("--values")
+        try client.readCookies(on: query, name: takeOption("--cookie"), includeValues: values).forEach { print($0) }
+    default:
+        throw CLIError(description: "webinspector 하위 명령: list | eval | navigate | reload | screenshot | console | network | cookies")
+    }
+}
+
+/// 실기기 명령. main 스레드 밖에서 부른다(CoreDevice가 main 큐에서 초기화를 마친다).
+private func runPhysicalCommand(json: Bool) throws {
+    let manager = PhysicalDeviceManager()
+    let sub = args.isEmpty ? "list" : args.removeFirst()
+    if sub == "list" {
+        let devices = try manager.listDevices()
+        if json { printJSON(devices.map(GestureMCPServer.jsonObject)); return }
+        if devices.isEmpty { print("연결된 실기기가 없습니다") }
+        for d in devices {
+            print("\(d.identifier.uuidString)\t\(d.name)\t\(d.platform.rawValue)\t\(d.osVersion ?? "")\t\(d.transportName)\(d.connectionProblem.map { "  ⚠︎ \($0)" } ?? "")")
+        }
+        return
+    }
+    guard let raw = args.first else { throw CLIError(description: "physical \(sub) <UUID> …") }
+    let device = try manager.allow(deviceID: raw)
+    defer { _ = try? manager.release(deviceID: raw) }
+    let rest = Array(args.dropFirst())
+    func number(_ i: Int, _ what: String) throws -> Double {
+        guard i < rest.count, let v = Double(rest[i]) else { throw CLIError(description: "\(what) 숫자가 필요합니다") }
+        return v
+    }
+    let report: PhysicalInputReport
+    switch sub {
+    case "screenshot":
+        guard let path = rest.first else { throw CLIError(description: "physical screenshot <UUID> <파일>") }
+        try manager.screenshot(deviceID: device.identifier).write(to: URL(fileURLWithPath: path))
+        print("저장: \(path)")
+        return
+    case "tap":
+        report = try manager.tap(deviceID: device.identifier, x: try number(0, "x"), y: try number(1, "y"))
+    case "swipe":
+        let seconds = Double(takeOption("--seconds") ?? "") ?? 0.3
+        report = try manager.swipe(deviceID: device.identifier, from: CGPoint(x: try number(0, "x1"), y: try number(1, "y1")),
+                                   to: CGPoint(x: try number(2, "x2"), y: try number(3, "y2")), seconds: seconds)
+    case "button":
+        guard let button = rest.first.flatMap(PhysicalButton.init(rawValue:)) else {
+            throw CLIError(description: "버튼: \(PhysicalButton.allCases.map(\.rawValue).joined(separator: ", "))")
+        }
+        report = try manager.press(button, deviceID: device.identifier)
+    case "type":
+        report = try manager.type(rest.joined(separator: " "), deviceID: device.identifier)
+    default:
+        throw CLIError(description: "physical 하위 명령: list | screenshot | tap | swipe | button | type")
+    }
+    print(json ? GestureMCPServer.compactJSON(["action": report.action, "acknowledged": report.acknowledged, "message": report.message]) : report.message)
+}
+
+/// 접근성 조건(--label 등)을 읽는다. 하나도 없으면 nil.
+private func takeAXQuery() -> SimulatorAXQuery? {
+    let q = SimulatorAXQuery(label: takeOption("--label"), identifier: takeOption("--identifier"), value: takeOption("--value"),
+                             role: takeOption("--role"), index: takeOption("--index").flatMap { Int($0) },
+                             text: takeOption("--text"), exact: takeFlag("--exact"))
+    return q.isEmpty ? nil : q
+}
+
+/// 시뮬레이터 화면·앱에 기대는 진단 명령(ax, logs, console, caps, photos, sensor-replay). 처리했으면 true.
+func runSimulatorExtraCommand(_ command: String, controller: DeviceController, runner: GestureRunner, owner: String,
+                              json: Bool, leaseToken: String?) throws -> Bool {
+    switch command {
+    case "ax":
+        let sub = args.isEmpty ? "describe" : args.removeFirst()
+        let timeout = Double(takeOption("--timeout") ?? "") ?? 10
+        let full = takeFlag("--full")
+        let query = takeAXQuery()
+        switch sub {
+        case "describe":
+            if json { printJSON(GestureMCPServer.jsonObject(try controller.axElements())) }
+            else { print(try controller.axDescribe(client: owner, full: full)) }
+        case "wait", "tap", "action":
+            guard let query else { throw CLIError(description: "ax \(sub)에는 --label·--identifier 같은 조건이 필요합니다") }
+            let hit: SimulatorAXElement
+            switch sub {
+            case "wait": hit = try controller.axWait(query: query, timeout: timeout)
+            case "tap": hit = try controller.axTap(query: query, runner: runner)
+            default:
+                let action = args.first.flatMap(SimulatorAXAction.init(rawValue:)) ?? .press
+                hit = try controller.axPerform(query: query, action: action)
+            }
+            print("[\(hit.index)] \(hit.summaryLine)")
+        default:
+            throw CLIError(description: "ax 하위 명령: describe | wait | tap | action")
+        }
+        return true
+
+    case "logs", "console":
+        guard let bundleID = args.first else { throw CLIError(description: "\(command) <번들 ID> [--seconds 초] [--filter 단어]") }
+        let filter = takeOption("--filter")
+        let seconds = Double(takeOption("--seconds") ?? "") ?? (command == "logs" ? 3 : 10)
+        let debug = takeFlag("--debug")
+        let emit: (String) -> Void = { line in print(line); fflush(stdout) }
+        if command == "logs" {
+            try controller.streamAppLogs(bundleID: bundleID, filter: filter, seconds: seconds, includeDebug: debug, onLine: emit)
+        } else {
+            try controller.launchWithConsolePTY(bundleID: bundleID, seconds: seconds, filter: filter, onLine: emit)
+        }
+        return true
+
+    case "caps":
+        let caps = try controller.probeCapabilities()
+        if json { printJSON(caps) } else { print(GestureMCPServer.compactJSON(caps)) }
+        return true
+
+    case "photos":
+        guard !args.isEmpty else { throw CLIError(description: "photos <파일...>") }
+        print("넣었습니다: \(try controller.seedPhotos(imagePaths: args))개")
+        return true
+
+    case "sensor-replay":
+        guard args.count >= 2 else { throw CLIError(description: "sensor-replay <번들 ID> <timeline.json>") }
+        let data = try Data(contentsOf: URL(fileURLWithPath: args[1]))
+        let receipt = try SensorReplayStager().stageSimulator(udid: controller.udid, bundleID: args[0], timeline: data,
+                                                              requester: .init(owner: owner, leaseToken: leaseToken))
+        printReceipt(receipt, json: json)
+        return true
+
+    default:
+        return false
     }
 }
