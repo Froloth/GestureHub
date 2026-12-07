@@ -295,12 +295,29 @@ private func descriptor(_ family: String, type: String = "", name: String = "", 
     #expect(dryResult.succeeded && dryResult.message.contains("xcodebuild -downloadPlatform iOS -buildVersion 24B114"))
 
     // 내려받기 출력과 같은 꼴을 내는 짧은 명령으로 진행률 읽기를 확인한다.
-    final class Seen: @unchecked Sendable { var fractions: [Double] = [] }
+    // onUpdate는 출력 읽기 스레드와 종료 처리 스레드에서 불리므로 기록을 락으로 감싼다.
+    final class Seen: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _fractions: [Double] = []
+        private var _afterFinish = 0
+        private var finished = false
+        func record(_ u: LibraryJob.Update) {
+            lock.withLock {
+                if finished { _afterFinish += 1 }
+                if u.finished { finished = true } else if let f = u.fraction { _fractions.append(f) }
+            }
+        }
+        var fractions: [Double] { lock.withLock { _fractions } }
+        var afterFinish: Int { lock.withLock { _afterFinish } }
+    }
     let seen = Seen()
     let job = LibraryJob(command: ["/bin/sh", "-c", "printf 'Downloading: 10.0%% \\r'; sleep 0.2; printf 'Downloading: 55.5%% \\r'; sleep 0.2; echo done"])
-    let result = job.runBlocking { if let f = $0.fraction, !$0.finished { seen.fractions.append(f) } }
+    let result = job.runBlocking { seen.record($0) }
     #expect(result.succeeded)
     #expect(seen.fractions.contains(0.1) && seen.fractions.contains(0.555))
+    // 끝난 뒤에는 진행 알림이 더 오지 않는다.
+    Thread.sleep(forTimeInterval: 0.1)
+    #expect(seen.afterFinish == 0)
 
     let failing = LibraryJob(command: ["/bin/sh", "-c", "echo 'xcodebuild: error: nope' >&2; exit 3"])
     let failed = failing.runBlocking { _ in }

@@ -231,10 +231,20 @@ let serviceUsage = """
   console <번들 ID> [--seconds 10] [--filter 단어]          앱을 다시 띄워 stdout/stderr 보기
   caps [--json]                                     기기 능력(devicectl 정보·화면)
   photos <파일...>                                   사진 보관함에 이미지·동영상 넣기
+  app launch <번들 ID> [--scheme S] [--build-root 폴더] [--reinstall]
+                                                    설치돼 있지 않으면(또는 --reinstall) 빌드된 시뮬레이터 .app을 찾아 설치한 뒤 실행
+                                                    (찾는 곳: --build-root, GESTUREHUB_BUILD_ROOTS(콜론 구분), Xcode DerivedData)
+  app install <앱.app>                               .app 설치
+  record <파일.mov> [--seconds 10] [--codec hevc|h264] [--display 화면ID]
+                                                    화면 녹화(simctl io recordVideo, 임대 없이 읽기). 접는 기기는 켜진 화면을 녹화.
+                                                    켜지지 않은 기기는 녹화하지 않고 오류
   sensor-replay <번들 ID> <timeline.json> [--device 실기기UUID]   센서 리플레이 타임라인을 앱 Documents에 올리기
 
 협력·자원 (임대 필요 없음)
   budget [--json]                                   호스트 자원 예산과 켜진 시뮬레이터·점유 단서
+  budget --would-boot [--udid U] [--set default|previews] [--json]
+                                                    한 대 더 켜도 되는지(전역 예산 훅용). 언제나 한 줄 JSON을 내고
+                                                    자리가 있으면 종료 코드 0, 꽉 찼으면 3
   handoff list | notices                            기기 넘김 요청 기록 / 나에게 온 알림
   handoff request --udid U [--note 이유]            쓰는 중인 기기를 달라고 요청(강제로 빼앗지 않음)
   handoff decline <요청ID> [--note 이유]            요청 거절
@@ -259,6 +269,12 @@ func runServiceCommand(_ command: String, hub: SimulatorHub, owner: String, json
                        note: String?, app: String?) throws -> Bool {
     switch command {
     case "budget":
+        let wouldBoot = takeFlag("--would-boot")
+        let setRaw = takeOption("--set")
+        if wouldBoot {
+            try runWouldBoot(hub: hub, udid: udidOption, setRaw: setRaw)
+            return true
+        }
         let snapshot = SimulatorBudgetInspector.shared.snapshot(hub: hub, store: .shared)
         if json {
             let l = snapshot.limits
@@ -317,6 +333,10 @@ func runServiceCommand(_ command: String, hub: SimulatorHub, owner: String, json
         try runWebInspectorCommand(json: json, app: app)
         return true
 
+    case "record":
+        try runRecordCommand(hub: hub, udidOption: udidOption, leaseToken: leaseToken, json: json)
+        return true
+
     case "physical":
         try GestureMCPServer.offMain { try runPhysicalCommand(json: json) }
         return true
@@ -336,6 +356,71 @@ func runServiceCommand(_ command: String, hub: SimulatorHub, owner: String, json
 
     default:
         return false
+    }
+}
+
+/// `budget --would-boot`: the host PreToolUse budget hook reads the JSON and the exit code (0 allowed, 3 full).
+/// The output is always one line of JSON (with or without `--json`) so a text reply never reads as "allowed".
+private func runWouldBoot(hub: SimulatorHub, udid: String?, setRaw: String?) throws {
+    var set: SimulatorBootSet?
+    if let setRaw {
+        guard let parsed = SimulatorBootSet(rawValue: setRaw) else {
+            throw CLIError(description: "--set은 default 또는 previews입니다: \(setRaw)")
+        }
+        set = parsed
+    }
+    let store = LeaseStore.shared
+    let snapshot = SimulatorBudgetInspector.shared.snapshot(hub: hub, store: store)
+    let report = snapshot.wouldBoot(udid: udid, set: set)
+    let ancestors = SimulatorBudgetInspector.ancestors(of: getpid(), in: SimulatorBudgetInspector.readProcesses())
+    let mine = SimulatorBudgetSnapshot.mine(leases: store.leases(), identity: .detectedFromEnvironment(), ancestors: ancestors)
+    printJSON(snapshot.hookJSON(mine: mine, wouldBoot: report))
+    fflush(stdout)
+    if report.exitCode != SimulatorWouldBootReport.exitAllowed { exit(report.exitCode) }
+}
+
+/// The simulator a lease-free command acts on: --udid, the lease's device, GESTUREHUB_UDID, then the first booted free device.
+private func resolveSimulatorUDID(hub: SimulatorHub, udidOption: String?, leaseToken: String?) throws -> String {
+    if let udidOption { return udidOption }
+    if let leaseToken {
+        guard let lease = LeaseStore.shared.lease(token: leaseToken) else { throw LeaseError.unknownToken(leaseToken) }
+        return lease.udid
+    }
+    if let env = ProcessInfo.processInfo.environment["GESTUREHUB_UDID"], !env.isEmpty { return env }
+    let store = LeaseStore.shared
+    if let first = hub.bootedDevices().first(where: { !store.isProtected($0.udid) && store.lease(for: $0.udid) == nil }) {
+        return first.udid
+    }
+    throw CLIError(description: "녹화할 시뮬레이터를 --udid로 지정하세요(비어 있는 부팅된 기기가 없습니다)")
+}
+
+/// `record <file.mov>`: simctl io recordVideo for --seconds, on the lit screen of a foldable. An unbooted device is an error.
+private func runRecordCommand(hub: SimulatorHub, udidOption: String?, leaseToken: String?, json: Bool) throws {
+    let seconds = try double(takeOption("--seconds")) ?? 10
+    let codec = takeOption("--codec") ?? "hevc"
+    var display = takeOption("--display")
+    guard let path = args.first else {
+        throw CLIError(description: "record <파일.mov> [--seconds 10] [--codec hevc|h264] [--display 화면ID]")
+    }
+    let udid = try resolveSimulatorUDID(hub: hub, udidOption: udidOption, leaseToken: leaseToken)
+    let info = hub.devices().first { $0.udid.caseInsensitiveCompare(udid) == .orderedSame }
+    try SimulatorDiagnostics.requireBootedForRecording(udid: udid, isBooted: info?.isBooted)
+    if display == nil, let controller = try? hub.controller(udid: udid), controller.isFoldable,
+       let screen = controller.followLitDisplay() {
+        display = String(screen)
+    }
+    let cancel = CancellationFlag()
+    signal(SIGINT, SIG_IGN)
+    let source = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
+    source.setEventHandler { cancel.cancel() }
+    source.resume()
+    defer { source.cancel(); signal(SIGINT, SIG_DFL) }
+    let url = try SimulatorDiagnostics.recordVideo(udid: udid, path: path, seconds: seconds, codec: codec, display: display,
+                                                   cancel: cancel, onStarted: { if !json { print("녹화 중… (Ctrl-C로 멈춤)"); fflush(stdout) } })
+    if json {
+        printJSON(["udid": udid, "path": url.path, "codec": codec, "display": display ?? NSNull()])
+    } else {
+        print("저장: \(url.path)")
     }
 }
 
@@ -489,6 +574,36 @@ func runSimulatorExtraCommand(_ command: String, controller: DeviceController, r
     case "caps":
         let caps = try controller.probeCapabilities()
         if json { printJSON(caps) } else { print(GestureMCPServer.compactJSON(caps)) }
+        return true
+
+    case "app":
+        let sub = args.isEmpty ? "" : args.removeFirst()
+        switch sub {
+        case "launch":
+            let scheme = takeOption("--scheme")
+            let reinstall = takeFlag("--reinstall")
+            var roots: [URL] = []
+            while let root = takeOption("--build-root") { roots.append(URL(fileURLWithPath: root, isDirectory: true)) }
+            guard let bundleID = args.first else {
+                throw CLIError(description: "app launch <번들 ID> [--scheme S] [--build-root 폴더] [--reinstall]")
+            }
+            let result = try SimulatorDiagnostics.installIfNeededAndLaunch(
+                udid: controller.udid, bundleID: bundleID, scheme: scheme,
+                roots: roots.isEmpty ? nil : roots + SimulatorDiagnostics.defaultBuildRoots(), reinstall: reinstall)
+            if json {
+                printJSON(["udid": controller.udid, "bundleID": bundleID, "installed": result.installed?.path.path ?? NSNull(),
+                           "launch": result.launch])
+            } else {
+                if let app = result.installed { print("설치: \(app.path.path)") }
+                print("실행: \(result.launch)")
+            }
+        case "install":
+            guard let path = args.first else { throw CLIError(description: "app install <앱.app>") }
+            try Shell.run(Shell.simctl, ["install", controller.udid, path])
+            print("설치: \(path)")
+        default:
+            throw CLIError(description: "app 하위 명령: launch | install")
+        }
         return true
 
     case "photos":

@@ -540,3 +540,111 @@ public struct SimulatorBudgetInspector: Sendable {
         return (owners, unreadable)
     }
 }
+
+// MARK: 전역 예산 훅 호환(`gesturectl budget --would-boot`)
+
+/// 부팅하려는 기기 세트. 기본 세트(default)와 Xcode Previews 세트(previews).
+public enum SimulatorBootSet: String, Sendable, CaseIterable {
+    case `default`
+    case previews
+}
+
+/// `budget --would-boot` 판정. 호스트 PreToolUse 예산 훅이 종료 코드와 `wouldBoot` 객체를 읽는다.
+public struct SimulatorWouldBootReport: Equatable, Sendable {
+    /// 켜도 된다(또는 이미 켜져 있다).
+    public static let exitAllowed: Int32 = 0
+    /// 한도가 찼다. 훅은 이 코드일 때만 막는다.
+    public static let exitBudgetFull: Int32 = 3
+
+    public var set: SimulatorBootSet
+    /// 대문자 UDID. 지정하지 않았으면 nil.
+    public var udid: String?
+    public var alreadyBooted: Bool
+    public var allowed: Bool
+    public var reason: String
+
+    public var exitCode: Int32 { allowed ? Self.exitAllowed : Self.exitBudgetFull }
+
+    public var json: [String: Any] {
+        var out: [String: Any] = ["set": set.rawValue, "alreadyBooted": alreadyBooted, "allowed": allowed, "reason": reason]
+        if let udid { out["udid"] = udid }
+        return out
+    }
+}
+
+extension SimulatorBudgetSnapshot {
+    /// 이 세트에 한 대를 더 켤 자리가 있는지. Previews는 전체 천장만, 기본 세트는 천장과 일반 한도를 함께 본다.
+    public func fits(_ set: SimulatorBootSet) -> Bool {
+        totalBooted < limits.ceiling && (set == .previews || booted.count < limits.maxBooted)
+    }
+
+    /// 기기 한 대(또는 지정 없이 새 기기 한 대)를 켜도 되는지 판정한다.
+    /// - set이 nil이면 udid가 켜진 Previews 기기일 때 previews, 그 밖에는 default로 본다.
+    /// - 이미 켜진 기기(두 세트 중 어디든)는 한도와 상관없이 허용한다.
+    public func wouldBoot(udid: String?, set: SimulatorBootSet?) -> SimulatorWouldBootReport {
+        let id = udid.flatMap { $0.isEmpty ? nil : $0.uppercased() }
+        let previewIDs = Set(previews.map { $0.udid.uppercased() })
+        let bootedIDs = Set(booted.map { $0.udid.uppercased() }).union(previewIDs)
+        let resolved = set ?? (id.map { previewIDs.contains($0) } == true ? .previews : .default)
+        let alreadyBooted = id.map { bootedIDs.contains($0) } ?? false
+        let allowed = alreadyBooted || fits(resolved)
+        let reason: String
+        if alreadyBooted {
+            reason = "The device is already booted."
+        } else if allowed {
+            reason = "There is room to boot one more simulator."
+        } else {
+            reason = "Booted simulators: \(totalBooted) (default set \(booted.count)); limit \(limits.ceiling) "
+                + "(default set \(limits.maxBooted)). Reuse a booted device with owned: false, wait for its session to finish, "
+                + "or tell the user."
+        }
+        return SimulatorWouldBootReport(set: resolved, udid: id, alreadyBooted: alreadyBooted, allowed: allowed, reason: reason)
+    }
+
+    /// `budget --would-boot --json` 출력. 호스트 예산 훅(sim-budget-gate)이 읽는 키를 모두 담는다:
+    /// `devices[{name, udid, set, owned, mine, owners[{kind, by, pid}]}]`, `booted{total, default, previews}`, `limits`, `wouldBoot`.
+    /// - mine: 이 호출을 한 세션이 쥔 기기(대문자 UDID).
+    public func hookJSON(mine: Set<String>, wouldBoot: SimulatorWouldBootReport? = nil) -> [String: Any] {
+        let mineIDs = Set(mine.map { $0.uppercased() })
+        func row(_ d: SimulatorBudgetDevice, _ set: SimulatorBootSet) -> [String: Any] {
+            let signals = signals(for: d.udid)
+            return ["name": d.name, "udid": d.udid.uppercased(), "set": set.rawValue,
+                    "owned": !signals.isEmpty, "mine": mineIDs.contains(d.udid.uppercased()),
+                    "owners": signals.map { s -> [String: Any] in
+                        ["kind": s.kind.rawValue, "by": s.by, "pid": s.pid.map { Int($0) as Any } ?? NSNull()]
+                    }]
+        }
+        var out: [String: Any] = [
+            "devices": booted.map { row($0, .default) } + previews.map { row($0, .previews) },
+            "booted": ["total": totalBooted, "default": booted.count, "defaultSet": booted.count, "previews": previews.count],
+            "limits": ["ceiling": limits.ceiling, "maxBooted": limits.maxBooted, "total": limits.ceiling, "defaultSet": limits.maxBooted,
+                       "memoryGiB": limits.memoryGiB, "freeDiskGiB": limits.freeDiskGiB.map { $0 as Any } ?? NSNull(),
+                       "automatic": limits.automatic] as [String: Any],
+            "canBoot": ["default": fits(.default), "previews": fits(.previews)],
+            "unreadableClaims": unreadableClaims,
+            "processScanFailed": processScanFailed,
+        ]
+        if let wouldBoot { out["wouldBoot"] = wouldBoot.json }
+        return out
+    }
+
+    /// 이 세션이 쥔 기기: 임대의 세션 ID가 같거나(`pid-`로 시작하는 임시 ID는 빼고), 임대를 쥔 프로세스가 이 프로세스나 그 조상인 기기.
+    public static func mine(leases: [DeviceLease], identity: AgentIdentity, ancestors: Set<Int32>) -> Set<String> {
+        let session = identity.sessionID.hasPrefix("pid-") ? nil : identity.sessionID
+        return Set(leases.filter { lease in
+            (session != nil && lease.identity?.sessionID == session) || (lease.pid > 0 && ancestors.contains(lease.pid))
+        }.map { $0.udid.uppercased() })
+    }
+}
+
+extension SimulatorBudgetInspector {
+    /// `pid`와 그 조상(launchd 1 제외). 프로세스 목록을 읽지 못하면 `pid`만.
+    public static func ancestors(of pid: Int32, in processes: [SimulatorProcess]?) -> Set<Int32> {
+        var out: Set<Int32> = [pid]
+        guard let processes else { return out }
+        let byPID = Dictionary(processes.map { ($0.pid, $0) }, uniquingKeysWith: { a, _ in a })
+        var cur = pid
+        while let p = byPID[cur], p.parent > 1, out.insert(p.parent).inserted { cur = p.parent }
+        return out
+    }
+}

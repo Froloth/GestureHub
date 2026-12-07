@@ -32,10 +32,85 @@ private func tempStore() -> LeaseStore {
 
 @Test func expiredLeaseIsReclaimed() throws {
     let store = tempStore()
-    _ = try store.acquire(.init(udid: "D1", owner: "agent-a", ttl: 0.2))
-    Thread.sleep(forTimeInterval: 0.3)
+    // TTL is at least 5 s now, so age the lease in the registry instead of sleeping.
+    _ = try store.acquire(.init(udid: "D1", owner: "agent-a", ttl: 5))
+    try store.withRegistry { $0.leases["D1"]?.expiresAt = Date().addingTimeInterval(-1) }
     let b = try store.acquire(.init(udid: "D1", owner: "agent-b", ttl: 60))
     #expect(b.owner == "agent-b")
+}
+
+// MARK: TTL·wait 경계
+
+@Test func clampTTLAndWaitHandleExtremeValues() {
+    #expect(LeaseStore.ttlRange == 5...86_400)
+    #expect(LeaseStore.clampTTL(0) == 5)
+    #expect(LeaseStore.clampTTL(-1) == 5)
+    #expect(LeaseStore.clampTTL(.nan) == 900)
+    #expect(LeaseStore.clampTTL(.infinity) == 900)
+    #expect(LeaseStore.clampTTL(-.infinity) == 900)
+    #expect(LeaseStore.clampTTL(1e9) == 86_400)
+    #expect(LeaseStore.clampTTL(120) == 120)
+    #expect(LeaseStore.clampWait(-1) == 0)
+    #expect(LeaseStore.clampWait(.nan) == 0)
+    #expect(LeaseStore.clampWait(.infinity) == 0)
+    #expect(LeaseStore.clampWait(1e9) == 3_600)
+    #expect(LeaseStore.clampWait(12.5) == 12.5)
+}
+
+@Test func requestClampsTTLAndWaitOnInitAndAssignment() {
+    let cases: [(TimeInterval, TimeInterval)] = [(0, 5), (-1, 5), (.nan, 900), (1e9, 86_400)]
+    #expect(cases.count == 4)
+    for (input, expected) in cases {
+        var r = LeaseStore.Request(udid: "D1", owner: "a", ttl: input, wait: input)
+        #expect(r.ttl == expected, "ttl \(input)")
+        #expect(r.wait.isFinite && LeaseStore.waitRange.contains(r.wait), "wait \(input)")
+        r.ttl = input
+        r.wait = input
+        #expect(r.ttl == expected, "assigned ttl \(input)")
+        #expect(r.wait.isFinite && LeaseStore.waitRange.contains(r.wait), "assigned wait \(input)")
+    }
+}
+
+@Test func acquireAndRenewNeverStoreNonFiniteOrTinyExpiry() throws {
+    let store = tempStore()
+    let cases: [(String, TimeInterval, TimeInterval)] = [("Z0", 0, 5), ("ZM", -1, 5), ("ZN", .nan, 900), ("ZB", 1e9, 86_400)]
+    #expect(cases.count == 4)
+    for (udid, ttl, expected) in cases {
+        let lease = try store.acquire(.init(udid: udid, owner: "a", ttl: ttl, wait: .nan))
+        let length = lease.expiresAt.timeIntervalSince(lease.acquiredAt)
+        #expect(length.isFinite)
+        #expect(abs(length - expected) < 1, "\(udid): \(length)")
+        // Still held right away (ttl 0 used to expire on the spot).
+        #expect(store.lease(for: udid)?.token == lease.token)
+        let renewed = try store.renew(token: lease.token, ttl: .infinity)
+        #expect(renewed.expiresAt.timeIntervalSinceNow.isFinite)
+        #expect(renewed.expiresAt.timeIntervalSinceNow <= 86_400 + 1)
+        let validated = try store.validate(token: lease.token, udid: udid, extend: 1e12)
+        #expect(validated.expiresAt.timeIntervalSinceNow <= 86_400 + 1)
+    }
+}
+
+@Test func leaseKeeperClampsTTLSoTheTimerNeverStorms() throws {
+    let store = tempStore()
+    let lease = try store.acquire(.init(udid: "K1", owner: "a", ttl: 60))
+    let cases: [(TimeInterval, TimeInterval)] = [(0, 5), (-1, 5), (.nan, 900), (.infinity, 900), (1e9, 86_400)]
+    #expect(cases.count == 5)
+    for (input, expected) in cases {
+        let keeper = LeaseKeeper(store: store, token: lease.token, ttl: input)
+        defer { keeper.stop() }
+        #expect(keeper.ttl == expected, "ttl \(input)")
+        #expect(keeper.renewInterval.isFinite && keeper.renewInterval >= 5.0 / 3, "interval \(keeper.renewInterval)")
+    }
+    // A keeper on the minimum ttl renews within ~1.7 s and keeps the lease alive.
+    let keeper = LeaseKeeper(store: store, token: lease.token, ttl: 0)
+    defer { keeper.stop() }
+    let before = try #require(store.lease(token: lease.token)).renewedAt
+    Thread.sleep(forTimeInterval: 2.2)
+    let after = try #require(store.lease(token: lease.token))
+    #expect(after.renewedAt > before)
+    #expect(after.expiresAt > Date())
+    keeper.stop()
+    keeper.stop() // idempotent
 }
 
 @Test func leaseOfDeadProcessIsReclaimed() throws {
