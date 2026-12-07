@@ -477,8 +477,8 @@ public final class LeaseKeeper: @unchecked Sendable {
         let ttl = LeaseStore.clampTTL(ttl)
         self.ttl = ttl
         let interval = ttl / 3
-        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
-        timer.schedule(deadline: .now() + interval, repeating: interval)
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "GestureHub.LeaseKeeper", qos: .default))
+        timer.schedule(deadline: .now() + interval, repeating: interval, leeway: .milliseconds(50))
         timer.setEventHandler { [store, token, ttl] in _ = try? store.renew(token: token, ttl: ttl) }
         timer.resume()
         self.timer = timer
