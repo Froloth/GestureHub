@@ -1,0 +1,799 @@
+import CryptoKit
+import Darwin
+import Foundation
+
+// 실기기 XCTest 러너(PhysicalRunner/)와 주고받는 암호화 채널과 세션.
+// 프레임 형식은 PhysicalRunner/Runner/Runner.swift의 RunnerFrame과 바이트 단위로 같아야 한다.
+
+// MARK: - Encrypted frame
+
+public enum RunnerFrameDirection: String, CaseIterable, Sendable {
+    /// Mac → 러너 요청.
+    case clientToServer = "c2s"
+    /// 러너 → Mac 응답.
+    case serverToClient = "s2c"
+
+    /// 요청은 1부터, 응답은 0(준비 완료)부터 센다. request-N의 응답은 reply-N이다.
+    public var firstSequence: UInt64 { self == .clientToServer ? 1 : 0 }
+    public var plaintextLimit: Int { self == .clientToServer ? 16_384 : 1_048_576 }
+    public var opposite: RunnerFrameDirection { self == .clientToServer ? .serverToClient : .clientToServer }
+}
+
+public enum RunnerFrameError: LocalizedError, Equatable, Sendable {
+    case invalidKey, tooLarge, truncated, malformed
+    case sequenceMismatch(expected: UInt64, received: UInt64)
+    case authenticationFailed
+
+    public var errorDescription: String? {
+        switch self {
+        case .invalidKey: return "The runner key must be 256 bits."
+        case .tooLarge: return "The runner frame is too large."
+        case .truncated: return "The runner frame is incomplete."
+        case .malformed: return "The runner frame is malformed."
+        case .sequenceMismatch(let e, let r): return "Runner frame sequence \(r) refused; expected \(e) (replay or reordering)."
+        case .authenticationFailed: return "The runner frame failed authentication (wrong key, direction, session or sequence)."
+        }
+    }
+}
+
+/// AES-256-GCM 프레임.
+///
+/// `[UInt32 BE 길이][UInt64 BE 순번][nonce 12 | 암호문 | tag 16]`. 길이는 순번부터 끝까지의 바이트 수다.
+/// AAD는 `방향("c2s"/"s2c") | 세션 UUID 16바이트 | 순번 8바이트`이므로, 방향·세션·순번을 바꾼 프레임은 열리지 않는다.
+/// 받는 쪽은 순번이 정확히 다음 값일 때만 열고, 연 뒤에 하나 올린다(재전송 거부).
+public struct EncryptedRunnerFrame: Sendable {
+    public static let keyByteCount = 32
+    public static let lengthByteCount = 4
+    public static let sequenceByteCount = 8
+    public static let sealOverhead = 28
+
+    public let session: UUID
+    public let sendDirection: RunnerFrameDirection
+    public var receiveDirection: RunnerFrameDirection { sendDirection.opposite }
+    public private(set) var nextSendSequence: UInt64
+    public private(set) var nextReceiveSequence: UInt64
+    private let key: SymmetricKey
+
+    public init(key: SymmetricKey, session: UUID, sending: RunnerFrameDirection) throws {
+        guard key.bitCount == 256 else { throw RunnerFrameError.invalidKey }
+        self.key = key
+        self.session = session
+        self.sendDirection = sending
+        self.nextSendSequence = sending.firstSequence
+        self.nextReceiveSequence = sending.opposite.firstSequence
+    }
+
+    public static func makeKey() -> SymmetricKey { SymmetricKey(size: .bits256) }
+
+    public mutating func seal(_ plaintext: Data) throws -> Data {
+        let frame = try Self.seal(plaintext, direction: sendDirection, sequence: nextSendSequence, session: session, key: key)
+        nextSendSequence += 1
+        return frame
+    }
+
+    public mutating func open(_ frame: Data) throws -> Data {
+        let plain = try Self.open(frame, direction: receiveDirection, expectedSequence: nextReceiveSequence, session: session, key: key)
+        nextReceiveSequence += 1
+        return plain
+    }
+
+    public static func additionalData(direction: RunnerFrameDirection, session: UUID, sequence: UInt64) -> Data {
+        var data = Data(direction.rawValue.utf8)
+        withUnsafeBytes(of: session.uuid) { data.append(contentsOf: $0) }
+        withUnsafeBytes(of: sequence.bigEndian) { data.append(contentsOf: $0) }
+        return data
+    }
+
+    public static func seal(_ plaintext: Data, direction: RunnerFrameDirection, sequence: UInt64,
+                            session: UUID, key: SymmetricKey) throws -> Data {
+        guard key.bitCount == 256 else { throw RunnerFrameError.invalidKey }
+        guard plaintext.count <= direction.plaintextLimit else { throw RunnerFrameError.tooLarge }
+        let aad = additionalData(direction: direction, session: session, sequence: sequence)
+        guard let sealed = try AES.GCM.seal(plaintext, using: key, authenticating: aad).combined else { throw RunnerFrameError.malformed }
+        var out = Data()
+        withUnsafeBytes(of: UInt32(sequenceByteCount + sealed.count).bigEndian) { out.append(contentsOf: $0) }
+        withUnsafeBytes(of: sequence.bigEndian) { out.append(contentsOf: $0) }
+        out.append(sealed)
+        return out
+    }
+
+    /// 네 바이트 머리에서 뒤따르는 바이트 수를 읽는다.
+    public static func bodyLength(header: Data, direction: RunnerFrameDirection) throws -> Int {
+        guard header.count >= lengthByteCount else { throw RunnerFrameError.truncated }
+        let length = Int(header.prefix(lengthByteCount).reduce(UInt32(0)) { $0 << 8 | UInt32($1) })
+        guard (sequenceByteCount + sealOverhead...sequenceByteCount + sealOverhead + direction.plaintextLimit).contains(length) else {
+            throw RunnerFrameError.malformed
+        }
+        return length
+    }
+
+    public static func sequence(of frame: Data) throws -> UInt64 {
+        guard frame.count >= lengthByteCount + sequenceByteCount else { throw RunnerFrameError.truncated }
+        return frame.dropFirst(lengthByteCount).prefix(sequenceByteCount).reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
+    }
+
+    public static func open(_ frame: Data, direction: RunnerFrameDirection, expectedSequence: UInt64,
+                            session: UUID, key: SymmetricKey) throws -> Data {
+        let frame = Data(frame)  // 0부터 시작하는 인덱스로 맞춘다.
+        let length = try bodyLength(header: frame, direction: direction)
+        guard frame.count >= lengthByteCount + length else { throw RunnerFrameError.truncated }
+        guard frame.count == lengthByteCount + length else { throw RunnerFrameError.malformed }
+        let sequence = try sequence(of: frame)
+        guard sequence == expectedSequence else { throw RunnerFrameError.sequenceMismatch(expected: expectedSequence, received: sequence) }
+        let aad = additionalData(direction: direction, session: session, sequence: sequence)
+        do {
+            let box = try AES.GCM.SealedBox(combined: frame.dropFirst(lengthByteCount + sequenceByteCount))
+            return try AES.GCM.open(box, using: key, authenticating: aad)
+        } catch {
+            throw RunnerFrameError.authenticationFailed
+        }
+    }
+}
+
+// MARK: - Transport
+
+public enum PhysicalXCTestTransportKind: String, Codable, Sendable {
+    /// USB: usbmuxd로 러너의 루프백 TCP 포트에 붙는다.
+    case usbLoopback
+    /// 네트워크 iPhone·iPad와 Apple Watch: 러너 앱 컨테이너의 Library/Caches/gesturehub-<session>/ 파일을 주고받는다.
+    case containerFiles
+
+    public static func select(for device: PhysicalDeviceInfo) -> PhysicalXCTestTransportKind {
+        device.isAppleWatch || !device.isWired ? .containerFiles : .usbLoopback
+    }
+}
+
+/// 시각은 모두 `ProcessInfo.systemUptime` 초.
+public protocol PhysicalXCTestTransport: AnyObject {
+    var kind: PhysicalXCTestTransportKind { get }
+    /// 러너가 받을 준비가 됐으면 true. 아직이면 false.
+    func connectIfReady() throws -> Bool
+    func send(_ frame: Data, sequence: UInt64, deadline: Double) throws
+    /// 순번 `sequence`의 응답 프레임. 시한까지 오지 않으면 nil.
+    func receive(sequence: UInt64, deadline: Double) throws -> Data?
+    func close()
+}
+
+enum PhysicalClock { static var now: Double { ProcessInfo.processInfo.systemUptime } }
+
+public enum PhysicalXCTestError: LocalizedError, Equatable, Sendable {
+    case refused(String), transport(String), runner(String), unconfirmed(String), ended(String)
+    public var errorDescription: String? {
+        switch self {
+        case .refused(let m), .transport(let m), .runner(let m), .ended(let m): return m
+        case .unconfirmed(let m): return "Unconfirmed XCTest delivery. Do not repeat input. Start a new session. \(m)"
+        }
+    }
+}
+
+/// 파일 디스크립터 하나를 poll로 시한을 지키며 읽고 쓴다.
+final class PhysicalSocket {
+    private(set) var fd: Int32
+    init(fd: Int32) {
+        self.fd = fd
+        var one: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout.size(ofValue: one)))
+    }
+    deinit { close() }
+    func close() { if fd >= 0 { Darwin.close(fd); fd = -1 } }
+
+    static func unix(_ path: String) throws -> PhysicalSocket {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard fd >= 0 else { throw PhysicalXCTestError.transport("Cannot create a socket for \(path).") }
+        var addr = sockaddr_un()
+        addr.sun_family = sa_family_t(AF_UNIX)
+        let bytes = Array(path.utf8)
+        guard bytes.count < MemoryLayout.size(ofValue: addr.sun_path) else { Darwin.close(fd); throw PhysicalXCTestError.transport("Socket path too long.") }
+        withUnsafeMutableBytes(of: &addr.sun_path) { buf in for (i, b) in bytes.enumerated() { buf[i] = b } }
+        let rc = withUnsafePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+        }
+        guard rc == 0 else { Darwin.close(fd); throw PhysicalXCTestError.transport("Cannot connect to \(path) (errno \(errno)).") }
+        return PhysicalSocket(fd: fd)
+    }
+
+    private func wait(_ events: Int16, deadline: Double) throws -> Bool {
+        var pfd = pollfd(fd: fd, events: events, revents: 0)
+        while PhysicalClock.now < deadline {
+            let rc = poll(&pfd, 1, Int32(min(250, ceil(max(0, deadline - PhysicalClock.now) * 1000))))
+            if rc > 0 {
+                guard pfd.revents & events != 0 else { throw PhysicalXCTestError.transport("The runner connection closed.") }
+                return true
+            }
+            if rc < 0 && errno != EINTR { throw PhysicalXCTestError.transport("The runner connection failed (errno \(errno)).") }
+        }
+        return false
+    }
+
+    /// 시한 안에 한 바이트도 오지 않으면 nil. 일부만 오면 오류.
+    func read(_ count: Int, deadline: Double) throws -> Data? {
+        var data = Data(count: count), off = 0
+        while off < count {
+            guard try wait(Int16(POLLIN), deadline: deadline) else {
+                if off == 0 { return nil }
+                throw PhysicalXCTestError.transport("The runner connection stalled mid-frame.")
+            }
+            let n = data.withUnsafeMutableBytes { recv(fd, $0.baseAddress! + off, count - off, MSG_DONTWAIT) }
+            if n < 0 && (errno == EINTR || errno == EAGAIN) { continue }
+            guard n > 0 else { throw PhysicalXCTestError.transport("The runner connection closed.") }
+            off += n
+        }
+        return data
+    }
+
+    func write(_ data: Data, deadline: Double) throws {
+        var off = 0
+        while off < data.count {
+            guard try wait(Int16(POLLOUT), deadline: deadline) else { throw PhysicalXCTestError.transport("The runner connection timed out.") }
+            let n = data.withUnsafeBytes { Darwin.send(fd, $0.baseAddress! + off, data.count - off, MSG_DONTWAIT) }
+            if n < 0 && (errno == EINTR || errno == EAGAIN) { continue }
+            guard n > 0 else { throw PhysicalXCTestError.transport("The runner connection closed.") }
+            off += n
+        }
+    }
+}
+
+/// `/var/run/usbmuxd` plist 프로토콜 중 ListDevices·Connect만 쓴다.
+enum PhysicalUsbmux {
+    static let socketPath = "/var/run/usbmuxd"
+    struct Device: Hashable { let id: Int, serial: String, isUSB: Bool }
+
+    private static func request(_ message: [String: Any]) throws -> (PhysicalSocket, [String: Any]) {
+        let s = try PhysicalSocket.unix(socketPath)
+        let body = try PropertyListSerialization.data(
+            fromPropertyList: message.merging(["ClientVersionString": "gesturehub", "ProgName": "gesturehub"]) { $1 },
+            format: .xml, options: 0)
+        var header = Data()
+        for v in [UInt32(16 + body.count), 1, 8, 1] { withUnsafeBytes(of: v.littleEndian) { header.append(contentsOf: $0) } }
+        let deadline = PhysicalClock.now + 5
+        try s.write(header + body, deadline: deadline)
+        guard let head = try s.read(16, deadline: deadline) else { throw PhysicalXCTestError.transport("usbmuxd did not answer.") }
+        let length = Int(head.prefix(4).reversed().reduce(UInt32(0)) { $0 << 8 | UInt32($1) })
+        guard (16...16_777_216).contains(length), let reply = try s.read(length - 16, deadline: deadline),
+              let dict = try PropertyListSerialization.propertyList(from: reply, format: nil) as? [String: Any] else {
+            throw PhysicalXCTestError.transport("Invalid usbmuxd reply.")
+        }
+        return (s, dict)
+    }
+
+    static func devices() throws -> [Device] {
+        var bySerial: [String: Device] = [:]
+        for d in (try request(["MessageType": "ListDevices"]).1["DeviceList"] as? [[String: Any]]) ?? [] {
+            guard let p = d["Properties"] as? [String: Any], let id = p["DeviceID"] as? Int, let serial = p["SerialNumber"] as? String else { continue }
+            let dev = Device(id: id, serial: serial, isUSB: p["ConnectionType"] as? String == "USB")
+            if bySerial[serial] == nil || dev.isUSB { bySerial[serial] = dev }
+        }
+        return Array(bySerial.values)
+    }
+
+    /// 러너가 아직 듣지 않으면 nil(usbmuxd 결과 3).
+    static func connectIfListening(_ device: Device, port: UInt16) throws -> PhysicalSocket? {
+        let (s, r) = try request(["MessageType": "Connect", "DeviceID": device.id, "PortNumber": Int(port.byteSwapped)])
+        let code = r["Number"] as? Int
+        if code == 3 { return nil }
+        guard code == 0 else { throw PhysicalXCTestError.transport("The device refused port \(port) (usbmuxd code \(code.map(String.init) ?? "?")).") }
+        return s
+    }
+}
+
+public final class USBMuxLoopbackTransport: PhysicalXCTestTransport {
+    public let kind = PhysicalXCTestTransportKind.usbLoopback
+    public let hardwareUDID: String
+    public let port: UInt16
+    private var socket: PhysicalSocket?
+
+    public init(hardwareUDID: String, port: UInt16) {
+        self.hardwareUDID = hardwareUDID
+        self.port = port
+    }
+
+    public func connectIfReady() throws -> Bool {
+        if socket != nil { return true }
+        guard let device = try PhysicalUsbmux.devices().first(where: {
+            $0.isUSB && $0.serial.caseInsensitiveCompare(hardwareUDID) == .orderedSame
+        }) else { throw PhysicalXCTestError.transport("The selected USB device disconnected.") }
+        socket = try PhysicalUsbmux.connectIfListening(device, port: port)
+        return socket != nil
+    }
+
+    public func send(_ frame: Data, sequence: UInt64, deadline: Double) throws {
+        guard let socket else { throw PhysicalXCTestError.transport("The USB runner connection is not open.") }
+        try socket.write(frame, deadline: deadline)
+    }
+
+    public func receive(sequence: UInt64, deadline: Double) throws -> Data? {
+        guard let socket else { throw PhysicalXCTestError.transport("The USB runner connection is not open.") }
+        guard let header = try socket.read(EncryptedRunnerFrame.lengthByteCount, deadline: deadline) else { return nil }
+        let length = try EncryptedRunnerFrame.bodyLength(header: header, direction: .serverToClient)
+        guard let body = try socket.read(length, deadline: deadline) else { throw PhysicalXCTestError.transport("The runner frame stalled.") }
+        return header + body
+    }
+
+    public func close() { socket?.close(); socket = nil }
+}
+
+/// devicectl `appDataContainer` 파일 교환. 러너가 request-N을 읽고 reply-N을 쓴다.
+public final class ContainerFileTransport: PhysicalXCTestTransport {
+    public let kind = PhysicalXCTestTransportKind.containerFiles
+    public let deviceID: UUID
+    public let bundleID: String
+    public let remoteDirectory: String
+    private let work: URL
+    private let devicectl: PhysicalDeviceManager.DeviceCtl
+    private let pollInterval: Double
+
+    public init(deviceID: UUID, bundleID: String, session: UUID, workDirectory: URL,
+                devicectl: @escaping PhysicalDeviceManager.DeviceCtl = PhysicalDeviceManager.runDevicectl, pollInterval: Double = 0.3) {
+        self.deviceID = deviceID
+        self.bundleID = bundleID
+        self.remoteDirectory = Self.remoteDirectory(session: session)
+        self.work = workDirectory
+        self.devicectl = devicectl
+        self.pollInterval = pollInterval
+    }
+
+    public static func remoteDirectory(session: UUID) -> String { "Library/Caches/gesturehub-\(session.uuidString)" }
+
+    private func domain() -> [String] {
+        ["--device", deviceID.uuidString, "--domain-type", "appDataContainer", "--domain-identifier", bundleID]
+    }
+    private func seconds(until deadline: Double) -> Int { max(5, Int((deadline - PhysicalClock.now).rounded(.up))) }
+
+    public func connectIfReady() throws -> Bool { true }
+
+    public func send(_ frame: Data, sequence: UInt64, deadline: Double) throws {
+        let local = work.appendingPathComponent("request-\(sequence)")
+        defer { try? FileManager.default.removeItem(at: local) }
+        try frame.write(to: local, options: .atomic)
+        _ = try devicectl(["device", "copy", "to"] + domain()
+            + ["--source", local.path, "--destination", "\(remoteDirectory)/request-\(sequence)"], seconds(until: deadline))
+    }
+
+    public func receive(sequence: UInt64, deadline: Double) throws -> Data? {
+        let local = work.appendingPathComponent("reply-\(sequence)-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: local) }
+        repeat {
+            // 러너가 아직 쓰지 않았으면 devicectl이 실패한다. 시한까지 다시 묻는다.
+            if (try? devicectl(["device", "copy", "from"] + domain()
+                + ["--source", "\(remoteDirectory)/reply-\(sequence)", "--destination", local.path], seconds(until: deadline))) != nil,
+               let data = try? Data(contentsOf: local), !data.isEmpty {
+                return data
+            }
+            Thread.sleep(forTimeInterval: pollInterval)
+        } while PhysicalClock.now < deadline
+        return nil
+    }
+
+    public func close() {}
+}
+
+// MARK: - Runner protocol
+
+public enum PhysicalXCTestSelector: Hashable, Sendable {
+    /// 정확한 accessibilityIdentifier.
+    case identifier(String)
+    /// 정확한 accessibilityLabel.
+    case label(String)
+}
+
+public struct PhysicalXCTestElement: Codable, Hashable, Sendable {
+    public var depth: Int
+    /// XCUIElement.ElementType rawValue.
+    public var type: Int
+    public var identifier: String
+    public var label: String
+    public var value: String?
+    public var enabled: Bool
+
+    public init(depth: Int, type: Int, identifier: String, label: String, value: String? = nil, enabled: Bool = true) {
+        self.depth = depth
+        self.type = type
+        self.identifier = identifier
+        self.label = label
+        self.value = value
+        self.enabled = enabled
+    }
+}
+
+public struct PhysicalXCTestSnapshot: Hashable, Sendable {
+    public var elements: [PhysicalXCTestElement]
+    public var truncated: Bool
+}
+
+struct RunnerRequest: Codable, Equatable {
+    var action: String
+    var target: String?
+    var label: String?
+    var seconds: Double?
+    var text: String?
+}
+
+struct RunnerReply: Codable, Equatable {
+    var state: String?
+    var error: String?
+    var found: Bool?
+    var elements: [PhysicalXCTestElement]?
+    var truncated: Bool?
+}
+
+// MARK: - Policy
+
+public enum PhysicalXCTestPolicy {
+    public static let maxDescribeNodes = 200
+    public static let maxDescribeDepth = 32
+    public static let maxSelectorBytes = 256
+    public static let maxTypeCharacters = 200
+    public static let maxTypeBytes = 2048
+    public static let maxWaitSeconds = 10.0
+
+    /// 승인·인증·설치·결제·설정 화면을 띄우는 시스템 앱. XCTest로 대상 지정하지 않는다.
+    public static let protectedBundleIDs: Set<String> = [
+        "com.apple.preferences", "com.apple.nanosettings", "com.apple.bridge",
+        "com.apple.coreauthui", "com.apple.authkituiservice", "com.apple.accountauthenticationdialog",
+        "com.apple.ios.storekituiservice", "com.apple.appstore", "com.apple.testflight",
+        "com.apple.passbookuiservice", "com.apple.passbook",
+    ]
+
+    public static func isValidBundleID(_ id: String) -> Bool {
+        id.utf8.count <= 255 && id.range(of: #"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"#, options: .regularExpression) != nil
+    }
+
+    public static func checkTarget(_ bundleID: String?, additionalProtected: Set<String> = []) throws {
+        guard let bundleID else { return }
+        guard isValidBundleID(bundleID) else { throw PhysicalXCTestError.refused("app must be a bundle identifier.") }
+        let lowered = bundleID.lowercased()
+        if protectedBundleIDs.contains(lowered) || additionalProtected.contains(where: { $0.lowercased() == lowered }) {
+            throw PhysicalXCTestError.refused("“\(bundleID)” shows system approval, settings or installer prompts and cannot be automated by device XCTest.")
+        }
+    }
+
+    static func checkSelector(_ s: PhysicalXCTestSelector) throws {
+        let v: String
+        switch s { case .identifier(let x), .label(let x): v = x }
+        guard !v.isEmpty, v.utf8.count <= maxSelectorBytes else {
+            throw PhysicalXCTestError.refused("Pass one exact identifier or label, up to \(maxSelectorBytes) UTF-8 bytes.")
+        }
+    }
+
+    /// 러너가 보낸 목록도 노드 200개·깊이 32로 다시 자른다.
+    public static func capped(_ elements: [PhysicalXCTestElement], truncated: Bool) -> PhysicalXCTestSnapshot {
+        let kept = elements.filter { (0...maxDescribeDepth).contains($0.depth) }
+        return PhysicalXCTestSnapshot(elements: Array(kept.prefix(maxDescribeNodes)),
+                                      truncated: truncated || kept.count != elements.count || kept.count > maxDescribeNodes)
+    }
+}
+
+// MARK: - Runner registration
+
+/// prepare.py가 남긴 등록 정보. `~/Library/Application Support/GestureHub/physical-runner-<platform>.json`.
+public struct PhysicalRunnerRegistration: Codable, Hashable, Sendable {
+    public static let runnerTarget = "GestureHubRunner"
+    public var configuration: String
+    public var platform: String
+    public var runner: String?
+
+    public init(configuration: String, platform: String, runner: String? = nil) {
+        self.configuration = configuration
+        self.platform = platform
+        self.runner = runner
+    }
+
+    public static func defaultURL(watch: Bool) -> URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/GestureHub/physical-runner-\(watch ? "watchos" : "ios").json")
+    }
+
+    public static func load(for device: PhysicalDeviceInfo, from url: URL? = nil) throws -> PhysicalRunnerRegistration {
+        let url = url ?? defaultURL(watch: device.isAppleWatch)
+        guard let data = try? Data(contentsOf: url), let reg = try? JSONDecoder().decode(Self.self, from: data) else {
+            throw PhysicalXCTestError.refused("Build the runner first: python3 PhysicalRunner/prepare.py --platform "
+                + "\(device.isAppleWatch ? "watchOS" : "iOS") --team <TEAM_ID> --bundle-prefix <PREFIX> --output <DIR>")
+        }
+        return reg
+    }
+
+    /// xctestrun(형식 1·2)의 러너 대상에 환경 변수를 넣고, 테스트 호스트 번들 ID를 돌려준다.
+    public static func inject(environment: [String: String], into plist: [String: Any],
+                              target: String = runnerTarget) throws -> (plist: [String: Any], hostBundleID: String) {
+        func patch(_ t: [String: Any]) -> [String: Any] {
+            var t = t
+            var env = t["EnvironmentVariables"] as? [String: String] ?? [:]
+            env.merge(environment) { $1 }
+            t["EnvironmentVariables"] = env
+            var testEnv = t["TestingEnvironmentVariables"] as? [String: String] ?? [:]
+            testEnv.merge(environment) { $1 }
+            t["TestingEnvironmentVariables"] = testEnv
+            t["SystemAttachmentLifetime"] = "keepNever"
+            return t
+        }
+        var plist = plist
+        if var t = plist[target] as? [String: Any], let host = t["TestHostBundleIdentifier"] as? String {
+            t = patch(t)
+            plist[target] = t
+            return (plist, host)
+        }
+        if var configs = plist["TestConfigurations"] as? [[String: Any]] {
+            var host: String?
+            for c in configs.indices {
+                guard var targets = configs[c]["TestTargets"] as? [[String: Any]] else { continue }
+                for i in targets.indices where targets[i]["BlueprintName"] as? String == target {
+                    targets[i] = patch(targets[i])
+                    host = host ?? targets[i]["TestHostBundleIdentifier"] as? String
+                }
+                configs[c]["TestTargets"] = targets
+            }
+            if let host {
+                plist["TestConfigurations"] = configs
+                return (plist, host)
+            }
+        }
+        throw PhysicalXCTestError.refused("The run configuration has no \(target) test target. Rebuild with PhysicalRunner/prepare.py.")
+    }
+}
+
+// MARK: - Session
+
+public final class PhysicalXCTestSession: @unchecked Sendable {
+    public enum State: String, Sendable { case starting, ready, stopped }
+
+    public let device: PhysicalDeviceInfo
+    public let sessionID: UUID
+    public let targetBundleID: String?
+    public var transportKind: PhysicalXCTestTransportKind { transport.kind }
+
+    private let transport: PhysicalXCTestTransport
+    private var codec: EncryptedRunnerFrame
+    private let accessCheck: () throws -> Void
+    private let process: Process?
+    private let work: URL?
+    private let configuration: URL?
+    private let startupLimit: Double
+    private let commandWait: Double
+    private let started = PhysicalClock.now
+    private let lock = NSLock()
+    private var ready = false, finished = false, cleaned = false
+
+    init(device: PhysicalDeviceInfo, sessionID: UUID, key: SymmetricKey, target: String?, transport: PhysicalXCTestTransport,
+         accessCheck: @escaping () throws -> Void, process: Process? = nil, work: URL? = nil, configuration: URL? = nil,
+         startupLimit: Double = 90, commandWait: Double = 20) throws {
+        self.device = device
+        self.sessionID = sessionID
+        self.targetBundleID = target
+        self.transport = transport
+        self.codec = try EncryptedRunnerFrame(key: key, session: sessionID, sending: .clientToServer)
+        self.accessCheck = accessCheck
+        self.process = process
+        self.work = work
+        self.configuration = configuration
+        self.startupLimit = startupLimit
+        self.commandWait = commandWait
+    }
+
+    /// 허용된 기기에서 러너를 띄운다. 기기가 잠겨 있으면 거부한다.
+    public static func start(device: PhysicalDeviceInfo, manager: PhysicalDeviceManager, target: String?,
+                             registration: PhysicalRunnerRegistration? = nil,
+                             additionalProtectedBundleIDs: Set<String> = []) throws -> PhysicalXCTestSession {
+        try PhysicalXCTestPolicy.checkTarget(target, additionalProtected: additionalProtectedBundleIDs)
+        let access: () throws -> Void = {
+            let allowed = try manager.allowance.requireAllowed(device.identifier)
+            guard allowed.isWired || allowed.pairingState == "paired" else {
+                throw PhysicalXCTestError.refused("Select a paired Apple Watch, or an iPhone or iPad over USB or paired on the network, for XCTest.")
+            }
+            guard try !manager.isPasscodeRequired(device.identifier) else { throw PhysicalDeviceError.locked }
+        }
+        try access()
+        guard let udid = device.hardwareUDID, !udid.isEmpty else { throw PhysicalXCTestError.refused("Missing hardware UDID for the selected device.") }
+        let reg = try registration ?? PhysicalRunnerRegistration.load(for: device)
+        guard let base = NSDictionary(contentsOfFile: reg.configuration) as? [String: Any] else {
+            throw PhysicalXCTestError.refused("Cannot read the run configuration at \(reg.configuration). Rebuild the runner.")
+        }
+        let kind = PhysicalXCTestTransportKind.select(for: device)
+        let session = UUID(), key = EncryptedRunnerFrame.makeKey(), port = UInt16.random(in: 49152...65535)
+        var env = ["GESTUREHUB_SESSION": session.uuidString, "GESTUREHUB_PORT": "\(port)",
+                   "GESTUREHUB_KEY": key.withUnsafeBytes { Data($0).base64EncodedString() },
+                   "GESTUREHUB_TRANSPORT": kind == .usbLoopback ? "usb" : "files"]
+        env["GESTUREHUB_TARGET"] = target
+        let (plist, host) = try PhysicalRunnerRegistration.inject(environment: env, into: base)
+
+        let fm = FileManager.default
+        let dir = URL(fileURLWithPath: reg.configuration).deletingLastPathComponent()
+        let work = dir.appendingPathComponent("GestureHub-\(session.uuidString)")
+        let config = work.appendingPathExtension("xctestrun")
+        try fm.createDirectory(at: work, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        do {
+            let bytes = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+            guard fm.createFile(atPath: config.path, contents: bytes, attributes: [.posixPermissions: 0o600]) else {
+                throw PhysicalXCTestError.refused("Cannot write the private XCTest configuration.")
+            }
+            let transport: PhysicalXCTestTransport = kind == .usbLoopback
+                ? USBMuxLoopbackTransport(hardwareUDID: udid, port: port)
+                : ContainerFileTransport(deviceID: device.identifier, bundleID: host, session: session, workDirectory: work,
+                                         devicectl: manager.devicectl)
+            let logURL = work.appendingPathComponent("xcodebuild.log")
+            guard fm.createFile(atPath: logURL.path, contents: nil) else { throw PhysicalXCTestError.refused("Cannot create the runner log.") }
+            let log = try FileHandle(forWritingTo: logURL)
+            defer { try? log.close() }
+            let files = kind == .containerFiles
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/xcodebuild")
+            process.arguments = [
+                "test-without-building", "-xctestrun", config.path, "-destination", "id=\(udid)",
+                "-parallel-testing-enabled", "NO", "-destination-timeout", files ? "120" : "30",
+                "-test-timeouts-enabled", "YES", "-maximum-test-execution-time-allowance", "960",
+                "-resultBundlePath", work.appendingPathComponent("test.xcresult").path,
+            ]
+            (process.standardOutput, process.standardError, process.standardInput) = (log, log, FileHandle.nullDevice)
+            try process.run()
+            return try PhysicalXCTestSession(device: device, sessionID: session, key: key, target: target, transport: transport,
+                                             accessCheck: access, process: process, work: work, configuration: config,
+                                             startupLimit: files ? 240 : 90, commandWait: files ? 45 : 20)
+        } catch {
+            try? fm.removeItem(at: work)
+            try? fm.removeItem(at: config)
+            throw error
+        }
+    }
+
+    public var state: State { lock.withLock { finished ? .stopped : ready ? .ready : .starting } }
+
+    private var exitDescription: String {
+        guard let process else { return "XCTest session ended." }
+        let exit = "XCTest session ended (xcodebuild exit \(process.terminationStatus))."
+        guard process.terminationStatus != 0, let work,
+              let tail = try? String(contentsOf: work.appendingPathComponent("xcodebuild.log"), encoding: .utf8).suffix(8192) else { return exit }
+        let lines = tail.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        var detail = (lines.last { $0.contains(": error: -[") } ?? lines.last { $0.localizedCaseInsensitiveContains("error:") } ?? lines.last)
+            .map { exit + " " + $0.suffix(400) } ?? exit
+        if tail.localizedCaseInsensitiveContains("enabling automation mode") {
+            detail += " Approve the 'Enable UI Automation' prompt on the device (or enable Settings > Developer > Enable UI Automation), then start again."
+        }
+        return detail
+    }
+
+    private func checkAlive() throws {
+        guard !finished else { throw PhysicalXCTestError.ended("The XCTest session has stopped. Start a new session.") }
+        // terminationStatus는 실행 중에 읽으면 예외가 난다. 끝난 뒤에만 읽는다.
+        if let process, !process.isRunning { throw PhysicalXCTestError.ended(exitDescription) }
+    }
+
+    private func abort(_ error: PhysicalXCTestError) -> PhysicalXCTestError {
+        interrupt()
+        return error
+    }
+
+    /// 아직 준비 전이면 핸드셰이크(reply-0 "ready")를 한 번 시도한다.
+    public func status() throws -> State {
+        try lock.withLock {
+            try checkAlive()
+            if !ready { try handshake() }
+            if !ready && PhysicalClock.now - started > startupLimit {
+                throw abort(.ended("XCTest did not report ready within \(Int(startupLimit)) seconds."))
+            }
+            return ready ? .ready : .starting
+        }
+    }
+
+    private func handshake() throws {
+        do {
+            guard try transport.connectIfReady(),
+                  let frame = try transport.receive(sequence: codec.nextReceiveSequence, deadline: PhysicalClock.now + 4) else { return }
+            let reply = try JSONDecoder().decode(RunnerReply.self, from: codec.open(frame))
+            guard reply.state == "ready" else { throw RunnerFrameError.malformed }
+            ready = true
+        } catch let e as PhysicalXCTestError {
+            throw abort(e)
+        } catch {
+            throw abort(.runner("The runner handshake failed (\(error.localizedDescription)). Rebuild the runner with PhysicalRunner/prepare.py."))
+        }
+    }
+
+    private func command(_ request: RunnerRequest, needsAccess: Bool = true) throws -> RunnerReply {
+        try lock.withLock {
+            try checkAlive()
+            guard ready else { throw PhysicalXCTestError.refused("Poll status() until ready.") }
+            if needsAccess { try accessCheck() }
+            let reply: RunnerReply
+            do {
+                let deadline = PhysicalClock.now + commandWait
+                let sequence = codec.nextSendSequence
+                let frame = try codec.seal(JSONEncoder().encode(request))
+                try transport.send(frame, sequence: sequence, deadline: deadline)
+                guard let answer = try transport.receive(sequence: sequence, deadline: deadline) else {
+                    throw PhysicalXCTestError.transport("No runner reply in time.")
+                }
+                reply = try JSONDecoder().decode(RunnerReply.self, from: codec.open(answer))
+            } catch {
+                throw abort(.unconfirmed(error.localizedDescription))
+            }
+            if let message = reply.error { throw PhysicalXCTestError.runner(message) }
+            return reply
+        }
+    }
+
+    public func ping() throws -> String {
+        try command(RunnerRequest(action: "ping")).state ?? "pong"
+    }
+
+    public func activate() throws {
+        _ = try command(RunnerRequest(action: "activate"))
+    }
+
+    public func describe() throws -> PhysicalXCTestSnapshot {
+        let r = try command(RunnerRequest(action: "describe"))
+        return PhysicalXCTestPolicy.capped(r.elements ?? [], truncated: r.truncated ?? false)
+    }
+
+    private static func request(_ action: String, _ selector: PhysicalXCTestSelector) -> RunnerRequest {
+        switch selector {
+        case .identifier(let v): return RunnerRequest(action: action, target: v)
+        case .label(let v): return RunnerRequest(action: action, label: v)
+        }
+    }
+
+    public func wait(for selector: PhysicalXCTestSelector, seconds: Double = 3) throws -> Bool {
+        try PhysicalXCTestPolicy.checkSelector(selector)
+        guard seconds.isFinite, (0...PhysicalXCTestPolicy.maxWaitSeconds).contains(seconds) else {
+            throw PhysicalXCTestError.refused("Wait must be 0 to 10 seconds.")
+        }
+        var r = Self.request("wait", selector)
+        r.seconds = seconds
+        return try command(r).found ?? false
+    }
+
+    public func tap(_ selector: PhysicalXCTestSelector) throws {
+        try PhysicalXCTestPolicy.checkSelector(selector)
+        _ = try command(Self.request("tap", selector))
+    }
+
+    public func type(_ text: String, into selector: PhysicalXCTestSelector) throws {
+        try PhysicalXCTestPolicy.checkSelector(selector)
+        guard !text.isEmpty, text.count <= PhysicalXCTestPolicy.maxTypeCharacters, text.utf8.count <= PhysicalXCTestPolicy.maxTypeBytes else {
+            throw PhysicalXCTestError.refused("Pass 1 to 200 characters, up to 2048 UTF-8 bytes.")
+        }
+        var r = Self.request("type", selector)
+        r.text = text
+        _ = try command(r)
+    }
+
+    private func interrupt() {
+        finished = true
+        transport.close()
+        if let process, process.isRunning { process.terminate() }
+    }
+
+    private func waitForExit(_ seconds: Double) {
+        guard let process else { return }
+        let end = PhysicalClock.now + seconds
+        while process.isRunning && PhysicalClock.now < end { Thread.sleep(forTimeInterval: 0.05) }
+    }
+
+    /// 러너에 stop을 보내고 끝날 때까지 기다린 뒤 임시 파일을 지운다. 깨끗이 끝났으면 true.
+    @discardableResult
+    public func stop() -> Bool {
+        lock.withLock {
+            guard !cleaned else { return false }
+            let files = transport.kind == .containerFiles
+            if ready, !finished, process?.isRunning ?? true {
+                let sequence = codec.nextSendSequence
+                if let frame = try? codec.seal(JSONEncoder().encode(RunnerRequest(action: "stop"))) {
+                    try? transport.send(frame, sequence: sequence, deadline: PhysicalClock.now + (files ? 8 : 2))
+                }
+                waitForExit(files ? 30 : 10)
+            }
+            var clean = true
+            if let process {
+                clean = !process.isRunning && process.terminationReason == .exit && process.terminationStatus == 0
+            }
+            interrupt()
+            waitForExit(2)
+            if let process {
+                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+                process.waitUntilExit()
+            }
+            cleaned = true
+            if let configuration { try? FileManager.default.removeItem(at: configuration) }
+            if let work { try? FileManager.default.removeItem(at: work) }
+            return clean
+        }
+    }
+}
