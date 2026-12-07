@@ -235,6 +235,28 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         model.$directFingers.sink { [weak self] _ in
             DispatchQueue.main.async { self?.updateHint(); self?.overlay.needsDisplay = true }
         }.store(in: &cancellables)
+        // 접근성 검사: 번호 상자·격자·선택 강조를 다시 그리고, 화면에서 선택 중이면 커서·안내를 바꾼다.
+        let ax = model.ax
+        Publishers.MergeMany(
+            ax.$state.map { _ in () }.eraseToAnyPublisher(),
+            ax.$selectedIndex.map { _ in () }.eraseToAnyPublisher(),
+            ax.$showGuides.map { _ in () }.eraseToAnyPublisher(),
+            ax.$showGrid.map { _ in () }.eraseToAnyPublisher(),
+            ax.$gridStep.map { _ in () }.eraseToAnyPublisher(),
+            ax.$pickCandidates.map { _ in () }.eraseToAnyPublisher()
+        ).sink { [weak self] in
+            DispatchQueue.main.async { self?.overlay.needsDisplay = true }
+        }.store(in: &cancellables)
+        ax.$picking.removeDuplicates().sink { [weak self] picking in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                // 화면에서 선택을 켜면 진행 중인 조작을 먼저 끝낸다(눌린 손가락이 남지 않게).
+                if picking { self.cancelActiveAction() }
+                self.window?.invalidateCursorRects(for: self)
+                self.updateHint()
+                self.overlay.needsDisplay = true
+            }
+        }.store(in: &cancellables)
     }
 
     // MARK: Screen
@@ -429,6 +451,10 @@ final class ScreenNSView: NSView, NSMenuDelegate {
     override func resetCursorRects() {
         super.resetCursorRects()
         guard let model, model.controller != nil else { return }
+        if model.ax.picking {
+            addCursorRect(mapping.rect, cursor: .crosshair)
+            return
+        }
         switch model.pointerMode {
         case .pick: addCursorRect(mapping.rect, cursor: .crosshair)
         case .pin: addCursorRect(mapping.rect, cursor: .crosshair)
@@ -556,6 +582,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
 
     private func hintText(_ model: AppModel) -> String {
         if model.controller == nil { return "" }
+        if model.ax.picking { return String(localized: "화면에서 선택: 클릭해 접근성 요소 고르기 · 터치는 보내지 않음 · Esc: 종료") }
         let touching = model.live.touches.count
         if touching > 0 { return String(localized: "\(touching)손가락 터치 중") }
         let k = model.pins.count
@@ -594,7 +621,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         // Mac 입력 소스 맞추기가 켜져 있으면 Caps Lock(한/영 키로 많이 쓴다)은 보내지 않는다.
         // Mac이 입력 소스를 바꾸면 그 알림으로 기기 입력 언어를 맞추므로, 같이 보내면 두 번 바뀐다.
         let isCapsLock = event.keyCode == 57
-        if !(isCapsLock && model?.syncInputSource == true) {
+        if !(isCapsLock && model?.syncInputSource == true), model?.ax.picking != true {
             _ = forwardKey(event)
             // 기기에서 언어가 바뀌었을 수 있으니 우리가 기억한 입력 언어를 버린다.
             if isCapsLock, let udid = model?.controller?.udid { KeyboardStateCache.shared.forget(udid: udid) }
@@ -611,12 +638,13 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         if isOnScreen(display) {
             let fb = mapping.toFramebuffer(display: display)
             model.live.hover = fb
-            let edge = model.pointerMode == .touch && model.pins.isEmpty && model.edgeGestures
+            let picking = model.ax.picking
+            let edge = !picking && model.pointerMode == .touch && model.pins.isEmpty && model.edgeGestures
                 && flags.isDisjoint(with: [.control, .option, .shift]) && model.directFingers == 1
                 ? mapping.edge(forFramebuffer: fb) : nil
             if model.live.hoverEdge != edge { model.live.hoverEdge = edge }
-            // Vision Pro: 마우스를 올린 곳으로 시선을 옮긴다(강조 효과, 누르기 전 시선 머무르기).
-            if model.family == .vision && model.pointerMode == .touch { model.visionHover(fb) }
+            // Vision Pro: 마우스를 올린 곳으로 시선을 옮긴다(강조 효과, 누르기 전 시선 머무르기). 화면에서 선택 중에는 보내지 않는다.
+            if !picking && model.family == .vision && model.pointerMode == .touch { model.visionHover(fb) }
         } else {
             if model.live.hover != nil { model.live.hover = nil }
             if model.live.hoverEdge != nil { model.live.hoverEdge = nil }
@@ -639,6 +667,17 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         mouseInView = view
         dragMoved = false
         downEdge = nil
+
+        // 화면에서 선택: 클릭한 곳의 접근성 요소만 고른다. 터치·버튼·임대 모두 보내거나 잡지 않는다.
+        if model.ax.picking {
+            action = .none
+            let display = mapping.displayPoint(view: view)
+            if isOnScreen(display), let size = model.ax.inspection?.snapshot.screenSize, size.width > 0, size.height > 0 {
+                let fb = mapping.toFramebuffer(display: display)
+                model.ax.pick(at: CGPoint(x: fb.x * size.width, y: fb.y * size.height))
+            }
+            return
+        }
 
         if let input = input(at: view) {
             action = .chromeButton(input)
@@ -993,6 +1032,8 @@ final class ScreenNSView: NSView, NSMenuDelegate {
 
     private func trackpadUpdate(phase: NSEvent.Phase, location: NPoint) {
         guard let model, model.controller != nil, model.pointerMode == .touch, !model.isRunning else { return }
+        // 화면에서 선택 중에는 새 터치를 시작하지 않는다(이미 누른 손가락은 끝까지 뗀다).
+        if model.ax.picking && !trackpadActive { return }
         if phase.contains(.began) && !trackpadActive {
             trackpadActive = true
             trackpadCenter = clamped(location)
@@ -1024,7 +1065,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
 
     /// 트랙패드 두 손가락 스크롤·마우스 휠을 한 손가락 드래그로 바꾼다.
     override func scrollWheel(with event: NSEvent) {
-        guard let model, model.controller != nil, model.pointerMode == .touch, !model.isRunning else { return }
+        guard let model, model.controller != nil, model.pointerMode == .touch, !model.isRunning, !model.ax.picking else { return }
         if !event.momentumPhase.isEmpty { return }
         // Watch·Vision Pro: 스크롤을 디지털 크라운 회전으로 보낸다.
         if model.family == .watch || model.family == .vision {
@@ -1133,6 +1174,11 @@ final class ScreenNSView: NSView, NSMenuDelegate {
     // MARK: Keyboard
 
     override func keyDown(with event: NSEvent) {
+        // 화면에서 선택 중: Esc는 선택을 끝내고 보통 입력으로 돌아간다. 다른 키도 기기로 보내지 않는다.
+        if let model, model.ax.picking {
+            if event.keyCode == 53 { model.ax.picking = false } else { super.keyDown(with: event) }
+            return
+        }
         // Esc: 고정 손가락이 있으면 지운다(기기로 보내지 않음).
         if event.keyCode == 53, let model, !model.pins.isEmpty {
             model.clearPins()
@@ -1142,6 +1188,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
     }
 
     override func keyUp(with event: NSEvent) {
+        if model?.ax.picking == true { super.keyUp(with: event); return }
         if !forwardKey(event) { super.keyUp(with: event) }
     }
 
@@ -1230,6 +1277,8 @@ final class OverlayView: NSView {
         guard let model, model.controller != nil, let ctx = NSGraphicsContext.current?.cgContext else { return }
         let touching = !model.live.touches.isEmpty
 
+        drawAccessibility(ctx, ax: model.ax, hover: model.live.hover)
+
         if let edge = model.live.hoverEdge, !touching { drawEdgeHint(ctx, edge: edge) }
 
         // 제스처 미리보기: 위치 지정 도구일 때, 또는 제스처 설정을 바꾼 직후 잠깐만 보여 준다.
@@ -1246,6 +1295,115 @@ final class OverlayView: NSView {
 
         if model.showTouches {
             for (i, p) in model.live.touches.enumerated() { drawTouch(ctx, at: p, index: i) }
+        }
+    }
+
+    // MARK: 접근성 안내선(읽기 전용 표시)
+
+    /// 번호 상자 자리 캐시. 마우스가 움직일 때마다 수백 개 번호표 자리를 다시 계산하지 않는다.
+    private var guideCache: (key: String, boxes: [(CGRect, SimulatorAXGuideSwatch)], badges: [(CGRect, Int, SimulatorAXGuideSwatch)])?
+
+    /// 기기 화면 포인트 사각형(세로 화면 기준)을 뷰 사각형으로. 회전을 따라 두 모서리를 옮겨 감싼다.
+    private func viewRect(_ frame: CGRect, screen: CGSize) -> CGRect? {
+        guard screen.width > 0, screen.height > 0 else { return nil }
+        let a = mapping.viewPoint(framebuffer: NPoint(frame.minX / screen.width, frame.minY / screen.height))
+        let b = mapping.viewPoint(framebuffer: NPoint(frame.maxX / screen.width, frame.maxY / screen.height))
+        return CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
+    }
+
+    private func drawAccessibility(_ ctx: CGContext, ax: AXInspectorModel, hover: NPoint?) {
+        guard let inspection = ax.inspection else { return }
+        let screen = inspection.snapshot.screenSize
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        // 미러 바깥으로 번지지 않게 화면 사각형으로 자른다.
+        ctx.clip(to: mapping.rect)
+
+        if ax.showGrid, ax.gridStep > 0, screen.width > 0, screen.height > 0 {
+            let step = max(4, ax.gridStep, Double(max(screen.width, screen.height)) / 200)
+            ctx.setLineWidth(1)
+            for pass in 0..<2 {
+                // 어두운 선 위에 밝은 선을 겹쳐 어떤 앱 화면에서도 보이게 한다.
+                ctx.setStrokeColor(pass == 0 ? NSColor.black.withAlphaComponent(0.35).cgColor : NSColor.white.withAlphaComponent(0.45).cgColor)
+                ctx.setLineDash(phase: 0, lengths: pass == 0 ? [] : [2, 2])
+                var x = step
+                while x < Double(screen.width) {
+                    ctx.move(to: mapping.viewPoint(framebuffer: NPoint(x / Double(screen.width), 0)))
+                    ctx.addLine(to: mapping.viewPoint(framebuffer: NPoint(x / Double(screen.width), 1)))
+                    x += step
+                }
+                var y = step
+                while y < Double(screen.height) {
+                    ctx.move(to: mapping.viewPoint(framebuffer: NPoint(0, y / Double(screen.height))))
+                    ctx.addLine(to: mapping.viewPoint(framebuffer: NPoint(1, y / Double(screen.height))))
+                    y += step
+                }
+                ctx.strokePath()
+            }
+            ctx.setLineDash(phase: 0, lengths: [])
+        }
+
+        if ax.showGuides {
+            let elements = inspection.snapshot.elements
+            let key = "\(inspection.capturedAt.timeIntervalSince1970)|\(mapping.rect)|\(mapping.rotation)|\(elements.count)"
+            if guideCache?.key != key {
+                var boxes: [(CGRect, SimulatorAXGuideSwatch)] = [], anchors: [CGPoint] = [], sizes: [CGSize] = []
+                var meta: [(Int, SimulatorAXGuideSwatch)] = []
+                let font = NSFont.systemFont(ofSize: 10, weight: .bold)
+                for e in elements where e.frame.width > 0 && e.frame.height > 0 && !e.offScreen {
+                    guard let r = viewRect(e.frame, screen: e.screenSize.width > 0 ? e.screenSize : screen) else { continue }
+                    let swatch = SimulatorAXGuideRenderer.swatch(for: e.index)
+                    boxes.append((r, swatch))
+                    let size = ("\(e.index)" as NSString).size(withAttributes: [.font: font])
+                    anchors.append(CGPoint(x: r.minX - mapping.rect.minX, y: r.minY - mapping.rect.minY))
+                    sizes.append(CGSize(width: ceil(size.width) + 6, height: ceil(size.height) + 2))
+                    meta.append((e.index, swatch))
+                }
+                // 번호표끼리 가리지 않게 미러 화면 안에서 비켜 놓는다(GestureKit 렌더러와 같은 배치).
+                let rects = SimulatorAXGuideRenderer.layoutBadges(anchors: anchors, sizes: sizes, canvas: mapping.rect.size, gap: 1)
+                let badges = zip(rects, meta).map { (r, m) in (r.offsetBy(dx: mapping.rect.minX, dy: mapping.rect.minY), m.0, m.1) }
+                guideCache = (key, boxes, badges)
+            }
+            if let cache = guideCache {
+                ctx.setLineWidth(1)
+                for (r, swatch) in cache.boxes {
+                    ctx.setStrokeColor(swatch.fill.nsColor.withAlphaComponent(0.9).cgColor)
+                    ctx.stroke(r.insetBy(dx: 0.5, dy: 0.5))
+                }
+                let font = NSFont.systemFont(ofSize: 10, weight: .bold)
+                for (r, index, swatch) in cache.badges {
+                    ctx.setFillColor(swatch.fill.nsColor.cgColor)
+                    ctx.fill(r)
+                    let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: swatch.label.nsColor]
+                    let text = "\(index)" as NSString
+                    let size = text.size(withAttributes: attrs)
+                    text.draw(at: CGPoint(x: r.midX - size.width / 2, y: r.midY - size.height / 2), withAttributes: attrs)
+                }
+            }
+        }
+
+        // 화면에서 선택 중: 커서 아래 후보를 점선으로(아직 고르지 않음).
+        if ax.picking, let hover, screen.width > 0, screen.height > 0,
+           let candidate = inspection.snapshot.hitCandidates(at: CGPoint(x: hover.x * screen.width, y: hover.y * screen.height)).first,
+           candidate.index != ax.selectedIndex, let r = viewRect(candidate.frame, screen: screen) {
+            ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.9).cgColor)
+            ctx.setLineWidth(1.5)
+            ctx.setLineDash(phase: 0, lengths: [3, 3])
+            ctx.stroke(r.insetBy(dx: 0.75, dy: 0.75))
+            ctx.setLineDash(phase: 0, lengths: [])
+        }
+
+        // 고른 요소: 강조색 점선 + 바깥 어두운 테두리(색 말고 선 모양으로도 구분된다).
+        if let selected = ax.selected, let r = viewRect(selected.frame, screen: screen) {
+            let accent = ThemeStore.drawing.accentNSColor
+            ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.55).cgColor)
+            ctx.setLineWidth(4)
+            ctx.stroke(r.insetBy(dx: -1, dy: -1))
+            ctx.setStrokeColor(accent.cgColor)
+            ctx.setLineWidth(2)
+            ctx.setLineDash(phase: 0, lengths: [6, 4])
+            ctx.stroke(r.insetBy(dx: -1, dy: -1))
+            ctx.setLineDash(phase: 0, lengths: [])
         }
     }
 

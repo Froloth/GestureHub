@@ -299,12 +299,167 @@ public final class SimulatorAXDeltaStore: @unchecked Sendable {
 
 // MARK: - Guides
 
+/// 안내선 색 하나(sRGB 0~1).
+public struct SimulatorAXGuideColor: Hashable, Sendable {
+    public var red: Double
+    public var green: Double
+    public var blue: Double
+
+    public init(_ red: Double, _ green: Double, _ blue: Double) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+    }
+
+    public static let black = SimulatorAXGuideColor(0, 0, 0)
+    public static let white = SimulatorAXGuideColor(1, 1, 1)
+
+    /// WCAG 2.1 상대 휘도(sRGB 감마를 풀어 0.2126R + 0.7152G + 0.0722B).
+    public var relativeLuminance: Double {
+        func linear(_ c: Double) -> Double {
+            let v = min(max(c, 0), 1)
+            return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    }
+
+    /// WCAG 2.1 명도 대비 (L1 + 0.05) / (L2 + 0.05). 1(같음)~21(검정·흰색).
+    public func contrastRatio(with other: SimulatorAXGuideColor) -> Double {
+        let a = relativeLuminance, b = other.relativeLuminance
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    }
+
+    public var cgColor: CGColor { CGColor(srgbRed: CGFloat(red), green: CGFloat(green), blue: CGFloat(blue), alpha: 1) }
+}
+
+/// 번호표 바탕색과 그 위 숫자 색.
+public struct SimulatorAXGuideSwatch: Hashable, Sendable {
+    public var fill: SimulatorAXGuideColor
+    public var label: SimulatorAXGuideColor
+    public var contrastRatio: Double { fill.contrastRatio(with: label) }
+}
+
 /// 화면 이미지 위에 요소 상자와 index 번호(필요하면 격자)를 그린다.
+/// - 번호표 숫자 색은 바탕색의 상대 휘도로 검정·흰색 중 대비가 큰 쪽을 고른다(모든 색이 WCAG AA 4.5:1 이상).
+/// - 좌상단이 겹치거나 가까운 요소의 번호표는 서로 가리지 않게 옆·아래로 비켜 놓는다(이미지 안에서 자리가 있는 한).
 public enum SimulatorAXGuideRenderer {
-    private static let palette: [(CGFloat, CGFloat, CGFloat)] = [
-        (0.95, 0.26, 0.21), (0.13, 0.59, 0.95), (0.30, 0.69, 0.31), (1.00, 0.60, 0.00),
-        (0.61, 0.15, 0.69), (0.00, 0.59, 0.53), (0.91, 0.12, 0.39), (0.47, 0.33, 0.28),
+    /// 요소 index를 팔레트 길이로 나눈 나머지로 색을 고른다.
+    public static let palette: [SimulatorAXGuideColor] = [
+        .init(0.95, 0.26, 0.21), .init(0.13, 0.59, 0.95), .init(0.30, 0.69, 0.31), .init(1.00, 0.60, 0.00),
+        .init(0.61, 0.15, 0.69), .init(0.00, 0.59, 0.53), .init(0.91, 0.12, 0.39), .init(0.47, 0.33, 0.28),
     ]
+
+    /// 번호표 숫자의 최소 명도 대비(WCAG 2.1 AA 본문).
+    public static let minimumLabelContrast = 4.5
+
+    /// 바탕색 위에서 대비가 더 큰 글자색(검정 또는 흰색). 어떤 색이든 둘 중 하나는 4.58:1 이상이다.
+    public static func labelColor(on fill: SimulatorAXGuideColor) -> SimulatorAXGuideColor {
+        fill.contrastRatio(with: .black) >= fill.contrastRatio(with: .white) ? .black : .white
+    }
+
+    public static let swatches: [SimulatorAXGuideSwatch] = palette.map { SimulatorAXGuideSwatch(fill: $0, label: labelColor(on: $0)) }
+
+    /// 요소 index의 색.
+    public static func swatch(for index: Int) -> SimulatorAXGuideSwatch {
+        swatches[Int(index.magnitude % UInt(swatches.count))]
+    }
+
+    /// 번호표 자리 잡기(좌상단 원점 좌표). anchors[i]는 번호표를 두고 싶은 좌상단(보통 요소 상자의 좌상단), sizes[i]는 크기.
+    /// 앞서 놓은 번호표와 겹치면 같은 줄에서 오른쪽으로 밀고, 줄이 차면 아래·위 줄로 옮긴다. 모두 canvas 안에 둔다.
+    /// 어떤 자리도 남지 않을 때만 원래 자리에 겹쳐 둔다.
+    public static func layoutBadges(anchors: [CGPoint], sizes: [CGSize], canvas: CGSize, gap: CGFloat = 1) -> [CGRect] {
+        let gap = max(0, gap.isFinite ? gap : 0)
+        var placed: [CGRect] = []
+        placed.reserveCapacity(min(anchors.count, sizes.count))
+        func conflict(_ r: CGRect) -> CGRect? {
+            placed.first { p in
+                r.minX < p.maxX + gap && p.minX < r.maxX + gap && r.minY < p.maxY + gap && p.minY < r.maxY + gap
+            }
+        }
+        for (anchor, size) in zip(anchors, sizes) {
+            let w = max(0, min(size.width, canvas.width)), h = max(0, min(size.height, canvas.height))
+            let maxX = max(0, canvas.width - w), maxY = max(0, canvas.height - h)
+            let ax = anchor.x.isFinite ? anchor.x : 0, ay = anchor.y.isFinite ? anchor.y : 0
+            let startX = min(max(0, ax), maxX), startY = min(max(0, ay), maxY)
+            let step = h + gap
+            // 아래로 먼저(같은 상자 안쪽에 쌓이도록), 그다음 위로. 줄 수는 화면 높이로 묶는다.
+            let rows = step > 0 ? min(48, Int((canvas.height / step).rounded(.up)) + 1) : 1
+            var offsets: [Int] = [0]
+            for k in 1..<max(2, rows) { offsets.append(k); offsets.append(-k) }
+            var chosen: CGRect?
+            search: for k in offsets {
+                let y = startY + CGFloat(k) * step
+                guard y >= -0.001, y <= maxY + 0.001 else { continue }
+                // 이 줄에서 시작점부터 오른쪽으로, 그래도 없으면 왼쪽 끝부터 시작점까지 훑는다.
+                for (from, limit) in [(startX, maxX), (CGFloat(0), startX)] {
+                    var x = from
+                    while x <= limit + 0.001 {
+                        let r = CGRect(x: x, y: y, width: w, height: h)
+                        guard let hit = conflict(r) else { chosen = r; break search }
+                        x = hit.maxX + gap
+                    }
+                }
+            }
+            placed.append(chosen ?? CGRect(x: startX, y: startY, width: w, height: h))
+        }
+        return placed
+    }
+
+    /// 그릴 번호표 하나. rect는 이미지 픽셀, 좌상단 원점.
+    public struct Badge: Hashable, Sendable {
+        public var index: Int
+        public var rect: CGRect
+        public var swatch: SimulatorAXGuideSwatch
+    }
+
+    private struct Plan {
+        var pointSize: CGSize
+        var scale: CGFloat
+        /// 요소 상자(좌상단 원점 픽셀)와 색.
+        var boxes: [(rect: CGRect, swatch: SimulatorAXGuideSwatch)]
+        var badges: [Badge]
+        var lines: [CTLine]
+        var textBounds: [CGRect]
+        var pad: CGFloat
+    }
+
+    private static func plan(elements: [SimulatorAXElement], width W: CGFloat, height H: CGFloat) -> Plan {
+        let pointSize = elements.first(where: { $0.screenSize.width > 0 && $0.screenSize.height > 0 })?.screenSize
+            ?? CGSize(width: W, height: H)
+        let sx = W / pointSize.width, sy = H / pointSize.height
+        let scale = max(1, min(sx, sy))
+        let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, 11 * scale, nil)
+            ?? CTFontCreateWithName("Helvetica-Bold" as CFString, 11 * scale, nil)
+        let pad = 2 * scale
+        var boxes: [(CGRect, SimulatorAXGuideSwatch)] = [], lines: [CTLine] = [], bounds: [CGRect] = []
+        var anchors: [CGPoint] = [], sizes: [CGSize] = [], indices: [Int] = []
+        for e in elements where e.frame.width > 0 && e.frame.height > 0 && !e.offScreen {
+            let ex = e.screenSize.width > 0 ? W / e.screenSize.width : sx, ey = e.screenSize.height > 0 ? H / e.screenSize.height : sy
+            let box = CGRect(x: e.frame.minX * ex, y: e.frame.minY * ey, width: e.frame.width * ex, height: e.frame.height * ey)
+            let swatch = swatch(for: e.index)
+            boxes.append((box, swatch))
+            let text = NSAttributedString(string: "\(e.index)", attributes: [
+                NSAttributedString.Key(kCTFontAttributeName as String): font,
+                NSAttributedString.Key(kCTForegroundColorAttributeName as String): swatch.label.cgColor,
+            ])
+            let line = CTLineCreateWithAttributedString(text)
+            let b = CTLineGetBoundsWithOptions(line, .useOpticalBounds)
+            lines.append(line)
+            bounds.append(b)
+            anchors.append(CGPoint(x: box.minX, y: box.minY))
+            sizes.append(CGSize(width: b.width + pad * 2, height: b.height + pad * 2))
+            indices.append(e.index)
+        }
+        let rects = layoutBadges(anchors: anchors, sizes: sizes, canvas: CGSize(width: W, height: H), gap: max(1, scale / 2))
+        let badges = zip(indices, rects).map { Badge(index: $0, rect: $1, swatch: swatch(for: $0)) }
+        return Plan(pointSize: pointSize, scale: scale, boxes: boxes, badges: badges, lines: lines, textBounds: bounds, pad: pad)
+    }
+
+    /// drawGuides가 그릴 번호표 자리(이미지 픽셀, 좌상단 원점). 그리기 전에 겹침을 확인할 때 쓴다.
+    public static func badges(for elements: [SimulatorAXElement], imageWidth: Int, imageHeight: Int) -> [Badge] {
+        guard imageWidth > 0, imageHeight > 0 else { return [] }
+        return plan(elements: elements, width: CGFloat(imageWidth), height: CGFloat(imageHeight)).badges
+    }
 
     /// gridStep: 격자 간격(포인트). nil이면 격자를 그리지 않는다.
     /// 요소 좌표(포인트)는 element.screenSize와 이미지 크기의 비율로 픽셀로 바꾼다.
@@ -318,15 +473,12 @@ public enum SimulatorAXGuideRenderer {
         }
         let W = CGFloat(width), H = CGFloat(height)
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: W, height: H))
-        let pointSize = elements.first(where: { $0.screenSize.width > 0 && $0.screenSize.height > 0 })?.screenSize
-            ?? CGSize(width: W, height: H)
+        let plan = plan(elements: elements, width: W, height: H)
+        let pointSize = plan.pointSize
         let sx = W / pointSize.width, sy = H / pointSize.height
-        let scale = max(1, min(sx, sy))
-        /// 포인트(좌상단 원점) 사각형을 CG 픽셀(좌하단 원점) 사각형으로.
-        func pixelRect(_ r: CGRect, _ size: CGSize) -> CGRect {
-            let ex = size.width > 0 ? W / size.width : sx, ey = size.height > 0 ? H / size.height : sy
-            return CGRect(x: r.minX * ex, y: H - r.maxY * ey, width: r.width * ex, height: r.height * ey)
-        }
+        let scale = plan.scale
+        /// 좌상단 원점 픽셀 사각형을 CG(좌하단 원점) 사각형으로.
+        func cgRect(_ r: CGRect) -> CGRect { CGRect(x: r.minX, y: H - r.maxY, width: r.width, height: r.height) }
 
         if let rawStep = gridStep, rawStep > 0, rawStep.isFinite {
             let maxLines = 200
@@ -350,33 +502,20 @@ public enum SimulatorAXGuideRenderer {
             ctx.strokePath()
         }
 
-        let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, 11 * scale, nil)
-            ?? CTFontCreateWithName("Helvetica-Bold" as CFString, 11 * scale, nil)
-        for e in elements where e.frame.width > 0 && e.frame.height > 0 && !e.offScreen {
-            let (r, g, b) = palette[Int(e.index.magnitude % UInt(palette.count))]
-            let color = CGColor(srgbRed: r, green: g, blue: b, alpha: 1)
-            let box = pixelRect(e.frame, e.screenSize)
-            let lineWidth = max(1, scale * 0.75)
-            ctx.setStrokeColor(color)
-            ctx.setLineWidth(lineWidth)
-            ctx.stroke(box.width > 1 && box.height > 1 ? box.insetBy(dx: 0.5, dy: 0.5) : box)
-
-            let text = NSAttributedString(string: "\(e.index)", attributes: [
-                NSAttributedString.Key(kCTFontAttributeName as String): font,
-                NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1),
-            ])
-            let line = CTLineCreateWithAttributedString(text)
-            let bounds = CTLineGetBoundsWithOptions(line, .useOpticalBounds)
-            let pad = 2 * scale
-            var badge = CGRect(x: box.minX, y: box.maxY - (bounds.height + pad * 2),
-                               width: bounds.width + pad * 2, height: bounds.height + pad * 2)
-            // 번호표가 이미지 밖으로 나가지 않게 한다.
-            badge.origin.x = min(max(0, badge.origin.x), max(0, W - badge.width))
-            badge.origin.y = min(max(0, badge.origin.y), max(0, H - badge.height))
-            ctx.setFillColor(color)
-            ctx.fill(badge)
-            ctx.textPosition = CGPoint(x: badge.minX + pad - bounds.minX, y: badge.minY + pad - bounds.minY)
-            CTLineDraw(line, ctx)
+        // 상자를 모두 먼저 그리고 번호표를 그 위에 그린다. 뒤 요소의 상자 선이 앞 번호표를 가리지 않는다.
+        ctx.setLineWidth(max(1, scale * 0.75))
+        for (box, swatch) in plan.boxes {
+            let r = cgRect(box)
+            ctx.setStrokeColor(swatch.fill.cgColor)
+            ctx.stroke(r.width > 1 && r.height > 1 ? r.insetBy(dx: 0.5, dy: 0.5) : r)
+        }
+        for (i, badge) in plan.badges.enumerated() {
+            let r = cgRect(badge.rect)
+            let bounds = plan.textBounds[i]
+            ctx.setFillColor(badge.swatch.fill.cgColor)
+            ctx.fill(r)
+            ctx.textPosition = CGPoint(x: r.minX + plan.pad - bounds.minX, y: r.minY + plan.pad - bounds.minY)
+            CTLineDraw(plan.lines[i], ctx)
         }
         guard let out = ctx.makeImage() else { throw GestureHubError("Could not render AX guides") }
         return out
@@ -398,6 +537,126 @@ public enum SimulatorAXAction: String, Codable, CaseIterable, Sendable {
         case .decrement: return .decrement
         case .escape: return .escape
         }
+    }
+
+    /// 요소가 알리는 AX 동작 이름. escape는 AXCancel이다.
+    public var axName: String {
+        switch self {
+        case .press: return "AXPress"
+        case .increment: return "AXIncrement"
+        case .decrement: return "AXDecrement"
+        case .escape: return "AXCancel"
+        }
+    }
+}
+
+// MARK: - Inspection (GUI)
+
+extension SimulatorAXElement {
+    /// 보안 입력란(비밀번호 등)인지.
+    public var isSecureField: Bool {
+        subrole == "SecureTextField" || subrole == "AXSecureTextField" || role == "SecureTextField"
+    }
+
+    /// 글자를 고쳐 넣을 수 있는 종류인지(보안 입력란 제외).
+    public var isTextEntry: Bool {
+        ["TextField", "TextArea", "SearchField", "ComboBox"].contains(role) && !isSecureField
+    }
+
+    /// 같은 대상인지. 역할·보조 역할·이름·식별자가 같고 프레임이 tolerance(포인트) 안이면 같다고 본다.
+    /// 값과 순서 번호는 보지 않는다(입력하면 값이 바뀌고, 트리 앞쪽이 바뀌면 번호가 밀린다).
+    public func isSameTarget(as other: SimulatorAXElement, tolerance: CGFloat = 1) -> Bool {
+        let a = frame.standardized, b = other.frame.standardized
+        return role == other.role && subrole == other.subrole && label == other.label && identifier == other.identifier
+            && abs(a.minX - b.minX) <= tolerance && abs(a.minY - b.minY) <= tolerance
+            && abs(a.width - b.width) <= tolerance && abs(a.height - b.height) <= tolerance
+    }
+}
+
+extension SimulatorAXSnapshot {
+    /// point(기기 화면 포인트)를 덮는 요소. 깊은 요소부터, 같은 깊이면 작은 요소부터. 화면에서 고르기에 쓴다(기기는 건드리지 않는다).
+    public func hitCandidates(at point: CGPoint) -> [SimulatorAXElement] {
+        elements
+            .filter { $0.frame.width > 0 && $0.frame.height > 0 && $0.frame.standardized.contains(point) }
+            .sorted { a, b in
+                if a.depth != b.depth { return a.depth > b.depth }
+                let areaA = a.frame.width * a.frame.height, areaB = b.frame.width * b.frame.height
+                if areaA != areaB { return areaA < areaB }
+                return a.index > b.index
+            }
+    }
+
+    /// 예전에 고른 요소를 이 스냅숏에서 찾는다. 같은 번호의 요소가 같은 대상이면 그것, 아니면 같은 대상이 하나뿐일 때 그것.
+    /// 없거나 여럿이면 대상이 바뀐 것으로 보고 거절한다.
+    public func resolve(_ target: SimulatorAXElement) throws -> SimulatorAXElement {
+        if elements.indices.contains(target.index), elements[target.index].isSameTarget(as: target) { return elements[target.index] }
+        let same = elements.filter { $0.isSameTarget(as: target) }
+        guard same.count == 1 else {
+            throw GestureHubError(same.isEmpty
+                ? "AX target [\(target.index)] \(target.summaryLine) changed or disappeared; read the tree again"
+                : "AX target [\(target.index)] \(target.summaryLine) is ambiguous (\(same.count) matches); read the tree again")
+        }
+        return same[0]
+    }
+}
+
+/// GUI 검사용 한 번 읽기. 스냅숏과 함께 앞 앱 pid, 보호(값을 숨긴) 요소 번호를 담는다.
+public struct SimulatorAXInspection: Sendable {
+    public var snapshot: SimulatorAXSnapshot
+    /// 값이 보호됐거나 보호 여부를 알 수 없어 숨긴 요소(보안 입력란 포함). 편집할 수 없다.
+    public var protectedIndices: Set<Int>
+    /// 읽을 때 앞에 있던 앱의 pid. 읽지 못하면 nil.
+    public var frontmostPID: Int32?
+    public var capturedAt: Date
+
+    public init(snapshot: SimulatorAXSnapshot, protectedIndices: Set<Int> = [], frontmostPID: Int32? = nil, capturedAt: Date = Date()) {
+        self.snapshot = snapshot
+        self.protectedIndices = protectedIndices
+        self.frontmostPID = frontmostPID
+        self.capturedAt = capturedAt
+    }
+
+    public func isProtected(_ e: SimulatorAXElement) -> Bool { e.isSecureField || protectedIndices.contains(e.index) }
+
+    /// 글자 편집을 허용하지 않는 이유. nil이면 편집할 수 있다.
+    public func editRefusal(for e: SimulatorAXElement) -> String? {
+        if isProtected(e) { return "AX target [\(e.index)] is a protected or secure field; editing is refused" }
+        if !e.isTextEntry { return "AX target [\(e.index)] (\(e.role)) is not a text field" }
+        if e.enabled == false { return "AX target [\(e.index)] is disabled" }
+        if !(e.isVisible && e.inside) { return "AX target [\(e.index)] is not fully on screen" }
+        return nil
+    }
+}
+
+/// 지원되는 문자열 편집 한 번의 결과. 복원은 현재 값이 이 편집으로 넣은 값과 같을 때만 허용한다.
+public struct SimulatorAXTextEdit: Equatable, Sendable {
+    public enum Outcome: String, Codable, Sendable {
+        /// 다시 읽은 값이 넣으려던 값과 같다.
+        case applied
+        /// 넣으려던 값이 원래 값과 같아 아무것도 보내지 않았다.
+        case noChange
+        /// 보냈지만 다시 읽은 값이 다르다(복원할 수 없다).
+        case mismatch
+    }
+
+    public var target: SimulatorAXElement
+    public var before: String
+    public var after: String
+    /// 적용 뒤 다시 읽은 값.
+    public var observed: String?
+    public var outcome: Outcome
+
+    public init(target: SimulatorAXElement, before: String, after: String, observed: String?, outcome: Outcome) {
+        self.target = target
+        self.before = before
+        self.after = after
+        self.observed = observed
+        self.outcome = outcome
+    }
+
+    /// current(지금 읽은 같은 입력란)의 값이 마지막으로 적용한 값과 그대로일 때만 true.
+    public func canRestore(current: SimulatorAXElement) -> Bool {
+        outcome == .applied && current.isSameTarget(as: target) && current.value == after && before != after
     }
 }
 
@@ -447,6 +706,10 @@ private enum SimulatorAXAdapters {
 struct SimulatorAXCapture {
     var snapshot: SimulatorAXSnapshot
     var objects: [NSObject]
+    /// 값을 숨긴(보호·보안·보호 여부 모름) 요소 번호.
+    var protectedIndices: Set<Int> = []
+    /// 읽기 시작할 때 앞에 있던 앱의 pid.
+    var frontmostPID: Int32?
 }
 
 extension DeviceController {
@@ -505,12 +768,7 @@ extension DeviceController {
         guard !query.isEmpty else { throw GestureHubError("AX query is empty") }
         let capture = try axCapture(maxDepth: 40, maxCount: 600)
         let matches = capture.snapshot.matches(query)
-        let actionName: String = switch action {
-        case .press: "AXPress"
-        case .increment: "AXIncrement"
-        case .decrement: "AXDecrement"
-        case .escape: "AXCancel"
-        }
+        let actionName = action.axName
         guard let target = matches.first(where: { $0.enabled != false && $0.actions.contains(actionName) }) ?? matches.first else {
             throw GestureHubError("No AX element matches \(query.description)")
         }
@@ -533,6 +791,9 @@ extension DeviceController {
     func axCapture(maxDepth: Int, maxCount: Int) throws -> SimulatorAXCapture {
         let adapter = try SimulatorAXAdapters.adapter(for: session)
         let displayID: UInt32 = session.integratedDisplays().count > 1 ? session.currentScreenID() : 0
+        let pidResult = adapter.frontmostProcessIdentifier(forDisplayID: displayID)
+        try checkTransport(pidResult)
+        let frontmostPID = pidResult.isOK ? (pidResult.objectValue as? NSNumber)?.int32Value : nil
         let root = adapter.frontmostApplicationElement(forDisplayID: displayID)
         try checkTransport(root)
         guard root.status == .OK, let rootObject = root.objectValue as? NSObject else {
@@ -542,6 +803,7 @@ extension DeviceController {
         let depthLimit = min(max(0, maxDepth), 64), countLimit = min(max(1, maxCount), 2000)
         var elements: [SimulatorAXElement] = [], objects: [NSObject] = []
         var seen = Set<NSObject>(), redacted = 0, truncated = false
+        var protectedIndices = Set<Int>()
 
         func bare(_ s: String) -> String { s.hasPrefix("AX") ? String(s.dropFirst(2)) : s }
         func string(_ f: GHSimAXField, _ o: NSObject) throws -> String {
@@ -562,7 +824,7 @@ extension DeviceController {
             let valueResult = adapter.read(.value, element: obj, protection: level)
             try checkTransport(valueResult)
             let value = SimulatorAXRedaction.value(from: valueResult, subrole: subrole)
-            if value.redacted { redacted += 1 }
+            if value.redacted { redacted += 1; protectedIndices.insert(elements.count) }
             let enabledResult = adapter.read(.enabled, element: obj, protection: .unknown)
             try checkTransport(enabledResult)
             let frameResult = adapter.read(.frame, element: obj, protection: .unknown)
@@ -582,6 +844,92 @@ extension DeviceController {
         try visit(rootObject, 0)
         return SimulatorAXCapture(
             snapshot: SimulatorAXSnapshot(udid: udid, screenSize: screen, elements: elements, redactedCount: redacted, truncated: truncated),
-            objects: objects)
+            objects: objects, protectedIndices: protectedIndices, frontmostPID: frontmostPID)
+    }
+
+    // MARK: GUI inspection (read, then re-verify right before acting)
+
+    /// 요소 목록을 읽는다(기기는 조작하지 않는다). 메인 스레드에서 부르지 않는다.
+    public func axInspect(maxDepth: Int = 40, maxCount: Int = 600) throws -> SimulatorAXInspection {
+        let capture = try axCapture(maxDepth: maxDepth, maxCount: maxCount)
+        return SimulatorAXInspection(snapshot: capture.snapshot, protectedIndices: capture.protectedIndices,
+                                     frontmostPID: capture.frontmostPID, capturedAt: Date())
+    }
+
+    /// 실행 직전 재검사: 트리를 새로 읽어 앞 앱이 같은지, 대상이 같은 자리에 하나뿐인지 본다. 달라졌으면 던진다.
+    private func axRevalidate(_ target: SimulatorAXElement, expectedPID: Int32?) throws -> (SimulatorAXCapture, SimulatorAXElement) {
+        let capture = try axCapture(maxDepth: 40, maxCount: 600)
+        // 앞 앱을 확인하지 못하면 실행하지 않는다(fail-closed).
+        guard let expectedPID, let now = capture.frontmostPID else {
+            throw GestureHubError("Could not confirm the front app; read the tree again")
+        }
+        guard now == expectedPID else { throw GestureHubError("The front app changed since the tree was read; read the tree again") }
+        let fresh = try capture.snapshot.resolve(target)
+        return (capture, fresh)
+    }
+
+    /// 고른 요소의 보이는 가운데를 탭한다. 바로 전에 앞 앱·대상·위치를 다시 확인하고, 화면에 다 보이지 않거나 꺼진 요소는 거절한다.
+    @discardableResult
+    public func axTapVerified(_ target: SimulatorAXElement, expectedPID: Int32?, runner: GestureRunner) throws -> SimulatorAXElement {
+        let (_, fresh) = try axRevalidate(target, expectedPID: expectedPID)
+        guard fresh.isVisible, fresh.inside else {
+            throw GestureHubError("AX target [\(fresh.index)] is not fully on screen; tapping is refused")
+        }
+        guard fresh.enabled != false else { throw GestureHubError("AX target [\(fresh.index)] is disabled") }
+        var spec = GestureSpec(kind: .tap)
+        spec.center = fresh.visibleNormalizedCenter.clamped
+        try runner.run(.gesture(spec))
+        return fresh
+    }
+
+    /// 고른 요소에 AX 동작을 보낸다(터치 없이). 바로 전에 앞 앱·대상·위치와 그 동작을 지금 알리는지 다시 확인한다.
+    @discardableResult
+    public func axPerformVerified(_ target: SimulatorAXElement, action: SimulatorAXAction, expectedPID: Int32?) throws -> SimulatorAXElement {
+        let (capture, fresh) = try axRevalidate(target, expectedPID: expectedPID)
+        guard fresh.enabled != false else { throw GestureHubError("AX target [\(fresh.index)] is disabled") }
+        guard fresh.actions.contains(action.axName) else {
+            throw GestureHubError("AX target [\(fresh.index)] does not offer \(action.axName) now")
+        }
+        let adapter = try SimulatorAXAdapters.adapter(for: session)
+        let r = adapter.perform(action.bridge, element: capture.objects[fresh.index])
+        try checkTransport(r)
+        guard r.status == .OK else {
+            throw GestureHubError("AX \(action.rawValue) on [\(fresh.index)] \(fresh.summaryLine) failed: \(r.diagnostic)")
+        }
+        return fresh
+    }
+
+    /// 지원되는 입력란의 글자를 바꾼다. 어댑터에 값 쓰기가 없으므로 입력란을 탭해 포커스를 주고 ⌘A·지우기 뒤 글자를 입력한다.
+    /// 바로 전에 앞 앱·대상·위치를 다시 확인하고, 보호·보안 입력란이나 지금 값이 expectedValue와 다르면 거절한다.
+    /// 입력 뒤 다시 읽어 결과(applied·mismatch)를 돌려준다. 복원은 SimulatorAXTextEdit.canRestore로 판단한다.
+    public func axReplaceText(_ target: SimulatorAXElement, expectedPID: Int32?, expectedValue: String, newValue: String,
+                              runner: GestureRunner) throws -> SimulatorAXTextEdit {
+        let (capture, fresh) = try axRevalidate(target, expectedPID: expectedPID)
+        let inspection = SimulatorAXInspection(snapshot: capture.snapshot, protectedIndices: capture.protectedIndices,
+                                               frontmostPID: capture.frontmostPID)
+        if let refusal = inspection.editRefusal(for: fresh) { throw GestureHubError(refusal) }
+        guard fresh.value == expectedValue else {
+            throw GestureHubError("AX target [\(fresh.index)] value changed since it was read; read the tree again")
+        }
+        if newValue == expectedValue {
+            return SimulatorAXTextEdit(target: fresh, before: expectedValue, after: newValue, observed: fresh.value, outcome: .noChange)
+        }
+        var spec = GestureSpec(kind: .tap)
+        spec.center = fresh.visibleNormalizedCenter.clamped
+        try runner.run(.gesture(spec))
+        Thread.sleep(forTimeInterval: 0.35)
+        try key(Keyboard.leftCommand, down: true)
+        try key(0x04, down: true) // A
+        try key(0x04, down: false)
+        try key(Keyboard.leftCommand, down: false)
+        try key(Keyboard.backspace, down: true)
+        try key(Keyboard.backspace, down: false)
+        if !newValue.isEmpty { try typeText(newValue) }
+        Thread.sleep(forTimeInterval: 0.35)
+        let after = try axCapture(maxDepth: 40, maxCount: 600)
+        let readback = try? after.snapshot.resolve(fresh)
+        let observed = readback.flatMap { after.protectedIndices.contains($0.index) ? nil : $0.value }
+        return SimulatorAXTextEdit(target: readback ?? fresh, before: expectedValue, after: newValue, observed: observed,
+                                   outcome: observed == newValue ? .applied : .mismatch)
     }
 }

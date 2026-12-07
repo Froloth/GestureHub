@@ -19,14 +19,15 @@ struct FoldControls: View {
             Button {
                 showAngle.toggle()
             } label: {
-                Text("\(Int(angle))°")
+                // 기기 각도를 아직 읽지 못했으면 지어낸 값(180°) 대신 —°로 둔다.
+                Text(model.hingePosition == nil ? "—°" : "\(Int(angle))°")
                     .font(.system(size: 12, weight: .medium).monospacedDigit())
                     .frame(width: 40, height: 28)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .help("힌지 각도")
-            .accessibilityLabel(Text("힌지 각도 \(Int(angle))도"))
+            .accessibilityLabel(model.hingePosition == nil ? Text("힌지 각도 모름") : Text("힌지 각도 \(Int(angle))도"))
             .popover(isPresented: $showAngle, arrowEdge: .top) {
                 HingeAnglePanel(angle: $angle, editing: $editing)
             }
@@ -74,7 +75,7 @@ struct HingeAnglePanel: View {
             HStack {
                 Text("힌지 각도").font(.headline)
                 Spacer()
-                Text("\(Int(angle))°").monospacedDigit().foregroundStyle(.secondary)
+                Text(model.hingePosition == nil ? "—°" : "\(Int(angle))°").monospacedDigit().foregroundStyle(.secondary)
             }
             HStack(spacing: 8) {
                 Text("0°").font(.caption).foregroundStyle(.secondary)

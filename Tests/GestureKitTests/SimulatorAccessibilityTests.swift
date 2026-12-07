@@ -247,3 +247,216 @@ private func pixel(_ image: CGImage, _ x: Int, _ y: Int) throws -> (UInt8, UInt8
     #expect(out.width == 30 && out.height == 60)
     #expect(try pixel(out, 15, 30) == (0, 0, 0))
 }
+
+// MARK: Guide contrast (WCAG 2.1) and badge stacking
+
+@Test func wcagContrastMathMatchesReferenceValues() {
+    // 검정·흰색은 21:1, 같은 색은 1:1, 중간 회색(#777777)은 흰색 대비 4.48:1(WCAG 참고값).
+    #expect(abs(SimulatorAXGuideColor.black.contrastRatio(with: .white) - 21) < 0.001)
+    #expect(abs(SimulatorAXGuideColor.white.contrastRatio(with: .white) - 1) < 0.001)
+    let gray = SimulatorAXGuideColor(119.0 / 255, 119.0 / 255, 119.0 / 255)
+    #expect(abs(gray.contrastRatio(with: .white) - 4.48) < 0.01)
+    // 예전 흰 숫자 + 주황 바탕은 AA에 못 미쳤다(회귀 기준).
+    let orange = SimulatorAXGuideColor(1.00, 0.60, 0.00)
+    #expect(orange.contrastRatio(with: .white) < 4.5)
+}
+
+@Test func everyGuidePaletteEntryMeetsWCAGAAContrast() {
+    let swatches = SimulatorAXGuideRenderer.swatches
+    #expect(!swatches.isEmpty)
+    #expect(swatches.count == SimulatorAXGuideRenderer.palette.count)
+    for (i, s) in swatches.enumerated() {
+        let ratio = s.contrastRatio
+        print(String(format: "AX guide swatch %d fill=(%.2f, %.2f, %.2f) label=%@ contrast=%.2f:1",
+                     i, s.fill.red, s.fill.green, s.fill.blue, s.label == .black ? "black" : "white", ratio))
+        #expect(ratio >= SimulatorAXGuideRenderer.minimumLabelContrast, "swatch \(i) contrast \(ratio)")
+        // 고른 글자색이 두 후보 중 대비가 큰 쪽이다.
+        let other: SimulatorAXGuideColor = s.label == .black ? .white : .black
+        #expect(ratio >= s.fill.contrastRatio(with: other))
+    }
+    // 어느 index든 팔레트 안의 색을 쓴다(음수 포함).
+    #expect(SimulatorAXGuideRenderer.swatch(for: -3) == swatches[3])
+    #expect(SimulatorAXGuideRenderer.swatch(for: 9) == swatches[1])
+}
+
+private func pairwiseDisjoint(_ rects: [CGRect]) -> Bool {
+    for i in rects.indices {
+        for j in rects.indices where j > i {
+            let a = rects[i], b = rects[j]
+            if a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY { return false }
+        }
+    }
+    return true
+}
+
+@Test func coincidentBadgesAreStackedWithoutOverlapInsideCanvas() {
+    let canvas = CGSize(width: 300, height: 200)
+    // 다섯 개가 같은 좌상단, 둘은 1pt 차이, 하나는 오른쪽 아래 구석(밖으로 밀려야 함).
+    let anchors = Array(repeating: CGPoint(x: 10, y: 10), count: 5)
+        + [CGPoint(x: 11, y: 11), CGPoint(x: 12, y: 10), CGPoint(x: 295, y: 195)]
+    let sizes = Array(repeating: CGSize(width: 24, height: 16), count: anchors.count)
+    let rects = SimulatorAXGuideRenderer.layoutBadges(anchors: anchors, sizes: sizes, canvas: canvas, gap: 1)
+    #expect(rects.count == anchors.count)
+    #expect(!rects.isEmpty)
+    #expect(pairwiseDisjoint(rects))
+    let bounds = CGRect(origin: .zero, size: canvas)
+    for r in rects { #expect(bounds.contains(r), "\(r) leaves the canvas") }
+    // 첫 번호표는 원래 자리(요소 좌상단)를 지킨다.
+    #expect(rects[0].origin == CGPoint(x: 10, y: 10))
+    // 구석 번호표는 캔버스 안으로 당겨진다.
+    #expect(rects[7].maxX <= 300 && rects[7].maxY <= 200)
+}
+
+@Test func badgeLayoutWrapsToNextRowWhenRowIsFull() {
+    // 한 줄에 세 개만 들어가는 좁은 캔버스에 같은 자리 번호표 일곱 개.
+    let canvas = CGSize(width: 80, height: 120)
+    let anchors = Array(repeating: CGPoint(x: 0, y: 0), count: 7)
+    let sizes = Array(repeating: CGSize(width: 25, height: 15), count: 7)
+    let rects = SimulatorAXGuideRenderer.layoutBadges(anchors: anchors, sizes: sizes, canvas: canvas, gap: 1)
+    #expect(rects.count == 7)
+    #expect(pairwiseDisjoint(rects))
+    #expect(Set(rects.map(\.minY)).count >= 3)
+    for r in rects { #expect(CGRect(origin: .zero, size: canvas).contains(r)) }
+}
+
+/// 렌더한 이미지를 한 번 읽어 (x, y: 위에서부터) 픽셀을 꺼낸다.
+private struct Raster {
+    let width: Int, height: Int
+    let bytes: [UInt8]
+
+    init(_ image: CGImage) throws {
+        width = image.width
+        height = image.height
+        var buffer = [UInt8](repeating: 0, count: width * height * 4)
+        let ok = buffer.withUnsafeMutableBytes { raw -> Bool in
+            guard let ctx = CGContext(data: raw.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                                      bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return true
+        }
+        try #require(ok)
+        bytes = buffer
+    }
+
+    func rgb(_ x: Int, _ y: Int) -> (Int, Int, Int) {
+        let o = (y * width + x) * 4
+        return (Int(bytes[o]), Int(bytes[o + 1]), Int(bytes[o + 2]))
+    }
+
+    func matches(_ x: Int, _ y: Int, _ c: SimulatorAXGuideColor, tolerance: Int = 3) -> Bool {
+        let p = rgb(x, y)
+        return abs(p.0 - Int((c.red * 255).rounded())) <= tolerance && abs(p.1 - Int((c.green * 255).rounded())) <= tolerance
+            && abs(p.2 - Int((c.blue * 255).rounded())) <= tolerance
+    }
+}
+
+@Test func renderedOverlappingBadgesDoNotOccludeEachOtherAndUseContrastingDigits() throws {
+    // 400×800pt 화면, 3배 이미지. 중첩 요소 여섯 개: 같은 좌상단(부모·자식·손자), 1pt 어긋난 형제, 화면 오른쪽 끝 요소.
+    let base = try blankImage(width: 1200, height: 2400)
+    let elements = [
+        element(0, "Window", frame: CGRect(x: 0, y: 0, width: 400, height: 800), depth: 0),
+        element(1, "Group", frame: CGRect(x: 0, y: 0, width: 400, height: 200), depth: 1),
+        element(2, "Button", frame: CGRect(x: 0, y: 0, width: 120, height: 44), depth: 2),
+        element(3, "StaticText", frame: CGRect(x: 1, y: 1, width: 100, height: 20), depth: 3),
+        element(4, "Image", frame: CGRect(x: 2, y: 0, width: 30, height: 30), depth: 3),
+        element(11, "Button", frame: CGRect(x: 390, y: 790, width: 10, height: 10), depth: 1),
+    ]
+    let badges = SimulatorAXGuideRenderer.badges(for: elements, imageWidth: base.width, imageHeight: base.height)
+    #expect(badges.count == elements.count)
+    #expect(!badges.isEmpty)
+    #expect(pairwiseDisjoint(badges.map(\.rect)))
+    let canvas = CGRect(x: 0, y: 0, width: base.width, height: base.height)
+    for b in badges { #expect(canvas.contains(b.rect)) }
+
+    let out = try SimulatorAXGuideRenderer.drawGuides(on: base, elements: elements)
+    let raster = try Raster(out)
+    for b in badges {
+        // 번호표 안쪽 여백(좌상단에서 2px 안쪽)은 끝까지 그 번호표의 바탕색이다. 다른 번호표·상자 선이 덮지 않았다.
+        let x = Int(b.rect.minX) + 2, y = Int(b.rect.minY) + 2
+        #expect(raster.matches(x, y, b.swatch.fill), "badge \(b.index) corner was overdrawn: \(raster.rgb(x, y))")
+        // 숫자는 고른 글자색(검정·흰색)으로 실제로 그려졌다.
+        var glyphPixels = 0
+        for py in Int(b.rect.minY)..<Int(b.rect.maxY) {
+            for px in Int(b.rect.minX)..<Int(b.rect.maxX) where raster.matches(px, py, b.swatch.label, tolerance: 8) { glyphPixels += 1 }
+        }
+        #expect(glyphPixels > 0, "badge \(b.index) has no digit pixels in its label color")
+        #expect(b.swatch.contrastRatio >= 4.5)
+    }
+}
+
+// MARK: Inspection helpers (no device input)
+
+@Test func hitCandidatesPreferDeepestSmallestElement() {
+    let elements = [
+        element(0, "Window", frame: CGRect(x: 0, y: 0, width: 400, height: 800), depth: 0),
+        element(1, "Group", frame: CGRect(x: 0, y: 0, width: 400, height: 200), depth: 1),
+        element(2, "Button", label: "OK", frame: CGRect(x: 10, y: 10, width: 100, height: 40), depth: 2),
+        element(3, "Image", frame: CGRect(x: 300, y: 300, width: 40, height: 40), depth: 2),
+    ]
+    let snap = SimulatorAXSnapshot(udid: "SIM", screenSize: screen, elements: elements)
+    let hits = snap.hitCandidates(at: CGPoint(x: 20, y: 20))
+    #expect(!hits.isEmpty)
+    #expect(hits.map(\.index) == [2, 1, 0])
+    #expect(snap.hitCandidates(at: CGPoint(x: 500, y: 20)).isEmpty)
+}
+
+@Test func resolveFindsSameTargetAfterReorderAndRejectsChangedOrAmbiguous() throws {
+    let ok = element(2, label: "OK", identifier: "ok", frame: CGRect(x: 10, y: 10, width: 100, height: 40))
+    // 앞에 요소가 하나 끼어 번호가 밀렸다.
+    let moved = SimulatorAXSnapshot(udid: "SIM", screenSize: screen, elements: [
+        element(0, "Window", frame: CGRect(x: 0, y: 0, width: 400, height: 800)),
+        element(1, "StaticText", label: "New"),
+        element(2, "StaticText", label: "Other"),
+        element(3, label: "OK", identifier: "ok", frame: CGRect(x: 10.5, y: 10, width: 100, height: 40)),
+    ])
+    #expect(try moved.resolve(ok).index == 3)
+    // 위치가 바뀌었다(2pt 넘게).
+    let shifted = SimulatorAXSnapshot(udid: "SIM", screenSize: screen, elements: [
+        element(2, label: "OK", identifier: "ok", frame: CGRect(x: 10, y: 60, width: 100, height: 40)),
+    ])
+    #expect(throws: (any Error).self) { try shifted.resolve(ok) }
+    // 같은 대상이 둘(번호 자리에는 다른 요소).
+    let twice = SimulatorAXSnapshot(udid: "SIM", screenSize: screen, elements: [
+        element(0, label: "OK", identifier: "ok", frame: CGRect(x: 10, y: 10, width: 100, height: 40)),
+        element(1, label: "OK", identifier: "ok", frame: CGRect(x: 10, y: 10, width: 100, height: 40)),
+    ])
+    #expect(throws: (any Error).self) { try twice.resolve(ok) }
+}
+
+@Test func secureOrProtectedFieldsRefuseEditing() {
+    let field = SimulatorAXElement(index: 0, role: "TextField", label: "Name", value: "Kim",
+                                   frame: CGRect(x: 10, y: 10, width: 200, height: 40), screenSize: screen, enabled: true)
+    let secure = SimulatorAXElement(index: 1, role: "TextField", subrole: "SecureTextField", label: "Password",
+                                    frame: CGRect(x: 10, y: 60, width: 200, height: 40), screenSize: screen, enabled: true)
+    let hiddenValue = SimulatorAXElement(index: 2, role: "TextField", label: "Card",
+                                         frame: CGRect(x: 10, y: 110, width: 200, height: 40), screenSize: screen, enabled: true)
+    let button = element(3, label: "Go")
+    let inspection = SimulatorAXInspection(snapshot: SimulatorAXSnapshot(udid: "SIM", screenSize: screen,
+                                                                         elements: [field, secure, hiddenValue, button], redactedCount: 2),
+                                           protectedIndices: [1, 2], frontmostPID: 42)
+    #expect(inspection.editRefusal(for: field) == nil)
+    #expect(secure.isSecureField)
+    #expect(inspection.editRefusal(for: secure) != nil)
+    #expect(inspection.editRefusal(for: hiddenValue) != nil)
+    #expect(inspection.editRefusal(for: button) != nil)
+}
+
+@Test func restoreIsAllowedOnlyWhileCurrentValueStillMatchesLastApplied() {
+    let field = SimulatorAXElement(index: 0, role: "TextField", label: "Name", value: "Lee",
+                                   frame: CGRect(x: 10, y: 10, width: 200, height: 40), screenSize: screen, enabled: true)
+    let edit = SimulatorAXTextEdit(target: field, before: "Kim", after: "Lee", observed: "Lee", outcome: .applied)
+    #expect(edit.canRestore(current: field))
+    var changed = field
+    changed.value = "Lee2"
+    #expect(!edit.canRestore(current: changed))
+    var other = field
+    other.label = "Nickname"
+    #expect(!edit.canRestore(current: other))
+    let mismatch = SimulatorAXTextEdit(target: field, before: "Kim", after: "Lee", observed: "Le", outcome: .mismatch)
+    #expect(!mismatch.canRestore(current: field))
+}
+
+@Test func axActionNamesMatchAdvertisedActions() {
+    #expect(SimulatorAXAction.allCases.map(\.axName) == ["AXPress", "AXIncrement", "AXDecrement", "AXCancel"])
+}

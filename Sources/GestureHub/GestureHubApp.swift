@@ -265,6 +265,7 @@ struct ContentView: View {
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .navigationTitle(model.selectedDevice?.name ?? "GestureHub")
             .sheet(isPresented: $model.showHelp) { HelpView() }
+            .sheet(item: $model.bootBlock) { block in BootBudgetSheet(block: block) }
             .alert("에이전트에게서 기기를 가져올까요?", isPresented: $model.confirmTakeOver, presenting: model.agentLease) { lease in
                 Button("가져오기", role: .destructive) { model.takeOver() }
                 Button("취소", role: .cancel) {}
@@ -441,9 +442,12 @@ struct AgentLeaseBanner: View {
                 Text("\(lease.owner) 사용 중").font(.system(size: 13, weight: .semibold))
                 Text(detail).font(.system(size: 11)).foregroundStyle(.secondary)
             }
+            // 협력: 먼저 양보를 요청하고, 급할 때만 강제로 가져온다.
+            HandoffRequestButton()
             Button("가져오기") { model.confirmTakeOver = true }
                 .buttonStyle(.glass)
                 .controlSize(.small)
+                .help("확인을 거쳐 강제로 가져옵니다. 에이전트의 진행 중 작업이 실패할 수 있습니다")
         }
         .padding(.leading, 14)
         .padding(.trailing, 8)
@@ -455,6 +459,12 @@ struct AgentLeaseBanner: View {
     private var detail: String {
         let minutes = Int(max(0, lease.remaining)) / 60
         let left = minutes > 0 ? String(localized: "\(minutes)분 남음") : String(localized: "1분 안에 만료")
+        if model.outgoingHandoff != nil {
+            return [String(localized: "양보 요청을 보냈습니다 · 응답 기다리는 중"), left].joined(separator: "  ·  ")
+        }
+        if let reply = model.handoffReply, reply.udid == lease.udid {
+            return String(localized: "요청 거절됨: \(reply.message)")
+        }
         return [lease.purpose, left, String(localized: "보기만 가능")].compactMap { $0 }.joined(separator: "  ·  ")
     }
 }
@@ -463,6 +473,7 @@ struct AgentLeaseBanner: View {
 
 struct ScreenArea: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -483,6 +494,10 @@ struct ScreenArea: View {
                             if let lease = model.agentLease {
                                 AgentLeaseBanner(lease: lease)
                                     .transition(.opacity)
+                            } else if let notice = model.incomingHandoff {
+                                IncomingHandoffBanner(notice: notice)
+                                    .id(notice.id)
+                                    .transition(.opacity)
                             } else if model.family != .tv && model.family != .vision {
                                 HintPill(live: model.live)
                             }
@@ -497,14 +512,15 @@ struct ScreenArea: View {
                     DeviceControlBar()
                 }
                 .padding(16)
-                .animation(.snappy, value: model.agentLease?.token)
+                .animation(reduceMotion ? nil : .snappy, value: model.agentLease?.token)
+                .animation(reduceMotion ? nil : .snappy, value: model.incomingHandoff?.id)
             } else {
                 EmptyDeviceView()
             }
             VStack {
                 if let toast = model.toast {
                     ToastView(toast: toast)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                         .padding(.top, 64)
                 }
                 Spacer()
