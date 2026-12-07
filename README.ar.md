@@ -14,14 +14,14 @@
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · **العربية** · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Svenska](README.sv.md)
 
-[![Latest release](https://img.shields.io/github/v/release/bbdyno/GestureHub?style=flat-square&label=release&color=8b5cff)](https://github.com/bbdyno/GestureHub/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Froloth/GestureHub?style=flat-square&label=release&color=8b5cff)](https://github.com/Froloth/GestureHub/releases/latest)
 [![macOS 26+](https://img.shields.io/badge/macOS-26%2B-6e6e73?style=flat-square&logo=apple)](#التثبيت)
 [![Swift](https://img.shields.io/badge/Swift-6.2-F05138?style=flat-square&logo=swift&logoColor=white)](Package.swift)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-4f8cff?style=flat-square)](LICENSE)
-[![41 MCP tools](https://img.shields.io/badge/MCP-41%20tools-3ee0d0?style=flat-square)](#وكلاء-الذكاء-الاصطناعي-و-mcp)
-[![Contributors](https://img.shields.io/github/contributors/bbdyno/GestureHub?style=flat-square&color=ff8a5c)](#المساهمون)
+[![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#وكلاء-الذكاء-الاصطناعي-و-mcp)
+[![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#المساهمون)
 
-**[الموقع](https://bbdyno.github.io/GestureHub/)** · **[التنزيل](https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg)** · **[ملاحظات تقنية](ARCHITECTURE.md)** · **[السمات](https://github.com/bbdyno/gesturehub-themes)**
+**[الموقع](https://froloth.github.io/GestureHub/)** · **[التنزيل](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[ملاحظات تقنية](ARCHITECTURE.md)** · **[سجل القدرات](docs/CAPABILITY_LEDGER.md)** · **[السمات](https://github.com/bbdyno/gesturehub-themes)**
 
 <br>
 
@@ -47,7 +47,8 @@
 | التسجيل والإعادة والسيناريوهات | - | بالكود | **✓** |
 | اختبارات الانحدار المرئي (صور مرجعية) | - | - | **✓** |
 | CLI · CI (JUnit) | - | ✓ | **✓** |
-| خادم MCP لوكلاء الذكاء الاصطناعي | - | - | **✓** |
+| خادم MCP لوكلاء الذكاء الاصطناعي (شجرة AX، WebInspector، التسليم) | - | - | **✓** |
+| أتمتة أجهزة iPhone · iPad · Apple Watch الفعلية | - | ✓ | **✓** (HID · XCTest) |
 | نظرة Vision Pro والقرص والقرص باليدين | ✓ | جزئيًا | **✓** |
 
 ## الميزات
@@ -65,14 +66,20 @@
 ### ⏺️ التسجيل والإعادة
 سجّل ما تفعله بيدك كسيناريو، ثم اجمع الإيماءات والأزرار وإدخال النص وفحوص الشاشة وتجميد شريط الحالة والموقع في تدفق واحد.
 
+### 🧭 شجرة AX ومفتّش الويب وإعادة تشغيل المستشعرات
+اقرأ أشجار إمكانية الوصول في المحاكي بفروقات مضغوطة، مع إجراءات العناصر وأدلة لقطات الشاشة المرقّمة. افحص صفحات `WKWebView` دون Safari (مع إخفاء الأسرار تلقائيًا)، وجهّز خطوط زمنية متعددة القنوات للمستشعرات باستخدام حزمة `SensorReplay` SDK المرخّصة تحت MIT.
+
 </td>
 <td width="50%" valign="top">
 
 ### 🧪 الاختبار في المكان نفسه
-تقارن خطوات فحص الشاشة النتيجة بصور مرجعية وتحتفظ بصورة للفروق. يمكنك التصدير إلى كود XCUITest، وكتابة تقارير JUnit، وتشغيل اختبارات monkey ببذرة محددة.
+تقارن خطوات فحص الشاشة النتيجة بصور مرجعية وتحتفظ بصورة للفروق. يمكنك التصدير إلى كود XCUITest، وكتابة تقارير JUnit، وبث سجلات التطبيقات أو `--console-pty`، وفحص القدرات، وإضافة الصور، وتشغيل اختبارات monkey ببذرة محددة.
 
-### 🥽 كل جهاز وكل زر
-الزر الجانبي وزر الإجراء وزر التحكم بالكاميرا على iPhone و iPad، وتاج الساعة، وجهاز تحكم التلفاز، ومفصل iPhone القابل للطي، ونظرة Vision Pro وقرصته وزاوية الرؤية.
+### 🥽 كل جهاز، محاكيًا كان أم فعليًا
+الزر الجانبي وزر الإجراء وزر التحكم بالكاميرا على iPhone و iPad، وتاج الساعة، وجهاز تحكم التلفاز، وزاوية مفصّل iPhone Duo القابل للطي وتدويره، ونظرة Vision Pro وقرصته، بالإضافة إلى التحكم في أجهزة iPhone وiPad وApple Watch الفعلية عبر CoreDevice HID ومشغّل XCTest مشفّر.
+
+### 🤖 MCP v2 جاهز للوكلاء والميزانيات
+8 أدوات نطاق MCP v2 متعدّدة الإجراءات (مخطط أدوات أصغر بنسبة 48%، وبيانات JSON منظّمة مع ملخصات مختصرة، ولقطات شاشة JPEG بمقياس 1x، و`--legacy-tools` للأدوات الـ 41 الأصلية)، مع ميزانيات تلقائية لذاكرة RAM والقرص عند الإقلاع، واكتشاف الأدوات الخارجية، والتسليم التعاوني المهذّب بين الوكلاء.
 
 ### 🎨 ألوان تعرفها مسبقًا
 Dracula و Nord و Tokyo Night و Catppuccin و Gruvbox و Solarized و One Dark و GitHub. السمة مجرد ملف JSON واحد، لذا يمكنك صنع سمتك الخاصة ومشاركتها.
@@ -88,11 +95,11 @@ Dracula و Nord و Tokyo Night و Catppuccin و Gruvbox و Solarized و One Dark
 
 ## التثبيت
 
-1. **[نزّل GestureHub.dmg](https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg)**
+1. **[نزّل GestureHub.dmg](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)**
 2. افتح ملف DMG واسحب GestureHub إلى مجلد التطبيقات.
 3. شغّل محاكيًا ثم افتح GestureHub. يمكنك أيضًا تشغيل جهاز من قائمة الأجهزة في شريط الأدوات.
 
-جديد على GestureHub؟ يشرح [دليل المستخدم](https://bbdyno.github.io/GestureHub/guide/) خطوة بخطوة التحكم المباشر والسيناريوهات وربط `gesturectl` و MCP.
+جديد على GestureHub؟ يشرح [دليل المستخدم](https://froloth.github.io/GestureHub/guide/) خطوة بخطوة التحكم المباشر والسيناريوهات وربط `gesturectl` و MCP.
 
 > [!NOTE]
 > **المتطلبات**: macOS 26 أو أحدث، وجهاز Mac بمعالج Apple Silicon، و Xcode مع بيئات تشغيل المحاكي (تم الاختبار على Xcode 27.2).
@@ -128,6 +135,12 @@ Dracula و Nord و Tokyo Night و Catppuccin و Gruvbox و Solarized و One Dark
 ```bash
 gesturectl swipe up --fingers 3                          # سحب لأعلى بثلاثة أصابع
 gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5 # قرص للداخل بخمسة أصابع
+gesturectl ax describe                                   # شجرة إمكانية الوصول (أو فروقات مضغوطة)
+gesturectl ax tap --label "Sign In"                      # النقر حسب تسمية أو معرّف أو دور AX
+gesturectl logs com.example.App --seconds 5              # بث سجلات التطبيق الموحّدة
+gesturectl webinspector list                             # أهداف WKWebView دون Safari (محاكي وUSB)
+gesturectl budget --json                                 # ميزانية إقلاع محاكيات المضيف والمالكون
+gesturectl physical list                                 # أجهزة iPhone / iPad / Watch الفعلية المتصلة
 gesturectl run login.json --junit report.xml             # تشغيل سيناريو كاختبار مع مخرجات JUnit
 gesturectl run login.json --all-devices                  # على كل جهاز قيد التشغيل بالتتابع
 gesturectl export-xctest login.json --out LoginUITests.swift
@@ -140,8 +153,9 @@ gesturectl monkey --app com.example.App --count 200 --seed 42 --out repro.json
 
 ## وكلاء الذكاء الاصطناعي و MCP
 
-`gesturectl mcp` خادم MCP يضم 41 أداة. يستأجر الوكيل جهازًا (`acquire_device`) ثم ينقر ويسحب ويقرص ويكتب ويلتقط لقطات الشاشة ويشغّل السيناريوهات.
-تمنع **عقود استئجار الأجهزة** عدة وكلاء وأشخاص من لمس المحاكي نفسه في الوقت ذاته، ولا يستولي الوكلاء أبدًا على جهاز يستخدمه شخص ما أو جهاز معلَّم بأنه محمي.
+يشغّل `gesturectl mcp` خادم **MCP v2** موفّرًا للرموز يضم 8 أدوات نطاق متعدّدة الإجراءات (`device`، و`gesture`، و`input`، و`inspect`، و`app`، و`library`، و`webinspector`، و`physical`) تقلّص `tools/list` بنسبة 48%، وتعيد `structuredContent` مع ملخصات من سطر واحد، وتدعم لقطات شاشة JPEG بمقياس 1x مع أدلة AX مرقّمة اختيارية، وتُدرج فروقات AX مباشرة في ردود الإجراءات (`describe: true`). مرّر `--legacy-tools` للاحتفاظ بالأدوات الـ 41 الأصلية بأسمائها. كما تتوفر مهارة جاهزة للوكلاء في [`skills/gesturehub/`](skills/gesturehub/SKILL.md).
+
+تمنع **عقود استئجار الأجهزة والميزانيات والتسليم التعاوني** عدة وكلاء وأشخاص من التصادم على المحاكي نفسه: فميزانيات ذاكرة RAM والقرص في المضيف تمنع الإقلاع المفرط (مع حجز خانة دائمًا لـ Xcode Previews)، وتُكتشف عمليات `xcodebuild`/`simctl` الخارجية بأمان، ولا يُستولى أبدًا على الأجهزة المحمية أو التي يديرها شخص، ويمكن للوكلاء طلب الأجهزة أو تحريرها بلباقة عبر `handoff`.
 
 <div dir="ltr">
 
@@ -172,7 +186,7 @@ claude mcp add gesturehub -- \
 <div dir="ltr">
 
 ```bash
-git clone https://github.com/bbdyno/GestureHub.git
+git clone https://github.com/Froloth/GestureHub.git
 cd GestureHub
 ./scripts/build-app.sh --open    # يبني build/GestureHub.app ويفتحه
 swift test                       # اختبارات الوحدات
@@ -181,14 +195,17 @@ swift test                       # اختبارات الوحدات
 </div>
 
 - ملف DMG للإصدار (موقّع وموثّق): `./scripts/package-release.sh`
-- طريقة العمل، ومسارات الإدخال لكل جهاز، والقيود: **[ARCHITECTURE.md](ARCHITECTURE.md)**
+- طريقة العمل، ومسارات الإدخال لكل جهاز، والقيود: **[ARCHITECTURE.md](ARCHITECTURE.md)** و**[سجل القدرات](docs/CAPABILITY_LEDGER.md)**
 
 | المجلد | وظيفته |
 | --- | --- |
 | `Sources/GestureHub` | تطبيق macOS (SwiftUI) |
-| `Sources/gesturectl` | أداة سطر الأوامر وخادم MCP |
-| `Sources/GestureKit` | تخطيط الإيماءات وتشغيلها، والسيناريوهات، ومقارنة الصور، و JUnit، والتصدير إلى XCUITest |
-| `Sources/SimBridge` | طبقة Objective-C تحمّل CoreSimulator و SimulatorKit وقت التشغيل |
+| `Sources/gesturectl` | أداة سطر الأوامر وخادم MCP v2 / القديم |
+| `Sources/GestureKit` | محرك الإيماءات، وشجرة AX، والميزانيات/التسليم، وWebInspector، وتجهيز SensorReplay، وجسر الأجهزة الفعلية، وخادم MCP |
+| `Sources/SimBridge` | طبقة Objective-C لأطر CoreSimulator و SimulatorKit و AccessibilityPlatformTranslation |
+| `Packages/SensorReplay` | حزمة Swift مستقلة بترخيص MIT لاستهلاك الخطوط الزمنية المجهّزة للمستشعرات داخل تطبيقات iOS/watchOS |
+| `PhysicalRunner/` | مشغّل XCTest موقّع من المستخدم ومشفّر (AES-256-GCM) لأجهزة iPhone و iPad و Apple Watch الفعلية |
+| `skills/gesturehub/` | مهارة الوكلاء ووثائق مرجعية موجزة لسير عمل MCP v2 |
 | `GestureLab/` | تطبيق اختبار iOS يُثبَّت في المحاكي للتحقق |
 | `docs/` | الموقع (GitHub Pages) |
 
@@ -196,23 +213,27 @@ swift test                       # اختبارات الوحدات
 
 - يعتمد GestureHub على **أطر خاصة** في Xcode، لذا قد يتعطل مع تغيير كبير في Xcode. يبحث التطبيق عمّا يحتاجه وقت التشغيل ويخبرك بما هو غير متاح.
 - صيغة الرسائل لثلاثة أصابع أو أكثر لم تنشرها Apple؛ وقد بُنيت بالملاحظة وتم التحقق منها على بيئة تشغيل iOS 27.0.
-- الأجهزة الفعلية (iPhone عبر USB أو لاسلكيًا) غير مدعومة.
+- تتوفر أتمتة أجهزة iPhone و iPad و Apple Watch الفعلية عبر `gesturectl physical` وأداة MCP `physical` (وتتطلب سماحًا صريحًا بمعرّف UUID لكل جلسة وجهازًا مفتوح القفل؛ يرفض قفل رمز الدخول الإدخال مع السماح بالتقاط لقطات الشاشة).
+
+## عن Froloth
+
+**[Froloth](https://github.com/Froloth)** هي مؤسسة مفتوحة المصدر أسّسها مطوّرا iOS شغوفان. نهتم بعمق ببناء ومشاركة بيئات وأدوات تطوير أفضل، ونعمل بنشاط على استكشاف وصناعة المنصات المعتمدة على الوكلاء وسير عمل الأتمتة.
 
 ## المساهمة
 
-أبلغ عن الأخطاء وشارك أفكارك في [Issues](https://github.com/bbdyno/GestureHub/issues). طلبات السحب مرحب بها، وكذلك ترجمات ملف README هذا.
+أبلغ عن الأخطاء وشارك أفكارك في [Issues](https://github.com/Froloth/GestureHub/issues). طلبات السحب مرحب بها، وكذلك ترجمات ملف README هذا.
 
 ## المساهمون
 
 <!-- CONTRIBUTORS:START -->
 <table>
-<tr><td align="center"><a href="https://github.com/bbdyno" title="bbdyno (14)"><img src="https://github.com/bbdyno.png?size=128" width="64" height="64" alt="bbdyno"><br><sub><b>bbdyno</b></sub></a></td></tr>
+<tr><td align="center"><a href="https://github.com/bbdyno" title="bbdyno (18)"><img src="https://github.com/bbdyno.png?size=128" width="64" height="64" alt="bbdyno"><br><sub><b>bbdyno</b></sub></a></td><td align="center"><a href="https://github.com/oozoofrog" title="oozoofrog (8)"><img src="https://github.com/oozoofrog.png?size=128" width="64" height="64" alt="oozoofrog"><br><sub><b>oozoofrog</b></sub></a></td></tr>
 </table>
 <!-- CONTRIBUTORS:END -->
 
 ## الترخيص
 
-[GPL-3.0](LICENSE). تستخدم أيقونات المفتش [Phosphor Icons](https://github.com/phosphor-icons/core) (MIT) و [Lucide](https://github.com/lucide-icons/lucide) (ISC). راجع [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) للتفاصيل.
+[GPL-3.0](LICENSE) لـ GestureHub؛ بينما حزمة [`Packages/SensorReplay`](Packages/SensorReplay/LICENSE) مرخّصة بشكل مستقل تحت MIT لتتمكّن التطبيقات من تضمينها دون التزامات GPL. تستخدم أيقونات المفتش [Phosphor Icons](https://github.com/phosphor-icons/core) (MIT) و [Lucide](https://github.com/lucide-icons/lucide) (ISC). راجع [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) للتفاصيل.
 
 Apple و Xcode و iPhone و iPad و Apple Watch و Apple TV و Vision Pro علامات تجارية لشركة Apple Inc. ولا يرتبط GestureHub بشركة Apple.
 

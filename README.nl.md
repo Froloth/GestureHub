@@ -12,14 +12,14 @@ en dezelfde gebaren geautomatiseerd via scenario's, een CLI en MCP.
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · **Nederlands** · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Svenska](README.sv.md)
 
-[![Latest release](https://img.shields.io/github/v/release/bbdyno/GestureHub?style=flat-square&label=release&color=8b5cff)](https://github.com/bbdyno/GestureHub/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Froloth/GestureHub?style=flat-square&label=release&color=8b5cff)](https://github.com/Froloth/GestureHub/releases/latest)
 [![macOS 26+](https://img.shields.io/badge/macOS-26%2B-6e6e73?style=flat-square&logo=apple)](#installeren)
 [![Swift](https://img.shields.io/badge/Swift-6.2-F05138?style=flat-square&logo=swift&logoColor=white)](Package.swift)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-4f8cff?style=flat-square)](LICENSE)
-[![41 MCP tools](https://img.shields.io/badge/MCP-41%20tools-3ee0d0?style=flat-square)](#ai-agents-en-mcp)
-[![Contributors](https://img.shields.io/github/contributors/bbdyno/GestureHub?style=flat-square&color=ff8a5c)](#bijdragers)
+[![MCP v2 (8 domeintools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ai-agents-en-mcp)
+[![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#bijdragers)
 
-**[Website](https://bbdyno.github.io/GestureHub/)** · **[Downloaden](https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Technische notities](ARCHITECTURE.md)** · **[Thema's](https://github.com/bbdyno/gesturehub-themes)**
+**[Website](https://froloth.github.io/GestureHub/)** · **[Downloaden](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Technische notities](ARCHITECTURE.md)** · **[Mogelijkhedenoverzicht](docs/CAPABILITY_LEDGER.md)** · **[Thema's](https://github.com/bbdyno/gesturehub-themes)**
 
 <br>
 
@@ -45,7 +45,8 @@ GestureHub generaliseert hetzelfde invoerpad dat Xcode gebruikt, haalt de limiet
 | Opnemen, afspelen, scenario's | - | in code | **✓** |
 | Visuele regressietests (referentieafbeeldingen) | - | - | **✓** |
 | CLI · CI (JUnit) | - | ✓ | **✓** |
-| MCP-server voor AI-agents | - | - | **✓** |
+| MCP-server voor AI-agents (AX-structuur, WebInspector, handoff) | - | - | **✓** |
+| Automatisering voor fysieke iPhone · iPad · Apple Watch | - | ✓ | **✓** (HID · XCTest) |
 | Kijken, knijpen en knijpen met twee handen op Vision Pro | ✓ | deels | **✓** |
 
 ## Functies
@@ -63,14 +64,20 @@ Tikken, lang drukken, slepen, vegen, knijpen, draaien, knijpen + draaien, rand, 
 ### ⏺️ Opnemen en afspelen
 Neem wat je met de hand doet op als scenario en combineer daarna gebaren, knoppen, tekstinvoer, schermcontroles, een bevroren statusbalk en locatie in één flow.
 
+### 🧭 AX-structuur, WebInspector en SensorReplay
+Lees de toegankelijkheidsstructuur van de simulator uit met compacte delta's, elementacties en genummerde hulplijnen op screenshots. Inspecteer `WKWebView`-pagina's zonder Safari (met automatische geheimmaskering) en zet meerkanaals sensortijdlijnen klaar met de MIT-gelicentieerde `SensorReplay` SDK.
+
 </td>
 <td width="50%" valign="top">
 
 ### 🧪 Testen op dezelfde plek
-Schermcontrolestappen vergelijken met referentieafbeeldingen en bewaren een verschilafbeelding. Exporteer naar XCUITest-code, schrijf JUnit-rapporten en draai monkeytests met een seed.
+Schermcontrolestappen vergelijken met referentieafbeeldingen en bewaren een verschilafbeelding. Exporteer naar XCUITest-code, schrijf JUnit-rapporten, stream applogs of `--console-pty`, bevraag mogelijkheden, voeg foto's toe en draai monkeytests met een seed.
 
-### 🥽 Elk apparaat, elke knop
-De zijknop, Actieknop en Camerabediening op iPhone en iPad, de Watch-kroon, de afstandsbediening van de TV, het scharnier van de opvouwbare iPhone, en kijken, knijpen en het gezichtspunt op Vision Pro.
+### 🥽 Elk apparaat, simulator en fysiek
+De zijknop, Actieknop en Camerabediening op iPhone en iPad, de Watch-kroon, de afstandsbediening van de TV, de live scharnierhoek en rotatie van de opvouwbare iPhone Duo, kijken/knijpen op Vision Pro, plus bediening van fysieke iPhone, iPad en Apple Watch via CoreDevice HID en een versleutelde XCTest-runner.
+
+### 🤖 Agent-ready MCP v2 en budgetten
+8 actie-gemultiplexte MCP v2-domeintools (48% kleiner toolschema, gestructureerde JSON + compacte samenvattingen, 1x JPEG-screenshots, `--legacy-tools` voor de oorspronkelijke 41 tools), automatische opstartbudgetten voor RAM/schijf van de host, detectie van externe tools en beleefde agent-handoff.
 
 ### 🎨 Kleuren die je al kent
 Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. Een thema is één JSON-bestand, dus je kunt er makkelijk zelf een maken en delen.
@@ -86,11 +93,11 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. Ee
 
 ## Installeren
 
-1. **[Download GestureHub.dmg](https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg)**
+1. **[Download GestureHub.dmg](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)**
 2. Open de DMG en sleep GestureHub naar de map Apps.
 3. Start een simulator en open GestureHub. Je kunt ook een apparaat opstarten via het apparaatmenu in de werkbalk.
 
-Nieuw met GestureHub? De [gebruikershandleiding](https://bbdyno.github.io/GestureHub/guide/) laat zien hoe directe bediening en scenario's werken en hoe je `gesturectl` en MCP koppelt.
+Nieuw met GestureHub? De [gebruikershandleiding](https://froloth.github.io/GestureHub/guide/) laat zien hoe directe bediening en scenario's werken en hoe je `gesturectl` en MCP koppelt.
 
 > [!NOTE]
 > **Vereisten**: macOS 26 of nieuwer, een Mac met Apple Silicon, Xcode met simulatorruntimes (getest met Xcode 27.2).
@@ -124,6 +131,12 @@ De app bevat `gesturectl`, dat dezelfde engine gebruikt (`/Applications/GestureH
 ```bash
 gesturectl swipe up --fingers 3                          # met drie vingers omhoog vegen
 gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5 # met vijf vingers dichtknijpen
+gesturectl ax describe                                   # toegankelijkheidsstructuur (of compacte delta)
+gesturectl ax tap --label "Sign In"                      # tikken op AX-label / identifier / rol
+gesturectl logs com.example.App --seconds 5              # uniforme applogs streamen
+gesturectl webinspector list                             # WKWebView-doelen zonder Safari (sim & USB)
+gesturectl budget --json                                 # simulator-opstartbudget en eigenaars van host
+gesturectl physical list                                 # verbonden fysieke iPhone / iPad / Watch
 gesturectl run login.json --junit report.xml             # scenario als test draaien, JUnit-uitvoer
 gesturectl run login.json --all-devices                  # op elk opgestart apparaat om de beurt
 gesturectl export-xctest login.json --out LoginUITests.swift
@@ -134,8 +147,9 @@ gesturectl monkey --app com.example.App --count 200 --seed 42 --out repro.json
 
 ## AI-agents en MCP
 
-`gesturectl mcp` is een MCP-server met 41 tools. Een agent reserveert een apparaat (`acquire_device`) en tikt, veegt, knijpt, typt, maakt screenshots en draait scenario's.
-**Apparaatreserveringen** voorkomen dat meerdere agents en mensen tegelijk dezelfde simulator bedienen, en agents nemen nooit een apparaat over dat iemand gebruikt of dat als beschermd is gemarkeerd.
+`gesturectl mcp` draait een tokenzuinige **MCP v2**-server met 8 actie-gemultiplexte domeintools (`device`, `gesture`, `input`, `inspect`, `app`, `library`, `webinspector`, `physical`) die `tools/list` met 48% verkleinen, `structuredContent` met samenvattingen van één regel teruggeven, 1x JPEG-screenshots met optionele genummerde AX-hulplijnen ondersteunen en AX-delta's direct in actiereacties opnemen (`describe: true`). Geef `--legacy-tools` mee om de oorspronkelijke 41 tools op naam te behouden. Een kant-en-klare agentskill is opgenomen in [`skills/gesturehub/`](skills/gesturehub/SKILL.md).
+
+**Apparaatreserveringen, budgetten en coöperatieve handoff** voorkomen dat meerdere agents en mensen op dezelfde simulator botsen: hostbudgetten voor RAM en schijf voorkomen ongecontroleerd opstarten (en houden altijd een slot vrij voor Xcode Previews), externe runs van `xcodebuild`/`simctl` worden fail-safe gedetecteerd, beschermde of door mensen bediende apparaten worden nooit overgenomen en agents kunnen apparaten netjes aanvragen of vrijgeven met `handoff`.
 
 ```bash
 claude mcp add gesturehub -- \
@@ -160,21 +174,24 @@ Zelf een thema gemaakt? Stuur het als pull request naar de themarepository.
 ## Bouwen vanuit de broncode
 
 ```bash
-git clone https://github.com/bbdyno/GestureHub.git
+git clone https://github.com/Froloth/GestureHub.git
 cd GestureHub
 ./scripts/build-app.sh --open    # bouwt en opent build/GestureHub.app
 swift test                       # unittests
 ```
 
 - Release-DMG (ondertekend en genotariseerd): `./scripts/package-release.sh`
-- Hoe het werkt, invoerpaden per apparaat, beperkingen: **[ARCHITECTURE.md](ARCHITECTURE.md)**
+- Hoe het werkt, invoerpaden per apparaat, beperkingen: **[ARCHITECTURE.md](ARCHITECTURE.md)** en **[Mogelijkhedenoverzicht](docs/CAPABILITY_LEDGER.md)**
 
 | Map | Wat het doet |
 | --- | --- |
 | `Sources/GestureHub` | De macOS-app (SwiftUI) |
-| `Sources/gesturectl` | Opdrachtregeltool en MCP-server |
-| `Sources/GestureKit` | Gebaren plannen en afspelen, scenario's, afbeeldingsvergelijking, JUnit, XCUITest-export |
-| `Sources/SimBridge` | Objective-C-laag die CoreSimulator en SimulatorKit tijdens runtime laadt |
+| `Sources/gesturectl` | Opdrachtregeltool en MCP v2 / legacy-server |
+| `Sources/GestureKit` | Gebarenengine, AX-structuur, budgetten/handoff, WebInspector, SensorReplay-staging, brug voor fysieke apparaten, MCP-server |
+| `Sources/SimBridge` | Objective-C-laag voor CoreSimulator, SimulatorKit en AccessibilityPlatformTranslation |
+| `Packages/SensorReplay` | Zelfstandig MIT-gelicentieerd Swift-pakket voor het verwerken van klaargezette sensortijdlijnen in iOS/watchOS-apps |
+| `PhysicalRunner/` | Door de gebruiker ondertekende versleutelde (AES-256-GCM) XCTest-runner voor fysieke iPhone, iPad en Apple Watch |
+| `skills/gesturehub/` | Agentskill en beknopte referentiedocumentatie voor MCP v2-workflows |
 | `GestureLab/` | iOS-testapp die in de simulator wordt geïnstalleerd om te verifiëren |
 | `docs/` | Website (GitHub Pages) |
 
@@ -182,22 +199,26 @@ swift test                       # unittests
 
 - GestureHub leunt op **private frameworks** van Xcode, dus een grote Xcode-update kan het breken. Het zoekt tijdens runtime op wat het nodig heeft en meldt wat niet beschikbaar is.
 - Het berichtformaat voor drie of meer vingers is niet door Apple gepubliceerd; het is op basis van observatie opgebouwd en geverifieerd op de iOS 27.0-runtime.
-- Fysieke apparaten (iPhone via USB of draadloos) worden niet ondersteund.
+- Automatisering van fysieke iPhone, iPad en Apple Watch is beschikbaar via `gesturectl physical` en MCP `physical` (vereist expliciete UUID-toestemming per sessie en een ontgrendeld apparaat; een toegangscodevergrendeling weigert invoer terwijl screenshots wel mogelijk blijven).
+
+## Over Froloth
+
+**[Froloth](https://github.com/Froloth)** is een opensource-organisatie opgericht door twee gedreven iOS-ontwikkelaars. We vinden het belangrijk om betere ontwikkelomgevingen en tools te bouwen en te delen, en we verkennen en ontwikkelen actief platforms en automatiseringsworkflows op basis van AI-agents.
 
 ## Bijdragen
 
-Meld bugs en ideeën via [Issues](https://github.com/bbdyno/GestureHub/issues). Pull requests zijn welkom, en vertalingen van deze README ook.
+Meld bugs en ideeën via [Issues](https://github.com/Froloth/GestureHub/issues). Pull requests zijn welkom, en vertalingen van deze README ook.
 
 ## Bijdragers
 
 <!-- CONTRIBUTORS:START -->
 <table>
-<tr><td align="center"><a href="https://github.com/bbdyno" title="bbdyno (14)"><img src="https://github.com/bbdyno.png?size=128" width="64" height="64" alt="bbdyno"><br><sub><b>bbdyno</b></sub></a></td></tr>
+<tr><td align="center"><a href="https://github.com/bbdyno" title="bbdyno (18)"><img src="https://github.com/bbdyno.png?size=128" width="64" height="64" alt="bbdyno"><br><sub><b>bbdyno</b></sub></a></td><td align="center"><a href="https://github.com/oozoofrog" title="oozoofrog (8)"><img src="https://github.com/oozoofrog.png?size=128" width="64" height="64" alt="oozoofrog"><br><sub><b>oozoofrog</b></sub></a></td></tr>
 </table>
 <!-- CONTRIBUTORS:END -->
 
 ## Licentie
 
-[GPL-3.0](LICENSE). De iconen in de inspector komen van [Phosphor Icons](https://github.com/phosphor-icons/core) (MIT) en [Lucide](https://github.com/lucide-icons/lucide) (ISC). Zie [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) voor details.
+[GPL-3.0](LICENSE) voor GestureHub; [`Packages/SensorReplay`](Packages/SensorReplay/LICENSE) heeft een zelfstandige MIT-licentie zodat apps het zonder GPL-verplichtingen kunnen insluiten. De iconen in de inspector komen van [Phosphor Icons](https://github.com/phosphor-icons/core) (MIT) en [Lucide](https://github.com/lucide-icons/lucide) (ISC). Zie [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) voor details.
 
 Apple, Xcode, iPhone, iPad, Apple Watch, Apple TV en Vision Pro zijn handelsmerken van Apple Inc. GestureHub is niet gelieerd aan Apple.
