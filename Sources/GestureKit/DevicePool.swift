@@ -84,9 +84,16 @@ public enum DevicePool {
     public struct Options: Sendable {
         public var boot: Bool
         public var create: Bool
-        public init(boot: Bool = true, create: Bool = false) {
+        /// 기기를 켜기 전에 호스트 자원 예산(SimulatorBudgetInspector)을 확인한다. 꽉 찼으면 LeaseError.budgetExceeded.
+        public var enforceBudget: Bool
+        /// 예산 확인을 바꿔 끼운다(시험·정책 주입). (지금 기기 목록, 임대 기록)을 받고 못 켜면 던진다. nil이면 기본 점검기를 쓴다.
+        public var budgetCheck: (@Sendable ([GHSimDeviceInfo], LeaseStore) throws -> Void)?
+        public init(boot: Bool = true, create: Bool = false, enforceBudget: Bool = true,
+                    budgetCheck: (@Sendable ([GHSimDeviceInfo], LeaseStore) throws -> Void)? = nil) {
             self.boot = boot
             self.create = create
+            self.enforceBudget = enforceBudget
+            self.budgetCheck = budgetCheck
         }
     }
 
@@ -94,9 +101,26 @@ public enum DevicePool {
     public static func acquire(hub: SimulatorHub, store: LeaseStore = .shared, query: DeviceQuery,
                                template: LeaseStore.Request, options: Options = Options(),
                                log: ((String) -> Void)? = nil) throws -> DeviceLease {
+        try acquire(listDevices: { hub.devices() }, bootDevice: { try boot(udid: $0) }, store: store, query: query,
+                    template: template, options: options, log: log)
+    }
+
+    /// 기기 목록과 부팅을 바꿔 끼울 수 있는 본체(시험용).
+    static func acquire(listDevices: () -> [GHSimDeviceInfo], bootDevice: (String) throws -> Void,
+                        store: LeaseStore, query: DeviceQuery, template: LeaseStore.Request, options: Options,
+                        log: ((String) -> Void)? = nil) throws -> DeviceLease {
+        func checkBudget(_ devices: [GHSimDeviceInfo]) throws {
+            guard options.enforceBudget else { return }
+            if let check = options.budgetCheck {
+                try check(devices, store)
+            } else {
+                try SimulatorBudgetInspector(directory: store.directory)
+                    .checkCanBoot(devices: devices.map(SimulatorBudgetDevice.init), store: store)
+            }
+        }
         let deadline = Date().addingTimeInterval(max(0, template.wait))
         while true {
-            let all = hub.devices().filter(query.matches)
+            let all = listDevices().filter(query.matches)
             let usable = all.filter { !store.isProtected($0.udid) }
             // 1) 켜져 있고 빈 기기
             for device in usable where device.isBooted && store.lease(for: device.udid) == nil {
@@ -112,9 +136,15 @@ public enum DevicePool {
                     request.udid = device.udid
                     request.wait = 0
                     guard let lease = try? store.acquire(request) else { continue }
+                    do {
+                        try checkBudget(listDevices())
+                    } catch {
+                        _ = try? store.release(token: lease.token)
+                        throw error
+                    }
                     log?("\(device.name) (\(device.runtimeName)) 부팅 중")
                     do {
-                        try boot(udid: device.udid)
+                        try bootDevice(device.udid)
                         return lease
                     } catch {
                         _ = try? store.release(token: lease.token)
@@ -123,7 +153,8 @@ public enum DevicePool {
                 }
             }
             // 3) 같은 종류·런타임으로 새 기기를 만든다.
-            if options.create, let model = all.first ?? hub.devices().first(where: query.matches) {
+            if options.create, let model = all.first ?? listDevices().first(where: query.matches) {
+                try checkBudget(listDevices())
                 let index = store.poolDevices().count + 1
                 let name = "GestureHub Pool \(model.deviceTypeName) #\(index)"
                 log?("\(name) 만드는 중")
@@ -135,7 +166,7 @@ public enum DevicePool {
                 request.wait = 0
                 let lease = try store.acquire(request)
                 do {
-                    try boot(udid: udid)
+                    try bootDevice(udid)
                 } catch {
                     _ = try? store.release(token: lease.token)
                     throw error

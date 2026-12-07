@@ -348,6 +348,10 @@ BOOL GHIsDisconnectError(NSError *error) {
     return nil;
 }
 
+- (id)rawDevice {
+    return _device;
+}
+
 - (BOOL)isBooted {
     return ((long (*)(id, SEL))objc_msgSend)(_device, NSSelectorFromString(@"state")) == 3;
 }

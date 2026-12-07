@@ -1,0 +1,179 @@
+import Foundation
+import IOKit
+import ObjectiveC
+import XPC
+import SimBridge
+
+/// CoreDevice features that a booted simulator (Xcode 27+) exposes as XPC endpoints through `SimDevice lookup:error:`.
+///
+/// The hinge angle and the foldable orientation picker are not reachable through Indigo or `devicectl`, so this
+/// bridge talks to the simulator's CoreDevice services directly (sim2host XPC).
+public enum SimulatorXPC {
+    static let digitizerFeature = "com.apple.coredevice.feature.remote.hid.digitizer"
+    static let vendorFeature = "com.apple.coredevice.feature.remote.hid.vendordefined"
+    static let motionFeature = "com.apple.coredevice.feature.monitormotion"
+    static let hingeAngleAction = "com.apple.coredevice.action.streamhingeangle"
+
+    // MARK: - Public API
+
+    /// Reads the live hinge angle (0 closed ... 180 open flat, degrees) from the simulator's motion service.
+    public static func readLiveHingeAngle(session: GHDeviceSession, udid: String, timeout: TimeInterval = 5) throws -> Double {
+        let conn = try connection(session: session, service: motionFeature)
+        let sample = DispatchSemaphore(value: 0)
+        let lock = NSLock()
+        var angle: Double?
+        var failure = ""
+        xpc_connection_set_event_handler(conn) { event in
+            guard xpc_get_type(event) == XPC_TYPE_DICTIONARY else { return }
+            lock.lock(); defer { lock.unlock() }
+            if let err = xpc_dictionary_get_dictionary(event, "CoreDevice.error"),
+               let info = xpc_dictionary_get_dictionary(err, "userInfo"),
+               let text = xpc_dictionary_get_string(info, "NSDebugDescription") {
+                failure = String(cString: text)
+                sample.signal()
+                return
+            }
+            guard let status = xpc_dictionary_get_dictionary(event, "CoreDevice.XPCMessageKey.sideChannelStatus"),
+                  let pushing = xpc_dictionary_get_dictionary(status, "pushing"),
+                  let elements = xpc_dictionary_get_array(pushing, "elements"), xpc_array_get_count(elements) > 0,
+                  let first = xpc_array_get_dictionary(elements, 0),
+                  let value = xpc_dictionary_get_dictionary(first, "angle") else { return }
+            angle = xpc_dictionary_get_double(value, "value")
+            sample.signal()
+        }
+        xpc_connection_resume(conn)
+        defer { xpc_connection_cancel(conn) }
+
+        let version = coreDeviceVersion()
+        var sideChannel = UUID().uuid
+        let proxy = dictionary()
+        withUnsafeBytes(of: &sideChannel) { xpc_dictionary_set_uuid(proxy, "sideChannel", $0.bindMemory(to: UInt8.self).baseAddress!) }
+        xpc_connection_send_message(conn, dictionary([
+            "CoreDevice.featureIdentifier": motionFeature,
+            "CoreDevice.actionIdentifier": hingeAngleAction,
+            "CoreDevice.deviceIdentifier": udid,
+            "CoreDevice.invocationIdentifier": UUID().uuidString,
+            "CoreDevice.coreDeviceVersion": [
+                "components": array((version.components + Array(repeating: 0, count: max(3 - version.components.count, 0))).map(xpc_uint64_create)),
+                "originalComponentsCount": Int64(version.components.count),
+                "stringValue": version.string,
+            ] as [String: Any],
+            "CoreDevice.CoreDeviceDDIProtocolVersion": Int64(0),
+            "CoreDevice.input": [
+                "streamProxy": proxy,
+                "actualInput": [
+                    "updateInterval": array([xpc_int64_create(0), xpc_uint64_create(100_000_000_000_000_000)]),
+                    "changeThreshold": ["value": 0.5, "unit": ["symbol": "°", "converter": ["coefficient": 1.0, "constant": 0.0]]],
+                ] as [String: Any],
+            ] as [String: Any],
+        ]))
+
+        guard sample.wait(timeout: .now() + max(0.1, timeout)) == .success else {
+            throw GestureHubError("The simulator did not report its hinge angle within \(timeout) s.")
+        }
+        lock.lock(); defer { lock.unlock() }
+        if let angle { return angle }
+        throw GestureHubError("The simulator did not report its hinge angle\(failure.isEmpty ? "" : ": \(failure)").")
+    }
+
+    /// Sends one Virtualization device control (for example `orientation-picker-control` / `enum` / `"portrait"`,
+    /// or `hinge-slider-control` / `range` / `90.0`) as a vendor-defined HID report.
+    ///
+    /// The event wakes `dtuhidd` in the guest. On iOS 27 that can detach the SimulatorHID built-in button and keyboard
+    /// services (see `SimHIDDispatcher`), so after a successful send the dispatcher's service cache is dropped and refreshed.
+    public static func sendVendorDeviceControl(session: GHDeviceSession, udid: String, source: String, type: String, value: Any) throws {
+        let report: [String: Any] = ["provider": "com.apple.Virtualization.VirtualMachines", "source": source, "type": type, "value": value]
+        guard let serialized = IOCFSerialize(report as CFDictionary, CFOptionFlags(kIOCFSerializeToBinary)) else {
+            throw GestureHubError("The device control \(source) could not be serialized.")
+        }
+        let payload = dictionary([
+            "usagePage": UInt64(0xFF61), "usage": UInt64(0x5B), "version": UInt64(0),
+            "data": serialized as Data,
+        ])
+        // Vendor-defined events travel on the digitizer HID endpoint, routed by featureIdentifier.
+        let conn = try connection(session: session, service: digitizerFeature)
+        xpc_connection_set_event_handler(conn) { _ in }
+        xpc_connection_resume(conn)
+        defer { xpc_connection_cancel(conn) }
+        xpc_connection_send_message(conn, dictionary([
+            "messageType": "IndigoVendorDefinedEvent", "isBarrier": false,
+            "featureIdentifier": vendorFeature, "payload": payload,
+        ]))
+        let done = DispatchSemaphore(value: 0)
+        xpc_connection_send_barrier(conn) { done.signal() }
+        guard done.wait(timeout: .now() + 2) == .success else {
+            throw GestureHubError("The device control \(source) was not delivered. Read the device state before retrying.")
+        }
+        let dispatcher = SimHIDDispatcher.shared(udid: udid)
+        dispatcher.invalidateQueries()
+        dispatcher.refreshServiceStatus()
+    }
+
+    // MARK: - Connection
+
+    /// The CoreSimulator `SimDevice` behind a session (`GHDeviceSession` keeps it in the `_device` ivar).
+    static func simDevice(of session: GHDeviceSession) throws -> NSObject {
+        // Check the ivar first: KVC on a missing key raises an Objective-C exception, which Swift cannot catch.
+        guard class_getInstanceVariable(type(of: session), "_device") != nil,
+              let device = (session as NSObject).value(forKey: "_device") as? NSObject else {
+            throw GestureHubError("The session has no CoreSimulator device.")
+        }
+        return device
+    }
+
+    static func connection(session: GHDeviceSession, service: String) throws -> xpc_connection_t {
+        let device = try simDevice(of: session)
+        typealias LookupFn = @convention(c) (AnyObject, Selector, NSString, UnsafeMutablePointer<NSError?>?) -> UInt32
+        let selector = NSSelectorFromString("lookup:error:")
+        guard device.responds(to: selector), let imp = class_getMethodImplementation(object_getClass(device), selector) else {
+            throw GestureHubError("This CoreSimulator has no lookup:error:.")
+        }
+        var error: NSError?
+        let port = unsafeBitCast(imp, to: LookupFn.self)(device, selector, service as NSString, &error)
+        guard port != 0 else {
+            throw GestureHubError("The simulator has no \(service) (it needs Xcode 27 or later and a fully booted simulator): \(error?.localizedDescription ?? "no reason").")
+        }
+        let handle = dlopen(nil, RTLD_NOW)
+        guard let endpointSym = dlsym(handle, "xpc_endpoint_create_mach_port_4sim"),
+              let connectionSym = dlsym(handle, "xpc_connection_create_from_endpoint"),
+              let sim2HostSym = dlsym(handle, "xpc_connection_enable_sim2host_4sim"),
+              let endpoint = unsafeBitCast(endpointSym, to: (@convention(c) (mach_port_t, UInt64, UInt64) -> xpc_object_t?).self)(port, 0, 0),
+              let conn = unsafeBitCast(connectionSym, to: (@convention(c) (xpc_object_t) -> xpc_connection_t?).self)(endpoint) else {
+            throw GestureHubError("macOS has no XPC connection to simulator ports.")
+        }
+        unsafeBitCast(sim2HostSym, to: (@convention(c) (xpc_connection_t) -> Void).self)(conn)
+        return conn
+    }
+
+    static func coreDeviceVersion() -> (string: String, components: [UInt64]) {
+        let string = Bundle(path: "/Library/Developer/PrivateFrameworks/CoreDevice.framework")?
+            .infoDictionary?["CFBundleShortVersionString"] as? String ?? "651.31"
+        return (string, string.split(separator: ".").compactMap { UInt64($0) })
+    }
+
+    // MARK: - XPC values
+
+    static func dictionary(_ entries: [String: Any] = [:]) -> xpc_object_t {
+        let d = xpc_dictionary_create(nil, nil, 0)
+        for (key, value) in entries {
+            switch value {
+            case let s as String: xpc_dictionary_set_string(d, key, s)
+            case let b as Bool: xpc_dictionary_set_bool(d, key, b)
+            case let u as UInt64: xpc_dictionary_set_uint64(d, key, u)
+            case let i as Int64: xpc_dictionary_set_int64(d, key, i)
+            case let f as Double: xpc_dictionary_set_double(d, key, f)
+            case let data as Data: data.withUnsafeBytes { xpc_dictionary_set_data(d, key, $0.baseAddress!, data.count) }
+            case let sub as [String: Any]: xpc_dictionary_set_value(d, key, dictionary(sub))
+            case let object as xpc_object_t: xpc_dictionary_set_value(d, key, object)
+            default: break
+            }
+        }
+        return d
+    }
+
+    static func array(_ items: [xpc_object_t]) -> xpc_object_t {
+        let a = xpc_array_create(nil, 0)
+        items.forEach { xpc_array_append_value(a, $0) }
+        return a
+    }
+}
