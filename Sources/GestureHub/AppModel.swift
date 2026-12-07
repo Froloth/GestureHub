@@ -10,6 +10,7 @@ enum InspectorTab: String, CaseIterable, Identifiable {
     case scenario
     case test
     case device
+    case accessibility
 
     var id: String { rawValue }
 
@@ -19,6 +20,7 @@ enum InspectorTab: String, CaseIterable, Identifiable {
         case .scenario: return String(localized: "시나리오")
         case .test: return String(localized: "테스트")
         case .device: return String(localized: "기기")
+        case .accessibility: return String(localized: "접근성")
         }
     }
 
@@ -28,6 +30,7 @@ enum InspectorTab: String, CaseIterable, Identifiable {
         case .scenario: return "list.bullet.rectangle"
         case .test: return "checkmark.seal"
         case .device: return "iphone"
+        case .accessibility: return "accessibility"
         }
     }
 }
@@ -168,6 +171,29 @@ final class AppModel: ObservableObject {
     /// 기기로 보낸 뒤 아직 떼지 않은 손가락(마지막 위치). 떼는 신호를 잃으면 다음 탭이 그 손가락의 이동으로 먹힌다.
     private var activeTouch: TouchSample?
     static let humanOwner = "GestureHub 사용자"
+    /// 넘김 요청·거절·넘김에 쓰는 사람 쪽 신원. 임대 owner와 같은 이름이라 예전 임대 기록과도 맞는다.
+    static let humanIdentity = AgentIdentity(agentName: humanOwner, provider: "local", project: "",
+                                             sessionID: "gesturehub-\(ProcessInfo.processInfo.processIdentifier)")
+
+    // 협력 넘김(HandoffStore)
+    private let handoffStore = HandoffStore.shared
+    /// 사람이 쥔 기기를 달라는 다른 에이전트의 대기 중 요청(고른 기기만).
+    @Published private(set) var incomingHandoff: HandoffNotice?
+    /// 사람이 에이전트에게 보낸 양보 요청(응답을 기다리는 중).
+    @Published private(set) var outgoingHandoff: HandoffRequest?
+    /// 보낸 요청의 응답(거절).
+    @Published private(set) var handoffReply: HandoffNotice?
+    /// 양보한 직후 잠깐 사람 임대를 다시 잡지 않는다(요청한 에이전트가 먼저 빌리도록).
+    private var yieldGraceUntil: [String: Date] = [:]
+    private var lastHandoffRefresh = Date.distantPast
+
+    // 접근성 검사와 부팅 예산
+    let ax = AXInspectorModel()
+    let budget = SimulatorBudgetMonitor()
+    /// 부팅 한도에 걸려 부팅하지 않은 기기와 그 이유.
+    @Published var bootBlock: BootBudgetBlock?
+    /// 부팅 전 한도를 확인하는 중인 기기.
+    @Published private(set) var bootCheckingUDID: String?
 
     // 화면 위 조작
     @Published var pointerMode: PointerMode = .touch
@@ -281,6 +307,10 @@ final class AppModel: ObservableObject {
         }
         RunLoop.main.add(timer, forMode: .common)
         orientationTimer = timer
+        // budget.json에 idleShutdownSeconds가 있을 때만 실제로 끈다. 지금 보여 주는 기기는 끄지 않는다.
+        budget.start(devices: { [weak self] in self?.hub?.devices() ?? [] },
+                     exempt: { [weak self] in Set([self?.selectedUDID, self?.reconnectUDID].compactMap { $0 }) },
+                     onShutdown: { [weak self] in self?.refreshDeviceListLive() })
     }
 
     /// 앞에 있는 앱의 UI 방향에 맞춰 미러를 돌린다(자동 회전이 켜져 있을 때).
@@ -346,6 +376,7 @@ final class AppModel: ObservableObject {
             sender = nil
             connectionError = nil
             live.touches = []
+            ax.reset()
             return
         }
         do {
@@ -400,11 +431,15 @@ final class AppModel: ObservableObject {
         family = controller.family
         // 하드웨어 버튼 도우미를 미리 띄워, 처음 누를 때 1초 넘게 기다리지 않게 한다.
         DispatchQueue.global(qos: .utility).async { controller.prepareHardwareButtons() }
+        ax.reset()
         hingePosition = nil
         if isFoldable {
             controller.followLitDisplay()
             displayRotation = nativeDisplayRotation(controller.session)
             updateLitDisplay()
+            // 마지막으로 보낸 값이 아니라 기기의 실제 힌지 각도로 슬라이더·자세 버튼을 맞춘다.
+            readLiveHinge(controller)
+            syncFoldableOrientation(controller)
         } else {
             litDisplayName = nil
             litDisplayRole = nil
@@ -445,7 +480,82 @@ final class AppModel: ObservableObject {
         let current = selectedUDID.flatMap { leasesByDevice[$0] }
         let other = current.flatMap { $0.token == humanLease?.token ? nil : $0 }
         if other != agentLease { agentLease = other }
+        refreshHandoffs()
     }
+
+    /// 2초마다: 사람이 쥔 기기에 온 넘김 요청과, 사람이 보낸 양보 요청의 응답을 읽는다.
+    private func refreshHandoffs(force: Bool = false) {
+        guard force || Date().timeIntervalSince(lastHandoffRefresh) >= 2 else { return }
+        lastHandoffRefresh = Date()
+        var incoming: HandoffNotice?
+        if let human = humanLease, human.udid == selectedUDID {
+            incoming = handoffStore.pendingNotices(forOwner: Self.humanOwner)
+                .last { $0.kind == .requested && $0.udid == human.udid }
+        }
+        if incoming != incomingHandoff { incomingHandoff = incoming }
+
+        guard let outgoing = outgoingHandoff else { return }
+        let replies = handoffStore.pendingNotices(forOwner: Self.humanIdentity.sessionID).filter { $0.requestID == outgoing.id }
+        if let declined = replies.first(where: { $0.kind == .declined }) {
+            outgoingHandoff = nil
+            handoffReply = declined
+            append(String(localized: "양보 요청이 거절됐습니다\(declined.message.isEmpty ? "" : ": " + declined.message)"))
+        } else if replies.contains(where: { $0.kind == .released }) || outgoing.udid != selectedUDID
+                    || leasesByDevice[outgoing.udid] == nil {
+            // 풀렸거나(넘김·만료) 다른 기기로 옮겼다.
+            outgoingHandoff = nil
+            handoffReply = nil
+            if outgoing.udid == selectedUDID {
+                showToast(String(localized: "에이전트가 기기를 풀었습니다. 이제 조작할 수 있습니다"))
+            }
+        }
+    }
+
+    /// 다른 에이전트가 달라는 기기를 지금 넘긴다(사람 임대를 풀고 요청자에게 알린다).
+    func yieldHandoff() {
+        guard let notice = incomingHandoff, let human = humanLease, human.udid == notice.udid else { return }
+        releaseActiveTouch()
+        do {
+            _ = try handoffStore.releaseTo(token: human.token, recipientOwner: notice.counterpart?.sessionID ?? "")
+            humanLease = nil
+            yieldGraceUntil[notice.udid] = Date().addingTimeInterval(15)
+            incomingHandoff = nil
+            let who = notice.counterpart?.label ?? String(localized: "에이전트")
+            append(String(localized: "\(who)에게 기기를 넘겼습니다"))
+            showToast(String(localized: "\(who)에게 기기를 넘겼습니다"))
+            refreshLeasesNow()
+        } catch {
+            append(String(localized: "넘기지 못했습니다: \(error.localizedDescription)"), error: true)
+        }
+    }
+
+    /// 넘김 요청을 사유와 함께 거절한다. 기기는 계속 사람이 쓴다.
+    func declineHandoff(reason: String) {
+        guard let notice = incomingHandoff else { return }
+        let note = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            try handoffStore.declineHandoff(requestID: notice.requestID, by: Self.humanIdentity, note: note.isEmpty ? nil : note)
+            incomingHandoff = nil
+            append(String(localized: "\(notice.counterpart?.label ?? String(localized: "에이전트"))의 요청을 거절했습니다"))
+        } catch {
+            append(String(localized: "거절하지 못했습니다: \(error.localizedDescription)"), error: true)
+        }
+    }
+
+    /// 에이전트가 쓰는 기기를 협력적으로 달라고 요청한다(강제로 빼앗지 않는다).
+    func requestHandoff(reason: String) {
+        guard let udid = selectedUDID, agentLease != nil else { return }
+        let note = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            outgoingHandoff = try handoffStore.requestHandoff(udid: udid, from: Self.humanIdentity, reason: note.isEmpty ? nil : note)
+            handoffReply = nil
+            showToast(String(localized: "양보를 요청했습니다. 에이전트가 풀어 주면 알려 드립니다"))
+        } catch {
+            append(String(localized: "요청하지 못했습니다: \(error.localizedDescription)"), error: true)
+        }
+    }
+
+    func dismissHandoffReply() { handoffReply = nil }
 
     func refreshLeasesNow() {
         lastLeaseRefresh = .distantPast
@@ -458,9 +568,21 @@ final class AppModel: ObservableObject {
         guard let udid = selectedUDID else { return false }
         lastHumanInput = Date()
         if let human = humanLease, human.udid == udid, human.expiresAt > Date().addingTimeInterval(20) { return true }
+        // 방금 양보한 기기는 요청한 에이전트가 빌릴 때까지 잠깐 다시 잡지 않는다.
+        if let until = yieldGraceUntil[udid] {
+            if until > Date(), leaseStore.lease(for: udid) == nil {
+                if Date().timeIntervalSince(lastBlockedNotice) > 3 {
+                    lastBlockedNotice = Date()
+                    showToast(String(localized: "에이전트에게 넘기는 중이라 조작하지 않았습니다"), error: true)
+                }
+                return false
+            }
+            yieldGraceUntil[udid] = nil
+        }
         do {
             humanLease = try leaseStore.acquire(.init(udid: udid, owner: Self.humanOwner, purpose: "GestureHub에서 직접 조작",
-                                                      kind: .human, ttl: 60, pid: getpid(), wait: 0, ignoreProtection: true))
+                                                      kind: .human, ttl: 60, pid: getpid(), wait: 0, ignoreProtection: true,
+                                                      identity: Self.humanIdentity))
             humanLeaseRenewedAt = Date()
             agentLease = nil
             return true
@@ -483,7 +605,10 @@ final class AppModel: ObservableObject {
         let previous = agentLease
         do {
             humanLease = try leaseStore.acquire(.init(udid: udid, owner: Self.humanOwner, purpose: "GestureHub에서 가져옴",
-                                                      kind: .human, ttl: 60, pid: getpid(), force: true, ignoreProtection: true))
+                                                      kind: .human, ttl: 60, pid: getpid(), force: true, ignoreProtection: true,
+                                                      identity: Self.humanIdentity))
+            outgoingHandoff = nil
+            handoffReply = nil
             humanLeaseRenewedAt = Date()
             lastHumanInput = Date()
             agentLease = nil
@@ -556,6 +681,7 @@ final class AppModel: ObservableObject {
         sender = nil
         live.touches = []
         pins = []
+        ax.reset()
         if intentionalShutdownUDID == udid { return }
         reconnectUDID = udid
         reconnectAttempts = 0
@@ -611,7 +737,46 @@ final class AppModel: ObservableObject {
         reconnectAttempts = 0
     }
 
+    /// 부팅한다. simctl boot 전에 호스트 부팅 한도를 확인하고, 넘으면 부팅하지 않고 누가 기기를 쓰는지 보여 준다.
     func boot(_ device: GHSimDeviceInfo) {
+        guard !isRunning, bootCheckingUDID == nil else { return }
+        let all = (hub?.devices() ?? devices).map(SimulatorBudgetDevice.init)
+        let target = SimulatorBudgetDevice(device)
+        let udid = device.udid
+        bootCheckingUDID = udid
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let verdict = BootBudgetGate.evaluate(device: target, devices: all)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.bootCheckingUDID = nil
+                switch verdict {
+                case .allowed:
+                    self.bootBlock = nil
+                    if let device = (self.hub?.devices() ?? self.devices).first(where: { $0.udid == udid }) { self.performBoot(device) }
+                case .blocked(let block):
+                    self.bootBlock = block
+                    self.append(String(localized: "부팅 한도(\(block.booted)/\(block.limit)대)에 걸려 \(block.deviceName)을(를) 켜지 않았습니다"), error: true)
+                }
+            }
+        }
+    }
+
+    /// 부팅 한도 안내에서 쓰는 곳이 없는 기기를 끈다.
+    func shutdownForBudget(udid: String) {
+        guard let device = devices.first(where: { $0.udid == udid }) else { return }
+        if selectedUDID == udid {
+            shutdown(device)
+            return
+        }
+        perform(String(localized: "종료"), claim: false) {
+            try Shell.run("/usr/bin/xcrun", ["simctl", "shutdown", udid])
+        } completion: { [weak self] in
+            self?.append(String(localized: "\(device.name)을(를) 종료했습니다"))
+            self?.refreshDeviceListLive()
+        }
+    }
+
+    private func performBoot(_ device: GHSimDeviceInfo) {
         append(String(localized: "\(device.name) 부팅 중…"))
         perform(String(localized: "부팅"), claim: false) {
             try Shell.run("/usr/bin/xcrun", ["simctl", "boot", device.udid])
@@ -635,10 +800,12 @@ final class AppModel: ObservableObject {
 
     func showToast(_ text: String, error: Bool = false) {
         let toast = Toast(text: text, isError: error)
-        withAnimation(.snappy) { self.toast = toast }
+        // 동작 줄이기가 켜져 있으면 움직이지 않고 바로 바꾼다.
+        let animation: Animation? = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .snappy
+        withAnimation(animation) { self.toast = toast }
         DispatchQueue.main.asyncAfter(deadline: .now() + (error ? 5 : 2.5)) { [weak self] in
             guard self?.toast == toast else { return }
-            withAnimation(.snappy) { self?.toast = nil }
+            withAnimation(animation) { self?.toast = nil }
         }
     }
 
@@ -654,6 +821,7 @@ final class AppModel: ObservableObject {
             if !claimInput() {
                 suppressTouch = true
             }
+            ax.markStale()
         }
         // 막힌 터치는 떼는 순간까지 통째로 보내지 않는다.
         if suppressTouch { return }
@@ -765,10 +933,9 @@ final class AppModel: ObservableObject {
         perform(action.summary) {
             try runner.run(action, cancel: flag)
         } completion: { [weak self] in
-            if case .orientation(let o) = action {
-                self?.deviceOrientation = o
-                if self?.autoRotate == false { self?.adjustRotation(for: o) }
-            }
+            guard let self else { return }
+            self.ax.markStale()
+            if case .orientation(let o) = action { self.didRotate(to: o) }
         }
     }
 
@@ -793,11 +960,18 @@ final class AppModel: ObservableObject {
     }
 
     func adjustRotation(for orientation: DeviceOrientation) {
+        let base: Int
         switch orientation {
-        case .portrait: displayRotation = 0
-        case .landscapeLeft: displayRotation = 270
-        case .landscapeRight: displayRotation = 90
-        case .portraitUpsideDown: displayRotation = 180
+        case .portrait: base = 0
+        case .landscapeLeft: base = 270
+        case .landscapeRight: base = 90
+        case .portraitUpsideDown: base = 180
+        }
+        // 접는 기기의 안쪽 화면은 프레임버퍼가 기기에 대해 한 번 돌아 붙어 있다. 켜진 화면의 기본 회전을 더해 미러가 실제 자세와 맞게 한다.
+        if isFoldable, let session = controller?.session {
+            displayRotation = (base + nativeDisplayRotation(session)) % 360
+        } else {
+            displayRotation = base
         }
     }
 
@@ -809,10 +983,53 @@ final class AppModel: ObservableObject {
     /// 기기를 시계/반시계 방향으로 90° 돌린다. 시계 방향: 세로 → 가로(오른쪽) → 뒤집힘 → 가로(왼쪽).
     func rotateDevice(clockwise: Bool) {
         let order: [DeviceOrientation] = [.portrait, .landscapeRight, .portraitUpsideDown, .landscapeLeft]
+        if isFoldable, let controller {
+            // 접는 기기: 다른 도구(MCP·CLI)가 돌렸을 수 있으니 기기가 알려 주는 지금 방향(devicectl)에서 이어 돌리고,
+            // DeviceController의 vendor orientation-picker-control 경로(setOrientation)로 보낸다.
+            let fallback = deviceOrientation
+            append(String(localized: "실행: \(clockwise ? String(localized: "오른쪽으로 돌리기") : String(localized: "왼쪽으로 돌리기"))"))
+            perform(String(localized: "기기 회전")) { [weak self] in
+                var state = SimulatorRotationState.current(udid: controller.udid)
+                state.observe(controller.rotationObservation())
+                let current = state.reference ?? fallback
+                let next = order[((order.firstIndex(of: current) ?? 0) + (clockwise ? 1 : 3)) % 4]
+                try controller.setOrientation(next)
+                DispatchQueue.main.async { self?.deviceOrientation = next }
+            } completion: { [weak self] in
+                guard let self else { return }
+                self.ax.markStale()
+                self.didRotate(to: self.deviceOrientation)
+            }
+            return
+        }
         let index = order.firstIndex(of: deviceOrientation) ?? 0
         let next = order[(index + (clockwise ? 1 : 3)) % 4]
         deviceOrientation = next
         run(.orientation(next))
+    }
+
+    /// 방향을 바꾼 뒤 미러 방향을 맞춘다. 접는 기기는 켜진 화면과 그 화면의 기본 회전을 다시 읽는다.
+    private func didRotate(to orientation: DeviceOrientation) {
+        deviceOrientation = orientation
+        if isFoldable, let controller {
+            controller.followLitDisplay()
+            updateLitDisplay()
+        }
+        if autoRotate { syncRotationToDisplay() } else { adjustRotation(for: orientation) }
+    }
+
+    /// 접는 기기에 연결할 때 기기가 알려 주는 지금 방향으로 회전 기준을 맞춘다(devicectl이라 백그라운드에서).
+    private func syncFoldableOrientation(_ controller: DeviceController) {
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            var state = SimulatorRotationState.current(udid: controller.udid)
+            state.observe(controller.rotationObservation())
+            let observed = state.reference
+            DispatchQueue.main.async {
+                guard let self, self.controller === controller, !self.isRunning else { return }
+                self.deviceOrientation = observed ?? .portrait
+                if !self.autoRotate { self.adjustRotation(for: self.deviceOrientation) }
+            }
+        }
     }
 
     func rotateDisplay(clockwise: Bool) {
@@ -907,6 +1124,7 @@ final class AppModel: ObservableObject {
     /// 켜진 화면이 바깥 화면인지 안쪽 화면인지(표시용).
     @Published private(set) var litDisplayRole: String?
     private var lastLitCheck = Date.distantPast
+    private var lastHingeRead = Date.distantPast
 
     /// 힌지가 움직이는 중인지(조작 바를 끄지 않고, 그동안 들어온 조작은 마지막 값만 이어서 보낸다).
     @Published private(set) var isMovingHinge = false
@@ -956,7 +1174,8 @@ final class AppModel: ObservableObject {
         }
         litDisplayName = current?.name
         litDisplayRole = controller.currentDisplayRole
-        if let pos = controller.hingePosition {
+        // 실시간 각도(readLiveHinge)를 마지막으로 보낸 값으로 덮어쓰지 않는다. 아무 값도 모를 때만 채운다.
+        if hingePosition == nil, let pos = controller.hingePosition {
             hingePosition = pos
         } else if hingePosition == nil, let current,
                   let largest = displays.max(by: { $0.pixelSize.width * $0.pixelSize.height < $1.pixelSize.width * $1.pixelSize.height }) {
@@ -972,6 +1191,21 @@ final class AppModel: ObservableObject {
         DispatchQueue.global(qos: .utility).async { [weak self] in
             controller.followLitDisplay()
             DispatchQueue.main.async { self?.updateLitDisplay() }
+        }
+        if Date().timeIntervalSince(lastHingeRead) >= 4 { readLiveHinge(controller) }
+    }
+
+    /// 기기의 실시간 힌지 각도(SimulatorXPC)를 읽어 hingePosition에 반영한다. 힌지를 움직이는 큐에서 읽어 이동과 겹치지 않는다.
+    private func readLiveHinge(_ controller: DeviceController) {
+        lastHingeRead = Date()
+        hingeQueue.async { [weak self] in
+            let degrees = controller.liveHingeAngle()
+            DispatchQueue.main.async {
+                guard let self, self.controller === controller, !self.isMovingHinge, self.pendingHinge == nil,
+                      let degrees, degrees.isFinite else { return }
+                let position = min(1, max(0, degrees / 180))
+                if self.hingePosition.map({ abs($0 - position) > 0.001 }) ?? true { self.hingePosition = position }
+            }
         }
     }
 

@@ -24,6 +24,7 @@ struct DevicePanel: View {
                 KeyboardSection()
                     .id("keyboard")
                 OpenURLSection()
+                BudgetSection(budget: model.budget)
                 ActivityLogSection()
             }
             .formStyle(.grouped)
@@ -284,7 +285,7 @@ private struct FoldSection: View {
                     }
                     .controlSize(.small)
                     .accessibilityLabel(Text("힌지 각도"))
-                    InspectorValue("\(Int(angle))°")
+                    InspectorValue(model.hingePosition == nil ? "—°" : "\(Int(angle))°")
                 }
             }
             if let role = model.litDisplayRole {

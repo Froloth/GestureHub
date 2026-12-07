@@ -7,6 +7,7 @@ import GestureKit
 // - InspectorScenario.swift: 시나리오
 // - InspectorTest.swift: 테스트
 // - InspectorDevice.swift: 기기
+// - InspectorAccessibility.swift: 접근성(AX 트리·화면 선택·안전한 탭/동작·문자열 편집)
 // - InspectorComponents.swift: 함께 쓰는 행·타일·아래 막대
 
 struct Inspector: View {
@@ -22,6 +23,7 @@ struct Inspector: View {
                 case .scenario: ScenarioPanel()
                 case .test: TestPanel()
                 case .device: DevicePanel()
+                case .accessibility: AccessibilityPanel(ax: model.ax)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
