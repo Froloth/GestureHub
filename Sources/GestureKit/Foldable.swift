@@ -140,3 +140,158 @@ extension DeviceController {
         return Double(sum) / Double(w * h * 3 * 255)
     }
 }
+
+// MARK: - Rotation and display routing (devicectl `device info displays`)
+
+extension DeviceOrientation {
+    /// Clockwise quarter-turn order used by the simulator framebuffer (`rot0` ... `rot270`).
+    static let clockwiseOrder: [DeviceOrientation] = [.portrait, .landscapeRight, .portraitUpsideDown, .landscapeLeft]
+
+    var clockwiseIndex: Int {
+        switch self {
+        case .portrait: return 0
+        case .landscapeRight: return 1
+        case .portraitUpsideDown: return 2
+        case .landscapeLeft: return 3
+        }
+    }
+
+    /// Value for the foldable `orientation-picker-control` vendor HID control.
+    public var vendorPickerValue: String {
+        switch self {
+        case .portrait: return "portrait"
+        case .landscapeLeft: return "landscape-left"
+        case .landscapeRight: return "landscape-right"
+        case .portraitUpsideDown: return "pud"
+        }
+    }
+
+    /// Framebuffer rotation the display reports for this pose. A foldable's inner screen is mounted a quarter turn off.
+    public func screenRotation(inner: Bool) -> String {
+        "rot\(((clockwiseIndex + (inner ? 1 : 0)) % 4) * 90)"
+    }
+}
+
+/// Adds `active` from `backlightState` when devicectl leaves it out. `unknown` stays undecided.
+public func normalizedSimulatorDisplay(_ display: [String: Any]) -> [String: Any] {
+    var r = display
+    if (r["active"] as? Bool) == nil, let state = r["backlightState"] as? String, state != "unknown" { r["active"] = state == "activeOn" }
+    return r
+}
+
+/// Picks the integrated display that input and rotation go to.
+///
+/// iOS 26.5 single-screen simulators report `backlightState: "unknown"` with no `active` key, so a lone primary
+/// display with an unknown or omitted backlight is still the routed display.
+public func routedIntegratedDisplay(_ integrated: [[String: Any]]) -> [String: Any]? {
+    let displays = integrated.map(normalizedSimulatorDisplay)
+    if let active = displays.first(where: { $0["active"] as? Bool == true }) { return active }
+    guard displays.count == 1, let only = displays.first, (only["active"] as? Bool) == nil,
+          only["primary"] as? Bool == true else { return nil }
+    let backlight = only["backlightState"] as? String
+    guard backlight == nil || backlight == "unknown" else { return nil }
+    return only
+}
+
+/// One reading of the routed display's framebuffer rotation.
+public struct SimulatorRotationObservation: Equatable, Sendable {
+    public let display: String
+    public let rotation: String
+    public let foldable: Bool
+    public let primary: Bool
+
+    public init(display: String, rotation: String, foldable: Bool, primary: Bool) {
+        (self.display, self.rotation, self.foldable, self.primary) = (display, rotation, foldable, primary)
+    }
+
+    /// Reads the `displays` array of `devicectl device info displays`.
+    public static func read(_ displays: [[String: Any]]) -> Self? {
+        let integrated = displays.filter { ($0["type"] as? [String: Any])?["integrated"] != nil }
+        guard let active = routedIntegratedDisplay(integrated), let rotation = active["currentOrientation"] as? String,
+              ["rot0", "rot90", "rot180", "rot270"].contains(rotation) else { return nil }
+        return Self(display: String(describing: active["displayId"] ?? "main"), rotation: rotation,
+                    foldable: integrated.count > 1, primary: active["primary"] as? Bool ?? true)
+    }
+
+    /// The device pose this framebuffer rotation means. A foldable's outer (primary) screen at `rot0` is ambiguous.
+    public var inferredOrientation: DeviceOrientation? {
+        guard !(foldable && primary && rotation == "rot0") else { return nil }
+        return DeviceOrientation.clockwiseOrder.first { $0.screenRotation(inner: foldable && !primary) == rotation }
+    }
+}
+
+/// Tracks the last pose sent to a device so that relative turns and the presented frame stay consistent while the guest
+/// has not confirmed the rotation yet.
+public struct SimulatorRotationState: Sendable {
+    public private(set) var reference: DeviceOrientation?
+    public private(set) var presentation: DeviceOrientation?
+    public private(set) var pendingGuest: DeviceOrientation?
+    public private(set) var lastObservation: SimulatorRotationObservation?
+
+    public init() {}
+
+    public var nextClockwise: DeviceOrientation {
+        let order = DeviceOrientation.clockwiseOrder
+        return order[((reference ?? .portrait).clockwiseIndex + 1) % 4]
+    }
+
+    public mutating func observe(_ observation: SimulatorRotationObservation?) {
+        guard let observation else { return }
+        if pendingGuest == observation.inferredOrientation { pendingGuest = nil }
+        if presentation == nil, pendingGuest == nil, observation != lastObservation, let inferred = observation.inferredOrientation {
+            reference = inferred
+        }
+        lastObservation = observation
+    }
+
+    public mutating func sent(_ orientation: DeviceOrientation, after observation: SimulatorRotationObservation?, presentsDevice: Bool = true) {
+        reference = orientation
+        presentation = presentsDevice ? orientation : nil
+        pendingGuest = presentsDevice ? nil : orientation
+        lastObservation = observation
+    }
+
+    private static let lock = NSLock()
+    private static var states: [String: SimulatorRotationState] = [:]
+
+    /// Rotation state per simulator UDID.
+    public static func current(udid: String) -> SimulatorRotationState {
+        lock.lock(); defer { lock.unlock() }
+        return states[udid] ?? SimulatorRotationState()
+    }
+
+    static func store(_ state: SimulatorRotationState, udid: String) {
+        lock.lock(); states[udid] = state; lock.unlock()
+    }
+}
+
+extension DeviceController {
+    /// Live hinge angle in degrees (0 closed ... 180 open flat). Falls back to the last sent hinge position when the
+    /// simulator's motion service is unavailable. nil when neither is known.
+    public func liveHingeAngle(timeout: TimeInterval = 2) -> Double? {
+        guard isFoldable else { return nil }
+        if let angle = try? SimulatorXPC.readLiveHingeAngle(session: session, udid: udid, timeout: timeout) { return angle }
+        return hingePosition.map { $0 * 180 }
+    }
+
+    /// The routed display's rotation, read from `devicectl device info displays`. nil when devicectl gives none.
+    public func rotationObservation() -> SimulatorRotationObservation? {
+        SimulatorDiagnostics.displays(udid: udid).flatMap(SimulatorRotationObservation.read)
+    }
+
+    /// Rotates the device. Foldables ignore `devicectl device orientation set`, so they get the
+    /// `orientation-picker-control` vendor HID control; other devices use devicectl.
+    public func setDeviceOrientation(_ orientation: DeviceOrientation) throws {
+        guard isFoldable else {
+            try setDevicectlOrientation(orientation)
+            return
+        }
+        let before = rotationObservation()
+        var state = SimulatorRotationState.current(udid: udid)
+        state.observe(before)
+        try SimulatorXPC.sendVendorDeviceControl(session: session, udid: udid, source: "orientation-picker-control",
+                                                 type: "enum", value: orientation.vendorPickerValue)
+        state.sent(orientation, after: before)
+        SimulatorRotationState.store(state, udid: udid)
+    }
+}

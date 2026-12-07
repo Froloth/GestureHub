@@ -30,6 +30,8 @@ public struct DeviceLease: Codable, Hashable, Sendable, Identifiable {
     public var acquiredAt: Date
     public var expiresAt: Date
     public var renewedAt: Date
+    /// 임대한 에이전트의 도구·프로젝트·세션. 예전 기록에는 없다(nil).
+    public var identity: AgentIdentity?
 
     public var id: String { token }
 
@@ -74,6 +76,8 @@ public enum LeaseError: LocalizedError, Sendable {
     case wrongDevice(token: String, leased: String, requested: String)
     case noMatchingDevice(String)
     case storage(String)
+    /// 호스트 자원에 맞춘 부팅 한도가 찼다(SimulatorBudgetInspector).
+    case budgetExceeded(booted: Int, limit: Int, detail: String)
 
     public var errorDescription: String? {
         switch self {
@@ -97,6 +101,8 @@ public enum LeaseError: LocalizedError, Sendable {
             return String(localized: "조건에 맞는 빈 기기가 없습니다: \(query)")
         case .storage(let message):
             return String(localized: "임대 기록을 읽고 쓰지 못했습니다: \(message)")
+        case .budgetExceeded(let booted, let limit, let detail):
+            return String(localized: "부팅 한도를 넘어 기기를 더 켤 수 없습니다 (켜진 기기 \(booted)대, 한도 \(limit)대).\n\(detail)")
         }
     }
 }
@@ -252,9 +258,12 @@ public final class LeaseStore: @unchecked Sendable {
         public var force: Bool
         /// 보호 기기라도 빌린다(사람이 앱에서 쓸 때).
         public var ignoreProtection: Bool
+        /// 임대한 에이전트의 신원. 만들어지거나 늘어나는 임대에 그대로 남는다.
+        public var identity: AgentIdentity?
 
         public init(udid: String, owner: String, purpose: String? = nil, kind: LeaseKind = .agent, ttl: TimeInterval = 900,
-                    pid: Int32 = 0, wait: TimeInterval = 0, force: Bool = false, ignoreProtection: Bool = false) {
+                    pid: Int32 = 0, wait: TimeInterval = 0, force: Bool = false, ignoreProtection: Bool = false,
+                    identity: AgentIdentity? = nil) {
             self.udid = udid
             self.owner = owner
             self.purpose = purpose
@@ -264,6 +273,7 @@ public final class LeaseStore: @unchecked Sendable {
             self.wait = wait
             self.force = force
             self.ignoreProtection = ignoreProtection
+            self.identity = identity
         }
     }
 
@@ -287,6 +297,7 @@ public final class LeaseStore: @unchecked Sendable {
                         renewed.expiresAt = max(current.expiresAt, now.addingTimeInterval(request.ttl))
                         renewed.renewedAt = now
                         renewed.purpose = request.purpose ?? current.purpose
+                        renewed.identity = request.identity ?? current.identity
                         reg.leases[request.udid] = renewed
                         return .success(renewed)
                     }
@@ -320,7 +331,8 @@ public final class LeaseStore: @unchecked Sendable {
                 if reg.queues[request.udid]?.isEmpty == true { reg.queues[request.udid] = nil }
                 let lease = DeviceLease(udid: request.udid, token: token, owner: request.owner, purpose: request.purpose,
                                         kind: request.kind, pid: request.pid, processStart: start,
-                                        acquiredAt: now, expiresAt: now.addingTimeInterval(request.ttl), renewedAt: now)
+                                        acquiredAt: now, expiresAt: now.addingTimeInterval(request.ttl), renewedAt: now,
+                                        identity: request.identity)
                 reg.leases[request.udid] = lease
                 return .success(lease)
             }

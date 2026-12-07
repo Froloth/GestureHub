@@ -1,6 +1,7 @@
 # GestureHub 기술 노트
 
 앱 사용법과 소개는 [README](README.ko.md)에 있습니다. 이 문서는 동작 원리, 기기별 입력 경로, 관찰로 알아낸 사실과 한계를 모읍니다.
+OS·Xcode·런타임별로 무엇이 확인됐고 무엇이 아직인지는 [기능 기록표](docs/CAPABILITY_LEDGER.md)에 있습니다.
 
 ## 구성
 
@@ -11,6 +12,23 @@
 | **GestureKit** | `Sources/GestureKit` | 제스처 계획, 실행기, 시나리오, 화면 비교, JUnit, XCUITest 내보내기, 몽키 테스트 |
 | **SimBridge** | `Sources/SimBridge` | CoreSimulator·SimulatorKit 비공개 API를 실행 중에 불러오는 ObjC 계층 |
 | **GestureLab** | `GestureLab/` | 시뮬레이터에 설치하는 검증용 iOS 앱(터치·인식된 제스처를 기록) |
+| **SensorReplay** | `Packages/SensorReplay` | 시험 앱에 넣는 독립 MIT SDK. 루트 패키지와 GestureKit은 링크·import하지 않음 |
+| **PhysicalRunner** | `PhysicalRunner/` | 실기기 XCTest 러너 소스와 `prepare.py`(팀·번들 접두사는 인자로만 받음) |
+
+GestureKit 안의 주요 모듈:
+
+| 모듈 | 파일 | 하는 일 |
+| --- | --- | --- |
+| SimBridgeAX | `Sources/SimBridge/SimBridgeAX.*`, `SimulatorAccessibility.swift` | AccessibilityPlatformTranslation을 `dlopen`해 앞 앱의 AX 트리 읽기, 클라이언트별 변경분, `axWait`·`axTap`·`axPerform`, 번호 안내선. 보호 값·보안 입력란은 숨김(fail-closed). main 스레드에서 부르지 않음 |
+| SimulatorBudget | `SimulatorBudget.swift` | RAM·디스크로 정한 부팅 천장(Previews 한 칸 예약), `budget.json`, 다른 도구 점유 단서(임대·`ps`·claim 파일), 유휴 종료 |
+| AgentCollaboration | `AgentCollaboration.swift` | `AgentIdentity`(도구·제공자·프로젝트·세션), `handoffs.json`의 요청·거절·넘김·알림. 강제로 빼앗지 않음 |
+| SimulatorXPC | `SimulatorXPC.swift` | sim2host XPC로 실제 힌지 각도 읽기(`liveHingeAngle`), vendor HID 장치 제어(접는 기기 회전) |
+| SimulatorDiagnostics | `SimulatorDiagnostics.swift` | 앱 통합 로그, `--console-pty` 콘솔, devicectl 기능 표, 사진 넣기 |
+| WebInspector | `WebInspector.swift` | Safari 없이 `webinspectord_sim` 소켓·USB lockdown으로 WKWebView 대상 목록·JS·이동·화면·콘솔·네트워크·쿠키. 비밀 값 가림 |
+| SensorReplayStaging | `SensorReplayStaging.swift` | 센서 리플레이 타임라인 검증, 임대·보호 확인 뒤 앱 Documents에 올리고 되읽어 대조한 다음 `.ready` 생성 |
+| PhysicalDevice | `PhysicalDevice.swift` | 실기기 목록·잠금·화면, UUID 허용(이름 거부), CoreDevice 원격 HID 입력(탭·쓸기·버튼·US 키). 잠금·가로 화면 입력 거부 |
+| PhysicalXCTest | `PhysicalXCTest.swift` | AES-256-GCM 프레임으로 러너와 통신(USB 루프백, devicectl 파일 교환), describe·wait·tap·type |
+| GestureMCPServer | `GestureMCPServer.swift` | MCP 서버 엔진(v2 도메인 도구 8개, `--legacy-tools` 41개). `gesturectl mcp`는 이 엔진을 부르기만 함 |
 
 ## 기기군별 조작
 
@@ -52,16 +70,43 @@ Watch·Vision Pro는 화면 위 스크롤이 크라운 회전으로 바뀝니다
 여러 에이전트(그리고 GestureHub를 쓰는 사람)가 같은 시뮬레이터를 동시에 조작하지 않도록 **기기 임대(lease)** 를 둡니다.
 기록은 `~/Library/Application Support/GestureHub/coordination/registry.json` 한 파일이고, 바꿀 때마다 `flock`으로 잠가 프로세스 사이에서도 원자적입니다.
 
-- **입력 명령은 임대가 있어야 실행됩니다.** `--lease`(또는 `GESTUREHUB_LEASE`)가 없으면 명령이 끝날 때까지만 짧은 임대를 자동으로 잡고, 다른 쪽이 쓰는 중이면 `--wait`초(기본 30초) 동안 줄을 서서 기다립니다. 화면 읽기(`screenshot`, `list`, `displays`)는 막지 않습니다.
+- **입력 명령은 임대가 있어야 실행됩니다.** `--lease`(또는 `GESTUREHUB_LEASE`)가 없으면 명령이 끝날 때까지만 짧은 임대를 자동으로 잡고, 다른 쪽이 쓰는 중이면 `--wait`초(기본 30초) 동안 줄을 서서 기다립니다. 읽기만 하는 명령(`screenshot`, `list`, `displays`, `ax describe|wait`, `logs`, `caps`)과 시뮬레이터 입력이 아닌 명령(`budget`, `handoff`, `webinspector`, `physical`)은 임대를 잡지 않습니다. `ax tap|action`, `console`(앱을 다시 띄움), `photos`, 시뮬레이터 `sensor-replay`는 잡습니다.
 - **명시 임대**: `gesturectl lease acquire --name "iPhone 17 Pro" --runtime "iOS 27.0" --purpose "로그인 시험" --json` → 받은 token을 이후 명령에 줍니다. 조건만 주면 빈 기기를 고르고, `--boot`는 꺼진 기기를 켜고, `--create`는 같은 종류의 새 기기(풀 기기)를 만듭니다. 다 쓰면 `lease release --lease <token>`.
 - **자동 회수**: 임대는 만료 시각이 있고(기본 15분, 쓸 때마다 연장), 프로세스에 묶은 임대는 그 프로세스가 끝나면 바로 풀립니다(시작 시각까지 비교해 PID 재사용을 가림).
 - **보호 기기**: `gesturectl protect --udid <UDID> --note "개인 작업용"`. 에이전트는 빌릴 수 없고, 사람은 앱에서 그대로 씁니다.
 - **GestureHub 앱**: 사람이 조작하는 동안 사람 임대를 잡아 에이전트를 막고(조작이 20초 멈추면 풀림), 에이전트가 쓰는 기기는 화면 위에 "사용 중" 배너를 띄우고 조작을 막습니다. 배너의 "가져오기"로 확인을 거쳐 가져올 수 있습니다. 기기 메뉴에서 사용 현황·강제 해제·보호 지정을 합니다.
-- **MCP 서버**: `gesturectl mcp`(stdio). 에이전트가 `acquire_device`로 빌리고 받은 token으로 `tap`, `swipe`, `screenshot`, `device_control`(힌지·크라운·리모컨 등), `set_appearance`, `run_scenario` 등 28개 도구를 씁니다. 다른 세션이 빌린 token은 받지 않고, 세션이 끝나면 임대가 자동으로 풀립니다. Claude Code에 등록하는 예:
+- **자원 예산**: 기기를 켜기 전에 `SimulatorBudgetInspector`가 RAM·디스크 천장과 다른 도구(Xcode Previews, xcodebuild, 다른 에이전트 claim)의 점유를 확인하고, 꽉 찼으면 `LeaseError.budgetExceeded`로 거절합니다. `gesturectl budget`으로 봅니다.
+- **협력 넘김**: 다른 에이전트가 쓰는 기기가 필요하면 `handoff request`(MCP `device handoff_request`)로 요청합니다. 주인은 알림을 받고 `handoff release`로 풀어 주거나 이유를 적어 `decline`합니다. 임대 기록에는 `AgentIdentity`(도구·제공자·프로젝트·세션)가 함께 남습니다.
+- **MCP 서버**: `gesturectl mcp`(stdio). 아래 "MCP v2"를 보세요. 다른 세션이 빌린 token은 받지 않고, 세션이 끝나면 임대가 자동으로 풀립니다. Claude Code에 등록하는 예:
 
 ```bash
 claude mcp add gesturehub -- /path/to/GestureHub.app/Contents/MacOS/gesturectl --owner my-agent mcp
 ```
+
+## MCP v2
+
+`gesturectl mcp`는 기본으로 도메인 도구 8개를 냅니다. 도구마다 `action`으로 하위 동작을 고릅니다.
+
+| 도구 | action | 임대 |
+| --- | --- | --- |
+| `device` | list, acquire, release, lease_status, budget, handoff_request, handoff_decline, handoff_release, notices, displays, caps | acquire가 token을 줌 |
+| `gesture` | tap, long_press, drag, swipe, pinch, rotate, edge_swipe, touch, vision_tap, vision_drag, vision_zoom, vision_hover, vision_camera | 필요 |
+| `input` | button, control(hinge는 실제 각도를 돌려줌), type, keyboard_status, hardware_keyboard, toggle_keyboard, input_language, add_keyboard, orientation, shake | 필요 |
+| `inspect` | screenshot(1배 JPEG, `guides`), describe(AX 변경분), wait, ax_action, logs(최대 15초) | 필요 |
+| `app` | launch, terminate, install, open_url, location, push, privacy, status_bar, ui_get, ui_appearance, ui_content_size, ui_contrast, photos, scenario, sensor_replay | 필요 |
+| `library` | runtimes, device_types, create_device, install_runtime, job_status, cancel_job, catalog, update_catalog | 없음 |
+| `webinspector` | list, eval, navigate, reload, screenshot, console, network, cookies | 없음 |
+| `physical` | list, allow, release, screenshot, tap, swipe, button, type, sensor_replay, xctest_start…xctest_stop | 세션 허용(UUID 한 대) |
+
+프로토콜 규칙:
+- 객체 결과는 `structuredContent`와 140자 이하 한 줄 요약(예: `booted=0, can_boot=true, …`, 배열은 개수)으로 돌려줍니다. 요약에 JSON을 다시 넣지 않습니다. AX 트리·로그처럼 글이 본체인 결과는 글만 보냅니다. `--legacy-tools`는 예전처럼 텍스트에 compact JSON(`sortedKeys`, 슬래시 이스케이프 없음)만 넣고, `gesturectl … --json`도 한 줄 compact JSON을 냅니다.
+- `gesture`·`input`·`app launch|open_url`·`inspect ax_action`에 `describe: true`를 주면 0.25초 뒤 AX 변경분을 결과에 붙입니다. 화면을 보려면 스크린샷보다 이것을 먼저 씁니다.
+- 다른 에이전트가 내 기기를 요청하면 시뮬레이터 도구 결과 끝에 `Handoff:` 줄이 붙습니다.
+- `notifications/*`에는 답하지 않습니다. `tools/list` 크기는 compact JSON 기준 legacy 41개 14431바이트, v2 7771바이트(46.2% 작음)입니다.
+- 실기기 호출은 전용 직렬 큐에서 돌립니다. 서버의 읽기 루프는 main 스레드 밖에서 돌고 main 런루프는 계속 돌아가므로, main 큐에서 초기화를 마치는 CoreDevice가 멈추지 않습니다.
+- `--legacy-tools`는 예전 도구 41개(`list_devices` … `update_device_catalog`)를 이름 그대로 냅니다. 텍스트 JSON만 들여쓰기 없이 바뀌었습니다.
+
+에이전트용 사용 안내는 [`skills/gesturehub/SKILL.md`](skills/gesturehub/SKILL.md)에 있습니다.
 
 ## DeviceHub 분석 결과 (REA)
 
@@ -139,4 +184,4 @@ $G monkey --app com.example.App --count 200 --seed 42 --out repro.json
 - iPhone Duo처럼 터치 화면이 둘인 기기는 터치를 지금 켜진 화면의 대상(`0x40000000 | screenID`)으로 보냅니다(`SimBridge.m` `touchTarget`). 시뮬레이터 안 SimulatorHID는 화면마다 `ScreenTouchService.<화면 UID>`를 만들고 이 대상으로 찾습니다. 기본 대상 0x32는 마지막에 만들어진 내장 터치 장치(Duo의 안쪽 화면)로만 가므로 바깥 화면에는 쓰지 않습니다. capabilities의 `hasDigitizer`가 없는 화면의 대상으로 보내면 backboardd가 죽으므로 확인 뒤에만 씁니다.
 - 힌지 조작은 SpringBoard의 시험용 서비스를 쓰므로, 조작 뒤 10초 동안은 실제 힌지 값이 무시됩니다(testing lock).
 - Vision Pro: 핀치 전에 시선이 약 0.3초 머물러야 탭으로 인식됩니다. 시점을 크게 바꾼 직후에는 창이 다시 그려지는 동안 첫 탭이 먹지 않을 수 있습니다. 끌기 방식 '창 따라가기'는 목록 스크롤이 느리고, '스크롤'은 창을 옮기면 커서보다 많이 움직입니다. 양손 회전은 확인하지 못했습니다.
-- 실기기(USB/무선 iPhone)는 지원하지 않습니다. 실기기 입력은 CoreDevice 원격 HID 서비스와 페어링 권한이 필요합니다.
+- 실기기(iPhone·iPad·Apple Watch)는 `PhysicalDevice`·`PhysicalXCTest`로 다룹니다. CoreDevice 원격 HID 서비스와 페어링이 필요하고, 잠긴 기기·가로 화면 입력, iPad 원시 HID, Watch 키보드·버튼은 거부합니다. GestureHub에서 실제 하드웨어로 확인한 범위는 [기능 기록표](docs/CAPABILITY_LEDGER.md)를 보세요.

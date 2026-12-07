@@ -311,7 +311,13 @@ public final class DeviceController: @unchecked Sendable {
 
     // MARK: Device actions (simctl / devicectl)
 
+    /// 기기 방향을 바꾼다. 접는 기기는 vendor 방향 컨트롤로, 그 밖은 devicectl로 보낸다(setDeviceOrientation).
     public func setOrientation(_ orientation: DeviceOrientation) throws {
+        try setDeviceOrientation(orientation)
+    }
+
+    /// `devicectl device orientation set`을 그대로 부른다. 접는 기기에서는 무시되므로 setOrientation을 쓴다.
+    public func setDevicectlOrientation(_ orientation: DeviceOrientation) throws {
         try Shell.run("/usr/bin/xcrun", ["devicectl", "device", "orientation", "set", "--device", udid, orientation.rawValue, "--quiet"])
     }
 
@@ -370,6 +376,15 @@ public final class DeviceController: @unchecked Sendable {
         guard let surface = copySurface() else { throw GestureHubError(String(localized: "화면 프레임버퍼를 읽지 못했습니다")) }
         guard let image = SurfaceImage.cgImage(from: surface) else { throw GestureHubError(String(localized: "이미지로 바꾸지 못했습니다")) }
         return try SurfaceImage.png(image)
+    }
+
+    /// 화면을 JPEG로. maxSide가 nil이면 1배(포인트 크기)로 줄이고, 주면 긴 변을 그 픽셀 이하로 줄인다.
+    public func screenshotJPEG(quality: Double = 0.72, maxSide: Int? = nil) throws -> (data: Data, width: Int, height: Int) {
+        guard let surface = copySurface() else { throw GestureHubError(String(localized: "화면 프레임버퍼를 읽지 못했습니다")) }
+        guard let full = SurfaceImage.cgImage(from: surface) else { throw GestureHubError(String(localized: "이미지로 바꾸지 못했습니다")) }
+        let side = maxSide ?? Int(max(pointSize.width, pointSize.height).rounded())
+        let image = SurfaceImage.resized(full, maxSide: side)
+        return (try SurfaceImage.jpeg(image, quality: quality), image.width, image.height)
     }
 }
 

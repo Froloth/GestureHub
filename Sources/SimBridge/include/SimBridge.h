@@ -100,6 +100,8 @@ typedef NS_ENUM(NSInteger, GHHardwareButton) {
 @property (nonatomic, readonly) BOOL isBooted;
 /// 기기 데이터 폴더(…/Devices/<UDID>/data). 모르면 nil.
 @property (nonatomic, readonly, nullable) NSString *dataPath;
+/// CoreSimulator의 SimDevice 객체 그대로. 접근성(SimBridgeAX) 등 다른 비공개 경로에 넘길 때 쓴다.
+@property (nonatomic, readonly) id rawDevice;
 
 /// 지금 앞에 있는 앱의 UI 방향(1 세로, 2 뒤집힘, 3·4 가로). 읽지 못하면 0. 호출마다 XPC 요청이 간다.
 - (NSInteger)interfaceOrientation;
@@ -179,3 +181,6 @@ NS_ASSUME_NONNULL_END
 
 // Apple Vision Pro 시선·손·머리 입력(SimBridgeVision.m).
 #import "SimBridgeVision.h"
+
+// 시뮬레이터 접근성(AX) 트리 읽기와 요소 동작(SimBridgeAX.m).
+#import "SimBridgeAX.h"

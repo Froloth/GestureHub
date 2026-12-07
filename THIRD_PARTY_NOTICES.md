@@ -1,6 +1,7 @@
 # 서드파티 고지
 
-GestureHub에는 아래 오픈 소스 아이콘의 SVG 파일 일부가 들어 있습니다. 파일은 `Sources/GestureHub/Resources/Icons/<세트>/`에 있고, 원본을 고치지 않고 그대로 복사했습니다.
+GestureHub에는 아래 오픈 소스 아이콘의 SVG 파일 일부가 들어 있고, MIT 라이선스 프로젝트 mac-pilot·mac-computer-use에서 옮긴 설계와 동작이 있습니다(문서 끝).
+아이콘 파일은 `Sources/GestureHub/Resources/Icons/<세트>/`에 있고, 원본을 고치지 않고 그대로 복사했습니다.
 
 ## Phosphor Icons
 
@@ -85,3 +86,79 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## mac-pilot
+
+- 출처: mac-pilot 플러그인 저장소(`mac-computer-use`·`simulator-pilot` 패키지를 담은 상위 저장소)
+- 라이선스: MIT
+- GestureHub에 옮긴 부분: 시뮬레이터 자원 예산·점유 감지·협력 넘김(`SimulatorBudget.swift`, `AgentCollaboration.swift`)의 설계,
+  기능 기록표 형식(`docs/CAPABILITY_LEDGER.md`), 에이전트 스킬 구성(`skills/gesturehub/`). 코드는 Swift로 새로 썼습니다.
+
+```
+MIT License
+
+Copyright (c) 2026 oozoofrog
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## mac-computer-use
+
+- 출처: mac-pilot 저장소의 `mac-computer-use` 스킬과 MCP 서버
+- 라이선스: MIT
+- GestureHub에 옮긴 부분: Safari 없는 웹 인스펙터 프로토콜(`WebInspector.swift`), 센서 리플레이 타임라인 규칙과 스테이징
+  (`SensorReplayStaging.swift`, `MacPilotReplay-` 접두사 호환), 실기기 iPhone·iPad·Apple Watch 입력과 암호화 XCTest 러너
+  (`PhysicalDevice.swift`, `PhysicalXCTest.swift`, `PhysicalRunner/`), 시뮬레이터 AX 읽기·변경분·안내선
+  (`SimulatorAccessibility.swift`, `SimBridgeAX`). 현장에서 확인된 동작을 바탕으로 Swift로 다시 구현했습니다.
+
+```
+MIT License
+
+Copyright (c) 2026 BrickleRex
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Packages/SensorReplay (GestureHub 안의 별도 MIT 패키지)
+
+`Packages/SensorReplay`는 시험 앱이 넣어 쓰는 독립 Swift 패키지이며, 자체 라이선스 파일(`Packages/SensorReplay/LICENSE`, MIT,
+Copyright (c) 2026 oozoofrog and GestureHub contributors)을 따릅니다. 루트 `Package.swift`와 GestureKit은 이 패키지를 링크하거나
+import하지 않습니다. GestureKit은 같은 타임라인 규칙을 따로 구현해 검증합니다.
+
+## 라이선스 경계
+
+- GestureHub 전체(앱, gesturectl, GestureKit, SimBridge)는 GPL-3.0([LICENSE](LICENSE))입니다. 위 MIT 프로젝트에서 옮긴 부분은
+  GPL-3.0과 함께 쓸 수 있으며, 원래 저작권 고지와 MIT 허가 문구를 이 문서에 그대로 남깁니다.
+- `Packages/SensorReplay`는 GPL 코드에 의존하지 않는 MIT 패키지로 따로 배포합니다. 시험 앱이 이 SDK를 넣어도 GPL 의무가 생기지 않습니다.
