@@ -1,12 +1,25 @@
 # Web views and sensor replay
 
-## `webinspector` (no lease, no Safari)
+## `webinspector` (no Safari, no `token` argument)
 
 Reaches WKWebView and Safari pages in booted simulators (`webinspectord_sim`) and USB devices (lockdown, needs a
 trusted pairing). The app must mark its web view inspectable (`isInspectable = true` on iOS 16.4+ for release builds).
 
-1. `list` (optional `device`): devices and pages with `ref` (`connection/app/page`), title and URL.
-2. Act on exactly one page, picked by `device`, `app` and `page` substrings, or `page` = an exact `ref`.
+`list` only reads and needs nothing. Every other action first checks the target it resolves to:
+
+| Target kind | Required before `eval`, `navigate`, `reload`, `screenshot`, `console`, `network`, `cookies` |
+| --- | --- |
+| `.simulator` | This MCP session holds an active lease on that simulator (`device` `acquire`) and the simulator is not protected |
+| `.device` (USB) | The device is on the physical allowlist: `physical` `allow` with its UUID (ask the user first) |
+
+If the check fails, acquire or allow the device and retry; do not look for another route to the page. If the query
+matches no page or several pages, the call fails instead of guessing: narrow `device`, `app` or `page`.
+
+1. `list` (optional `device`): devices and pages. Each page has a `ref` (`connection/app/page`), title and URL.
+2. Act on exactly one page: pass that `ref` as `page` (exact, unambiguous), or narrow with `device`, `app` and `page`
+   substrings.
+
+Example: `list` returns a page with `ref` `"A1/app7/page3"`; then `{action: "eval", page: "A1/app7/page3", code: "document.title"}`.
 
 | action | Arguments | Result |
 | --- | --- | --- |

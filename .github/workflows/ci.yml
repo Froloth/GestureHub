@@ -1,0 +1,50 @@
+# Pull request and main-branch checks: plugin packaging, both Swift packages, the simulator helper and the device runner.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Package.swift needs swift-tools 6.2 and macOS 26, and SimHelper targets the iOS 26 simulator SDK.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          python3 --version
+
+      - name: Validate plugin packaging
+        run: python3 scripts/validate_plugin.py
+
+      - name: Test GestureHub package
+        run: swift test
+
+      - name: Test SensorReplay package
+        run: swift test
+        working-directory: Packages/SensorReplay
+
+      - name: Build SimHelper
+        run: zsh SimHelper/build.sh
+
+      - name: Typecheck PhysicalRunner (iOS Simulator SDK)
+        run: |
+          platform="$(xcrun --sdk iphonesimulator --show-sdk-platform-path)"
+          xcrun --sdk iphonesimulator swiftc -typecheck \
+            -target "$(uname -m)-apple-ios26.0-simulator" \
+            -module-cache-path "$RUNNER_TEMP/runner-modulecache" \
+            -F "$platform/Developer/Library/Frameworks" -I "$platform/Developer/usr/lib" \
+            PhysicalRunner/Runner/Runner.swift

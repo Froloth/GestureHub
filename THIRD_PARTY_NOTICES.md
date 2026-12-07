@@ -154,8 +154,9 @@ SOFTWARE.
 ## Packages/SensorReplay (GestureHub 안의 별도 MIT 패키지)
 
 `Packages/SensorReplay`는 시험 앱이 넣어 쓰는 독립 Swift 패키지이며, 자체 라이선스 파일(`Packages/SensorReplay/LICENSE`, MIT,
-Copyright (c) 2026 oozoofrog and GestureHub contributors)을 따릅니다. 루트 `Package.swift`와 GestureKit은 이 패키지를 링크하거나
-import하지 않습니다. GestureKit은 같은 타임라인 규칙을 따로 구현해 검증합니다.
+Copyright (c) 2026 oozoofrog and GestureHub contributors, Copyright (c) 2026 BrickleRex)을 따릅니다. 타임라인·채널 설계는
+위 mac-computer-use(BrickleRex, MIT)의 센서 리플레이 규칙에서 왔으므로 원저작권을 `LICENSE`에도 함께 남깁니다. 루트
+`Package.swift`와 GestureKit은 이 패키지를 링크하거나 import하지 않습니다. GestureKit은 같은 타임라인 규칙을 따로 구현해 검증합니다.
 
 ## 라이선스 경계
 

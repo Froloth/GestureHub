@@ -16,9 +16,17 @@ top-left. Add `describe: true` to any `gesture` or `input` call to get the AX ch
 | `edge_swipe` | `edge` (top/bottom/left/right) | Home, Notification Center, back |
 | `touch` | `phase` (began/moved/ended), `points` `[{x,y}]` | Build custom multi-finger paths |
 
-Vision Pro: `vision_tap` (`x`, `y`, `seconds`), `vision_hover`, `vision_drag` (`x`,`y`→`x2`,`y2`, `scroll: true` to scroll
-lists), `vision_zoom` (`scale`, `degrees`), `vision_camera` (`op`: show, reset, set `x,y,z` m + `degrees` yaw + `pitch`,
-move `x` right `y` up `z` forward, turn, orbit with `distance`). Gaze must dwell ~0.3 s before a pinch counts.
+Vision Pro (all need `token`; `x`, `y` are required, 0-1 fractions of the view):
+
+| action | Arguments |
+| --- | --- |
+| `vision_tap` | `x`, `y` required; `seconds` (default 0.1 hold) |
+| `vision_hover` | `x`, `y` required (gaze only, no pinch) |
+| `vision_drag` | `x`, `y` → `x2`, `y2` required; `scroll: true` to scroll lists; `seconds` (default 0.5) |
+| `vision_zoom` | `x`, `y`, `scale` required (zoom center and factor); optional `degrees` (rotation), `seconds` (default 0.6) |
+| `vision_camera` | `op` (default `show`): `reset`; `set` with `x,y,z` m + `degrees` yaw + `pitch`; `move` `x` right `y` up `z` forward; `turn` `degrees`/`pitch`; `orbit` with `distance` (default 1.5) |
+
+A missing `x`, `y` or `scale` fails with `<name> is required`. Gaze must dwell ~0.3 s before a pinch counts.
 
 ## `input`
 

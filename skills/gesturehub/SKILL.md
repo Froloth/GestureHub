@@ -1,6 +1,8 @@
 ---
 name: gesturehub
 description: Drive Xcode simulators (iPhone, iPad, Apple Watch, Apple TV, Vision Pro, foldable iPhone Duo) and allowed physical iPhone, iPad or Apple Watch through the GestureHub MCP server or gesturectl CLI. Use for multi-finger gestures, hardware buttons, crown/hinge/remote controls, AX-tree reading and element taps, app logs, scenarios, WKWebView inspection, sensor replay fixtures, and coordinating simulator use between agents. Not for Mac desktop apps or desktop browsers.
+metadata:
+  version: "1.1.0"
 ---
 
 # GestureHub
@@ -21,6 +23,7 @@ The same features exist as `gesturectl` commands (`gesturectl --help`).
 | Web view DOM, JS, console, network, cookies | `webinspector` | [webinspector-and-sensors](references/webinspector-and-sensors.md) |
 | Sensor replay fixtures (motion, location…) in a test app | `app` sensor_replay, `physical` sensor_replay | [webinspector-and-sensors](references/webinspector-and-sensors.md) |
 | Physical iPhone / iPad / Apple Watch, XCTest runner | `physical` | [physical-devices](references/physical-devices.md) |
+| A command fails, devices shut down, a simulator boots without a display, `type` is dropped | any | [known-issues](references/known-issues.md) |
 
 ## Session loop
 
@@ -45,12 +48,23 @@ The same features exist as `gesturectl` commands (`gesturectl --help`).
 
 ## Errors
 
+Match on the text the server returns (Korean lease messages and English tool messages are both real):
+
 | Message contains | Do |
 | --- | --- |
-| `token is required` / `unknown token` | `device` `acquire` first; tokens from other sessions are refused |
-| `budget` / ceiling | `device` `budget`, release idle devices, or reuse a booted one |
-| `protected` | Pick another device |
+| `token is required` | Call `device` `acquire` first and pass the returned `token` |
+| `This token belongs to another session` | Tokens are per MCP session. `acquire` your own; never reuse another agent's token |
+| `임대 .*를 찾지 못했습니다` | The lease expired or was released (this replaces an "unknown token" error). `acquire` again |
+| `사용 중입니다` | Another agent or the GestureHub app holds the device. Pick a free one, wait, or `handoff_request` with a `note` |
+| `보호 기기` | The device is protected. Pick another one; do not try to unprotect it |
+| `기기용인데` | The token was issued for another device. Use the `token` that matches the target `udid` |
+| `조건에 맞는 빈 기기가 없습니다` | No free device matches `name`/`runtime`/`family`. Relax the filter, or `acquire` with `create: true` |
+| `부팅 한도를 넘어` | Host boot ceiling reached. `device` `budget`, release idle devices, or reuse a booted one |
 | `AX unavailable` | Retry once; the front app may be launching. Fall back to a screenshot |
 | `action must be one of` | Use an action from the list in the message |
+| `is required` (for example `x is required`) | Add the named argument. `vision_zoom` and `vision_hover` need `x` and `y` |
+
+Other failures (SpringBoard crash loops, simulators that shut down together, a dropped first `type`): see
+[known-issues](references/known-issues.md).
 
 Capability status per OS and Xcode: `docs/CAPABILITY_LEDGER.md` in the GestureHub repository.

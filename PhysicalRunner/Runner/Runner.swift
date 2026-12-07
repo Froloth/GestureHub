@@ -11,6 +11,11 @@ import XCTest
 //   [UInt32 BE length][UInt64 BE sequence][AES-GCM nonce 12 | ciphertext | tag 16]
 //   AAD = direction ("c2s" | "s2c") | session UUID (16 bytes) | sequence (8 bytes, BE)
 //   c2s sequences start at 1, s2c at 0 ("ready"); request-N is answered by reply-N.
+//
+// describe replies are bounded in UTF-8 bytes, not characters: each identifier/label/value is cut to
+// DescribeBuffer.maxFieldBytes on a Unicode scalar boundary, and the walk stops with `truncated = true` once the
+// serialized rows reach DescribeBuffer.maxPayloadBytes, which stays below RunnerDirection.serverToClient.plaintextLimit.
+// PhysicalXCTestPolicy.maxFieldBytes in Sources/GestureKit/PhysicalXCTest.swift mirrors maxFieldBytes.
 
 private enum RunnerDirection: String {
     case clientToServer = "c2s", serverToClient = "s2c"
@@ -81,6 +86,57 @@ private final class RunnerFrame {
                                      using: key, authenticating: aad(.clientToServer, seq))
         nextReceive += 1
         return plain
+    }
+}
+
+/// Collects `describe` rows under node, depth, per-field and total-size limits.
+private struct DescribeBuffer {
+    static let maxNodes = 200, maxDepth = 32
+    /// UTF-8 bytes per identifier, label or value.
+    static let maxFieldBytes = 512
+    /// Serialized row bytes at most; leaves 64 KiB below the s2c frame limit for the reply envelope and JSON escaping drift.
+    static let maxPayloadBytes = RunnerDirection.serverToClient.plaintextLimit - 65_536
+
+    private(set) var rows: [[String: Any]] = []
+    private(set) var payloadBytes = 0
+    private(set) var truncated = false
+    private var stopped = false
+
+    /// True once no further row may be added anywhere in the walk.
+    var isFull: Bool { stopped || rows.count >= Self.maxNodes }
+
+    mutating func markTruncated() { truncated = true }
+
+    /// Cuts `text` to at most `maxBytes` UTF-8 bytes without splitting a Unicode scalar.
+    static func bounded(_ text: String, maxBytes: Int = maxFieldBytes) -> String {
+        guard text.utf8.count > maxBytes else { return text }
+        var out = String.UnicodeScalarView(), used = 0
+        for scalar in text.unicodeScalars {
+            let width = UTF8.width(scalar)
+            if used + width > maxBytes { break }
+            out.append(scalar)
+            used += width
+        }
+        return String(out)
+    }
+
+    /// Returns false when the row was refused; `truncated` is then set and, for size or count, the walk should stop.
+    @discardableResult
+    mutating func append(depth: Int, type: Int, identifier: String, label: String, value: String?, enabled: Bool) -> Bool {
+        guard rows.count < Self.maxNodes, depth <= Self.maxDepth else { truncated = true; return false }
+        var row: [String: Any] = ["depth": depth, "type": type, "identifier": Self.bounded(identifier),
+                                  "label": Self.bounded(label), "enabled": enabled]
+        if let value { row["value"] = Self.bounded(value) }
+        // Measure the real JSON size (control characters escape to six bytes); a row that cannot be measured is refused.
+        guard let size = (try? JSONSerialization.data(withJSONObject: row).count).map({ $0 + 1 }),
+              payloadBytes + size <= Self.maxPayloadBytes else {
+            truncated = true
+            stopped = true
+            return false
+        }
+        payloadBytes += size
+        rows.append(row)
+        return true
     }
 }
 
@@ -273,22 +329,19 @@ final class GestureHubRunnerTests: XCTestCase {
         }
         try requireForeground()
         if request.action == "describe" {
-            var rows: [[String: Any]] = [], truncated = false
+            var buffer = DescribeBuffer()
             func visit(_ item: XCUIElementSnapshot, depth: Int) {
-                guard rows.count < 200, depth <= 32 else { truncated = true; return }
-                var row: [String: Any] = ["depth": depth, "type": Int(item.elementType.rawValue),
-                                          "identifier": String(item.identifier.prefix(256)),
-                                          "label": String(item.label.prefix(256)), "enabled": item.isEnabled]
-                if let v = item.value as? String, item.elementType == .staticText || !v.isEmpty { row["value"] = String(v.prefix(256)) }
-                rows.append(row)
+                let value = (item.value as? String).flatMap { item.elementType == .staticText || !$0.isEmpty ? $0 : nil }
+                guard buffer.append(depth: depth, type: Int(item.elementType.rawValue), identifier: item.identifier,
+                                    label: item.label, value: value, enabled: item.isEnabled) else { return }
                 for child in item.children {
-                    if rows.count >= 200 { truncated = true; break }
+                    if buffer.isFull { buffer.markTruncated(); break }
                     visit(child, depth: depth + 1)
                 }
             }
             visit(try app.snapshot(), depth: 0)
             try requireForeground()
-            return ["elements": rows, "truncated": truncated]
+            return ["elements": buffer.rows, "truncated": buffer.truncated]
         }
         guard ["wait", "tap", "type"].contains(request.action),
               (request.target == nil) != (request.label == nil), let value = request.target ?? request.label,
