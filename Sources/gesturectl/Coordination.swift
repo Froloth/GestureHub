@@ -150,11 +150,11 @@ func runCoordinationCommand(_ command: String, hub: SimulatorHub, udidOption: St
 }
 
 /// 이 명령이 기기를 조작하는지(임대가 필요한지). sub는 명령 다음 인자(ax의 하위 명령 판단용).
-/// 읽기만 하는 명령(화면·AX 읽기, 로그, 능력)과 시뮬레이터 입력이 아닌 명령(budget, handoff, webinspector, physical)은
+/// 읽기만 하는 명령(화면·AX 읽기, 로그, 능력, 화면 녹화)과 시뮬레이터 입력이 아닌 명령(budget, handoff, webinspector, physical)은
 /// 임대를 잡지 않는다. ax tap·action, console(앱을 다시 띄움), photos, 시뮬레이터 sensor-replay는 잡는다.
 func commandNeedsLease(_ command: String, sub: String? = nil) -> Bool {
     switch command {
-    case "screenshot", "displays", "list", "devices", "logs", "caps", "budget", "handoff", "webinspector", "physical":
+    case "screenshot", "displays", "list", "devices", "logs", "caps", "budget", "handoff", "webinspector", "physical", "record":
         return false
     case "ax":
         return !(sub == nil || sub == "describe" || sub == "wait" || sub?.hasPrefix("-") == true)

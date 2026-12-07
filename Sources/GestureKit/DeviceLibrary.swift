@@ -333,43 +333,61 @@ public final class LibraryJob: @unchecked Sendable {
         let pipe = Pipe()
         task.standardOutput = pipe
         task.standardError = pipe
-        final class Tail: @unchecked Sendable { var text = "" }
-        let tail = Tail()
+        // 출력 읽기(readabilityHandler)와 종료 처리(terminationHandler)는 서로 다른 스레드에서 불린다.
+        // 둘 다 이 직렬 큐 안에서만 파이프를 읽고 tail·finished를 만지며 onUpdate를 부른다. 그래서 마지막 줄이 섞이지 않고,
+        // 끝난 뒤(finished == true)에는 진행 알림이 더 나가지 않는다.
+        final class OutputState: @unchecked Sendable {
+            let queue = DispatchQueue(label: "gesturehub.library-job.output")
+            var tail = ""
+            var finished = false
+        }
+        let state = OutputState()
         pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            guard let self, !data.isEmpty else { return }
-            for line in Self.lines(in: String(decoding: data, as: UTF8.self)) {
-                tail.text = line
-                let fraction = Self.parseProgress(line)
-                self.lock.lock()
-                if let fraction { self.lastFraction = fraction }
-                let current = self.lastFraction
-                self.lock.unlock()
-                onUpdate(Update(fraction: current, message: line, finished: false, succeeded: false, cancelled: false))
+            state.queue.sync {
+                guard !state.finished else { return }
+                let data = handle.availableData
+                guard let self, !data.isEmpty else { return }
+                for line in Self.lines(in: String(decoding: data, as: UTF8.self)) {
+                    state.tail = line
+                    let fraction = Self.parseProgress(line)
+                    self.lock.lock()
+                    if let fraction { self.lastFraction = fraction }
+                    let current = self.lastFraction
+                    self.lock.unlock()
+                    onUpdate(Update(fraction: current, message: line, finished: false, succeeded: false, cancelled: false))
+                }
             }
         }
         task.terminationHandler = { [weak self] process in
             pipe.fileHandleForReading.readabilityHandler = nil
-            let rest = pipe.fileHandleForReading.readDataToEndOfFile()
-            if let line = Self.lines(in: String(decoding: rest, as: UTF8.self)).last { tail.text = line }
-            guard let self else { return }
-            self.lock.lock()
-            let cancelled = self.cancelled
-            let fraction = self.lastFraction
-            self.process = nil
-            self.lock.unlock()
-            let ok = process.terminationStatus == 0 && !cancelled
-            let message = cancelled ? String(localized: "취소했습니다")
-                : (ok ? String(localized: "끝났습니다")
-                      : String(localized: "실패했습니다 (종료 코드 \(process.terminationStatus)): \(tail.text)"))
-            onUpdate(Update(fraction: ok ? 1 : fraction, message: message, finished: true, succeeded: ok, cancelled: cancelled))
+            state.queue.sync {
+                guard !state.finished else { return }
+                let rest = pipe.fileHandleForReading.readDataToEndOfFile()
+                if let line = Self.lines(in: String(decoding: rest, as: UTF8.self)).last { state.tail = line }
+                state.finished = true
+                var cancelled = false
+                var fraction: Double?
+                if let self {
+                    self.lock.lock()
+                    cancelled = self.cancelled
+                    fraction = self.lastFraction
+                    self.process = nil
+                    self.lock.unlock()
+                }
+                let ok = process.terminationStatus == 0 && !cancelled
+                let message = cancelled ? String(localized: "취소했습니다")
+                    : (ok ? String(localized: "끝났습니다")
+                          : String(localized: "실패했습니다 (종료 코드 \(process.terminationStatus)): \(state.tail)"))
+                onUpdate(Update(fraction: ok ? 1 : fraction, message: message, finished: true, succeeded: ok, cancelled: cancelled))
+            }
         }
         do {
             lock.lock()
             process = task
             lock.unlock()
             try task.run()
-            onUpdate(Update(fraction: nil, message: String(localized: "시작: \(commandLine)"), finished: false, succeeded: false, cancelled: false))
+            let started = Update(fraction: nil, message: String(localized: "시작: \(commandLine)"), finished: false, succeeded: false, cancelled: false)
+            state.queue.sync { if !state.finished { onUpdate(started) } }
         } catch {
             onUpdate(Update(fraction: nil, message: String(localized: "시작하지 못했습니다: \(error.localizedDescription)"), finished: true, succeeded: false, cancelled: false))
         }

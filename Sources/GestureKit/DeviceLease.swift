@@ -243,17 +243,38 @@ public final class LeaseStore: @unchecked Sendable {
 
     // MARK: 임대
 
+    // MARK: 경계값
+
+    /// 임대 길이의 허용 구간(초). LeaseKeeper는 ttl / 3마다 늘리므로 0·음수·비유한값이 타이머 폭주나 즉시 만료를 만들지 않게 막는다.
+    public static let ttlRange: ClosedRange<TimeInterval> = 5...86_400
+    /// 비유한값(NaN, ±Infinity)이 들어왔을 때 쓰는 임대 길이.
+    public static let defaultTTL: TimeInterval = 900
+    /// 차례를 기다리는 시간의 허용 구간(초).
+    public static let waitRange: ClosedRange<TimeInterval> = 0...3_600
+
+    /// 비유한값은 `fallback`(기본 900초)으로 바꾸고, 유한값은 5...86_400초로 자른다.
+    public static func clampTTL(_ ttl: TimeInterval, fallback: TimeInterval = defaultTTL) -> TimeInterval {
+        let value = ttl.isFinite ? ttl : (fallback.isFinite ? fallback : defaultTTL)
+        return min(max(value, ttlRange.lowerBound), ttlRange.upperBound)
+    }
+
+    /// 비유한값은 `fallback`(기본 0초, 기다리지 않음)으로 바꾸고, 유한값은 0...3_600초로 자른다.
+    public static func clampWait(_ wait: TimeInterval, fallback: TimeInterval = 0) -> TimeInterval {
+        let value = wait.isFinite ? wait : (fallback.isFinite ? fallback : 0)
+        return min(max(value, waitRange.lowerBound), waitRange.upperBound)
+    }
+
     public struct Request: Sendable {
         public var udid: String
         public var owner: String
         public var purpose: String?
         public var kind: LeaseKind
-        /// 임대 길이. 쓸 때마다 renew로 늘린다.
-        public var ttl: TimeInterval
+        /// 임대 길이. 쓸 때마다 renew로 늘린다. 언제나 5...86_400초로 맞춘다(비유한값은 900초).
+        public var ttl: TimeInterval { didSet { ttl = LeaseStore.clampTTL(ttl) } }
         /// 0이면 프로세스와 묶지 않는다.
         public var pid: Int32
-        /// 다른 사람이 쓰고 있으면 이만큼 기다린다. 0이면 바로 실패.
-        public var wait: TimeInterval
+        /// 다른 사람이 쓰고 있으면 이만큼 기다린다. 0이면 바로 실패. 언제나 0...3_600초로 맞춘다(비유한값은 0초).
+        public var wait: TimeInterval { didSet { wait = LeaseStore.clampWait(wait) } }
         /// 사람만 쓴다: 다른 임대를 빼앗는다.
         public var force: Bool
         /// 보호 기기라도 빌린다(사람이 앱에서 쓸 때).
@@ -268,9 +289,9 @@ public final class LeaseStore: @unchecked Sendable {
             self.owner = owner
             self.purpose = purpose
             self.kind = kind
-            self.ttl = ttl
+            self.ttl = LeaseStore.clampTTL(ttl)
             self.pid = pid
-            self.wait = wait
+            self.wait = LeaseStore.clampWait(wait)
             self.force = force
             self.ignoreProtection = ignoreProtection
             self.identity = identity
@@ -281,7 +302,8 @@ public final class LeaseStore: @unchecked Sendable {
     public func acquire(_ request: Request, cancel: CancellationFlag? = nil) throws -> DeviceLease {
         let token = UUID().uuidString.lowercased()
         let start = request.pid > 0 ? ProcessLiveness.startTime(of: request.pid) : nil
-        let deadline = Date().addingTimeInterval(max(0, request.wait))
+        let ttl = Self.clampTTL(request.ttl)
+        let deadline = Date().addingTimeInterval(Self.clampWait(request.wait))
         var enqueued = false
         defer {
             if enqueued { _ = try? withRegistry { $0.queues[request.udid]?.removeAll { $0.token == token } } }
@@ -294,7 +316,7 @@ public final class LeaseStore: @unchecked Sendable {
                     let sameHolder = current.owner == request.owner && current.pid == request.pid && current.kind == request.kind
                     if sameHolder {
                         var renewed = current
-                        renewed.expiresAt = max(current.expiresAt, now.addingTimeInterval(request.ttl))
+                        renewed.expiresAt = max(current.expiresAt, now.addingTimeInterval(ttl))
                         renewed.renewedAt = now
                         renewed.purpose = request.purpose ?? current.purpose
                         renewed.identity = request.identity ?? current.identity
@@ -331,7 +353,7 @@ public final class LeaseStore: @unchecked Sendable {
                 if reg.queues[request.udid]?.isEmpty == true { reg.queues[request.udid] = nil }
                 let lease = DeviceLease(udid: request.udid, token: token, owner: request.owner, purpose: request.purpose,
                                         kind: request.kind, pid: request.pid, processStart: start,
-                                        acquiredAt: now, expiresAt: now.addingTimeInterval(request.ttl), renewedAt: now,
+                                        acquiredAt: now, expiresAt: now.addingTimeInterval(ttl), renewedAt: now,
                                         identity: request.identity)
                 reg.leases[request.udid] = lease
                 return .success(lease)
@@ -353,10 +375,11 @@ public final class LeaseStore: @unchecked Sendable {
         }
     }
 
-    /// 임대를 늘린다. 기기가 다른 사람에게 넘어갔으면 unknownToken.
+    /// 임대를 늘린다. 기기가 다른 사람에게 넘어갔으면 unknownToken. ttl은 5...86_400초로 맞춘다.
     @discardableResult
     public func renew(token: String, ttl: TimeInterval) throws -> DeviceLease {
-        try withRegistry { reg in
+        let ttl = Self.clampTTL(ttl)
+        return try withRegistry { reg in
             guard let (udid, lease) = reg.leases.first(where: { $0.value.token == token }) else { throw LeaseError.unknownToken(token) }
             var renewed = lease
             renewed.expiresAt = max(lease.expiresAt, Date().addingTimeInterval(ttl))
@@ -373,6 +396,7 @@ public final class LeaseStore: @unchecked Sendable {
             guard let lease = reg.leases.values.first(where: { $0.token == token }) else { throw LeaseError.unknownToken(token) }
             guard lease.udid == udid else { throw LeaseError.wrongDevice(token: token, leased: lease.udid, requested: udid) }
             if ttl > 0 {
+                let ttl = Self.clampTTL(ttl)
                 var renewed = lease
                 renewed.expiresAt = max(lease.expiresAt, Date().addingTimeInterval(ttl))
                 renewed.renewedAt = Date()
@@ -435,26 +459,37 @@ public final class LeaseStore: @unchecked Sendable {
 }
 
 /// 임대를 쥔 채로 일하는 동안 주기적으로 늘려 주는 도우미(긴 시나리오·MCP 세션용).
+/// ttl은 LeaseStore.clampTTL로 5...86_400초에 맞추므로 타이머 간격(ttl / 3)은 언제나 유한한 양수다.
 public final class LeaseKeeper: @unchecked Sendable {
     private let store: LeaseStore
     private let token: String
-    private let ttl: TimeInterval
+    /// 실제로 쓰는 임대 길이(5...86_400초).
+    public let ttl: TimeInterval
+    private let lock = NSLock()
     private var timer: DispatchSourceTimer?
+
+    /// 임대를 늘리는 간격(ttl / 3).
+    public var renewInterval: TimeInterval { ttl / 3 }
 
     public init(store: LeaseStore = .shared, token: String, ttl: TimeInterval) {
         self.store = store
         self.token = token
+        let ttl = LeaseStore.clampTTL(ttl)
         self.ttl = ttl
+        let interval = ttl / 3
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
-        timer.schedule(deadline: .now() + ttl / 3, repeating: ttl / 3)
+        timer.schedule(deadline: .now() + interval, repeating: interval)
         timer.setEventHandler { [store, token, ttl] in _ = try? store.renew(token: token, ttl: ttl) }
         timer.resume()
         self.timer = timer
     }
 
     public func stop() {
-        timer?.cancel()
-        timer = nil
+        let current: DispatchSourceTimer? = lock.withLock {
+            defer { timer = nil }
+            return timer
+        }
+        current?.cancel()
     }
 
     deinit { stop() }

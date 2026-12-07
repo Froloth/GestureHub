@@ -142,6 +142,61 @@ public struct WebInspectorTarget: Sendable, Hashable, Codable {
     public var inspectorAttached: Bool
     /// Stable reference: `<connection>/<app>/<page>`.
     public var ref: String { "\(connectionID)/\(appID)/\(pageID)" }
+
+    public init(connectionID: String, connectionKind: WebInspectorConnectionKind, deviceName: String, osVersion: String,
+                appID: String, appName: String, bundleID: String, appActive: Bool, pageID: Int, title: String, url: String,
+                type: String, inspectorAttached: Bool) {
+        self.connectionID = connectionID
+        self.connectionKind = connectionKind
+        self.deviceName = deviceName
+        self.osVersion = osVersion
+        self.appID = appID
+        self.appName = appName
+        self.bundleID = bundleID
+        self.appActive = appActive
+        self.pageID = pageID
+        self.title = title
+        self.url = url
+        self.type = type
+        self.inspectorAttached = inspectorAttached
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case connectionID, connectionKind, deviceName, osVersion, appID, appName, bundleID, appActive, pageID, title, url, type,
+             inspectorAttached, ref
+    }
+
+    /// Decodes the stored fields; `ref` is derived, so a `ref` in the input is ignored.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(connectionID: try c.decode(String.self, forKey: .connectionID),
+                  connectionKind: try c.decode(WebInspectorConnectionKind.self, forKey: .connectionKind),
+                  deviceName: try c.decode(String.self, forKey: .deviceName), osVersion: try c.decode(String.self, forKey: .osVersion),
+                  appID: try c.decode(String.self, forKey: .appID), appName: try c.decode(String.self, forKey: .appName),
+                  bundleID: try c.decode(String.self, forKey: .bundleID), appActive: try c.decode(Bool.self, forKey: .appActive),
+                  pageID: try c.decode(Int.self, forKey: .pageID), title: try c.decode(String.self, forKey: .title),
+                  url: try c.decode(String.self, forKey: .url), type: try c.decode(String.self, forKey: .type),
+                  inspectorAttached: try c.decode(Bool.self, forKey: .inspectorAttached))
+    }
+
+    /// Encodes every stored field plus the computed `ref`, so JSON and MCP `structuredContent` always carry it.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(connectionID, forKey: .connectionID)
+        try c.encode(connectionKind, forKey: .connectionKind)
+        try c.encode(deviceName, forKey: .deviceName)
+        try c.encode(osVersion, forKey: .osVersion)
+        try c.encode(appID, forKey: .appID)
+        try c.encode(appName, forKey: .appName)
+        try c.encode(bundleID, forKey: .bundleID)
+        try c.encode(appActive, forKey: .appActive)
+        try c.encode(pageID, forKey: .pageID)
+        try c.encode(title, forKey: .title)
+        try c.encode(url, forKey: .url)
+        try c.encode(type, forKey: .type)
+        try c.encode(inspectorAttached, forKey: .inspectorAttached)
+        try c.encode(ref, forKey: .ref)
+    }
 }
 
 public struct WebInspectorDevice: Sendable, Hashable, Codable {
@@ -150,11 +205,24 @@ public struct WebInspectorDevice: Sendable, Hashable, Codable {
     public var name: String
     public var osVersion: String
     public var error: String?
+
+    public init(id: String, kind: WebInspectorConnectionKind, name: String, osVersion: String, error: String? = nil) {
+        self.id = id
+        self.kind = kind
+        self.name = name
+        self.osVersion = osVersion
+        self.error = error
+    }
 }
 
 public struct WebInspectorListing: Sendable, Codable {
     public var devices: [WebInspectorDevice]
     public var targets: [WebInspectorTarget]
+
+    public init(devices: [WebInspectorDevice], targets: [WebInspectorTarget]) {
+        self.devices = devices
+        self.targets = targets
+    }
 }
 
 /// Which page to act on. Every non-nil field must match; the result must be exactly one page.
@@ -228,9 +296,19 @@ public enum WebInspectorResult: Sendable {
     case screenshot(WebInspectorScreenshot)
 }
 
+/// Called with the one resolved page before any page action runs. Throwing refuses the action.
+public typealias WebInspectorAuthorizer = (WebInspectorTarget) throws -> Void
+
+/// What the MCP server needs from a Web Inspector. `WebInspectorClient` is the live one; tests inject a fake.
+public protocol WebInspectorBackend: AnyObject {
+    /// Runs `action` on the single page `query` selects. For every action except `.listTargets` the backend must call
+    /// `authorize` with that page after it is resolved and before the page is opened.
+    func perform(_ action: WebInspectorAction, on query: WebInspectorQuery, authorize: WebInspectorAuthorizer?) throws -> WebInspectorResult
+}
+
 // MARK: - Client
 
-public final class WebInspectorClient: @unchecked Sendable {
+public final class WebInspectorClient: WebInspectorBackend, @unchecked Sendable {
     /// Seconds to wait for one inspector command.
     public var commandTimeout: TimeInterval
     /// Seconds to wait for device app listings.
@@ -245,16 +323,54 @@ public final class WebInspectorClient: @unchecked Sendable {
     }
 
     public func perform(_ action: WebInspectorAction, on query: WebInspectorQuery = WebInspectorQuery()) throws -> WebInspectorResult {
+        try perform(action, on: query, authorize: nil)
+    }
+
+    public func perform(_ action: WebInspectorAction, on query: WebInspectorQuery,
+                        authorize: WebInspectorAuthorizer?) throws -> WebInspectorResult {
+        let a = authorize
         switch action {
         case .listTargets: return .listing(listTargets(device: query.device))
-        case .evaluateJS(let code, let awaitPromise): return .text(try evaluateJS(code, awaitPromise: awaitPromise, on: query))
-        case .navigate(let url): return .text(try navigate(to: url, on: query))
-        case .reload: return .text(try reload(on: query))
-        case .captureScreenshot: return .screenshot(try captureScreenshot(on: query))
-        case .readConsole(let o): return .lines(try readConsole(on: query, options: o))
-        case .readNetwork(let o, let h, let b): return .lines(try readNetwork(on: query, options: o, headers: h, bodies: b))
-        case .readCookies(let name, let values): return .lines(try readCookies(on: query, name: name, includeValues: values))
+        case .evaluateJS(let code, let awaitPromise): return .text(try evaluateJS(code, awaitPromise: awaitPromise, on: query, authorize: a))
+        case .navigate(let url): return .text(try navigate(to: url, on: query, authorize: a))
+        case .reload: return .text(try reload(on: query, authorize: a))
+        case .captureScreenshot: return .screenshot(try captureScreenshot(on: query, authorize: a))
+        case .readConsole(let o): return .lines(try readConsole(on: query, options: o, authorize: a))
+        case .readNetwork(let o, let h, let b): return .lines(try readNetwork(on: query, options: o, headers: h, bodies: b, authorize: a))
+        case .readCookies(let name, let values): return .lines(try readCookies(on: query, name: name, includeValues: values, authorize: a))
         }
+    }
+
+    /// Pages that `query` selects among `targets`: device matches the connection ID or device name, app matches the app
+    /// name, bundle ID or WIR app ID (substrings, case-insensitive); page is an exact `ref` or else a title/URL substring.
+    public static func matching(_ targets: [WebInspectorTarget], query: WebInspectorQuery) -> [WebInspectorTarget] {
+        var c = targets
+        if let d = query.device?.lowercased() {
+            c = c.filter { $0.connectionID.lowercased().contains(d) || $0.deviceName.lowercased().contains(d) }
+        }
+        if let a = query.app?.lowercased() {
+            c = c.filter { t in [t.appName, t.bundleID, t.appID].contains { $0.lowercased().contains(a) } }
+        }
+        if let p = query.page {
+            let exact = c.filter { $0.ref == p }
+            c = exact.isEmpty ? c.filter { $0.title.localizedCaseInsensitiveContains(p) || $0.url.localizedCaseInsensitiveContains(p) } : exact
+        }
+        return c
+    }
+
+    /// The single page `query` selects. No match or more than one match is an error, never a guess.
+    public static func resolve(_ targets: [WebInspectorTarget], query: WebInspectorQuery,
+                               connectionErrors: [String] = []) throws -> WebInspectorTarget {
+        let c = matching(targets, query: query)
+        guard let pick = c.first else {
+            throw WebInspectorError("No page matches. " + (connectionErrors.isEmpty ? "List the targets to see the pages."
+                                                                                    : "Connection errors: " + connectionErrors.joined(separator: "; ")))
+        }
+        guard c.count == 1 else {
+            throw WebInspectorError("\(c.count) pages match. Give one ref as the page:\n"
+                + c.map { "  \($0.ref) \($0.type) \"\($0.title)\" \($0.url)" }.joined(separator: "\n"))
+        }
+        return pick
     }
 
     public func listTargets(device: String? = nil) -> WebInspectorListing {
@@ -267,9 +383,10 @@ public final class WebInspectorClient: @unchecked Sendable {
 
     /// Runs JavaScript in the page and returns the value as JSON text. The value itself is not redacted:
     /// the caller chose the expression.
-    public func evaluateJS(_ code: String, awaitPromise: Bool = false, on query: WebInspectorQuery) throws -> String {
+    public func evaluateJS(_ code: String, awaitPromise: Bool = false, on query: WebInspectorQuery,
+                           authorize: WebInspectorAuthorizer? = nil) throws -> String {
         guard !code.isEmpty else { throw WebInspectorError("evaluateJS needs code.") }
-        return try withPage(query) { s, _ in
+        return try withPage(query, authorize: authorize) { s, _ in
             var r = try s.evaluate(code, byValue: !awaitPromise, timeout: commandTimeout)
             if awaitPromise, let res = r.dict("result"), res.str("className") == "Promise", let oid = res.str("objectId") {
                 r = try s.command("Runtime.awaitPromise", ["promiseObjectId": oid, "returnByValue": true], timeout: max(commandTimeout, 60))
@@ -281,20 +398,20 @@ public final class WebInspectorClient: @unchecked Sendable {
         }
     }
 
-    public func navigate(to url: String, on query: WebInspectorQuery) throws -> String {
+    public func navigate(to url: String, on query: WebInspectorQuery, authorize: WebInspectorAuthorizer? = nil) throws -> String {
         guard !url.isEmpty else { throw WebInspectorError("navigate needs url.") }
-        return try withPage(query) { s, t in
+        return try withPage(query, authorize: authorize) { s, t in
             _ = try s.evaluate("window.location.href = \(jsString(url))", timeout: commandTimeout)
             return "Went from \(t.url) to \(WebInspectorRedactor.redactURL(url))."
         }
     }
 
-    public func reload(on query: WebInspectorQuery) throws -> String {
-        try withPage(query) { s, t in try s.command("Page.reload", timeout: commandTimeout); return "Reloaded \(t.url)." }
+    public func reload(on query: WebInspectorQuery, authorize: WebInspectorAuthorizer? = nil) throws -> String {
+        try withPage(query, authorize: authorize) { s, t in try s.command("Page.reload", timeout: commandTimeout); return "Reloaded \(t.url)." }
     }
 
-    public func captureScreenshot(on query: WebInspectorQuery) throws -> WebInspectorScreenshot {
-        try withPage(query) { s, _ in
+    public func captureScreenshot(on query: WebInspectorQuery, authorize: WebInspectorAuthorizer? = nil) throws -> WebInspectorScreenshot {
+        try withPage(query, authorize: authorize) { s, _ in
             let eval = try s.evaluate("[innerWidth, innerHeight]", timeout: commandTimeout)
             if eval.bool("wasThrown") == true { throw WebInspectorError("The page failed to report viewport size.") }
             let dims = eval.dict("result")?["value"] as? [Double] ?? [0, 0]
@@ -314,8 +431,9 @@ public final class WebInspectorClient: @unchecked Sendable {
         }
     }
 
-    public func readConsole(on query: WebInspectorQuery, options: WebInspectorCaptureOptions = .init()) throws -> [String] {
-        try withPage(query) { s, _ in
+    public func readConsole(on query: WebInspectorQuery, options: WebInspectorCaptureOptions = .init(),
+                            authorize: WebInspectorAuthorizer? = nil) throws -> [String] {
+        try withPage(query, authorize: authorize) { s, _ in
             try s.collect(domain: "Console", options, timeout: commandTimeout) { m, p in
                 guard m == "Console.messageAdded", let msg = p.dict("message") else { return nil }
                 let source = msg.str("url").map { " (\(WebInspectorRedactor.redactURL($0)):\(msg["line"] ?? 0))" } ?? ""
@@ -325,9 +443,10 @@ public final class WebInspectorClient: @unchecked Sendable {
     }
 
     public func readNetwork(on query: WebInspectorQuery, options: WebInspectorCaptureOptions = .init(),
-                            headers wantHeaders: Bool = false, bodies wantBodies: Bool = false) throws -> [String] {
+                            headers wantHeaders: Bool = false, bodies wantBodies: Bool = false,
+                            authorize: WebInspectorAuthorizer? = nil) throws -> [String] {
         typealias R = WebInspectorRedactor
-        return try withPage(query) { s, _ in
+        return try withPage(query, authorize: authorize) { s, _ in
             let lock = NSLock()
             var urls: [String: String] = [:], bodyIDs: [String] = []
             func hdrs(_ mark: String, _ h: [String: Any]?) -> String {
@@ -368,9 +487,10 @@ public final class WebInspectorClient: @unchecked Sendable {
     }
 
     /// Cookie values are hidden (length only) unless `includeValues` is true.
-    public func readCookies(on query: WebInspectorQuery, name filter: String? = nil, includeValues: Bool = false) throws -> [String] {
+    public func readCookies(on query: WebInspectorQuery, name filter: String? = nil, includeValues: Bool = false,
+                            authorize: WebInspectorAuthorizer? = nil) throws -> [String] {
         let filter = filter?.lowercased()
-        return try withPage(query) { s, _ in
+        return try withPage(query, authorize: authorize) { s, _ in
             let fmt = DateFormatter()
             fmt.dateFormat = "yyyy-MM-dd HH:mm:ss"
             return (try s.command("Page.getCookies", timeout: commandTimeout).dicts("cookies") ?? [])
@@ -397,29 +517,19 @@ public final class WebInspectorClient: @unchecked Sendable {
                            type: p.type.replacingOccurrences(of: "WIRType", with: ""), inspectorAttached: p.inUse)
     }
 
-    private func withPage<T>(_ query: WebInspectorQuery, _ body: (RWIClient, WebInspectorTarget) throws -> T) throws -> T {
-        let device = query.device?.lowercased(), app = query.app?.lowercased()
-        let conns = discoverConnections(device: device)
+    private func withPage<T>(_ query: WebInspectorQuery, authorize: WebInspectorAuthorizer?,
+                             _ body: (RWIClient, WebInspectorTarget) throws -> T) throws -> T {
+        let conns = discoverConnections(device: query.device?.lowercased())
         defer { conns.forEach { $0.client?.close() } }
-        var c = conns.flatMap { cn in cn.apps.flatMap { a in (a.pages ?? []).map { (cn, Self.target(cn, a, $0)) } } }
-        if let d = device { c = c.filter { $0.0.id.lowercased().contains(d) || $0.0.name.lowercased().contains(d) } }
-        if let a = app { c = c.filter { t in [t.1.appName, t.1.bundleID, t.1.appID].contains { $0.lowercased().contains(a) } } }
-        if let p = query.page {
-            let exact = c.filter { $0.1.ref == p }
-            c = exact.isEmpty ? c.filter { $0.1.title.localizedCaseInsensitiveContains(p) || $0.1.url.localizedCaseInsensitiveContains(p) } : exact
-        }
-        guard let pick = c.first else {
-            let errs = conns.compactMap { $0.error }
-            throw WebInspectorError("No page matches. " + (errs.isEmpty ? "List the targets to see the pages." : "Connection errors: " + errs.joined(separator: "; ")))
-        }
-        guard c.count == 1 else {
-            throw WebInspectorError("\(c.count) pages match. Give one ref as the page:\n"
-                + c.map { "  \($0.1.ref) \($0.1.type) \"\($0.1.title)\" \($0.1.url)" }.joined(separator: "\n"))
-        }
-        guard let client = pick.0.client else { throw WebInspectorError("No connection to \(pick.0.name).") }
-        client.openPage(appID: pick.1.appID, pageID: pick.1.pageID)
+        let found = conns.flatMap { cn in cn.apps.flatMap { a in (a.pages ?? []).map { (cn, Self.target(cn, a, $0)) } } }
+        let pick = try Self.resolve(found.map(\.1), query: query, connectionErrors: conns.compactMap { $0.error })
+        guard let conn = found.first(where: { $0.1 == pick })?.0 else { throw WebInspectorError("No connection to \(pick.deviceName).") }
+        // The gate sees the exact page that will be opened; a refusal stops before the page is touched.
+        try authorize?(pick)
+        guard let client = conn.client else { throw WebInspectorError("No connection to \(conn.name).") }
+        client.openPage(appID: pick.appID, pageID: pick.pageID)
         defer { client.closePage(); Thread.sleep(forTimeInterval: 0.1) }
-        return try body(client, pick.1)
+        return try body(client, pick)
     }
 
     // MARK: Discovery

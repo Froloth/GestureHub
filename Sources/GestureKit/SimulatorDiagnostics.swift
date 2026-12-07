@@ -305,3 +305,204 @@ extension DeviceController {
         try SimulatorDiagnostics.seedPhotos(udid: udid, imagePaths: imagePaths, batchSize: batchSize)
     }
 }
+
+// MARK: - Built app discovery (install before launch)
+
+/// One built simulator `.app` found under a build folder (DerivedData or a custom build root).
+public struct SimulatorBuiltApp: Equatable, Sendable {
+    public var path: URL
+    public var bundleID: String
+    /// Product name: the `.app` folder name without the extension.
+    public var name: String
+    /// Build configuration from the products folder, e.g. `Debug` for `Debug-iphonesimulator`.
+    public var configuration: String
+    public var modified: Date
+
+    public init(path: URL, bundleID: String, name: String, configuration: String, modified: Date) {
+        self.path = path
+        self.bundleID = bundleID
+        self.name = name
+        self.configuration = configuration
+        self.modified = modified
+    }
+}
+
+extension SimulatorDiagnostics {
+    /// Folders never searched for built apps (large and never hold a simulator product folder).
+    static let skippedBuildFolders: Set<String> = [
+        "Intermediates.noindex", "Index.noindex", "ModuleCache.noindex", "SourcePackages", "Logs", "node_modules",
+        "checkouts", "repositories", "artifacts", "TextIndex", "SDKStatCaches.noindex",
+    ]
+    static let skippedBuildSuffixes = [".build", ".app", ".appex", ".framework", ".dSYM", ".xcarchive", ".swiftmodule", ".bundle", ".xctest"]
+
+    /// Default search roots: `~/Library/Developer/Xcode/DerivedData` and every folder in `GESTUREHUB_BUILD_ROOTS`
+    /// (colon-separated), so a custom build volume can be searched without hard-coding it.
+    public static func defaultBuildRoots(environment: [String: String] = ProcessInfo.processInfo.environment) -> [URL] {
+        let custom = (environment["GESTUREHUB_BUILD_ROOTS"] ?? "").split(separator: ":").map { URL(fileURLWithPath: String($0), isDirectory: true) }
+        let derived = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Developer/Xcode/DerivedData", isDirectory: true)
+        return custom + [derived]
+    }
+
+    /// Built simulator apps under `roots` (newest first). A products folder is `…/Products/<Configuration>-<platform>simulator`.
+    /// - bundleID: keep only apps with this `CFBundleIdentifier`.
+    /// - scheme: keep only apps whose product name, `CFBundleName`, executable or configuration equals it, or that sit under a
+    ///   folder named `<scheme>` or `<scheme>-…` (DerivedData names project folders `<Project>-<hash>`).
+    /// - maxDepth: how many folder levels below each root to search.
+    public static func findBuiltApps(roots: [URL], bundleID: String? = nil, scheme: String? = nil, maxDepth: Int = 7) -> [SimulatorBuiltApp] {
+        let fm = FileManager.default
+        var found: [SimulatorBuiltApp] = []
+        var seen = Set<String>()
+
+        func children(_ url: URL) -> [URL] {
+            (try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey],
+                                         options: [.skipsHiddenFiles])) ?? []
+        }
+        func isDirectory(_ url: URL) -> Bool { (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+
+        func collect(products: URL, ancestors: [String]) {
+            let configuration = products.lastPathComponent.components(separatedBy: "-").dropLast().joined(separator: "-")
+            for app in children(products) where app.pathExtension == "app" {
+                guard let data = try? Data(contentsOf: app.appendingPathComponent("Info.plist")),
+                      let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+                      let id = plist["CFBundleIdentifier"] as? String else { continue }
+                if let bundleID, id != bundleID { continue }
+                let name = app.deletingPathExtension().lastPathComponent
+                if let scheme {
+                    let names = [name, plist["CFBundleName"] as? String, plist["CFBundleExecutable"] as? String, configuration].compactMap { $0 }
+                    let underScheme = ancestors.contains { $0 == scheme || $0.hasPrefix(scheme + "-") }
+                    guard names.contains(scheme) || underScheme else { continue }
+                }
+                let path = app.standardizedFileURL
+                guard seen.insert(path.path).inserted else { continue }
+                let modified = (try? app.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                found.append(SimulatorBuiltApp(path: path, bundleID: id, name: name, configuration: configuration, modified: modified))
+            }
+        }
+
+        func walk(_ url: URL, depth: Int, ancestors: [String]) {
+            guard depth <= maxDepth else { return }
+            for child in children(url) where isDirectory(child) {
+                let name = child.lastPathComponent
+                if skippedBuildFolders.contains(name) || skippedBuildSuffixes.contains(where: { name.hasSuffix($0) }) { continue }
+                if url.lastPathComponent == "Products", name.hasSuffix("simulator") {
+                    collect(products: child, ancestors: ancestors)
+                } else {
+                    walk(child, depth: depth + 1, ancestors: ancestors + [name])
+                }
+            }
+        }
+
+        for root in roots where isDirectory(root) { walk(root, depth: 1, ancestors: []) }
+        return found.sorted { ($0.modified, $1.path.path) > ($1.modified, $0.path.path) }
+    }
+
+    /// Whether `bundleID` is installed on the simulator.
+    public static func isInstalled(udid: String, bundleID: String) -> Bool {
+        (try? Shell.run(Shell.simctl, ["get_app_container", udid, bundleID, "app"])) != nil
+    }
+
+    /// Installs the newest matching built app when `bundleID` is missing (or when `reinstall` is true), then launches it.
+    /// Returns the installed app (nil when it was already installed) and `simctl launch` output (`<bundle>: <pid>`).
+    @discardableResult
+    public static func installIfNeededAndLaunch(udid: String, bundleID: String, scheme: String? = nil, roots: [URL]? = nil,
+                                                reinstall: Bool = false) throws -> (installed: SimulatorBuiltApp?, launch: String) {
+        var installed: SimulatorBuiltApp?
+        if reinstall || !isInstalled(udid: udid, bundleID: bundleID) {
+            let searched = roots ?? defaultBuildRoots()
+            guard let app = findBuiltApps(roots: searched, bundleID: bundleID, scheme: scheme).first else {
+                throw GestureHubError("\(bundleID) is not installed on \(udid) and no built simulator .app\(scheme.map { " for scheme \($0)" } ?? "") "
+                    + "was found under \(searched.map(\.path).joined(separator: ", ")). Build it for the simulator first, "
+                    + "or pass --build-root <folder> (or set GESTUREHUB_BUILD_ROOTS).")
+            }
+            try Shell.run(Shell.simctl, ["install", udid, app.path.path])
+            installed = app
+        }
+        let output = try Shell.run(Shell.simctl, ["launch", udid, bundleID]).trimmingCharacters(in: .whitespacesAndNewlines)
+        return (installed, output)
+    }
+}
+
+// MARK: - Video recording
+
+extension SimulatorDiagnostics {
+    public static let recordingCodecs = ["hevc", "h264"]
+    public static let recordingSecondsRange: ClosedRange<TimeInterval> = 0.5...600
+
+    /// `simctl io <udid> recordVideo` arguments. `display` is a screen ID or name (foldables: the lit screen).
+    public static func recordVideoArguments(udid: String, path: String, codec: String = "hevc", display: String? = nil,
+                                            force: Bool = true) -> [String] {
+        ["io", udid, "recordVideo", "--codec=\(codec)"] + (display.map { ["--display=\($0)"] } ?? []) + (force ? ["--force"] : []) + [path]
+    }
+
+    /// Recording needs a booted simulator. `isBooted` is nil when the UDID is not a known simulator.
+    public static func requireBootedForRecording(udid: String, isBooted: Bool?) throws {
+        guard let isBooted else { throw GestureHubError("No simulator with UDID \(udid). List them with gesturectl list.") }
+        guard isBooted else {
+            throw GestureHubError("Simulator \(udid) is not booted, so there is nothing to record. Boot it first (within the simulator budget) and retry.")
+        }
+    }
+
+    /// Records the screen for `seconds` (0.5...600) or until `cancel` is set, then stops with SIGINT so simctl finalizes the movie.
+    /// Fails when simctl exits before it reports `Recording started`, or when no movie file is left behind.
+    @discardableResult
+    public static func recordVideo(udid: String, path: String, seconds: TimeInterval, codec: String = "hevc", display: String? = nil,
+                                   cancel: CancellationFlag? = nil, onStarted: (() -> Void)? = nil) throws -> URL {
+        guard recordingCodecs.contains(codec) else { throw GestureHubError("codec must be one of: \(recordingCodecs.joined(separator: ", "))") }
+        let duration = seconds.isFinite ? min(max(seconds, recordingSecondsRange.lowerBound), recordingSecondsRange.upperBound) : 10
+        let url = URL(fileURLWithPath: path).standardizedFileURL
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: Shell.simctl)
+        task.arguments = recordVideoArguments(udid: udid, path: url.path, codec: codec, display: display)
+        task.standardOutput = FileHandle.nullDevice
+        let err = Pipe()
+        task.standardError = err
+
+        final class Log: @unchecked Sendable {
+            let lock = NSLock()
+            var text = ""
+            func append(_ s: String) { lock.withLock { text += s } }
+            var value: String { lock.withLock { text } }
+        }
+        let log = Log()
+        let started = DispatchSemaphore(value: 0)
+        let startedFlag = CancellationFlag()
+        err.fileHandleForReading.readabilityHandler = { handle in
+            let data = handle.availableData
+            guard !data.isEmpty else { return }
+            log.append(String(decoding: data, as: UTF8.self))
+            if !startedFlag.isCancelled, log.value.contains("Recording started") {
+                startedFlag.cancel()
+                started.signal()
+            }
+        }
+        let exited = DispatchSemaphore(value: 0)
+        task.terminationHandler = { _ in exited.signal(); started.signal() }
+        try task.run()
+        defer {
+            err.fileHandleForReading.readabilityHandler = nil
+            if task.isRunning { task.terminate() }
+        }
+
+        _ = started.wait(timeout: .now() + 20)
+        guard task.isRunning, startedFlag.isCancelled else {
+            if task.isRunning { task.interrupt() }
+            _ = exited.wait(timeout: .now() + 5)
+            let detail = log.value.trimmingCharacters(in: .whitespacesAndNewlines)
+            throw GestureHubError("Recording did not start on \(udid)" + (detail.isEmpty ? "." : ": \(detail)"))
+        }
+        onStarted?()
+        let deadline = Date().addingTimeInterval(duration)
+        while Date() < deadline, task.isRunning, cancel?.isCancelled != true {
+            Thread.sleep(forTimeInterval: min(0.1, max(0, deadline.timeIntervalSinceNow)))
+        }
+        if task.isRunning { task.interrupt() }
+        guard exited.wait(timeout: .now() + 30) == .success else {
+            throw GestureHubError("simctl did not finish the movie within 30 seconds: \(url.path)")
+        }
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            let detail = log.value.trimmingCharacters(in: .whitespacesAndNewlines)
+            throw GestureHubError("No movie was written to \(url.path)" + (detail.isEmpty ? "." : ": \(detail)"))
+        }
+        return url
+    }
+}

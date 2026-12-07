@@ -21,6 +21,8 @@ public final class GestureMCPServer: @unchecked Sendable {
     public let identity: AgentIdentity
     let handoffs: HandoffStore
     let budget: SimulatorBudgetInspector
+    /// Devices the budget sees. nil: read them from the simulator hub. Tests inject a fixture so no host state leaks in.
+    let budgetDevices: (() throws -> [SimulatorBudgetDevice])?
 
     private var hubStorage: SimulatorHub?
     private var controllers: [String: DeviceController] = [:]
@@ -29,8 +31,10 @@ public final class GestureMCPServer: @unchecked Sendable {
 
     // Physical devices: one manager and one XCTest session per device for the whole MCP session.
     private let physicalQueue = DispatchQueue(label: "gesturehub.mcp.physical")
+    /// The one physical device this session allowed (`physical allow`). WebInspector device actions also check it.
+    let physicalAllowance: PhysicalDeviceAllowanceStore
     private lazy var physical: PhysicalDeviceManager = {
-        let manager = PhysicalDeviceManager()
+        let manager = PhysicalDeviceManager(allowance: physicalAllowance)
         manager.allowance.onRelease = { [weak self] id in
             guard let self else { return }
             if let session = self.xctestSessions.removeValue(forKey: id) {
@@ -40,17 +44,27 @@ public final class GestureMCPServer: @unchecked Sendable {
         return manager
     }()
     private var xctestSessions: [UUID: PhysicalXCTestSession] = [:]
-    private lazy var webInspector = WebInspectorClient()
+    private let webInspector: WebInspectorBackend
 
+    /// - Parameters:
+    ///   - budget, budgetDevices: injected by tests; default to the live inspector and the simulator hub.
+    ///   - webInspector: injected by tests; defaults to `WebInspectorClient()`.
+    ///   - physicalAllowance: the session's physical-device allowlist (shared with the `physical` tool).
     public init(hub: SimulatorHub?, owner: String, legacyTools: Bool = false, store: LeaseStore = .shared,
-                identity: AgentIdentity = .detectedFromEnvironment(), output: ((Data) -> Void)? = nil) {
+                identity: AgentIdentity = .detectedFromEnvironment(), output: ((Data) -> Void)? = nil,
+                budget: SimulatorBudgetInspector? = nil, budgetDevices: (() throws -> [SimulatorBudgetDevice])? = nil,
+                webInspector: WebInspectorBackend? = nil,
+                physicalAllowance: PhysicalDeviceAllowanceStore = PhysicalDeviceAllowanceStore()) {
         self.hubStorage = hub
         self.owner = owner
         self.legacyTools = legacyTools
         self.store = store
         self.identity = identity
         self.handoffs = HandoffStore(directory: store.directory, leases: store)
-        self.budget = SimulatorBudgetInspector(directory: store.directory)
+        self.budget = budget ?? SimulatorBudgetInspector(directory: store.directory)
+        self.budgetDevices = budgetDevices
+        self.webInspector = webInspector ?? WebInspectorClient()
+        self.physicalAllowance = physicalAllowance
         self.write = output ?? { try? FileHandle.standardOutput.write(contentsOf: $0) }
     }
 
@@ -308,8 +322,8 @@ public final class GestureMCPServer: @unchecked Sendable {
                  ["action": e(libraryActions), "available": b, "include_beta": b, "family": s, "runtime": s, "name": s, "device_type": s,
                   "boot": b, "platform": e(SimPlatform.allCases.map(\.rawValue)), "build": s, "dry_run": b, "job_id": s],
                  ["action"]),
-            tool("webinspector", "WKWebView inspector (sim/USB; secrets redacted): list, eval(code,await), navigate, reload, screenshot, console, network, cookies.",
-                 ["action": e(webActions), "device": s, "app": s, "page": s, "code": s, "await": b, "url": s, "seconds": n, "reload": b,
+            tool("webinspector", "WKWebView inspector (sim/USB; secrets redacted): list, eval(code,await), navigate, reload, screenshot, console, network, cookies. Non-list: sim needs your lease token, USB device needs physical allow.",
+                 ["action": e(webActions), "token": s, "device": s, "app": s, "page": s, "code": s, "await": b, "url": s, "seconds": n, "reload": b,
                   "headers": b, "bodies": b, "name": s, "values": b],
                  ["action"]),
             tool("physical", "Real iPhone/iPad/Watch: allow(device UUID) first; screenshot|tap|swipe|button|type|sensor_replay|xctest_* (locked/landscape refused).",
@@ -406,9 +420,9 @@ public final class GestureMCPServer: @unchecked Sendable {
 
     private func acquire(_ args: [String: Any], withIdentity: Bool) throws -> DeviceLease {
         let hub = try hub()
+        let (ttl, wait) = Self.leaseBounds(args)
         var request = LeaseStore.Request(udid: "", owner: owner, purpose: Self.optionalString(args, "purpose") ?? Self.optionalString(args, "note"), kind: .agent,
-                                         ttl: Self.double(args, "ttl_seconds") ?? 900, pid: getpid(),
-                                         wait: Self.double(args, "wait_seconds") ?? 60,
+                                         ttl: ttl, pid: getpid(), wait: wait,
                                          identity: withIdentity ? identity : nil)
         let boot = Self.bool(args, "boot") ?? true
         let lease: DeviceLease
@@ -431,6 +445,13 @@ public final class GestureMCPServer: @unchecked Sendable {
         }
         keepers[lease.token] = LeaseKeeper(store: store, token: lease.token, ttl: request.ttl)
         return lease
+    }
+
+    /// `ttl_seconds` (default 900) clamped to 5...86_400 and `wait_seconds` (default 60) clamped to 0...3_600.
+    /// Non-finite or non-numeric values fall back to the defaults (`double` already drops NaN and ±Infinity).
+    static func leaseBounds(_ args: [String: Any]) -> (ttl: TimeInterval, wait: TimeInterval) {
+        (LeaseStore.clampTTL(double(args, "ttl_seconds") ?? LeaseStore.defaultTTL),
+         LeaseStore.clampWait(double(args, "wait_seconds") ?? 60))
     }
 
     private func dropLease(token: String) {
@@ -476,7 +497,9 @@ public final class GestureMCPServer: @unchecked Sendable {
 
     func budgetJSON() -> [String: Any] {
         let snapshot: SimulatorBudgetSnapshot
-        if let hub = try? hub() {
+        if let budgetDevices {
+            snapshot = budget.snapshot(devices: (try? budgetDevices()) ?? [], store: store)
+        } else if let hub = try? hub() {
             snapshot = budget.snapshot(hub: hub, store: store)
         } else {
             snapshot = budget.snapshot(devices: [], store: store)
@@ -951,34 +974,82 @@ public final class GestureMCPServer: @unchecked Sendable {
     private func webInspectorTool(_ action: String, _ args: [String: Any]) throws -> Output {
         let query = WebInspectorQuery(device: Self.optionalString(args, "device"), app: Self.optionalString(args, "app"),
                                       page: Self.optionalString(args, "page"))
-        let client = webInspector
         let capture = WebInspectorCaptureOptions(seconds: min(60, max(0.5, Self.double(args, "seconds") ?? 5)),
                                                  reload: Self.bool(args, "reload") ?? false, url: Self.optionalString(args, "url"))
+        let webAction: WebInspectorAction
         switch action {
         case "list":
-            return .object(Self.plain(client.listTargets(device: query.device)) as? [String: Any] ?? [:])
-        case "eval":
-            return .text(try client.evaluateJS(try Self.string(args, "code"), awaitPromise: Self.bool(args, "await") ?? false, on: query))
-        case "navigate":
-            return .text(try client.navigate(to: try Self.string(args, "url"), on: query))
-        case "reload":
-            return .text(try client.reload(on: query))
-        case "screenshot":
-            let shot = try client.captureScreenshot(on: query)
-            let (data, mime) = Self.reencodeJPEG(shot.imageData, maxSide: nil) ?? (shot.imageData, shot.mimeType)
-            return .image(data, mime: mime, note: "viewport \(shot.width)x\(shot.height) css px, \(data.count)B")
-        case "console":
-            let lines = try client.readConsole(on: query, options: capture)
-            return .text(lines.isEmpty ? "No console messages" : lines.joined(separator: "\n"))
-        case "network":
-            let lines = try client.readNetwork(on: query, options: capture, headers: Self.bool(args, "headers") ?? false,
-                                               bodies: Self.bool(args, "bodies") ?? false)
-            return .text(lines.isEmpty ? "No network events" : lines.joined(separator: "\n"))
-        case "cookies":
-            let lines = try client.readCookies(on: query, name: Self.optionalString(args, "name"), includeValues: Self.bool(args, "values") ?? false)
-            return .text(lines.isEmpty ? "No cookies" : lines.joined(separator: "\n"))
+            // Read-only: lists pages without opening any of them.
+            guard case .listing(let listing) = try webInspector.perform(.listTargets, on: query, authorize: nil) else {
+                throw GestureHubError("webinspector list returned no listing")
+            }
+            return .object(Self.plain(listing) as? [String: Any] ?? [:])
+        case "eval": webAction = .evaluateJS(code: try Self.string(args, "code"), awaitPromise: Self.bool(args, "await") ?? false)
+        case "navigate": webAction = .navigate(url: try Self.string(args, "url"))
+        case "reload": webAction = .reload
+        case "screenshot": webAction = .captureScreenshot
+        case "console": webAction = .readConsole(capture)
+        case "network": webAction = .readNetwork(capture, headers: Self.bool(args, "headers") ?? false, bodies: Self.bool(args, "bodies") ?? false)
+        case "cookies": webAction = .readCookies(name: Self.optionalString(args, "name"), includeValues: Self.bool(args, "values") ?? false)
         default:
             throw unknown("webinspector", action, Self.webActions)
+        }
+        // The backend resolves exactly one page (no match or several matches is an error) and calls the gate with it
+        // before it opens the page, so no action runs on a target this session may not touch.
+        let token = Self.optionalString(args, "token")
+        let result = try webInspector.perform(webAction, on: query) { [self] target in
+            try self.authorizeWebInspector(target, token: token)
+        }
+        switch result {
+        case .listing(let listing):
+            return .object(Self.plain(listing) as? [String: Any] ?? [:])
+        case .text(let text):
+            return .text(text)
+        case .lines(let lines):
+            let empty: String
+            switch action {
+            case "console": empty = "No console messages"
+            case "network": empty = "No network events"
+            default: empty = "No cookies"
+            }
+            return .text(lines.isEmpty ? empty : lines.joined(separator: "\n"))
+        case .screenshot(let shot):
+            let (data, mime) = Self.reencodeJPEG(shot.imageData, maxSide: nil) ?? (shot.imageData, shot.mimeType)
+            return .image(data, mime: mime, note: "viewport \(shot.width)x\(shot.height) css px, \(data.count)B")
+        }
+    }
+
+    /// Access gate for every webinspector action except `list`.
+    /// - Simulator page: this session must hold the simulator's lease (`token`, or any live lease of this process),
+    ///   and the simulator must not be protected.
+    /// - USB device page: the device must be the one this session allowed with `physical allow`.
+    func authorizeWebInspector(_ target: WebInspectorTarget, token: String?) throws {
+        let id = target.connectionID
+        switch target.connectionKind {
+        case .simulator:
+            if store.protections().contains(where: { $0.udid.caseInsensitiveCompare(id) == .orderedSame }) {
+                throw GestureHubError("webinspector refused: simulator \(id) is protected")
+            }
+            let lease: DeviceLease
+            if let token {
+                lease = try requireOwnLease(token: token)
+                guard lease.udid.caseInsensitiveCompare(id) == .orderedSame else {
+                    throw LeaseError.wrongDevice(token: token, leased: lease.udid, requested: id)
+                }
+            } else {
+                let pid = getpid()
+                guard let own = store.leases().first(where: { $0.pid == pid && $0.udid.caseInsensitiveCompare(id) == .orderedSame }) else {
+                    throw GestureHubError("webinspector refused: simulator \(id) is not leased by this session; device acquire it first and pass token")
+                }
+                lease = own
+            }
+            try store.validate(token: lease.token, udid: lease.udid, extend: 900)
+        case .device:
+            guard let allowed = physicalAllowance.allowedDevice,
+                  allowed.identifier.uuidString.caseInsensitiveCompare(id) == .orderedSame
+                    || allowed.hardwareUDID.map({ $0.caseInsensitiveCompare(id) == .orderedSame }) == true else {
+                throw GestureHubError("webinspector refused: device \(id) is not allowed in this session; physical allow it first")
+            }
         }
     }
 
@@ -999,6 +1070,10 @@ public final class GestureMCPServer: @unchecked Sendable {
         try Self.offMain(queue: physicalQueue, body)
     }
 
+    /// Runs `body` on `queue` and waits for it. On the main thread the wait turns the main run loop (default mode), so run loop
+    /// sources and, at top level, main-queue blocks keep running; it never blocks main on a bare semaphore.
+    /// Note: when the caller is itself inside a main-queue block, CF does not drain the main dispatch queue re-entrantly, so a
+    /// body that waits on `DispatchQueue.main` work from there can still stall; call it from top level or a background thread.
     public static func offMain<T>(queue: DispatchQueue = .global(qos: .userInitiated), _ body: @escaping () throws -> T) throws -> T {
         let box = GestureMCPBox<Result<T, Error>>()
         let done = DispatchSemaphore(value: 0)

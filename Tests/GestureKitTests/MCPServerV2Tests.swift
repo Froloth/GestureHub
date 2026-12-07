@@ -116,18 +116,44 @@ private func expectSummary(_ text: String, sourceLocation: SourceLocation = #_so
     #expect(text.count <= GestureMCPServer.summaryLimit, "summary is \(text.count) chars", sourceLocation: sourceLocation)
 }
 
+/// Budget server on fixtures only: fake RAM/disk/process table/claims and a fixed device list, never the host's
+/// `~/.agent-device` claims, `ps` output or simulators.
+private func budgetServer(devices: [SimulatorBudgetDevice], claims: [Data?] = [], memoryGiB: UInt64 = 16) -> GestureMCPServer {
+    let store = tempStore()
+    let gib: UInt64 = 1 << 30
+    let environment = SimulatorBudgetEnvironment(
+        memoryBytes: { memoryGiB * gib }, freeDiskBytes: { 100 * Int64(gib) }, processes: { [] }, claimFiles: { claims },
+        isProcessAlive: { _ in true }, ownPID: 999_999)
+    return GestureMCPServer(hub: nil, owner: "mcp-test", store: store,
+                            identity: AgentIdentity(agentName: "test", provider: "local", sessionID: "mcp-test-session"),
+                            budget: SimulatorBudgetInspector(directory: store.directory, environment: environment),
+                            budgetDevices: { devices })
+}
+
 @Test func deviceBudgetReturnsStructuredContentAndSummaryText() {
-    let result = call(server(), "device", ["action": "budget"])
+    let devices = [SimulatorBudgetDevice(udid: "SIM-BOOTED", name: "Fixture Phone", isBooted: true),
+                   SimulatorBudgetDevice(udid: "SIM-OFF", name: "Fixture Pad", isBooted: false)]
+    let claim = try! JSONSerialization.data(withJSONObject: ["device": ["id": "SIM-BOOTED", "kind": "simulator"], "ownerPid": 4242,
+                                                             "session": "fixture-session"])
+    let result = call(budgetServer(devices: devices, claims: [claim]), "device", ["action": "budget"])
     #expect(result["isError"] as? Bool == false)
     let structured = result["structuredContent"] as? [String: Any]
     let limits = structured?["limits"] as? [String: Any]
     for key in ["ceiling", "max_booted", "memory_gib", "free_disk_gib", "automatic"] { #expect(limits?[key] != nil, "limits.\(key)") }
-    #expect(structured?["booted"] is [Any])
-    #expect(structured?["previews"] is [Any])
-    #expect(structured?["can_boot"] is Bool)
-    #expect(structured?["total_booted"] is Int)
-    #expect(structured?["unreadable_claims"] is Int)
-    #expect(structured?["process_scan_failed"] is Bool)
+    // 16 GiB fixture → ceiling 2, one default slot; exactly the fixture's booted device is counted.
+    #expect(limits?["ceiling"] as? Int == 2)
+    #expect(limits?["max_booted"] as? Int == 1)
+    #expect(limits?["memory_gib"] as? Int == 16)
+    #expect(limits?["free_disk_gib"] as? Int == 100)
+    let booted = structured?["booted"] as? [[String: Any]]
+    #expect(booted?.count == 1)
+    #expect(booted?.first?["udid"] as? String == "SIM-BOOTED")
+    #expect(booted?.first?["owners"] as? [String] == ["agentDevice:fixture-session"])
+    #expect((structured?["previews"] as? [Any])?.isEmpty == true)
+    #expect(structured?["can_boot"] as? Bool == false)
+    #expect(structured?["total_booted"] as? Int == 1)
+    #expect(structured?["unreadable_claims"] as? Int == 0)
+    #expect(structured?["process_scan_failed"] as? Bool == false)
     let text = firstText(result)
     print("device budget summary: \(text)")
     expectSummary(text)
@@ -195,8 +221,98 @@ private func expectSummary(_ text: String, sourceLocation: SourceLocation = #_so
 }
 
 @Test func offMainRunsBodyOffTheMainThread() throws {
+    // Called off the main thread: plain semaphore wait.
+    #expect(!Thread.isMainThread)
     let onMain = try GestureMCPServer.offMain { Thread.isMainThread }
     #expect(onMain == false)
+
+    // Called ON the main thread: the body still runs off main, and while it runs offMain keeps the main run loop turning.
+    // The body blocks on work scheduled on the main run loop; a plain semaphore wait on main would never run that work
+    // and the bounded wait inside the body would time out (mainRunLoopServed == false).
+    // (Inside a main-queue block CF does not drain the main dispatch queue re-entrantly, so the probe is a run loop block.)
+    let outcome = DispatchQueue.main.sync { () -> (calledOnMain: Bool, bodyOnMain: Bool, mainRunLoopServed: Bool)? in
+        let calledOnMain = Thread.isMainThread
+        let inner = try? GestureMCPServer.offMain { () -> (Bool, Bool) in
+            let served = DispatchSemaphore(value: 0)
+            let ranOnMain = GestureMCPFlag()
+            RunLoop.main.perform(inModes: [.default]) {
+                if Thread.isMainThread { ranOnMain.set() }
+                served.signal()
+            }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
+            let ok = served.wait(timeout: .now() + 10) == .success
+            return (Thread.isMainThread, ok && ranOnMain.isSet)
+        }
+        return inner.map { (calledOnMain, $0.0, $0.1) }
+    }
+    let result = try #require(outcome)
+    #expect(result.calledOnMain)
+    #expect(result.bodyOnMain == false)
+    #expect(result.mainRunLoopServed)
+
+    // Errors thrown by the body come back to the caller on the main thread too.
+    let thrown = DispatchQueue.main.sync { () -> Bool in
+        do {
+            _ = try GestureMCPServer.offMain { () -> Int in throw GestureHubError("boom") }
+            return false
+        } catch {
+            return "\(error)".contains("boom")
+        }
+    }
+    #expect(thrown)
+}
+
+@Test func axDeltaStoreConcurrentDescribeKeepsOneBaselinePerClientAndDevice() {
+    let clients = ["c0", "c1", "c2"], devices = ["SIM-0", "SIM-1", "SIM-2", "SIM-3", "SIM-4"]
+    let keys = clients.flatMap { c in devices.map { (client: c, udid: $0) } }
+    #expect(keys.count == 15)
+    func snapshot(_ udid: String) -> SimulatorAXSnapshot {
+        let elements = (0..<4).map { i in
+            SimulatorAXElement(index: i, role: "StaticText", label: "\(udid)-\(i)", frame: CGRect(x: 0, y: CGFloat(i) * 30, width: 200, height: 20),
+                               screenSize: CGSize(width: 400, height: 800))
+        }
+        return SimulatorAXSnapshot(udid: udid, screenSize: CGSize(width: 400, height: 800), elements: elements)
+    }
+    let store = SimulatorAXDeltaStore(capacity: 64)
+    let iterations = 600
+    final class Results: @unchecked Sendable {
+        let lock = NSLock()
+        var items: [(key: Int, text: String)] = []
+        func add(_ key: Int, _ text: String) { lock.withLock { items.append((key, text)) } }
+    }
+    let results = Results()
+    DispatchQueue.concurrentPerform(iterations: iterations) { i in
+        let k = i % keys.count
+        results.add(k, store.describe(snapshot: snapshot(keys[k].udid), client: keys[k].client))
+    }
+    let all = results.lock.withLock { results.items }
+    #expect(all.count == iterations)
+    for (k, key) in keys.enumerated() {
+        let texts = all.filter { $0.key == k }.map(\.text)
+        #expect(texts.count == iterations / keys.count)
+        let full = snapshot(key.udid).fullText
+        #expect(!full.isEmpty)
+        // Exactly the first describe per (client, device) is the full tree; every later one sees no change.
+        #expect(texts.filter { $0 == full }.count == 1, "\(key)")
+        #expect(texts.filter { $0 == SimulatorAXDeltaStore.noChange }.count == texts.count - 1, "\(key)")
+        #expect(store.describe(snapshot: snapshot(key.udid), client: key.client) == SimulatorAXDeltaStore.noChange)
+    }
+    // Concurrent resets leave each (client, device) either reset (full tree) or unchanged, never a stale diff.
+    DispatchQueue.concurrentPerform(iterations: 60) { i in
+        store.reset(client: clients[i % clients.count], udid: devices[i % devices.count])
+    }
+    for key in keys {
+        #expect(store.describe(snapshot: snapshot(key.udid), client: key.client) == snapshot(key.udid).fullText)
+    }
+}
+
+@Test func leaseBoundsClampTTLAndWaitArguments() {
+    #expect(GestureMCPServer.leaseBounds([:]) == (900, 60))
+    #expect(GestureMCPServer.leaseBounds(["ttl_seconds": 0, "wait_seconds": -1]) == (5, 0))
+    #expect(GestureMCPServer.leaseBounds(["ttl_seconds": -1, "wait_seconds": 1e9]) == (5, 3_600))
+    #expect(GestureMCPServer.leaseBounds(["ttl_seconds": Double.nan, "wait_seconds": Double.infinity]) == (900, 60))
+    #expect(GestureMCPServer.leaseBounds(["ttl_seconds": "1e9", "wait_seconds": "nan"]) == (86_400, 60))
+    #expect(GestureMCPServer.leaseBounds(["ttl_seconds": 120, "wait_seconds": 5]) == (120, 5))
 }
 
 // MARK: Review regression tests
