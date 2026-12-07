@@ -8,9 +8,10 @@ restore the previous value.
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119 and RFC 8174.
 
 Status of this document: the package builds and its unit suite passes on macOS 27.2.1, Xcode 27.2
-(27B48), arm64. The package is not linked into `GestureHub.app` or `gesturectl` yet; that is #23.
-**A live capture against a booted Simulator is not measured** in this change (see
-[Verification](#verification)).
+(27B48), arm64. It is linked into the `GestureHub.app` target only (menu **기기 › 3D 뷰 검사…**,
+⇧⌥⌘I); `gesturectl` and `GestureKit` do not link it. Opening the window captures nothing; a capture
+starts only from the window's explicit command. One live run against a debug-signed fixture on an
+iPhone 18 Pro Simulator (iOS 27.2, 24B114) is recorded in [Live run](#live-run-23).
 
 ## Contents
 
@@ -314,7 +315,8 @@ Files the helper writes outside its scratch directory:
 | Path | Content |
 | --- | --- |
 | `~/Library/Application Support/GestureHub/view-edit-ledger/` | Per-target operation ledger, so an interrupted edit is recognized by the next run. |
-| `~/Library/Application Support/GestureHub/view-inspector/claims.json` | Read only, and only by the optional recording relaunch. It names the process that holds the device. Writing it from the host's device lease is the host's job (#23). |
+| `~/Library/Application Support/GestureHub/view-inspector/claims.json` | Read only, and only by the optional recording relaunch. It names the process that holds the device. The app does not enable the recording relaunch, so it does not write this file. |
+| `~/Library/Application Support/GestureHub/view-inspector/resident-<hash>/` | Written by the app, not by the package: the resident image, built on the first explicit capture when the app bundle carries none. `<hash>` covers the helper files and `xcodebuild -version`, so a new toolchain or helper builds a new image. |
 
 ## Verification
 
@@ -334,10 +336,52 @@ presenter without views, and helper processes are `/bin/sh`, `/bin/sleep`, `/usr
 | Deadline, forced kill, process-group reaping, cooperative cancel | `ProcessWatchdogTests.swift` | unit with real child processes |
 | Controller and interactor: nothing starts without an explicit trigger; refusals; edit, restore, invalidation, cancel, close | `InspectorLifetimeTests.swift` | unit (injected backend and host) |
 
-Not measured in this change:
+### Live run (#23)
 
-- A capture, an edit or a restore against a booted Simulator app (LLDB attach, resident image
-  load, textures, SwiftUI graph). Deferred to #23.
+Host as above. Target: a debug-signed UIKit + `WKWebView` fixture app (`get-task-allow`), iPhone 18
+Pro Simulator, iOS 27.2 (24B114), the only booted Simulator. The driver called the package API in
+the same order as the app (admission off the main thread, scope, resident build, capture, edit,
+restore, release). `lldb`, `debugserver` and `capture.py` processes counted 0 between operations
+and after the run.
+
+| Step | Result | Time |
+| --- | --- | --- |
+| Admission of SpringBoard | Refused: `System apps and Simulator runtime processes cannot be inspected.` (capture also refused) | 2 ms |
+| Admission of the fixture | Admitted | 7 ms |
+| Resident image build (first time) | Built | 2.3 s |
+| Capture 1 (cold) | `success`, 17 nodes, `UILabel` and `WKWebView` present, 15 textures | 9.8 s |
+| Captures 2–4 | `success`, 22 nodes, 0 textures | 8.1–8.7 s |
+| Edit `alpha` 1 → 0.4 | `appliedObserved`, undo token, `cleanupVerified`; box pixel `[0,136,255]` → `[153,207,255]` | 8.2 s |
+| Restore (expected value matches) | `appliedObserved`; pixel back to `[0,136,255]` | 8.2 s |
+| Edit with a stale expected value (0.3, live 1.0) | `conflict`, `notEntered` | 8.1 s |
+| Edit 1 → 0.5, then the app itself sets 0.75, then restore | Restore `conflict`, `notEntered`, observed 0.75; capture 4 reads 0.75 | 8.0 s |
+| Release after each capture | `success`, `cleanupVerified` | 8.0–8.6 s |
+
+The same API against the iPhone Duo runtime (iOS 27.2, 24B91016s) admits the fixture and then ends
+with `unsupported` ("Unsupported Simulator runtime", `neverDispatched: true`, 556 ms): the helper
+pins runtime build 24B114.
+
+Defects found by the live run and fixed with regression tests:
+
+- The resident export check counted a non-external lambda symbol inside
+  `gesturehub_resident_submit_v2` as a second export, so every edit and release after a capture
+  was refused with `duplicate/unknown resident exports; target restart required`
+  (`HelperResourceTests.testResidentExportCheckIgnoresNonExternalSymbols`).
+- UIKit stores `alpha` as a 32-bit float. A request for 0.4 read back as 0.40000000596046448, so
+  every edit to a value that a `Float` cannot hold exactly ended `outcomeUncertain` without an
+  undo token, and the following release ended `cleanupFailed`. Requests now carry the value
+  rounded through `Float` (`ViewEditableValue.canonical`;
+  `SnapshotModelTests.testAlphaRequestsUseTheValueUIKitReadsBack`).
+
+App self-test: `GESTUREHUB_UDID=<UDID> GestureHub --view-inspector-selftest` opens the window
+through the menu path and checks that the phase stays `idle`, that no `lldb`, `debugserver` or
+Python child exists after 3 s and after close, and that the app in front is neither traced nor
+stopped. It passed with the fixture in front (8/8).
+
+Not measured:
+
+- `hidden` edits, the SwiftUI graph of a SwiftUI target, and textures on a warm capture (captures
+  2–4 returned 0 textures).
 - The inspector window on screen, VoiceOver and keyboard traversal of the window.
 - The SwiftUI recording relaunch and its `claims.json` admission.
 - Behavior on any Xcode or runtime other than the pinned tuple (the helper refuses them by design).

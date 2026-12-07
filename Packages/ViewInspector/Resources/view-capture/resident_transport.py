@@ -14,11 +14,22 @@ def submission(address, folder):
     p.scalar(address, 1); p.absolute(str(folder))
     return '(int)((int (*)(const char *))0x%x)(%s)' % (address, json.dumps(str(folder)))
 
+def resident_exports(contexts):
+    """Exported `gesturehub_resident_*` functions only. A prefix search also returns code that is not an export,
+    such as the C++ lambda inside the entry (`gesturehub_resident_submit_v2::$_0::operator()`, a non-external
+    symbol of the same image); counting it refused every operation after the image was loaded."""
+    out = []
+    for i in range(contexts.GetSize()):
+        ctx = contexts.GetContextAtIndex(i); sym = ctx.GetSymbol()
+        if sym.IsValid() and not sym.IsExternal(): continue
+        out.append(ctx)
+    return out
+
 def verify_resident_exports(target, lldb, image, image_uuid):
-    exports = target.FindGlobalFunctions('gesturehub_resident_', 16, lldb.eMatchTypeStartsWith)
-    p.require(exports.GetSize() <= 1, 'duplicate/unknown resident exports; target restart required')
-    if exports.GetSize():
-        ctx = exports.GetContextAtIndex(0); mod = ctx.GetModule(); name = ctx.GetFunction().GetName() or ctx.GetSymbol().GetName()
+    exports = resident_exports(target.FindGlobalFunctions('gesturehub_resident_', 16, lldb.eMatchTypeStartsWith))
+    p.require(len(exports) <= 1, 'duplicate/unknown resident exports; target restart required')
+    if exports:
+        ctx = exports[0]; mod = ctx.GetModule(); name = ctx.GetFunction().GetName() or ctx.GetSymbol().GetName()
         p.require(name == 'gesturehub_resident_submit_v2' and (mod.GetUUIDString() or '').upper() == image_uuid.upper()
                   and Path(str(mod.GetFileSpec())).resolve() == Path(image), 'unknown resident ABI/image; no second load; target restart required')
 

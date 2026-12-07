@@ -1,4 +1,4 @@
-# Pull request and main-branch checks: plugin packaging, both Swift packages, the simulator helper and the device runner.
+# Pull request and main-branch checks: plugin packaging, the root and local Swift packages, the simulator helper and the device runner.
 name: CI
 
 on:
@@ -36,6 +36,10 @@ jobs:
       - name: Test SensorReplay package
         run: swift test
         working-directory: Packages/SensorReplay
+
+      - name: Test ViewInspector package
+        run: swift test
+        working-directory: Packages/ViewInspector
 
       - name: Build SimHelper
         run: zsh SimHelper/build.sh

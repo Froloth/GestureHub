@@ -239,6 +239,11 @@ struct AppCommands: Commands {
             Button("스크린샷 복사") { model.copyScreenshot() }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
             Divider()
+            // 창만 연다. 캡처·편집·복원은 검사 창의 버튼으로만 시작한다(디버그 서명된 앱 한정).
+            Button("3D 뷰 검사…") { model.openViewInspector() }
+                .keyboardShortcut("i", modifiers: [.command, .option, .shift])
+                .disabled(!model.canOpenViewInspector)
+            Divider()
             Button("GestureLab 설치·실행") { model.installLab() }
             Button("기기 추가…") { DeviceLibraryWindow.show() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
@@ -289,6 +294,7 @@ struct ContentView: View {
                 }
                 InteractionSelfTest.runIfRequested(model: model)
                 ReconnectSelfTest.runIfRequested(model: model)
+                ViewInspectorSelfTest.runIfRequested(model: model)
             }
     }
 }

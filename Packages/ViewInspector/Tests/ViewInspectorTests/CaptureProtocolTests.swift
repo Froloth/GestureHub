@@ -98,6 +98,9 @@ final class CaptureProtocolTests: XCTestCase {
             assertRejects("alpha \(bad)") { _ = try ViewCaptureWire.edit(ViewEditRequest(context: self.context, identity: self.identity, expected: .alpha(1), value: .alpha(bad), sequence: 2)) }
         }
         XCTAssertTrue(ViewEditableValue.alpha(0).isValid && ViewEditableValue.alpha(1).isValid)
+        // An alpha request is sent as the 32-bit value UIKit reads back (0.4 → 0.4000000059604645).
+        let rounded = try ViewCaptureWire.edit(ViewEditRequest(context: context, identity: identity, expected: .alpha(1), value: .alpha(0.4), sequence: 2))
+        XCTAssertEqual(rounded["value"] as? Double, Double(Float(0.4)))
         for sequence: UInt64 in [0, 4097] {
             assertRejects("sequence \(sequence)") { _ = try ViewCaptureWire.revert(ViewRevertRequest(context: self.context, undoToken: undo, sequence: sequence)) }
         }

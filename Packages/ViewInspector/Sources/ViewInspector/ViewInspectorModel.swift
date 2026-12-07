@@ -251,8 +251,9 @@ public final class ViewInspectorModel {
         guard let d = draft, d.nodeID == selection, d.value.isValid, let t = editTarget(d.value.property, now: now), let s = snapshot else { return nil }
         let exp: ViewEditableValue = switch d.value { case .hidden: .hidden(t.node.hidden!); case .alpha: .alpha(t.node.alpha!) }
         forwardEditConsumed = true
+        // The request carries the 32-bit value UIKit will read back, so the observed value can match it exactly.
         let command = ViewEditCommand(operationID: UUID(), captureID: s.captureID, inspection: t.editing,
-                                      editToken: t.token, property: d.value.property, expected: exp, requested: d.value)
+                                      editToken: t.token, property: d.value.property, expected: exp.canonical, requested: d.value.canonical)
         pending = command.operationID; pendingNode = t.node.id; pendingKind = .edit(command)
         return command
     }

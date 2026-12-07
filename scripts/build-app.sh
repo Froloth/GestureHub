@@ -35,6 +35,10 @@ cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 if [[ -d "$BIN/GestureHub_GestureHub.bundle" ]]; then
   cp -R "$BIN/GestureHub_GestureHub.bundle" "$APP/Contents/Resources/GestureHub_GestureHub.bundle"
 fi
+# 3D 뷰 검사 리소스 번들(Packages/ViewInspector의 view-capture 도우미). Bundle.module이 Contents/Resources에서 찾고,
+# 번들이 없으면 앱이 멈추므로 반드시 넣는다.
+cp -R "$BIN/ViewInspector_ViewInspector.bundle" "$APP/Contents/Resources/ViewInspector_ViewInspector.bundle"
+cp "$ROOT/Packages/ViewInspector/NOTICE.md" "$APP/Contents/Resources/ViewInspector-NOTICE.md"
 # 화면 문자열 번역. 원문(한국어)이 키라서 ko.lproj는 비어 있어도 된다(키가 그대로 보임).
 xcrun xcstringstool compile "$ROOT/Resources/Localizable.xcstrings" --output-directory "$APP/Contents/Resources"
 mkdir -p "$APP/Contents/Resources/ko.lproj"

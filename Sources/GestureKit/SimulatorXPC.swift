@@ -110,31 +110,28 @@ public enum SimulatorXPC {
             "usagePage": UInt64(0xFF61), "usage": UInt64(0x5B), "version": UInt64(0),
             "data": serialized as Data,
         ])
-        // Vendor-defined events travel on the digitizer HID endpoint, routed by featureIdentifier.
-        let conn = try connection(session: session, service: digitizerFeature)
-        let lock = NSLock()
-        var connectionError: String?
-        xpc_connection_set_event_handler(conn) { event in
-            guard xpc_get_type(event) == XPC_TYPE_ERROR else { return }
-            let text = xpc_dictionary_get_string(event, XPC_ERROR_KEY_DESCRIPTION).map { String(cString: $0) } ?? "XPC connection error"
-            lock.lock(); connectionError = text; lock.unlock()
-        }
-        xpc_connection_resume(conn)
-        defer { xpc_connection_cancel(conn) }
-        xpc_connection_send_message(conn, dictionary([
+        // Vendor-defined events travel on the digitizer HID endpoint, routed by featureIdentifier. The connection is
+        // kept per device (see `VendorChannels`); a broken one is replaced once.
+        let message = dictionary([
             "messageType": "IndigoVendorDefinedEvent", "isBarrier": false,
             "featureIdentifier": vendorFeature, "payload": payload,
-        ]))
-        let done = DispatchSemaphore(value: 0)
-        xpc_connection_send_barrier(conn) { done.signal() }
-        guard done.wait(timeout: .now() + 2) == .success else {
-            throw GestureHubError("The device control \(source) was not delivered. Read the device state before retrying.")
+        ])
+        var lastError = ""
+        for _ in 0..<2 {
+            let channel = try VendorChannels.channel(session: session, udid: udid)
+            xpc_connection_send_message(channel.connection, message)
+            let done = DispatchSemaphore(value: 0)
+            xpc_connection_send_barrier(channel.connection) { done.signal() }
+            guard done.wait(timeout: .now() + 2) == .success else {
+                VendorChannels.discard(udid: udid, channel)
+                throw GestureHubError("The device control \(source) was not delivered. Read the device state before retrying.")
+            }
+            guard let failure = channel.failure else { lastError = ""; break }
+            lastError = failure
+            VendorChannels.discard(udid: udid, channel)
         }
-        lock.lock()
-        let xpcErr = connectionError
-        lock.unlock()
-        if let xpcErr {
-            throw GestureHubError("The device control \(source) failed: \(xpcErr).")
+        if !lastError.isEmpty {
+            throw GestureHubError("The device control \(source) failed: \(lastError).")
         }
         let dispatcher = SimHIDDispatcher.shared(udid: udid)
         dispatcher.invalidateQueries()
@@ -142,6 +139,58 @@ public enum SimulatorXPC {
     }
 
     // MARK: - Connection
+
+    /// One digitizer connection per device, reused for every vendor report.
+    ///
+    /// The guest honors vendor reports only on the first digitizer connection a host process opens: a report sent on
+    /// a later connection of the same process is dropped without an error (iPhone Duo, iOS 27.2: a second
+    /// `orientation-picker-control` or `hinge-slider-control` report in one MCP session had no effect). Keeping the
+    /// connection open makes every report land. A connection that reported an XPC error is discarded and reopened.
+    final class VendorChannel: @unchecked Sendable {
+        let connection: xpc_connection_t
+        let device: ObjectIdentifier
+        private let lock = NSLock()
+        private var error: String?
+
+        init(connection: xpc_connection_t, device: ObjectIdentifier) {
+            self.connection = connection
+            self.device = device
+        }
+        var failure: String? { lock.withLock { error } }
+        func fail(_ text: String) { lock.withLock { if error == nil { error = text } } }
+    }
+
+    enum VendorChannels {
+        private static let lock = NSLock()
+        nonisolated(unsafe) private static var channels: [String: VendorChannel] = [:]
+
+        /// The open channel for this device's current CoreSimulator session, or a new one.
+        static func channel(session: GHDeviceSession, udid: String) throws -> VendorChannel {
+            let device = ObjectIdentifier(try simDevice(of: session))
+            return try lock.withLock {
+                if let open = channels[udid], open.device == device, open.failure == nil { return open }
+                if let stale = channels.removeValue(forKey: udid) { xpc_connection_cancel(stale.connection) }
+                let conn = try connection(session: session, service: digitizerFeature)
+                let channel = VendorChannel(connection: conn, device: device)
+                xpc_connection_set_event_handler(conn) { [weak channel] event in
+                    guard xpc_get_type(event) == XPC_TYPE_ERROR else { return }
+                    channel?.fail(xpc_dictionary_get_string(event, XPC_ERROR_KEY_DESCRIPTION).map { String(cString: $0) } ?? "XPC connection error")
+                }
+                xpc_connection_resume(conn)
+                channels[udid] = channel
+                return channel
+            }
+        }
+
+        /// Closes the channel if it is still the open one for the device.
+        static func discard(udid: String, _ channel: VendorChannel) {
+            lock.withLock {
+                guard channels[udid] === channel else { return }
+                channels.removeValue(forKey: udid)
+                xpc_connection_cancel(channel.connection)
+            }
+        }
+    }
 
     private static let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
     private static let endpointCreateFn: (@convention(c) (mach_port_t, UInt64, UInt64) -> UnsafeMutableRawPointer?)? = {

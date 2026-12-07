@@ -52,6 +52,13 @@ public enum ViewEditableValue: Equatable {
     public var property: String { if case .hidden = self { return "hidden" }; return "alpha" }
     public var json: Any { switch self { case .hidden(let v): return v; case .alpha(let v): return v } }
     public var isValid: Bool { if case .alpha(let n) = self { return n.isFinite && (0...1).contains(n) }; return true }
+    /// The value UIKit stores and reads back. `UIView.alpha` is kept as the layer's 32-bit opacity, so a request for
+    /// 0.4 reads back as 0.4000000059604645 and the helper's exact read-back check reported `outcomeUncertain`
+    /// (live run on an iOS 27.2 Simulator). Requests are rounded to that 32-bit value before they are sent.
+    public var canonical: ViewEditableValue {
+        if case .alpha(let n) = self, n.isFinite { return .alpha(Double(Float(n))) }
+        return self
+    }
 
     /// Decodes a receipt value: a JSON Boolean is `hidden`, a finite number in 0...1 is `alpha`.
     public init?(json raw: Any?) {
@@ -124,8 +131,8 @@ public struct ViewEditRequest {
     public let sequence: UInt64
     public init(context: ViewEditingContext, identity: ViewEditIdentity, expected: ViewEditableValue,
                 value: ViewEditableValue, operationID: UUID = UUID(), sequence: UInt64) {
-        self.context = context; self.identity = identity; self.expected = expected
-        self.value = value; self.operationID = operationID; self.sequence = sequence
+        self.context = context; self.identity = identity; self.expected = expected.canonical
+        self.value = value.canonical; self.operationID = operationID; self.sequence = sequence
     }
 }
 public struct ViewRevertRequest {
