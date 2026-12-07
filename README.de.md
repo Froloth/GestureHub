@@ -19,7 +19,7 @@ und dieselben Gesten automatisiert über Szenarien, eine CLI und MCP.
 [![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ki-agenten-und-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#mitwirkende)
 
-**[Website](https://froloth.github.io/GestureHub/)** · **[Download](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Technische Details](ARCHITECTURE.md)** · **[Funktionsübersicht](docs/CAPABILITY_LEDGER.md)** · **[Themes](https://github.com/bbdyno/gesturehub-themes)**
+**[Website](https://froloth.github.io/GestureHub/)** · **[Download](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Technische Details](ARCHITECTURE.md)** · **[Funktionsübersicht](docs/CAPABILITY_LEDGER.md)** · **[Themes](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -165,7 +165,7 @@ Wähle eines unter Einstellungen (⌘,) > **Themes** oder wechsle schnell über 
 - Grundlagen: System, Hell, Dunkel
 - 12 Paletten aus Entwicklertools: Catppuccin Latte und Mocha, Dracula, GitHub Dark und Light, Gruvbox Dark und Light, Nord, One Dark, Solarized Dark und Light, Tokyo Night
 - **Transparenz**: Der Schreibtisch scheint durch die Arbeitsfläche hinter dem Gerät. Aus, wenn „Transparenz reduzieren“ aktiviert ist.
-- **Themes durchsuchen**: Installiere Themes direkt aus dem öffentlichen Repository [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes) oder zieh eine `.ghtheme`-Datei auf die App.
+- **Themes durchsuchen**: Installiere Themes direkt aus dem öffentlichen Repository [gesturehub-themes](https://github.com/Froloth/gesturehub-themes) oder zieh eine `.ghtheme`-Datei auf die App.
 
 Ein eigenes Theme gebaut? Schick es als Pull Request an das Themes-Repository.
 

@@ -19,7 +19,7 @@ en dezelfde gebaren geautomatiseerd via scenario's, een CLI en MCP.
 [![MCP v2 (8 domeintools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ai-agents-en-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#bijdragers)
 
-**[Website](https://froloth.github.io/GestureHub/)** · **[Downloaden](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Technische notities](ARCHITECTURE.md)** · **[Mogelijkhedenoverzicht](docs/CAPABILITY_LEDGER.md)** · **[Thema's](https://github.com/bbdyno/gesturehub-themes)**
+**[Website](https://froloth.github.io/GestureHub/)** · **[Downloaden](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Technische notities](ARCHITECTURE.md)** · **[Mogelijkhedenoverzicht](docs/CAPABILITY_LEDGER.md)** · **[Thema's](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -165,7 +165,7 @@ Kies er een in Instellingen (⌘,) > **Thema's**, of wissel snel via Weergave > 
 - Basis: Systeem, Licht, Donker
 - 12 paletten uit ontwikkeltools: Catppuccin Latte en Mocha, Dracula, GitHub Dark en Light, Gruvbox Dark en Light, Nord, One Dark, Solarized Dark en Light, Tokyo Night
 - **Doorschijnendheid**: het bureaublad schijnt door het canvas achter het apparaat heen. Staat uit wanneer "Verminder transparantie" aan staat.
-- **Thema's bekijken**: installeer thema's rechtstreeks uit de openbare repository [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes), of sleep een `.ghtheme`-bestand op de app.
+- **Thema's bekijken**: installeer thema's rechtstreeks uit de openbare repository [gesturehub-themes](https://github.com/Froloth/gesturehub-themes), of sleep een `.ghtheme`-bestand op de app.
 
 Zelf een thema gemaakt? Stuur het als pull request naar de themarepository.
 

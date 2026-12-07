@@ -19,7 +19,7 @@ Xcode Simulator に **本物のマルチタッチ** を送る macOS アプリで
 [![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ai-エージェントと-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#コントリビューター)
 
-**[Web サイト](https://froloth.github.io/GestureHub/)** · **[ダウンロード](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[技術ノート](ARCHITECTURE.md)** · **[機能一覧表](docs/CAPABILITY_LEDGER.md)** · **[テーマ](https://github.com/bbdyno/gesturehub-themes)**
+**[Web サイト](https://froloth.github.io/GestureHub/)** · **[ダウンロード](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[技術ノート](ARCHITECTURE.md)** · **[機能一覧表](docs/CAPABILITY_LEDGER.md)** · **[テーマ](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -165,7 +165,7 @@ claude mcp add gesturehub -- \
 - 基本: システム、ライト、ダーク
 - 開発ツールでおなじみの 12 パレット: Catppuccin Latte と Mocha、Dracula、GitHub Dark と Light、Gruvbox Dark と Light、Nord、One Dark、Solarized Dark と Light、Tokyo Night
 - **半透明**: デバイスの背後のキャンバスからデスクトップが透けて見えます。「透明度を下げる」がオンのときは無効になります。
-- **テーマを探す**: 公開リポジトリ [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes) からテーマを直接インストールするか、`.ghtheme` ファイルをアプリにドロップします。
+- **テーマを探す**: 公開リポジトリ [gesturehub-themes](https://github.com/Froloth/gesturehub-themes) からテーマを直接インストールするか、`.ghtheme` ファイルをアプリにドロップします。
 
 自作のテーマができたら、テーマリポジトリにプルリクエストで送ってください。
 

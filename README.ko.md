@@ -19,7 +19,7 @@ Xcode 시뮬레이터에 **진짜 멀티터치**를 보내는 macOS 앱입니다
 [![MCP v2 도메인 도구 8개](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ai-에이전트와-mcp)
 [![기여자](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&label=%EA%B8%B0%EC%97%AC%EC%9E%90&color=ff8a5c)](#기여자)
 
-**[홈페이지](https://froloth.github.io/GestureHub/)** · **[내려받기](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[기술 노트](ARCHITECTURE.md)** · **[기능 기록표](docs/CAPABILITY_LEDGER.md)** · **[테마](https://github.com/bbdyno/gesturehub-themes)**
+**[홈페이지](https://froloth.github.io/GestureHub/)** · **[내려받기](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[기술 노트](ARCHITECTURE.md)** · **[기능 기록표](docs/CAPABILITY_LEDGER.md)** · **[테마](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -165,7 +165,7 @@ claude mcp add gesturehub -- \
 - 기본: 시스템, 라이트, 다크
 - 개발 도구 색 조합 12종: Catppuccin Latte·Mocha, Dracula, GitHub Dark·Light, Gruvbox Dark·Light, Nord, One Dark, Solarized Dark·Light, Tokyo Night
 - **투명도**: 기기 뒤 캔버스로 바탕화면이 비칩니다. "투명도 줄이기"가 켜져 있으면 끕니다.
-- **테마 둘러보기**: 공개 저장소 [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes)에서 앱 안으로 바로 받습니다. `.ghtheme` 파일을 끌어다 놓아도 됩니다.
+- **테마 둘러보기**: 공개 저장소 [gesturehub-themes](https://github.com/Froloth/gesturehub-themes)에서 앱 안으로 바로 받습니다. `.ghtheme` 파일을 끌어다 놓아도 됩니다.
 
 직접 만든 테마는 테마 저장소에 풀 리퀘스트로 보내 주세요.
 

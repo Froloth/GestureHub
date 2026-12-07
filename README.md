@@ -19,7 +19,7 @@ and the same gestures automated through scenarios, a CLI and MCP.
 [![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ai-agents-and-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#contributors)
 
-**[Website](https://froloth.github.io/GestureHub/)** · **[Download](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Technical notes](ARCHITECTURE.md)** · **[Capability ledger](docs/CAPABILITY_LEDGER.md)** · **[Themes](https://github.com/bbdyno/gesturehub-themes)**
+**[Website](https://froloth.github.io/GestureHub/)** · **[Download](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Technical notes](ARCHITECTURE.md)** · **[Capability ledger](docs/CAPABILITY_LEDGER.md)** · **[Themes](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -165,7 +165,7 @@ Pick one in Settings (⌘,) > **Themes**, or switch quickly from View > Theme.
 - Basics: System, Light, Dark
 - 12 developer-tool palettes: Catppuccin Latte and Mocha, Dracula, GitHub Dark and Light, Gruvbox Dark and Light, Nord, One Dark, Solarized Dark and Light, Tokyo Night
 - **Translucency**: the desktop shows through the canvas behind the device. Off when "Reduce transparency" is on.
-- **Browse themes**: install themes straight from the public [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes) repository, or drop a `.ghtheme` file onto the app.
+- **Browse themes**: install themes straight from the public [gesturehub-themes](https://github.com/Froloth/gesturehub-themes) repository, or drop a `.ghtheme` file onto the app.
 
 Made a theme of your own? Send it as a pull request to the themes repository.
 

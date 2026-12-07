@@ -19,7 +19,7 @@ plus te same gesty zautomatyzowane przez scenariusze, CLI i MCP.
 [![MCP v2 (8 narzędzi domenowych)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#agenci-ai-i-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#współtwórcy)
 
-**[Strona](https://froloth.github.io/GestureHub/)** · **[Pobierz](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Notatki techniczne](ARCHITECTURE.md)** · **[Rejestr możliwości](docs/CAPABILITY_LEDGER.md)** · **[Motywy](https://github.com/bbdyno/gesturehub-themes)**
+**[Strona](https://froloth.github.io/GestureHub/)** · **[Pobierz](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Notatki techniczne](ARCHITECTURE.md)** · **[Rejestr możliwości](docs/CAPABILITY_LEDGER.md)** · **[Motywy](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -165,7 +165,7 @@ Wybierz motyw w Ustawieniach (⌘,) > **Motywy** albo szybko przełącz go w men
 - Podstawowe: Systemowy, Jasny, Ciemny
 - 12 palet z narzędzi deweloperskich: Catppuccin Latte i Mocha, Dracula, GitHub Dark i Light, Gruvbox Dark i Light, Nord, One Dark, Solarized Dark i Light, Tokyo Night
 - **Półprzezroczystość**: biurko prześwituje przez płótno za urządzeniem. Wyłączona, gdy włączona jest opcja „Zmniejsz przezroczystość”.
-- **Przeglądaj motywy**: instaluj motywy prosto z publicznego repozytorium [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes) albo upuść plik `.ghtheme` na aplikację.
+- **Przeglądaj motywy**: instaluj motywy prosto z publicznego repozytorium [gesturehub-themes](https://github.com/Froloth/gesturehub-themes) albo upuść plik `.ghtheme` na aplikację.
 
 Masz własny motyw? Wyślij go jako pull request do repozytorium motywów.
 

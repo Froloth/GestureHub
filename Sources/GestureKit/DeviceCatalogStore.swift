@@ -7,7 +7,7 @@ import SimBridge
 /// (GESTUREHUB_STATE_DIR가 있으면 그 아래 Devices). 원격 주소는 GESTUREHUB_CATALOG_URL로 바꿀 수 있다.
 public final class DeviceCatalogStore: @unchecked Sendable {
     /// 원격 카탈로그 기본 주소.
-    public static let defaultRemoteURL = URL(string: "https://raw.githubusercontent.com/bbdyno/gesturehub-devices/main/catalog.json")!
+    public static let defaultRemoteURL = URL(string: "https://raw.githubusercontent.com/Froloth/gesturehub-devices/main/catalog.json")!
 
     public static var remoteURL: URL {
         if let raw = ProcessInfo.processInfo.environment["GESTUREHUB_CATALOG_URL"], !raw.isEmpty {

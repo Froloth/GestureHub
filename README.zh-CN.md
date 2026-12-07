@@ -19,7 +19,7 @@
 [![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ai-智能体与-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#贡献者)
 
-**[官网](https://froloth.github.io/GestureHub/)** · **[下载](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[技术说明](ARCHITECTURE.md)** · **[功能记录表](docs/CAPABILITY_LEDGER.md)** · **[主题](https://github.com/bbdyno/gesturehub-themes)**
+**[官网](https://froloth.github.io/GestureHub/)** · **[下载](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[技术说明](ARCHITECTURE.md)** · **[功能记录表](docs/CAPABILITY_LEDGER.md)** · **[主题](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -165,7 +165,7 @@ claude mcp add gesturehub -- \
 - 基础：系统、浅色、深色
 - 12 款开发工具配色：Catppuccin Latte 和 Mocha、Dracula、GitHub Dark 和 Light、Gruvbox Dark 和 Light、Nord、One Dark、Solarized Dark 和 Light、Tokyo Night
 - **半透明**：设备后方的画布会透出桌面。开启“降低透明度”时此效果关闭。
-- **浏览主题**：直接从公开仓库 [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes) 安装主题，或把 `.ghtheme` 文件拖到应用上。
+- **浏览主题**：直接从公开仓库 [gesturehub-themes](https://github.com/Froloth/gesturehub-themes) 安装主题，或把 `.ghtheme` 文件拖到应用上。
 
 做了自己的主题？欢迎向主题仓库提交 Pull Request。
 

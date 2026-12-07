@@ -21,7 +21,7 @@
 [![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#وكلاء-الذكاء-الاصطناعي-و-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#المساهمون)
 
-**[الموقع](https://froloth.github.io/GestureHub/)** · **[التنزيل](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[ملاحظات تقنية](ARCHITECTURE.md)** · **[سجل القدرات](docs/CAPABILITY_LEDGER.md)** · **[السمات](https://github.com/bbdyno/gesturehub-themes)**
+**[الموقع](https://froloth.github.io/GestureHub/)** · **[التنزيل](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[ملاحظات تقنية](ARCHITECTURE.md)** · **[سجل القدرات](docs/CAPABILITY_LEDGER.md)** · **[السمات](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -175,7 +175,7 @@ claude mcp add gesturehub -- \
 - الأساسية: النظام، فاتح، داكن
 - 12 لوحة ألوان من أدوات المطورين: Catppuccin Latte و Mocha، و Dracula، و GitHub Dark و Light، و Gruvbox Dark و Light، و Nord، و One Dark، و Solarized Dark و Light، و Tokyo Night
 - **الشفافية**: يظهر سطح المكتب من خلال اللوحة خلف الجهاز. تتعطل عند تفعيل خيار "تقليل الشفافية".
-- **تصفح السمات**: ثبّت السمات مباشرة من المستودع العام [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes)، أو أفلت ملف `.ghtheme` على التطبيق.
+- **تصفح السمات**: ثبّت السمات مباشرة من المستودع العام [gesturehub-themes](https://github.com/Froloth/gesturehub-themes)، أو أفلت ملف `.ghtheme` على التطبيق.
 
 صنعت سمة خاصة بك؟ أرسلها كطلب سحب (pull request) إلى مستودع السمات.
 

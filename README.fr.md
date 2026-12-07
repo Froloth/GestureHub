@@ -19,7 +19,7 @@ et les mêmes gestes automatisés via des scénarios, une CLI et MCP.
 [![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#agents-ia-et-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#contributeurs)
 
-**[Site web](https://froloth.github.io/GestureHub/)** · **[Télécharger](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Notes techniques](ARCHITECTURE.md)** · **[Registre des capacités](docs/CAPABILITY_LEDGER.md)** · **[Thèmes](https://github.com/bbdyno/gesturehub-themes)**
+**[Site web](https://froloth.github.io/GestureHub/)** · **[Télécharger](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Notes techniques](ARCHITECTURE.md)** · **[Registre des capacités](docs/CAPABILITY_LEDGER.md)** · **[Thèmes](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -165,7 +165,7 @@ Choisissez-en un dans Réglages (⌘,) > **Thèmes**, ou changez rapidement via 
 - De base : Système, Clair, Sombre
 - 12 palettes d'outils de développement : Catppuccin Latte et Mocha, Dracula, GitHub Dark et Light, Gruvbox Dark et Light, Nord, One Dark, Solarized Dark et Light, Tokyo Night
 - **Transparence** : le bureau apparaît à travers le canevas derrière l'appareil. Désactivée quand « Réduire la transparence » est activé.
-- **Parcourir les thèmes** : installez des thèmes directement depuis le dépôt public [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes), ou déposez un fichier `.ghtheme` sur l'app.
+- **Parcourir les thèmes** : installez des thèmes directement depuis le dépôt public [gesturehub-themes](https://github.com/Froloth/gesturehub-themes), ou déposez un fichier `.ghtheme` sur l'app.
 
 Vous avez créé votre propre thème ? Proposez-le en pull request sur le dépôt des thèmes.
 

@@ -19,7 +19,7 @@
 [![MCP v2 (8 доменних інструментів)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ші-агенти-та-mcp)
 [![Учасники](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#учасники)
 
-**[Сайт](https://froloth.github.io/GestureHub/)** · **[Завантажити](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Технічні нотатки](ARCHITECTURE.md)** · **[Таблиця можливостей](docs/CAPABILITY_LEDGER.md)** · **[Теми](https://github.com/bbdyno/gesturehub-themes)**
+**[Сайт](https://froloth.github.io/GestureHub/)** · **[Завантажити](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Технічні нотатки](ARCHITECTURE.md)** · **[Таблиця можливостей](docs/CAPABILITY_LEDGER.md)** · **[Теми](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -165,7 +165,7 @@ claude mcp add gesturehub -- \
 - Базові: Системна, Світла, Темна
 - 12 палітр з інструментів розробника: Catppuccin Latte і Mocha, Dracula, GitHub Dark і Light, Gruvbox Dark і Light, Nord, One Dark, Solarized Dark і Light, Tokyo Night
 - **Прозорість**: крізь полотно за пристроєм видно робочий стіл. Вимикається, якщо ввімкнено «Зменшити прозорість».
-- **Каталог тем**: установлюйте теми просто з відкритого репозиторію [gesturehub-themes](https://github.com/bbdyno/gesturehub-themes) або перетягніть файл `.ghtheme` на застосунок.
+- **Каталог тем**: установлюйте теми просто з відкритого репозиторію [gesturehub-themes](https://github.com/Froloth/gesturehub-themes) або перетягніть файл `.ghtheme` на застосунок.
 
 Створили власну тему? Надішліть її пул-реквестом до репозиторію тем.
 
