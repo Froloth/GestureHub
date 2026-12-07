@@ -422,6 +422,8 @@ public enum PhysicalXCTestPolicy {
     public static let maxDescribeNodes = 200
     public static let maxDescribeDepth = 32
     public static let maxSelectorBytes = 256
+    /// Runner `describe` rows cut identifier, label and value to this many UTF-8 bytes (DescribeBuffer.maxFieldBytes in Runner.swift).
+    public static let maxFieldBytes = 512
     public static let maxTypeCharacters = 200
     public static let maxTypeBytes = 2048
     public static let maxWaitSeconds = 10.0
@@ -457,10 +459,30 @@ public enum PhysicalXCTestPolicy {
         }
     }
 
-    /// 러너가 보낸 목록도 노드 200개·깊이 32로 다시 자른다.
+    /// `text`를 유니코드 스칼라 경계에서 UTF-8 `maxBytes` 이하로 자른다.
+    public static func boundedUTF8(_ text: String, maxBytes: Int = maxFieldBytes) -> String {
+        guard text.utf8.count > maxBytes else { return text }
+        var out = String.UnicodeScalarView(), used = 0
+        for scalar in text.unicodeScalars {
+            let width = UTF8.width(scalar)
+            if used + width > maxBytes { break }
+            out.append(scalar)
+            used += width
+        }
+        return String(out)
+    }
+
+    /// 러너가 보낸 목록도 노드 200개·깊이 32로 다시 자르고, 필드는 UTF-8 512바이트로 다시 자른다.
     public static func capped(_ elements: [PhysicalXCTestElement], truncated: Bool) -> PhysicalXCTestSnapshot {
         let kept = elements.filter { (0...maxDescribeDepth).contains($0.depth) }
-        return PhysicalXCTestSnapshot(elements: Array(kept.prefix(maxDescribeNodes)),
+        let bounded = kept.prefix(maxDescribeNodes).map { element -> PhysicalXCTestElement in
+            var e = element
+            e.identifier = boundedUTF8(e.identifier)
+            e.label = boundedUTF8(e.label)
+            e.value = e.value.map { boundedUTF8($0) }
+            return e
+        }
+        return PhysicalXCTestSnapshot(elements: bounded,
                                       truncated: truncated || kept.count != elements.count || kept.count > maxDescribeNodes)
     }
 }

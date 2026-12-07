@@ -458,3 +458,234 @@ private final class FakeRunnerTransport: PhysicalXCTestTransport {
 
     #expect(throws: PhysicalXCTestError.self) { try PhysicalRunnerRegistration.inject(environment: env, into: ["Other": [:]]) }
 }
+
+// MARK: - Runner wire-format compatibility (host EncryptedRunnerFrame <-> runner RunnerFrame)
+
+/// Byte-level mirror of `RunnerFrame` in PhysicalRunner/Runner/Runner.swift: the runner receives c2s and sends s2c.
+/// The pinned vectors below were produced by compiling the real Runner.swift on macOS (see runnerSourceStillMatchesTheMirror).
+private struct ReferenceRunnerFrame {
+    private let key: SymmetricKey, session: UUID
+    private(set) var nextSend: UInt64 = 0, nextReceive: UInt64 = 1
+    init(key: SymmetricKey, session: UUID) { (self.key, self.session) = (key, session) }
+
+    static func aad(_ direction: String, _ session: UUID, _ sequence: UInt64) -> Data {
+        var data = Data(direction.utf8)
+        withUnsafeBytes(of: session.uuid) { data.append(contentsOf: $0) }
+        withUnsafeBytes(of: sequence.bigEndian) { data.append(contentsOf: $0) }
+        return data
+    }
+
+    static func bodyLength(_ header: Data, limit: Int) -> Int? {
+        guard header.count >= 4 else { return nil }
+        let n = Int(header.prefix(4).reduce(UInt32(0)) { $0 << 8 | UInt32($1) })
+        return (8 + 28...8 + 28 + limit).contains(n) ? n : nil
+    }
+
+    mutating func seal(_ plain: Data) throws -> Data {
+        guard plain.count <= 1_048_576 else { throw RunnerFrameError.tooLarge }
+        let body = try AES.GCM.seal(plain, using: key, authenticating: Self.aad("s2c", session, nextSend)).combined!
+        var out = Data()
+        withUnsafeBytes(of: UInt32(8 + body.count).bigEndian) { out.append(contentsOf: $0) }
+        withUnsafeBytes(of: nextSend.bigEndian) { out.append(contentsOf: $0) }
+        out.append(body)
+        nextSend += 1
+        return out
+    }
+
+    mutating func open(_ raw: Data) throws -> Data {
+        let frame = Data(raw)
+        guard let n = Self.bodyLength(frame, limit: 16_384) else { throw RunnerFrameError.malformed }
+        guard frame.count >= 4 + n else { throw RunnerFrameError.truncated }
+        guard frame.count == 4 + n else { throw RunnerFrameError.malformed }
+        let seq = frame.dropFirst(4).prefix(8).reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
+        guard seq == nextReceive else { throw RunnerFrameError.sequenceMismatch(expected: nextReceive, received: seq) }
+        let plain = try AES.GCM.open(AES.GCM.SealedBox(combined: frame.dropFirst(12)), using: key,
+                                     authenticating: Self.aad("c2s", session, seq))
+        nextReceive += 1
+        return plain
+    }
+}
+
+private enum WireVector {
+    /// key 00 01 … 1f, session 00112233-4455-6677-8899-AABBCCDDEEFF, nonce a0 a1 … ab.
+    static let key = SymmetricKey(data: Data((0..<32).map { UInt8($0) }))
+    static let session = UUID(uuidString: "00112233-4455-6677-8899-AABBCCDDEEFF")!
+    static let nonce = Data((0..<12).map { UInt8(0xa0 + $0) })
+    /// c2s, sequence 1, `{"action":"ping"}`.
+    static let c2sHex = "000000350000000000000001a0a1a2a3a4a5a6a7a8a9aaab9d3a1d4e31a26dd1405fa5a36e14a7fc0d889b9e9f22ad188f86ba0a67f48f5c2c"
+    /// s2c, sequence 0, `{"state":"ready"}`.
+    static let s2cHex = "000000350000000000000000a0a1a2a3a4a5a6a7a8a9aaab9d3a0f5924bf679d5847f5b6661eb9fc0d0e222cdc2294380cdb7efff2e0cac006"
+
+    static func data(hex: String) -> Data {
+        var out = Data(), index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2)
+            out.append(UInt8(hex[index..<next], radix: 16)!)
+            index = next
+        }
+        return out
+    }
+}
+
+@Test func runnerWireVectorsOpenWithHostCodec() throws {
+    let c2s = WireVector.data(hex: WireVector.c2sHex), s2c = WireVector.data(hex: WireVector.s2cHex)
+    // Layout: 4-byte BE length (= 8-byte sequence + 12 nonce + ciphertext + 16 tag), 8-byte BE sequence, then the AES-GCM box.
+    #expect(c2s.prefix(4) == Data([0, 0, 0, 0x35]) && c2s.count == 4 + 0x35)
+    #expect(try EncryptedRunnerFrame.sequence(of: c2s) == 1 && EncryptedRunnerFrame.sequence(of: s2c) == 0)
+    #expect(c2s.dropFirst(12).prefix(12) == WireVector.nonce)
+
+    // Host as the client opens what the runner sends, and the runner role opens what the client sends.
+    var host = try EncryptedRunnerFrame(key: WireVector.key, session: WireVector.session, sending: .clientToServer)
+    #expect(try host.open(s2c) == Data(#"{"state":"ready"}"#.utf8))
+    var runnerRole = try EncryptedRunnerFrame(key: WireVector.key, session: WireVector.session, sending: .serverToClient)
+    #expect(try runnerRole.open(c2s) == Data(#"{"action":"ping"}"#.utf8))
+
+    // AAD is exactly direction | session UUID (16 bytes) | sequence (8 bytes, BE); opening by hand with it must work.
+    let aad = Data("c2s".utf8) + Data([0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff])
+        + Data([0, 0, 0, 0, 0, 0, 0, 1])
+    #expect(EncryptedRunnerFrame.additionalData(direction: .clientToServer, session: WireVector.session, sequence: 1) == aad)
+    #expect(try AES.GCM.open(AES.GCM.SealedBox(combined: c2s.dropFirst(12)), using: WireVector.key, authenticating: aad)
+            == Data(#"{"action":"ping"}"#.utf8))
+    // The same ciphertext under another direction or sequence is refused.
+    #expect(throws: RunnerFrameError.authenticationFailed) {
+        try EncryptedRunnerFrame.open(c2s, direction: .serverToClient, expectedSequence: 1, session: WireVector.session, key: WireVector.key)
+    }
+}
+
+@Test func runnerAndHostCodecsInteroperateInBothDirections() throws {
+    let key = EncryptedRunnerFrame.makeKey(), session = UUID()
+    var host = try EncryptedRunnerFrame(key: key, session: session, sending: .clientToServer)
+    var runner = ReferenceRunnerFrame(key: key, session: session)
+
+    // s2c starts at 0 ("ready"), c2s at 1; request-N is answered by reply-N.
+    #expect(runner.nextSend == 0 && runner.nextReceive == 1)
+    #expect(try host.open(runner.seal(Data(#"{"state":"ready"}"#.utf8))) == Data(#"{"state":"ready"}"#.utf8))
+    var last = Data()
+    for n in 1...4 {
+        let request = Data(#"{"action":"describe","n":\#(n)}"#.utf8)
+        let wire = try host.seal(request)
+        #expect(wire.prefix(4) == withUnsafeBytes(of: UInt32(wire.count - 4).bigEndian) { Data($0) })
+        #expect(wire.dropFirst(4).prefix(8) == withUnsafeBytes(of: UInt64(n).bigEndian) { Data($0) })
+        #expect(try runner.open(wire) == request)
+        let reply = Data("{\"elements\":[],\"truncated\":false,\"n\":\(n)}".utf8)
+        #expect(try host.open(runner.seal(reply)) == reply)
+        last = wire
+    }
+    #expect(host.nextSendSequence == 5 && host.nextReceiveSequence == 5)
+    #expect(runner.nextSend == 5 && runner.nextReceive == 5)
+
+    // Replay and wrong direction are refused by both implementations; the next in-order request still opens.
+    let next = try host.seal(Data("next".utf8))
+    #expect(throws: RunnerFrameError.sequenceMismatch(expected: 5, received: 4)) { try runner.open(last) }
+    #expect(try runner.open(next) == Data("next".utf8))
+    let echo = try runner.seal(Data("echo".utf8))  // s2c sequence 5, never valid as a c2s frame
+    #expect(throws: RunnerFrameError.authenticationFailed) {
+        try EncryptedRunnerFrame.open(echo, direction: .clientToServer, expectedSequence: 5, session: session, key: key)
+    }
+    #expect(throws: RunnerFrameError.sequenceMismatch(expected: 6, received: 5)) { try runner.open(echo) }
+    #expect(throws: RunnerFrameError.authenticationFailed) { try EncryptedRunnerFrame.open(next, direction: .clientToServer, expectedSequence: 5, session: UUID(), key: key) }
+}
+
+@Test func runnerWireFormatRejectsOversizeFramesOnBothSides() throws {
+    let key = EncryptedRunnerFrame.makeKey(), session = UUID()
+    func header(_ length: Int) -> Data { withUnsafeBytes(of: UInt32(length).bigEndian) { Data($0) } }
+    let envelope = 8 + EncryptedRunnerFrame.sealOverhead
+
+    // Host: c2s allows 16 KiB of plaintext, s2c 1 MiB; one byte more, or fewer than the envelope, is malformed.
+    #expect(RunnerFrameDirection.clientToServer.plaintextLimit == 16_384 && RunnerFrameDirection.serverToClient.plaintextLimit == 1_048_576)
+    for direction in RunnerFrameDirection.allCases {
+        let limit = direction.plaintextLimit
+        #expect(try EncryptedRunnerFrame.bodyLength(header: header(envelope + limit), direction: direction) == envelope + limit)
+        #expect(throws: RunnerFrameError.malformed) { try EncryptedRunnerFrame.bodyLength(header: header(envelope + limit + 1), direction: direction) }
+        #expect(throws: RunnerFrameError.malformed) { try EncryptedRunnerFrame.bodyLength(header: header(envelope - 1), direction: direction) }
+        #expect(throws: RunnerFrameError.malformed) { try EncryptedRunnerFrame.bodyLength(header: header(Int(UInt32.max)), direction: direction) }
+        #expect(throws: RunnerFrameError.tooLarge) {
+            try EncryptedRunnerFrame.seal(Data(count: limit + 1), direction: direction, sequence: direction.firstSequence, session: session, key: key)
+        }
+    }
+    #expect(throws: RunnerFrameError.truncated) { try EncryptedRunnerFrame.bodyLength(header: Data([0, 0, 1]), direction: .serverToClient) }
+
+    // Runner mirror: same bounds. A maximal s2c reply seals and opens; a maximal c2s request is 16 KiB.
+    var runner = ReferenceRunnerFrame(key: key, session: session)
+    var host = try EncryptedRunnerFrame(key: key, session: session, sending: .clientToServer)
+    let maximal = Data(repeating: 0x61, count: 1_048_576)
+    #expect(try host.open(runner.seal(maximal)) == maximal)
+    #expect(throws: RunnerFrameError.tooLarge) { try runner.seal(Data(count: 1_048_577)) }
+    #expect(ReferenceRunnerFrame.bodyLength(header(envelope + 16_384), limit: 16_384) != nil)
+    #expect(ReferenceRunnerFrame.bodyLength(header(envelope + 16_385), limit: 16_384) == nil)
+    let big = try EncryptedRunnerFrame.seal(Data(count: 16_384), direction: .clientToServer, sequence: 1, session: session, key: key)
+    #expect(try runner.open(big) == Data(count: 16_384))
+    // A frame with a valid header but trailing bytes is malformed, a short one truncated.
+    var runner2 = ReferenceRunnerFrame(key: key, session: session)
+    let frame = try host.seal(Data("x".utf8))
+    #expect(throws: RunnerFrameError.malformed) { try runner2.open(frame + Data([0])) }
+    #expect(throws: RunnerFrameError.truncated) { try runner2.open(frame.dropLast()) }
+}
+
+@Test func describeFieldsAreBoundedInUTF8BytesOnScalarBoundaries() throws {
+    let limit = PhysicalXCTestPolicy.maxFieldBytes
+    #expect(limit == 512)
+    #expect(PhysicalXCTestPolicy.boundedUTF8("short") == "short")
+    #expect(PhysicalXCTestPolicy.boundedUTF8(String(repeating: "a", count: 512)).utf8.count == 512)
+    #expect(PhysicalXCTestPolicy.boundedUTF8(String(repeating: "a", count: 513)).utf8.count == 512)
+    #expect(PhysicalXCTestPolicy.boundedUTF8("") == "")
+    #expect(PhysicalXCTestPolicy.boundedUTF8("abc", maxBytes: 0) == "")
+
+    // 256 Hangul syllables are 768 bytes: the old prefix(256) kept all of them. Now 170 scalars (510 bytes) remain.
+    let hangul = String(repeating: "가", count: 256)
+    #expect(hangul.utf8.count == 768)
+    let h = PhysicalXCTestPolicy.boundedUTF8(hangul)
+    #expect(h.utf8.count == 510 && h.unicodeScalars.count == 170 && hangul.hasPrefix(h))
+
+    // 4-byte scalars land exactly on 512; a leading ASCII byte shifts the cut so it stops at 509, never inside a scalar.
+    let emoji = String(repeating: "😀", count: 200)
+    #expect(PhysicalXCTestPolicy.boundedUTF8(emoji).utf8.count == 512)
+    let shifted = PhysicalXCTestPolicy.boundedUTF8("a" + emoji)
+    #expect(shifted.utf8.count == 509 && shifted.unicodeScalars.last == "😀")
+    let mixed = String(repeating: "é𝄞가a", count: 200)
+    for cap in [1, 2, 3, 4, 5, 7, 100, 511, 512, 513] {
+        let cut = PhysicalXCTestPolicy.boundedUTF8(mixed, maxBytes: cap)
+        #expect(cut.utf8.count <= cap && mixed.hasPrefix(cut))
+        #expect(!cut.unicodeScalars.contains("\u{FFFD}") && String(decoding: Array(cut.utf8), as: UTF8.self) == cut)
+    }
+}
+
+@Test func describeReplyAtTheFieldLimitFitsTheRunnerFrameAndHostRecaps() throws {
+    let key = EncryptedRunnerFrame.makeKey(), session = UUID()
+    let field = PhysicalXCTestPolicy.boundedUTF8(String(repeating: "가", count: 400))
+    let rows = (0..<PhysicalXCTestPolicy.maxDescribeNodes).map {
+        PhysicalXCTestElement(depth: $0 % 5, type: 9, identifier: field, label: field, value: field)
+    }
+    let payload = try JSONEncoder().encode(RunnerReply(elements: rows, truncated: false))
+    #expect(payload.count < RunnerFrameDirection.serverToClient.plaintextLimit)
+    var runner = ReferenceRunnerFrame(key: key, session: session)
+    var host = try EncryptedRunnerFrame(key: key, session: session, sending: .clientToServer)
+    let reply = try JSONDecoder().decode(RunnerReply.self, from: host.open(runner.seal(payload)))
+    #expect(reply.elements == rows)
+
+    // An older or hostile runner that still sends long fields is re-cut by the host on a scalar boundary.
+    let long = String(repeating: "가", count: 1_000)
+    let hostile = [PhysicalXCTestElement(depth: 0, type: 9, identifier: long, label: "x" + long, value: long)]
+    let capped = PhysicalXCTestPolicy.capped(hostile, truncated: false).elements[0]
+    #expect([capped.identifier, capped.label, capped.value ?? ""].allSatisfy { $0.utf8.count <= PhysicalXCTestPolicy.maxFieldBytes })
+    #expect(capped.label.hasPrefix("x가") && long.hasPrefix(capped.identifier) && capped.value == capped.identifier)
+}
+
+@Test func runnerSourceStillMatchesTheMirror() throws {
+    // PhysicalRunner/Runner/Runner.swift cannot be imported into the package (it needs XCTest for a device), so guard the
+    // constants this file mirrors against drift by reading the source.
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let source = try String(contentsOf: root.appendingPathComponent("PhysicalRunner/Runner/Runner.swift"), encoding: .utf8)
+    for needle in [#"case clientToServer = "c2s", serverToClient = "s2c""#,
+                   "firstSequence: UInt64 { self == .clientToServer ? 1 : 0 }",
+                   "plaintextLimit: Int { self == .clientToServer ? 16_384 : 1_048_576 }",
+                   "static let lengthBytes = 4, sequenceBytes = 8, overhead = 28",
+                   "authenticating: aad(.serverToClient, nextSend)", "authenticating: aad(.clientToServer, seq)",
+                   "data = Data(d.rawValue.utf8)", "withUnsafeBytes(of: seq.bigEndian)",
+                   "static let maxFieldBytes = \(PhysicalXCTestPolicy.maxFieldBytes)",
+                   "static let maxNodes = \(PhysicalXCTestPolicy.maxDescribeNodes), maxDepth = \(PhysicalXCTestPolicy.maxDescribeDepth)",
+                   "plaintextLimit - 65_536", "UTF8.width(scalar)"] {
+        #expect(source.contains(needle), "Runner.swift no longer contains: \(needle)")
+    }
+    #expect(!source.contains(".prefix(256)"), "describe fields must be bounded in UTF-8 bytes, not characters")
+}
