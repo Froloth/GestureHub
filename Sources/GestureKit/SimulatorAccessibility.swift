@@ -44,44 +44,66 @@ public struct SimulatorAXElement: Codable, Hashable, Sendable {
     }
 
     public func hash(into hasher: inout Hasher) {
+        let f = frame.standardized
         hasher.combine(index)
         hasher.combine(role)
         hasher.combine(subrole)
         hasher.combine(label)
         hasher.combine(identifier)
         hasher.combine(value)
-        hasher.combine(frame.origin.x)
-        hasher.combine(frame.origin.y)
-        hasher.combine(frame.size.width)
-        hasher.combine(frame.size.height)
+        hasher.combine(f.origin.x)
+        hasher.combine(f.origin.y)
+        hasher.combine(f.size.width)
+        hasher.combine(f.size.height)
+        hasher.combine(screenSize.width)
+        hasher.combine(screenSize.height)
         hasher.combine(depth)
+        hasher.combine(enabled)
+        hasher.combine(actions)
     }
 
+    private var hasScreenSize: Bool { screenSize.width > 0 && screenSize.height > 0 }
     private var screenRect: CGRect { CGRect(origin: .zero, size: screenSize) }
 
     /// 화면 안에 완전히 들어 있는지(1pt 오차 허용).
-    public var inside: Bool { screenRect.insetBy(dx: -1, dy: -1).contains(frame) }
-    /// 화면과 전혀 겹치지 않는지.
-    public var offScreen: Bool { !screenRect.intersects(frame) }
+    public var inside: Bool { hasScreenSize && screenRect.insetBy(dx: -1, dy: -1).contains(frame) }
+    /// 화면과 전혀 겹치지 않는지. 화면 크기를 모르면 화면 밖으로 단정하지 않는다.
+    public var offScreen: Bool { hasScreenSize && !screenRect.intersects(frame) }
     public var center: CGPoint { CGPoint(x: frame.midX, y: frame.midY) }
     /// 화면 기준 0~1 비율 중심. 화면 크기를 모르면 화면 가운데.
     public var normalizedCenter: NPoint {
-        guard screenSize.width > 0, screenSize.height > 0 else { return .center }
+        guard hasScreenSize else { return .center }
         return NPoint(Double(center.x / screenSize.width), Double(center.y / screenSize.height))
+    }
+    /// 화면에 보이는 영역의 0~1 비율 중심. 일부만 보이는 요소를 탭할 때 화면 밖 중심 대신 보이는 부분을 겨냥한다.
+    public var visibleNormalizedCenter: NPoint {
+        guard hasScreenSize else { return .center }
+        let visible = frame.intersection(screenRect)
+        guard !visible.isNull, visible.width > 0, visible.height > 0 else { return normalizedCenter }
+        return NPoint(Double(visible.midX / screenSize.width), Double(visible.midY / screenSize.height))
     }
     /// 크기가 있고 화면과 겹치는지(탭할 수 있는 위치인지).
     public var isVisible: Bool { frame.width > 0 && frame.height > 0 && !offScreen }
 
+    private static func safeRoundedInt(_ value: CGFloat) -> String {
+        let d = Double(value).rounded()
+        guard d.isFinite else { return "0" }
+        let clamped = min(max(d, Double(Int.min)), Double(Int.max).nextDown)
+        return String(Int(clamped))
+    }
+
     /// 사람이 읽는 한 줄 요약. 순서 번호를 넣지 않아 트리가 조금 바뀌어도 다른 줄은 그대로다.
     public var summaryLine: String {
-        let visibility = offScreen ? "[off screen]" : (!inside && screenSize != .zero ? "[partly off screen]" : nil)
+        let visibility = offScreen ? "[off screen]" : (!inside && hasScreenSize ? "[partly off screen]" : nil)
+        let cx = Self.safeRoundedInt(center.x), cy = Self.safeRoundedInt(center.y)
+        let w = Self.safeRoundedInt(frame.width), h = Self.safeRoundedInt(frame.height)
         return [
             role.isEmpty ? "Element" : role,
             label.isEmpty ? nil : "\"\(label)\"",
             identifier.isEmpty ? nil : "id=\(identifier)",
             value.isEmpty ? nil : "value=\"\(value)\"",
             enabled == false ? "disabled" : nil,
-            "at \(Int(center.x.rounded())),\(Int(center.y.rounded())) (\(Int(frame.width.rounded()))×\(Int(frame.height.rounded())))",
+            "at \(cx),\(cy) (\(w)×\(h))",
             visibility,
         ].compactMap { $0 }.joined(separator: " ")
     }
@@ -162,7 +184,9 @@ public struct SimulatorAXQuery: Codable, Hashable, Sendable {
               : candidate.range(of: wanted, options: .caseInsensitive) != nil
     }
 
-    private static func bareRole(_ r: String) -> String { r.hasPrefix("AX") ? String(r.dropFirst(2)) : r }
+    private static func bareRole(_ r: String) -> String {
+        r.count >= 2 && r.prefix(2).caseInsensitiveCompare("AX") == .orderedSame ? String(r.dropFirst(2)) : r
+    }
 
     public func matches(_ e: SimulatorAXElement) -> Bool {
         guard !isEmpty else { return false }
@@ -304,25 +328,38 @@ public enum SimulatorAXGuideRenderer {
             return CGRect(x: r.minX * ex, y: H - r.maxY * ey, width: r.width * ex, height: r.height * ey)
         }
 
-        if let step = gridStep, step > 0, step.isFinite {
+        if let rawStep = gridStep, rawStep > 0, rawStep.isFinite {
+            let maxLines = 200
+            let step = max(4, rawStep, pointSize.width / CGFloat(maxLines), pointSize.height / CGFloat(maxLines))
             ctx.setStrokeColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.35))
             ctx.setLineWidth(max(1, scale / 2))
-            var x = step
-            while x < pointSize.width { ctx.move(to: CGPoint(x: x * sx, y: 0)); ctx.addLine(to: CGPoint(x: x * sx, y: H)); x += step }
-            var y = step
-            while y < pointSize.height { ctx.move(to: CGPoint(x: 0, y: H - y * sy)); ctx.addLine(to: CGPoint(x: W, y: H - y * sy)); y += step }
+            let xCount = min(maxLines, Int((pointSize.width / step).rounded(.down)))
+            if xCount >= 1 {
+                for i in 1...xCount {
+                    let x = CGFloat(i) * step
+                    if x < pointSize.width { ctx.move(to: CGPoint(x: x * sx, y: 0)); ctx.addLine(to: CGPoint(x: x * sx, y: H)) }
+                }
+            }
+            let yCount = min(maxLines, Int((pointSize.height / step).rounded(.down)))
+            if yCount >= 1 {
+                for i in 1...yCount {
+                    let y = CGFloat(i) * step
+                    if y < pointSize.height { ctx.move(to: CGPoint(x: 0, y: H - y * sy)); ctx.addLine(to: CGPoint(x: W, y: H - y * sy)) }
+                }
+            }
             ctx.strokePath()
         }
 
         let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, 11 * scale, nil)
             ?? CTFontCreateWithName("Helvetica-Bold" as CFString, 11 * scale, nil)
         for e in elements where e.frame.width > 0 && e.frame.height > 0 && !e.offScreen {
-            let (r, g, b) = palette[abs(e.index) % palette.count]
+            let (r, g, b) = palette[Int(e.index.magnitude % UInt(palette.count))]
             let color = CGColor(srgbRed: r, green: g, blue: b, alpha: 1)
             let box = pixelRect(e.frame, e.screenSize)
+            let lineWidth = max(1, scale * 0.75)
             ctx.setStrokeColor(color)
-            ctx.setLineWidth(max(1, scale * 0.75))
-            ctx.stroke(box.insetBy(dx: 0.5, dy: 0.5))
+            ctx.setLineWidth(lineWidth)
+            ctx.stroke(box.width > 1 && box.height > 1 ? box.insetBy(dx: 0.5, dy: 0.5) : box)
 
             let text = NSAttributedString(string: "\(e.index)", attributes: [
                 NSAttributedString.Key(kCTFontAttributeName as String): font,
@@ -428,7 +465,9 @@ extension DeviceController {
     @discardableResult
     public func axWait(query: SimulatorAXQuery, timeout: TimeInterval = 10, pollInterval: TimeInterval = 0.4) throws -> SimulatorAXElement {
         guard !query.isEmpty else { throw GestureHubError("AX query is empty") }
-        let deadline = Date().addingTimeInterval(max(0, timeout))
+        let safeTimeout = timeout.isFinite ? max(0, timeout) : 10
+        let safePoll = pollInterval.isFinite ? max(0.05, pollInterval) : 0.4
+        let deadline = Date().addingTimeInterval(safeTimeout)
         var lastError: Error?
         while true {
             do {
@@ -439,13 +478,13 @@ extension DeviceController {
             }
             if Date() >= deadline {
                 let reason = lastError.map { " (last AX error: \($0.localizedDescription))" } ?? ""
-                throw GestureHubError("No AX element matching \(query.description) appeared within \(timeout)s\(reason)")
+                throw GestureHubError("No AX element matching \(query.description) appeared within \(safeTimeout)s\(reason)")
             }
-            Thread.sleep(forTimeInterval: max(0.05, min(pollInterval, deadline.timeIntervalSinceNow)))
+            Thread.sleep(forTimeInterval: max(0.05, min(safePoll, deadline.timeIntervalSinceNow)))
         }
     }
 
-    /// 조건에 맞는 첫 요소의 가운데를 터치로 탭한다. 탭한 요소를 돌려준다.
+    /// 조건에 맞는 첫 요소의 보이는 가운데를 터치로 탭한다. 탭한 요소를 돌려준다.
     @discardableResult
     public func axTap(query: SimulatorAXQuery, runner: GestureRunner) throws -> SimulatorAXElement {
         guard !query.isEmpty else { throw GestureHubError("AX query is empty") }
@@ -455,7 +494,7 @@ extension DeviceController {
                                                 : "AX element matching \(query.description) is off screen or has no size")
         }
         var spec = GestureSpec(kind: .tap)
-        spec.center = target.normalizedCenter.clamped
+        spec.center = target.visibleNormalizedCenter.clamped
         try runner.run(.gesture(spec))
         return target
     }
@@ -465,7 +504,14 @@ extension DeviceController {
     public func axPerform(query: SimulatorAXQuery, action: SimulatorAXAction = .press) throws -> SimulatorAXElement {
         guard !query.isEmpty else { throw GestureHubError("AX query is empty") }
         let capture = try axCapture(maxDepth: 40, maxCount: 600)
-        guard let target = capture.snapshot.matches(query).first else {
+        let matches = capture.snapshot.matches(query)
+        let actionName: String = switch action {
+        case .press: "AXPress"
+        case .increment: "AXIncrement"
+        case .decrement: "AXDecrement"
+        case .escape: "AXCancel"
+        }
+        guard let target = matches.first(where: { $0.enabled != false && $0.actions.contains(actionName) }) ?? matches.first else {
             throw GestureHubError("No AX element matches \(query.description)")
         }
         let adapter = try SimulatorAXAdapters.adapter(for: session)
@@ -486,7 +532,8 @@ extension DeviceController {
 
     func axCapture(maxDepth: Int, maxCount: Int) throws -> SimulatorAXCapture {
         let adapter = try SimulatorAXAdapters.adapter(for: session)
-        let root = adapter.frontmostApplicationElement()
+        let displayID: UInt32 = session.integratedDisplays().count > 1 ? session.currentScreenID() : 0
+        let root = adapter.frontmostApplicationElement(forDisplayID: displayID)
         try checkTransport(root)
         guard root.status == .OK, let rootObject = root.objectValue as? NSObject else {
             throw GestureHubError("Could not read the front app's AX root: \(root.diagnostic)")
@@ -494,7 +541,7 @@ extension DeviceController {
         let screen = pointSize
         let depthLimit = min(max(0, maxDepth), 64), countLimit = min(max(1, maxCount), 2000)
         var elements: [SimulatorAXElement] = [], objects: [NSObject] = []
-        var seen = Set<ObjectIdentifier>(), redacted = 0, truncated = false
+        var seen = Set<NSObject>(), redacted = 0, truncated = false
 
         func bare(_ s: String) -> String { s.hasPrefix("AX") ? String(s.dropFirst(2)) : s }
         func string(_ f: GHSimAXField, _ o: NSObject) throws -> String {
@@ -504,7 +551,9 @@ extension DeviceController {
         }
         func visit(_ obj: NSObject, _ depth: Int) throws {
             guard elements.count < countLimit, depth <= depthLimit else { truncated = true; return }
-            guard seen.insert(ObjectIdentifier(obj)).inserted else { return }
+            let translationResult = adapter.read(.translation, element: obj, protection: .unknown)
+            let identityKey = (translationResult.isOK ? translationResult.objectValue as? NSObject : nil) ?? obj
+            guard seen.insert(identityKey).inserted else { return }
             let role = try string(.role, obj), subrole = bare(try string(.subrole, obj))
             let label = try string(.label, obj), identifier = try string(.identifier, obj)
             let protection = adapter.protection(forElement: obj)

@@ -251,8 +251,14 @@ public struct SimulatorBudgetEnvironment: Sendable {
         SimulatorBudgetEnvironment(
             memoryBytes: { ProcessInfo.processInfo.physicalMemory },
             freeDiskBytes: {
+                let home = FileManager.default.homeDirectoryForCurrentUser
+                let coreSim = home.appendingPathComponent("Library/Developer/CoreSimulator/Devices", isDirectory: true)
+                let probe = FileManager.default.fileExists(atPath: coreSim.path) ? coreSim : home
+                if let bytes = try? probe.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage {
+                    return bytes
+                }
                 var info = statfs()
-                return statfs("/System/Volumes/Data", &info) == 0 ? Int64(info.f_bavail) * Int64(info.f_bsize) : nil
+                return statfs(probe.path, &info) == 0 ? Int64(info.f_bavail) * Int64(info.f_bsize) : nil
             },
             processes: { SimulatorBudgetInspector.readProcesses() },
             claimFiles: { SimulatorBudgetInspector.readClaimFiles(in: claimsDirectory) },
@@ -290,8 +296,12 @@ public struct SimulatorBudgetInspector: Sendable {
     public func snapshot(devices: [SimulatorBudgetDevice], store: LeaseStore) -> SimulatorBudgetSnapshot {
         let limits = policy().limits(memoryBytes: environment.memoryBytes(), freeDiskBytes: environment.freeDiskBytes())
         let processes = environment.processes()
-        let previews = processes.map(Self.bootedPreviewDevices) ?? []
-        let previewIDs = Set(previews.map { $0.udid.uppercased() })
+        var previews = processes.map(Self.bootedPreviewDevices) ?? []
+        var previewIDs = Set(previews.map { $0.udid.uppercased() })
+        for d in devices where d.isBooted && d.isPreviews && !previewIDs.contains(d.udid.uppercased()) {
+            previews.append(d)
+            previewIDs.insert(d.udid.uppercased())
+        }
         let booted = devices.filter { $0.isBooted && !$0.isPreviews && !previewIDs.contains($0.udid.uppercased()) }
         let udids = booted.map { $0.udid.uppercased() }
 
@@ -322,10 +332,26 @@ public struct SimulatorBudgetInspector: Sendable {
     }
 
     /// 새 기기를 켜도 되는지. 꽉 찼으면 LeaseError.budgetExceeded.
-    public func checkCanBoot(devices: [SimulatorBudgetDevice], store: LeaseStore) throws {
+    /// `excludingUDID`가 주어지면 다른 미부팅 임대 기기(동시 부팅 진행 중)도 슬롯에 합산해 TOCTOU를 막는다.
+    public func checkCanBoot(devices: [SimulatorBudgetDevice], store: LeaseStore, excludingUDID: String? = nil) throws {
         let snap = snapshot(devices: devices, store: store)
         guard snap.canBoot else {
             throw LeaseError.budgetExceeded(booted: snap.binding.booted, limit: snap.binding.limit, detail: snap.detail)
+        }
+        guard let excluded = excludingUDID?.uppercased() else { return }
+        let bootedIDs = Set(snap.booted.map { $0.udid.uppercased() } + snap.previews.map { $0.udid.uppercased() })
+        let knownIDs = Set(devices.map { $0.udid.uppercased() })
+        let inFlightBoots = store.leases().filter { lease in
+            let id = lease.udid.uppercased()
+            return id != excluded && knownIDs.contains(id) && !bootedIDs.contains(id)
+        }.count
+        let effectiveBooted = snap.booted.count + inFlightBoots
+        let effectiveTotal = snap.totalBooted + inFlightBoots
+        guard effectiveBooted < snap.limits.maxBooted && effectiveTotal < snap.limits.ceiling else {
+            let overTotal = effectiveTotal >= snap.limits.ceiling
+            let count = overTotal ? effectiveTotal : effectiveBooted
+            let limit = overTotal ? snap.limits.ceiling : snap.limits.maxBooted
+            throw LeaseError.budgetExceeded(booted: count, limit: limit, detail: snap.detail)
         }
     }
 
@@ -345,18 +371,24 @@ public struct SimulatorBudgetInspector: Sendable {
         let previewIDs = Set(snap.previews.map { $0.udid.uppercased() })
         let candidates = snap.booted.filter { !$0.isPreviews && !previewIDs.contains($0.udid.uppercased()) && !snap.isOccupied($0.udid) }
 
-        let expired: [SimulatorBudgetDevice] = withIdleState { since in
+        guard let expired: [SimulatorBudgetDevice] = withIdleState({ since in
             let ids = Set(candidates.map { $0.udid.uppercased() })
             since = since.filter { ids.contains($0.key) }   // 더는 놀지 않는 기기는 시계를 되돌린다.
             for id in ids where since[id] == nil { since[id] = now }
             return candidates.filter { now.timeIntervalSince(since[$0.udid.uppercased()] ?? now) >= idle }
-        }
+        }) else { return [] }
         var stopped: [SimulatorBudgetDevice] = []
         for device in expired {
+            // 종료 직전 짧은 배타 임대를 잡아 방금 임대·보호된 기기나 동시 종료 경합을 막는다.
+            guard let guardLease = try? store.acquire(.init(udid: device.udid, owner: "gesturehub-idle-reaper",
+                                                            kind: .command, ttl: 30, pid: environment.ownPID, wait: 0)) else {
+                continue
+            }
+            defer { _ = try? store.release(token: guardLease.token) }
             do { try shutdown(device.udid); stopped.append(device) } catch { continue }
         }
         if !stopped.isEmpty {
-            withIdleState { since in for d in stopped { since[d.udid.uppercased()] = nil } }
+            _ = withIdleState { since in for d in stopped { since[d.udid.uppercased()] = nil } }
         }
         return stopped
     }
@@ -368,13 +400,18 @@ public struct SimulatorBudgetInspector: Sendable {
         }
     }
 
-    /// idle-since.json(UDID → 놀기 시작한 시각)을 flock으로 감싸 고친다.
+    /// idle-since.json(UDID → 놀기 시작한 시각)을 flock으로 감싸 고친다. 락을 못 잡으면 fail-safe로 nil.
     @discardableResult
-    private func withIdleState<T>(_ body: (inout [String: Date]) -> T) -> T {
+    private func withIdleState<T>(_ body: (inout [String: Date]) -> T) -> T? {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let fd = open(lockURL.path, O_RDWR | O_CREAT, 0o644)
-        if fd >= 0 { flock(fd, LOCK_EX) }
-        defer { if fd >= 0 { flock(fd, LOCK_UN); close(fd) } }
+        let fd = open(lockURL.path, O_RDWR | O_CREAT, 0o600)
+        guard fd >= 0 else { return nil }
+        defer { close(fd) }
+        while flock(fd, LOCK_EX) != 0 {
+            if errno == EINTR { continue }
+            return nil
+        }
+        defer { flock(fd, LOCK_UN) }
 
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601

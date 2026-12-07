@@ -147,7 +147,14 @@ extension DeviceOrientation {
     /// Clockwise quarter-turn order used by the simulator framebuffer (`rot0` ... `rot270`).
     static let clockwiseOrder: [DeviceOrientation] = [.portrait, .landscapeRight, .portraitUpsideDown, .landscapeLeft]
 
-    var clockwiseIndex: Int { Self.clockwiseOrder.firstIndex(of: self)! }
+    var clockwiseIndex: Int {
+        switch self {
+        case .portrait: return 0
+        case .landscapeRight: return 1
+        case .portraitUpsideDown: return 2
+        case .landscapeLeft: return 3
+        }
+    }
 
     /// Value for the foldable `orientation-picker-control` vendor HID control.
     public var vendorPickerValue: String {
@@ -168,19 +175,21 @@ extension DeviceOrientation {
 /// Adds `active` from `backlightState` when devicectl leaves it out. `unknown` stays undecided.
 public func normalizedSimulatorDisplay(_ display: [String: Any]) -> [String: Any] {
     var r = display
-    if r["active"] == nil, let state = r["backlightState"] as? String, state != "unknown" { r["active"] = state == "activeOn" }
+    if (r["active"] as? Bool) == nil, let state = r["backlightState"] as? String, state != "unknown" { r["active"] = state == "activeOn" }
     return r
 }
 
 /// Picks the integrated display that input and rotation go to.
 ///
 /// iOS 26.5 single-screen simulators report `backlightState: "unknown"` with no `active` key, so a lone primary
-/// display with an unknown backlight is still the routed display.
+/// display with an unknown or omitted backlight is still the routed display.
 public func routedIntegratedDisplay(_ integrated: [[String: Any]]) -> [String: Any]? {
     let displays = integrated.map(normalizedSimulatorDisplay)
     if let active = displays.first(where: { $0["active"] as? Bool == true }) { return active }
-    guard displays.count == 1, let only = displays.first, only["active"] == nil,
-          only["backlightState"] as? String == "unknown", only["primary"] as? Bool == true else { return nil }
+    guard displays.count == 1, let only = displays.first, (only["active"] as? Bool) == nil,
+          only["primary"] as? Bool == true else { return nil }
+    let backlight = only["backlightState"] as? String
+    guard backlight == nil || backlight == "unknown" else { return nil }
     return only
 }
 
@@ -229,7 +238,9 @@ public struct SimulatorRotationState: Sendable {
     public mutating func observe(_ observation: SimulatorRotationObservation?) {
         guard let observation else { return }
         if pendingGuest == observation.inferredOrientation { pendingGuest = nil }
-        if presentation == nil, pendingGuest == nil, observation != lastObservation { reference = observation.inferredOrientation }
+        if presentation == nil, pendingGuest == nil, observation != lastObservation, let inferred = observation.inferredOrientation {
+            reference = inferred
+        }
         lastObservation = observation
     }
 
@@ -258,6 +269,7 @@ extension DeviceController {
     /// Live hinge angle in degrees (0 closed ... 180 open flat). Falls back to the last sent hinge position when the
     /// simulator's motion service is unavailable. nil when neither is known.
     public func liveHingeAngle(timeout: TimeInterval = 2) -> Double? {
+        guard isFoldable else { return nil }
         if let angle = try? SimulatorXPC.readLiveHingeAngle(session: session, udid: udid, timeout: timeout) { return angle }
         return hingePosition.map { $0 * 180 }
     }

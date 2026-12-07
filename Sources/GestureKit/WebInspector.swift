@@ -21,10 +21,11 @@ public enum WebInspectorRedactor {
     /// Header names hidden in full (lowercased).
     public static let sensitiveHeaderNames: Set<String> = ["authorization", "proxy-authorization", "set-cookie", "cookie"]
     /// A header whose lowercased name contains any of these is hidden in full.
-    public static let sensitiveHeaderFragments = ["token", "secret", "auth", "ticket", "session", "credential"]
+    public static let sensitiveHeaderFragments = ["token", "secret", "auth", "ticket", "session", "credential",
+                                                  "api-key", "apikey", "password", "passwd", "jwt", "bearer"]
     /// Query/fragment/form parameters whose values are hidden.
     public static let sensitiveQueryParameters = ["token", "access_token", "refresh_token", "id_token", "code", "ticket",
-                                                  "secret", "api_key", "key"]
+                                                  "secret", "client_secret", "api_key", "apikey", "key", "password", "passwd", "jwt"]
     /// Headers whose values are URLs: they keep their shape but lose sensitive parameters.
     public static let urlHeaderNames: Set<String> = ["location", "referer", "content-location"]
     public static let hidden = "<hidden>"
@@ -61,6 +62,7 @@ public enum WebInspectorRedactor {
         return try! NSRegularExpression(pattern: "(?i)((?:^|[?&#;\\s])(?:\(names))=)[^&#;\\s\"'<>]+", options: [.anchorsMatchLines])
     }()
     private static let userInfoPattern = try! NSRegularExpression(pattern: "(://[^/?#@\\s:]+:)[^/?#@\\s]+@")
+    private static let authHeaderPattern = try! NSRegularExpression(pattern: "(?i)\\b(Bearer|Basic)\\s+[A-Za-z0-9\\-._~+/]+=*")
     private static let jsonSecretPattern = try! NSRegularExpression(
         pattern: "(?i)(\"[^\"]*(?:token|secret|password|passwd|auth|ticket|session|credential|api_key|apikey)[^\"]*\"\\s*:\\s*)\"(?:[^\"\\\\]|\\\\.)*\"")
 
@@ -73,8 +75,10 @@ public enum WebInspectorRedactor {
         replace(userInfoPattern, in: replace(paramPattern, in: url, with: "$1\(hidden)"), with: "$1\(hidden)@")
     }
 
-    /// Free text (console messages, header values): hides sensitive `name=value` pairs and URL passwords.
-    public static func redactText(_ text: String) -> String { redactURL(text) }
+    /// Free text (console messages, header values): hides sensitive `name=value` pairs, Bearer/Basic credentials and URL passwords.
+    public static func redactText(_ text: String) -> String {
+        replace(authHeaderPattern, in: redactURL(text), with: "$1 \(hidden)")
+    }
 
     /// Response bodies: also hides JSON string values whose key looks secret.
     public static func redactBody(_ body: String) -> String {
@@ -291,8 +295,13 @@ public final class WebInspectorClient: @unchecked Sendable {
 
     public func captureScreenshot(on query: WebInspectorQuery) throws -> WebInspectorScreenshot {
         try withPage(query) { s, _ in
-            let dims = try s.evaluate("[innerWidth, innerHeight]", timeout: commandTimeout).dict("result")?["value"] as? [Double] ?? [0, 0]
-            guard dims.count == 2, dims[0] > 0, dims[1] > 0 else { throw WebInspectorError("The page has no viewport size.") }
+            let eval = try s.evaluate("[innerWidth, innerHeight]", timeout: commandTimeout)
+            if eval.bool("wasThrown") == true { throw WebInspectorError("The page failed to report viewport size.") }
+            let dims = eval.dict("result")?["value"] as? [Double] ?? [0, 0]
+            guard dims.count == 2, dims[0].isFinite, dims[1].isFinite,
+                  dims[0] > 0, dims[1] > 0, dims[0] <= 16_384, dims[1] <= 16_384 else {
+                throw WebInspectorError("The page has no valid viewport size.")
+            }
             let r = try s.command("Page.snapshotRect", ["x": 0, "y": 0, "width": dims[0], "height": dims[1], "coordinateSystem": "Viewport"],
                                   timeout: commandTimeout)
             guard let url = r.str("dataURL"), url.hasPrefix("data:"), let comma = url.firstIndex(of: ","),
@@ -469,8 +478,18 @@ public final class WebInspectorClient: @unchecked Sendable {
             } catch { c.error = "\(error)" }
             lock.withLock { results[i] = c }
         }
-        // USB devices are matched after connecting, when their names are known.
-        return results.compactMap { $0 }.filter { c in device.map { c.id.lowercased().contains($0) || c.name.lowercased().contains($0) } ?? true }
+        // USB devices are matched after connecting, when their names are known; close any unmatched clients so their reader threads exit.
+        let all = results.compactMap { $0 }
+        guard let device else { return all }
+        var matched: [Connection] = []
+        for c in all {
+            if c.id.lowercased().contains(device) || c.name.lowercased().contains(device) {
+                matched.append(c)
+            } else {
+                c.client?.close()
+            }
+        }
+        return matched
     }
 }
 
@@ -519,7 +538,7 @@ private func runTool(_ path: String, _ args: [String], input: Data? = nil) throw
     p.standardError = FileHandle.nullDevice
     p.standardInput = inp
     try p.run()
-    if let input { inp.fileHandleForWriting.write(input) }
+    if let input { try? inp.fileHandleForWriting.write(contentsOf: input) }
     try? inp.fileHandleForWriting.close()
     let data = out.fileHandleForReading.readDataToEndOfFile()
     p.waitUntilExit()
@@ -531,7 +550,10 @@ private func runTool(_ path: String, _ args: [String], input: Data? = nil) throw
 
 private final class FDStream {
     let fd: Int32
-    private var tls: SSLContext?, closed = false
+    private var tls: SSLContext?
+    private var closed = false
+    private var fdClosed = false
+    private var activeIO = 0
     private let fdLock = NSLock(), tlsLock = NSLock()
 
     init(fd: Int32) {
@@ -561,19 +583,56 @@ private final class FDStream {
         return stream
     }
 
+    private func beginIO() throws {
+        try fdLock.withLock {
+            guard !closed else { throw WebInspectorError("The connection closed.") }
+            activeIO += 1
+        }
+    }
+
+    private func endIO() {
+        let shouldCloseFD: Bool = fdLock.withLock {
+            activeIO -= 1
+            guard closed && activeIO == 0 && !fdClosed else { return false }
+            fdClosed = true
+            return true
+        }
+        if shouldCloseFD {
+            tlsLock.withLock {
+                if let ctx = tls { _ = SSLClose(ctx); tls = nil }
+            }
+            Darwin.close(fd)
+        }
+    }
+
     func close() {
-        fdLock.withLock {
-            guard !closed else { return }
+        let (shouldShutdown, shouldCloseFD): (Bool, Bool) = fdLock.withLock {
+            let firstClose = !closed
             closed = true
+            if activeIO == 0 && !fdClosed {
+                fdClosed = true
+                return (firstClose, true)
+            }
+            return (firstClose, false)
+        }
+        if shouldShutdown {
             shutdown(fd, SHUT_RDWR)
+        }
+        if shouldCloseFD {
+            tlsLock.withLock {
+                if let ctx = tls { _ = SSLClose(ctx); tls = nil }
+            }
             Darwin.close(fd)
         }
     }
 
     private func transfer(_ base: UnsafeMutableRawPointer, _ total: Int, write: Bool) throws {
+        try beginIO()
+        defer { endIO() }
         var off = 0
         while off < total {
-            if let ctx = tls {
+            if fdLock.withLock({ closed }) { throw WebInspectorError("The connection closed.") }
+            if let ctx = tlsLock.withLock({ tls }) {
                 var k = 0
                 let st = tlsLock.withLock { write ? SSLWrite(ctx, base + off, total - off, &k) : SSLRead(ctx, base + off, total - off, &k) }
                 off += k
@@ -584,15 +643,30 @@ private final class FDStream {
             } else {
                 let r = write ? Darwin.write(fd, base + off, total - off) : Darwin.read(fd, base + off, total - off)
                 if r > 0 { off += r }
-                else if r == 0 && !write { throw WebInspectorError("The connection closed.") }
+                else if r == 0 { throw WebInspectorError("The connection closed.") }
                 else if r < 0 && errno != EINTR { throw WebInspectorError(errnoText) }
             }
         }
     }
 
     func readExactly(_ n: Int) throws -> Data {
-        var out = Data(count: n)
-        if n > 0 { try out.withUnsafeMutableBytes { try transfer($0.baseAddress!, n, write: false) } }
+        guard n > 0 else { return Data() }
+        let chunkLimit = 65_536
+        if n <= chunkLimit {
+            var out = Data(count: n)
+            try out.withUnsafeMutableBytes { try transfer($0.baseAddress!, n, write: false) }
+            return out
+        }
+        var out = Data()
+        out.reserveCapacity(min(n, 1_048_576))
+        var scratch = [UInt8](repeating: 0, count: chunkLimit)
+        var remaining = n
+        while remaining > 0 {
+            let step = min(remaining, chunkLimit)
+            try scratch.withUnsafeMutableBytes { try transfer($0.baseAddress!, step, write: false) }
+            out.append(scratch, count: step)
+            remaining -= step
+        }
         return out
     }
 
@@ -608,13 +682,17 @@ private final class FDStream {
 
     func writeFrame(_ payload: Data) throws { try write(WebInspectorRedactor.frame(payload)) }
 
-    func startTLS(identity: SecIdentity) throws {
+    func startTLS(identity: SecIdentity, timeout: TimeInterval = 10) throws {
+        try beginIO()
+        defer { endIO() }
         guard let c = SSLCreateContext(nil, .clientSide, .streamType) else { throw WebInspectorError("No TLS context.") }
         _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
         let readCb: SSLReadFunc = { conn, data, len in
-            let fd = Unmanaged<FDStream>.fromOpaque(conn).takeUnretainedValue().fd, want = len.pointee
+            let stream = Unmanaged<FDStream>.fromOpaque(conn).takeUnretainedValue()
+            let want = len.pointee
             while true {
-                let r = Darwin.read(fd, data, want)
+                if stream.fdLock.withLock({ stream.closed }) { len.pointee = 0; return errSSLClosedAbort }
+                let r = Darwin.read(stream.fd, data, want)
                 if r > 0 { len.pointee = r; return r < want ? errSSLWouldBlock : noErr }
                 if r < 0 && errno == EINTR { continue }
                 len.pointee = 0
@@ -622,13 +700,16 @@ private final class FDStream {
             }
         }
         let writeCb: SSLWriteFunc = { conn, data, len in
-            let fd = Unmanaged<FDStream>.fromOpaque(conn).takeUnretainedValue().fd, want = len.pointee
+            let stream = Unmanaged<FDStream>.fromOpaque(conn).takeUnretainedValue()
+            let want = len.pointee
             var off = 0
+            let deadline = Date().addingTimeInterval(10)
             while off < want {
-                let r = Darwin.write(fd, data + off, want - off)
+                if stream.fdLock.withLock({ stream.closed }) || Date() >= deadline { len.pointee = off; return errSSLClosedAbort }
+                let r = Darwin.write(stream.fd, data + off, want - off)
                 if r > 0 { off += r }
                 else if r < 0 && errno == EINTR { continue }
-                else if r < 0 && errno == EAGAIN { pollFD(fd, POLLOUT, 1000) }
+                else if r < 0 && errno == EAGAIN { pollFD(stream.fd, POLLOUT, 250) }
                 else { len.pointee = off; return errSSLClosedAbort }
             }
             len.pointee = off
@@ -642,13 +723,15 @@ private final class FDStream {
             // lockdown presents a self-signed device certificate; the pair record is the trust anchor.
             (SSLSetSessionOption(c, .breakOnServerAuth, true), "SSLSetSessionOption"),
         ] where st != noErr { throw WebInspectorError("\(what) failed (OSStatus \(st)).") }
+        let deadline = Date().addingTimeInterval(max(1, timeout))
         var r: OSStatus
         repeat {
+            if Date() >= deadline { throw WebInspectorError("The TLS handshake timed out.") }
             r = SSLHandshake(c)
-            if r == errSSLWouldBlock { pollFD(fd, POLLIN) }
+            if r == errSSLWouldBlock { pollFD(fd, POLLIN, 250) }
         } while r == errSSLWouldBlock || r == errSSLPeerAuthCompleted
         guard r == noErr else { throw WebInspectorError("The TLS handshake failed (OSStatus \(r)).") }
-        tls = c
+        tlsLock.withLock { tls = c }
     }
 }
 
@@ -668,18 +751,25 @@ private enum Usbmux {
 
     private static func request(_ msg: [String: Any]) throws -> (stream: FDStream, reply: [String: Any]) {
         let s = try FDStream.unix("/var/run/usbmuxd")
-        try setTimeout(s, seconds: 5)
-        let body = try plistData(msg.merging(["ClientVersionString": clientName, "ProgName": clientName]) { $1 })
-        // usbmuxd header: length, version 1, message 8 (plist), tag 1 — little endian.
-        try s.write([UInt32(16 + body.count), 1, 8, 1].map(\.littleEndian).withUnsafeBytes { Data($0) } + body)
-        let len = Int(UInt32(littleEndian: try s.readExactly(16).withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }))
-        guard (16...16_777_216).contains(len) else { throw WebInspectorError("Invalid usbmuxd reply length.") }
-        return (s, try plistDict(s.readExactly(len - 16)))
+        do {
+            try setTimeout(s, seconds: 5)
+            let body = try plistData(msg.merging(["ClientVersionString": clientName, "ProgName": clientName]) { $1 })
+            // usbmuxd header: length, version 1, message 8 (plist), tag 1 — little endian.
+            try s.write([UInt32(16 + body.count), 1, 8, 1].map(\.littleEndian).withUnsafeBytes { Data($0) } + body)
+            let len = Int(UInt32(littleEndian: try s.readExactly(16).withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }))
+            guard (16...16_777_216).contains(len) else { throw WebInspectorError("Invalid usbmuxd reply length.") }
+            return (s, try plistDict(s.readExactly(len - 16)))
+        } catch {
+            s.close()
+            throw error
+        }
     }
 
     static func devices() throws -> [MuxDevice] {
+        let (s, reply) = try request(["MessageType": "ListDevices"])
+        defer { s.close() }
         var bySerial: [String: MuxDevice] = [:]
-        for d in try request(["MessageType": "ListDevices"]).reply.dicts("DeviceList") ?? [] {
+        for d in reply.dicts("DeviceList") ?? [] {
             guard let p = d.dict("Properties"), let id = p.int("DeviceID"), let serial = p.str("SerialNumber") else { continue }
             let dev = MuxDevice(id: id, serial: serial, isUSB: p.str("ConnectionType") == "USB")
             if bySerial[serial] == nil || dev.isUSB { bySerial[serial] = dev }
@@ -687,15 +777,24 @@ private enum Usbmux {
         return bySerial.values.sorted { $0.serial < $1.serial }
     }
 
-    private static func connect(_ dev: MuxDevice, port: UInt16) throws -> FDStream {
+    private static func connect(_ dev: MuxDevice, port: UInt16, timeoutSeconds: Int = 5) throws -> FDStream {
         let (s, r) = try request(["MessageType": "Connect", "DeviceID": dev.id, "PortNumber": Int(port.byteSwapped)])
-        guard r.int("Number") == 0 else { throw WebInspectorError("The device refused port \(port) (usbmuxd code \(r["Number"] ?? "?")).") }
-        try setTimeout(s, seconds: 0)
+        guard r.int("Number") == 0 else {
+            s.close()
+            throw WebInspectorError("The device refused port \(port) (usbmuxd code \(r["Number"] ?? "?")).")
+        }
+        try setTimeout(s, seconds: timeoutSeconds)
         return s
     }
 
     static func openWebInspector(_ dev: MuxDevice) throws -> (stream: FDStream, name: String, version: String) {
-        guard let data = try request(["MessageType": "ReadPairRecord", "PairRecordID": dev.serial]).reply["PairRecordData"] as? Data,
+        let pairReply: [String: Any]
+        do {
+            let (ps, reply) = try request(["MessageType": "ReadPairRecord", "PairRecordID": dev.serial])
+            defer { ps.close() }
+            pairReply = reply
+        }
+        guard let data = pairReply["PairRecordData"] as? Data,
               let p = try? plistDict(data), let hostID = p.str("HostID"), let buid = p.str("SystemBUID"),
               let cert = p["HostCertificate"] as? Data, let key = p["HostPrivateKey"] as? Data else {
             throw WebInspectorError("The device is not paired with this Mac. Unlock it and choose Trust This Computer.")
@@ -708,7 +807,7 @@ private enum Usbmux {
             throw WebInspectorError("The pair certificate did not import as a SecIdentity (OSStatus \(st)).")
         }
         let identity = first as! SecIdentity
-        let s = try connect(dev, port: 62078)
+        let s = try connect(dev, port: 62078, timeoutSeconds: 5)
         defer { s.close() }
         func rpc(_ req: [String: Any]) throws -> [String: Any] {
             try s.writeFrame(plistData(req.merging(["Label": clientName]) { $1 }))
@@ -722,10 +821,18 @@ private enum Usbmux {
         }
         let values = try rpc(["Request": "GetValue"]).dict("Value") ?? [:]
         let svc = try rpc(["Request": "StartService", "Service": "com.apple.webinspector"])
-        guard let port = svc.int("Port") else { throw WebInspectorError("No port for the webinspector service.") }
-        let conn = try connect(dev, port: UInt16(port))
-        if svc.bool("EnableServiceSSL") == true { try conn.startTLS(identity: identity) }
-        return (conn, values.str("DeviceName") ?? dev.serial, values.str("ProductVersion") ?? "")
+        guard let rawPort = svc.int("Port"), let port = UInt16(exactly: rawPort), port > 0 else {
+            throw WebInspectorError("No valid port for the webinspector service.")
+        }
+        let conn = try connect(dev, port: port, timeoutSeconds: 5)
+        do {
+            if svc.bool("EnableServiceSSL") == true { try conn.startTLS(identity: identity) }
+            try setTimeout(conn, seconds: 0)
+            return (conn, values.str("DeviceName") ?? dev.serial, values.str("ProductVersion") ?? "")
+        } catch {
+            conn.close()
+            throw error
+        }
     }
 }
 
@@ -792,7 +899,10 @@ private final class RWIClient {
             cond.withLock { a.pages = apps[a.id]?.pages; apps[a.id] = a }
             if sel == "_rpc_applicationConnected:" { requestListing(a) }
         case "_rpc_applicationDisconnected:":
-            if let appID { cond.withLock { apps[appID] = nil } }
+            if let appID {
+                cond.withLock { apps[appID] = nil }
+                partial = partial.filter { !$0.key.hasPrefix("\(appID)\0") }
+            }
         case "_rpc_applicationSentListing:":
             guard let appID else { break }
             let pages = (args["WIRListingKey"] as? [String: [String: Any]] ?? [:]).values.compactMap { d -> WebPage? in
@@ -803,9 +913,19 @@ private final class RWIClient {
             cond.withLock { apps[appID]?.pages = pages }
         case "_rpc_applicationSentData:":
             guard let appID else { break }
+            let partialKey = "\(appID)\0\(args.str("WIRDestinationKey") ?? "")"
             var data = args["WIRMessageDataKey"] as? Data
-            if let part = args["WIRPartialMessageKey"] as? Data { partial[appID, default: Data()].append(part) }
-            else if let fin = args["WIRFinalMessageKey"] as? Data { data = (partial.removeValue(forKey: appID) ?? Data()) + fin }
+            if let part = args["WIRPartialMessageKey"] as? Data {
+                let current = partial[partialKey]?.count ?? 0
+                if current + part.count <= WebInspectorRedactor.maxFrameLength {
+                    partial[partialKey, default: Data()].append(part)
+                } else {
+                    partial.removeValue(forKey: partialKey)
+                }
+            } else if let fin = args["WIRFinalMessageKey"] as? Data {
+                let head = partial.removeValue(forKey: partialKey) ?? Data()
+                if head.count + fin.count <= WebInspectorRedactor.maxFrameLength { data = head + fin }
+            }
             let (wantApp, wantSender) = cond.withLock { (pageApp, sender) }
             if let data, appID == wantApp, args.str("WIRDestinationKey").map({ $0 == wantSender }) ?? true,
                let text = String(data: data, encoding: .utf8) { receivePage(text) }
@@ -890,10 +1010,15 @@ private final class RWIClient {
             if domain != "Network" { try command("Network.enable", timeout: timeout) }
             try command("Network.setResourceCachingDisabled", ["disabled": true], timeout: timeout)
         }
+        defer {
+            if options.disableCache { _ = try? command("Network.setResourceCachingDisabled", ["disabled": false], timeout: 3) }
+        }
         if let url = options.url { _ = try evaluate("window.location.href = \(jsString(url))", timeout: timeout) }
         else if options.reload { try command("Page.reload", timeout: timeout) }
-        Thread.sleep(forTimeInterval: min(max(options.seconds, 0.5), 60))
-        if options.disableCache { _ = try? command("Network.setResourceCachingDisabled", ["disabled": false], timeout: 3) }
+        let waitEnd = Date().addingTimeInterval(min(max(options.seconds, 0.5), 60))
+        cond.withLock {
+            while !closed && Date() < waitEnd { _ = cond.wait(until: waitEnd) }
+        }
         return lock.withLock { lines }
     }
 

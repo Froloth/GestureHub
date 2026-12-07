@@ -117,6 +117,7 @@ public struct HandoffNotice: Codable, Hashable, Sendable, Identifiable {
 public enum HandoffError: LocalizedError, Sendable {
     case notLeased(String)
     case ownDevice(String)
+    case notHolder(String)
     case unknownRequest(String)
     case notPending(String)
 
@@ -124,6 +125,7 @@ public enum HandoffError: LocalizedError, Sendable {
         switch self {
         case .notLeased(let udid): return String(localized: "\(udid) 기기는 아무도 빌리지 않았습니다. 바로 빌리면 됩니다")
         case .ownDevice(let udid): return String(localized: "\(udid) 기기는 이미 요청자가 빌리고 있습니다")
+        case .notHolder(let udid): return String(localized: "\(udid) 기기의 현재 임대 주인만 요청을 거절할 수 있습니다")
         case .unknownRequest(let id): return String(localized: "넘김 요청 \(id)를 찾지 못했습니다(이미 지났거나 없음)")
         case .notPending(let id): return String(localized: "넘김 요청 \(id)는 이미 처리됐습니다")
         }
@@ -159,10 +161,13 @@ public final class HandoffStore: @unchecked Sendable {
         } catch {
             throw LeaseError.storage(error.localizedDescription)
         }
-        let fd = open(lockURL.path, O_RDWR | O_CREAT, 0o644)
+        let fd = open(lockURL.path, O_RDWR | O_CREAT, 0o600)
         guard fd >= 0 else { throw LeaseError.storage(String(cString: strerror(errno))) }
         defer { close(fd) }
-        guard flock(fd, LOCK_EX) == 0 else { throw LeaseError.storage(String(cString: strerror(errno))) }
+        while flock(fd, LOCK_EX) != 0 {
+            if errno == EINTR { continue }
+            throw LeaseError.storage(String(cString: strerror(errno)))
+        }
         defer { flock(fd, LOCK_UN) }
 
         var state = HandoffState()
@@ -205,16 +210,25 @@ public final class HandoffStore: @unchecked Sendable {
 
     // MARK: 요청·거절·넘김
 
+    private static func isSameHolder(_ identity: AgentIdentity, lease: DeviceLease) -> Bool {
+        if let holderIdentity = lease.identity {
+            return holderIdentity.sessionID == identity.sessionID
+        }
+        return identity.matches(owner: lease.owner)
+    }
+
     /// 다른 에이전트가 빌리고 있는 기기를 달라고 요청한다. 같은 요청자의 대기 중 요청이 있으면 그것을 갱신해 돌려준다.
     @discardableResult
     public func requestHandoff(udid: String, from: AgentIdentity, reason: String? = nil) throws -> HandoffRequest {
         guard let holder = leases.lease(for: udid) else { throw HandoffError.notLeased(udid) }
-        if from.matches(owner: holder.owner) || holder.identity?.sessionID == from.sessionID { throw HandoffError.ownDevice(udid) }
+        if Self.isSameHolder(from, lease: holder) { throw HandoffError.ownDevice(udid) }
         let now = Date()
         return try withState(now: now) { state in
             if let i = state.requests.firstIndex(where: { $0.udid == udid && $0.status == .pending && $0.from.sessionID == from.sessionID }) {
+                state.requests[i].from = from
                 state.requests[i].reason = reason ?? state.requests[i].reason
                 state.requests[i].holderOwner = holder.owner
+                state.requests[i].requestedAt = now
                 return state.requests[i]
             }
             let request = HandoffRequest(id: UUID().uuidString.lowercased(), udid: udid, from: from, reason: reason,
@@ -230,6 +244,10 @@ public final class HandoffStore: @unchecked Sendable {
         try withState { state in
             guard let i = state.requests.firstIndex(where: { $0.id == requestID }) else { throw HandoffError.unknownRequest(requestID) }
             guard state.requests[i].status == .pending else { throw HandoffError.notPending(requestID) }
+            let udid = state.requests[i].udid
+            guard let held = leases.lease(for: udid), Self.isSameHolder(by, lease: held) else {
+                throw HandoffError.notHolder(udid)
+            }
             state.requests[i].status = .declined
             state.requests[i].resolvedAt = Date()
             state.requests[i].resolvedBy = by
@@ -243,24 +261,30 @@ public final class HandoffStore: @unchecked Sendable {
     @discardableResult
     public func releaseTo(token: String, recipientOwner: String, store: LeaseStore? = nil) throws -> DeviceLease {
         let store = store ?? leases
-        guard let lease = store.lease(token: token) else { throw LeaseError.unknownToken(token) }
         guard let released = try store.release(token: token) else { throw LeaseError.unknownToken(token) }
+        let recipient = recipientOwner.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !recipient.isEmpty else { return released }
         let now = Date()
         try withState(now: now) { state in
-            var matched = false
-            for i in state.requests.indices where state.requests[i].udid == lease.udid && state.requests[i].status == .pending
-                && state.requests[i].from.matches(owner: recipientOwner) {
+            let exactIndices = state.requests.indices.filter {
+                state.requests[$0].udid == released.udid && state.requests[$0].status == .pending && state.requests[$0].from.sessionID == recipient
+            }
+            let matchedIndices = exactIndices.isEmpty
+                ? state.requests.indices.filter {
+                    state.requests[$0].udid == released.udid && state.requests[$0].status == .pending && state.requests[$0].from.matches(owner: recipient)
+                }
+                : exactIndices
+            for i in matchedIndices {
                 state.requests[i].status = .released
                 state.requests[i].resolvedAt = now
-                state.requests[i].resolvedBy = lease.identity
-                matched = true
+                state.requests[i].resolvedBy = released.identity
             }
-            if !matched {
+            if matchedIndices.isEmpty {
                 state.requests.append(HandoffRequest(
-                    id: UUID().uuidString.lowercased(), udid: lease.udid,
-                    from: AgentIdentity(agentName: recipientOwner, provider: "", sessionID: recipientOwner),
-                    reason: nil, holderOwner: lease.owner, status: .released, requestedAt: now,
-                    resolvedAt: now, resolvedBy: lease.identity, note: nil))
+                    id: UUID().uuidString.lowercased(), udid: released.udid,
+                    from: AgentIdentity(agentName: recipient, provider: "local", sessionID: recipient),
+                    reason: nil, holderOwner: released.owner, status: .released, requestedAt: now,
+                    resolvedAt: now, resolvedBy: released.identity, note: nil))
             }
         }
         return released
@@ -272,11 +296,15 @@ public final class HandoffStore: @unchecked Sendable {
     /// 주인에게는 아직 기기를 쥐고 있는 동안의 대기 중 요청이, 요청자에게는 거절·넘김 결과가 간다.
     public func pendingNotices(forOwner owner: String) -> [HandoffNotice] {
         let all = requests()
+        let activeByUDID = Dictionary(leases.leases().map { ($0.udid, $0) }) { _, new in new }
         var notices: [HandoffNotice] = []
         for r in all {
             switch r.status {
             case .pending:
-                guard let held = leases.lease(for: r.udid), held.owner == owner || held.identity?.matches(owner: owner) == true else { continue }
+                guard let held = activeByUDID[r.udid],
+                      held.owner == r.holderOwner,
+                      held.identity?.sessionID != r.from.sessionID,
+                      held.owner == owner || held.identity?.matches(owner: owner) == true else { continue }
                 notices.append(HandoffNotice(
                     requestID: r.id, udid: r.udid, kind: .requested, counterpart: r.from,
                     message: String(localized: "\(r.from.label)이(가) \(r.udid) 기기를 달라고 합니다\(r.reason.map { " (\($0))" } ?? ""). 다 썼으면 풀어 주고, 계속 써야 하면 이유를 적어 거절하세요"),
@@ -286,7 +314,7 @@ public final class HandoffStore: @unchecked Sendable {
                     requestID: r.id, udid: r.udid, kind: .declined, counterpart: r.resolvedBy,
                     message: String(localized: "\(r.udid) 기기 요청이 거절됐습니다\(r.note.map { ": \($0)" } ?? "")"),
                     at: r.resolvedAt ?? r.requestedAt))
-            case .released where r.from.matches(owner: owner):
+            case .released where r.from.matches(owner: owner) && activeByUDID[r.udid] == nil:
                 notices.append(HandoffNotice(
                     requestID: r.id, udid: r.udid, kind: .released, counterpart: r.resolvedBy,
                     message: String(localized: "\(r.udid) 기기가 풀렸습니다. 지금 빌릴 수 있습니다"),

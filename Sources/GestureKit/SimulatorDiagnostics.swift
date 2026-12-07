@@ -77,7 +77,13 @@ public enum SimulatorDiagnostics {
             .filter { ($0["type"] as? [String: Any])?["integrated"] != nil }.count
         let foldable = screens > 1
         var supports: [String: Bool] = [:]
-        for row in capabilityRows { supports[row.key] = (!row.needsFoldable || foldable) && features.contains(row.feature) }
+        for row in capabilityRows {
+            if row.key == "orientation" && foldable {
+                supports[row.key] = features.contains("remote.hid.vendordefined")
+            } else {
+                supports[row.key] = (!row.needsFoldable || foldable) && features.contains(row.feature)
+            }
+        }
         return [
             "features": features.sorted(),
             "integratedDisplays": screens,
@@ -147,6 +153,7 @@ public enum SimulatorDiagnostics {
     public static func launchWithConsolePTY(udid: String, bundleID: String, args: [String] = [], seconds: TimeInterval = 30,
                                             filter: String? = nil, cancel: CancellationFlag? = nil,
                                             onLine: @escaping (String) -> Void) throws -> Int32 {
+        guard cancel?.isCancelled != true else { return 0 }
         _ = try? Shell.run(Shell.simctl, ["terminate", udid, bundleID])
         defer { _ = try? Shell.run(Shell.simctl, ["terminate", udid, bundleID]) }
         return try streamLines(["launch", "--console-pty", udid, bundleID] + args, filter: filter, seconds: seconds,
@@ -156,6 +163,7 @@ public enum SimulatorDiagnostics {
     /// Runs `simctl` and calls `onLine` for each output line that passes `shouldEmit`.
     static func streamLines(_ args: [String], filter: String?, seconds: TimeInterval, environment: [String: String] = [:],
                             cancel: CancellationFlag?, onLine: @escaping (String) -> Void) throws -> Int32 {
+        guard cancel?.isCancelled != true else { return 0 }
         let task = Process()
         task.executableURL = URL(fileURLWithPath: Shell.simctl)
         task.arguments = args
@@ -167,37 +175,75 @@ public enum SimulatorDiagnostics {
         let pipe = Pipe()
         task.standardOutput = pipe
         task.standardError = pipe
-        let lock = NSLock()
+        defer {
+            try? pipe.fileHandleForReading.close()
+            try? pipe.fileHandleForWriting.close()
+        }
+        try task.run()
+        try? pipe.fileHandleForWriting.close()
+
+        let readFD = pipe.fileHandleForReading.fileDescriptor
+        let flags = fcntl(readFD, F_GETFL)
+        if flags >= 0 { _ = fcntl(readFD, F_SETFL, flags | O_NONBLOCK) }
+
         var buffer = Data()
+        var chunk = [UInt8](repeating: 0, count: 4096)
         func emit(_ bytes: Data) {
             let line = String(decoding: bytes, as: UTF8.self).trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
             if shouldEmit(line, filter: filter) { onLine(line) }
         }
-        pipe.fileHandleForReading.readabilityHandler = { handle in
-            let chunk = handle.availableData
-            // At EOF the handler keeps firing with empty data; stop it.
-            if chunk.isEmpty { handle.readabilityHandler = nil; return }
-            lock.lock(); defer { lock.unlock() }
-            buffer.append(chunk)
-            while let newline = buffer.firstIndex(of: 0x0A) {
-                emit(buffer[buffer.startIndex..<newline])
-                buffer.removeSubrange(buffer.startIndex...newline)
+        func drainAvailable() -> Bool {
+            while true {
+                let n = Darwin.read(readFD, &chunk, chunk.count)
+                if n > 0 {
+                    buffer.append(chunk, count: n)
+                    while let newline = buffer.firstIndex(of: 0x0A) {
+                        emit(buffer[buffer.startIndex..<newline])
+                        buffer.removeSubrange(buffer.startIndex...newline)
+                    }
+                } else if n == 0 {
+                    return true // EOF
+                } else if errno == EINTR {
+                    continue
+                } else {
+                    return false // EAGAIN / error
+                }
             }
         }
-        try task.run()
+
         let deadline = seconds > 0 ? Date().addingTimeInterval(seconds) : nil
+        var eof = false
+        var terminated = false
         while task.isRunning {
-            if cancel?.isCancelled == true || deadline.map({ Date() >= $0 }) == true { task.terminate(); break }
-            Thread.sleep(forTimeInterval: 0.05)
+            if cancel?.isCancelled == true || deadline.map({ Date() >= $0 }) == true {
+                task.terminate()
+                terminated = true
+                break
+            }
+            var pfd = pollfd(fd: readFD, events: Int16(POLLIN), revents: 0)
+            let pr = poll(&pfd, 1, 50)
+            if pr > 0 {
+                if drainAvailable() { eof = true; break }
+            }
+        }
+        if terminated {
+            let killDeadline = Date().addingTimeInterval(1.5)
+            while task.isRunning && Date() < killDeadline {
+                var pfd = pollfd(fd: readFD, events: Int16(POLLIN), revents: 0)
+                if poll(&pfd, 1, 50) > 0, !eof { eof = drainAvailable() }
+            }
+            if task.isRunning {
+                _ = Darwin.kill(task.processIdentifier, SIGKILL)
+            }
         }
         task.waitUntilExit()
-        // Do not read to EOF: a process spawned inside the simulator can inherit the pipe and keep it open.
-        Thread.sleep(forTimeInterval: 0.1)
-        pipe.fileHandleForReading.readabilityHandler = nil
-        lock.lock()
+        // Do not read to EOF indefinitely: a process spawned inside the simulator can inherit the pipe and keep it open.
+        if !eof {
+            var pfd = pollfd(fd: readFD, events: Int16(POLLIN), revents: 0)
+            if poll(&pfd, 1, 50) > 0 { _ = drainAvailable() }
+        }
         if !buffer.isEmpty { emit(buffer) }
         buffer.removeAll()
-        lock.unlock()
         return task.terminationStatus
     }
 
@@ -207,10 +253,19 @@ public enum SimulatorDiagnostics {
     /// Returns how many files were added.
     @discardableResult
     public static func seedPhotos(udid: String, imagePaths: [String], batchSize: Int = 50) throws -> Int {
-        let missing = imagePaths.filter { !FileManager.default.fileExists(atPath: $0) }
+        var missing: [String] = []
+        var resolved: [String] = []
+        for path in imagePaths {
+            var isDir: ObjCBool = false
+            if FileManager.default.fileExists(atPath: path, isDirectory: &isDir), !isDir.boolValue {
+                resolved.append(URL(fileURLWithPath: path).path)
+            } else {
+                missing.append(path)
+            }
+        }
         guard missing.isEmpty else { throw GestureHubError("Media files not found: \(missing.joined(separator: ", "))") }
         var added = 0
-        for batch in photoBatches(imagePaths, size: batchSize) {
+        for batch in photoBatches(resolved, size: batchSize) {
             do {
                 try Shell.run(Shell.simctl, ["addmedia", udid] + batch)
             } catch {

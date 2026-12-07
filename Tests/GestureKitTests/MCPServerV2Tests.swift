@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import CoreGraphics
 @testable import GestureKit
 
 // MARK: Helpers
@@ -196,6 +197,110 @@ private func expectSummary(_ text: String, sourceLocation: SourceLocation = #_so
 @Test func offMainRunsBodyOffTheMainThread() throws {
     let onMain = try GestureMCPServer.offMain { Thread.isMainThread }
     #expect(onMain == false)
+}
+
+// MARK: Review regression tests
+
+@Test func v2SchemasIncludeArrayItemsAndDocumentedParams() {
+    let tools = Dictionary(uniqueKeysWithValues: GestureMCPServer.tools(legacy: false).map { ($0["name"] as! String, $0) })
+    func props(_ name: String) -> [String: Any] {
+        (tools[name]?["inputSchema"] as? [String: Any])?["properties"] as? [String: Any] ?? [:]
+    }
+    let points = props("gesture")["points"] as? [String: Any]
+    #expect(points?["items"] != nil)
+    let paths = props("app")["paths"] as? [String: Any]
+    #expect(paths?["items"] != nil)
+    #expect(props("inspect")["describe"] != nil)
+    #expect(props("inspect")["debug"] != nil)
+    #expect(props("inspect")["quality"] != nil)
+    #expect(props("app")["describe"] != nil)
+    #expect(props("physical")["max_size"] != nil)
+}
+
+@Test func doubleHelperRejectsNonFiniteAndBooleans() {
+    #expect(GestureMCPServer.double(["x": Double.nan], "x") == nil)
+    #expect(GestureMCPServer.double(["x": Double.infinity], "x") == nil)
+    #expect(GestureMCPServer.double(["x": "nan"], "x") == nil)
+    #expect(GestureMCPServer.double(["x": true], "x") == nil)
+    #expect(GestureMCPServer.double(["x": 1.5], "x") == 1.5)
+    #expect(GestureMCPServer.int(["x": 1e30], "x", min: 1, max: 10) == nil)
+    #expect(GestureMCPServer.int(["x": 99], "x", min: 1, max: 10) == 10)
+}
+
+@Test func otherSessionTokenCannotBeReleased() throws {
+    let store = tempStore()
+    let otherLease = try store.acquire(.init(udid: "SIM-OTHER", owner: "other", ttl: 60, pid: 1))
+    let s = GestureMCPServer(hub: nil, owner: "mcp-test", legacyTools: false, store: store,
+                             identity: AgentIdentity(agentName: "test", provider: "local", sessionID: "sess-a"))
+    let rel = call(s, "device", ["action": "release", "token": otherLease.token])
+    #expect(rel["isError"] as? Bool == true)
+    #expect(store.lease(for: "SIM-OTHER") != nil)
+    let handoffRel = call(s, "device", ["action": "handoff_release", "token": otherLease.token, "to": "me"])
+    #expect(handoffRel["isError"] as? Bool == true)
+    #expect(store.lease(for: "SIM-OTHER") != nil)
+}
+
+@Test func simulatorXPCDictionaryHandlesEmptyData() {
+    _ = SimulatorXPC.dictionary(["empty": Data(), "text": "ok"])
+}
+
+@Test func axSummaryLineAndGuideRendererSurviveExtremeValues() throws {
+    let huge = SimulatorAXElement(index: Int.min, role: "Button", label: "Huge",
+                                  frame: CGRect(x: 1e20, y: 0, width: 1e20, height: 10),
+                                  screenSize: CGSize(width: 400, height: 800))
+    #expect(huge.summaryLine.contains("Button"))
+
+    let ctx = try #require(CGContext(data: nil, width: 40, height: 80, bitsPerComponent: 8, bytesPerRow: 0,
+                                     space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    let img = try #require(ctx.makeImage())
+    let out = try SimulatorAXGuideRenderer.drawGuides(on: img, elements: [], gridStep: 1e-16)
+    #expect(out.width == 40 && out.height == 80)
+}
+
+@Test func physicalConnectionStateHandlesParenthesesAndSpringBoardIsBlocked() {
+    #expect(PhysicalHIDBridge.parseConnectionState(from: "iPhone (2) (Connected, iOS 26.0)") == "Connected")
+    #expect(PhysicalHIDBridge.parseConnectionState(from: "My Phone (Work) (Unavailable)") == "Unavailable")
+    #expect(throws: PhysicalXCTestError.self) {
+        try PhysicalXCTestPolicy.checkTarget("com.apple.springboard")
+    }
+    #expect(throws: PhysicalXCTestError.self) {
+        try PhysicalXCTestPolicy.checkTarget("com.apple.Carousel")
+    }
+}
+
+@Test func handoffDeclineRequiresHolderAndAllowsTwoSessionsOfSameAgent() throws {
+    let store = tempStore()
+    let handoffs = HandoffStore(directory: store.directory, leases: store)
+    let sessA = AgentIdentity(agentName: "Claude Code", provider: "Anthropic", project: "GestureHub", sessionID: "sess-a")
+    let sessB = AgentIdentity(agentName: "Claude Code", provider: "Anthropic", project: "GestureHub", sessionID: "sess-b")
+    _ = try store.acquire(.init(udid: "SIM-1", owner: sessA.label, ttl: 60, identity: sessA))
+    // Same tool name & label, different sessionID → handoff request must succeed.
+    let req = try handoffs.requestHandoff(udid: "SIM-1", from: sessB, reason: "need tests")
+    // Requester (non-holder) cannot decline their own or another holder's request.
+    #expect(throws: HandoffError.self) {
+        try handoffs.declineHandoff(requestID: req.id, by: sessB, note: "nope")
+    }
+    // Actual holder can decline.
+    let declined = try handoffs.declineHandoff(requestID: req.id, by: sessA, note: "still running")
+    #expect(declined.status == .declined)
+}
+
+@Test func sensorReplayStagingBlocksBootedAndLowercaseProtectedUDID() throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("gesturehub-reg-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let store = LeaseStore(directory: root.appendingPathComponent("leases"))
+    try store.protect(udid: "SIM-PROTECTED", note: "personal")
+    let stager = try SensorReplayStager(store: store, backend: .init(appDataContainer: { _, _ in root }, devicectl: { _ in }))
+    let sample = Data(#"{"version":1,"events":[{"offsetMs":0,"motion":{"steps":1}}]}"#.utf8)
+    let req = SensorReplayStager.Requester(owner: "agent")
+    #expect(throws: SensorReplayStagingError.self) {
+        try stager.stageSimulator(udid: "booted", bundleID: "com.example.app", timeline: sample, requester: req)
+    }
+    #expect(throws: LeaseError.self) {
+        try stager.stageSimulator(udid: "sim-protected", bundleID: "com.example.app", timeline: sample, requester: req)
+    }
 }
 
 // MARK: Sanitization gate

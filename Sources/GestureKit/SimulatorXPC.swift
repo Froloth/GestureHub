@@ -23,13 +23,30 @@ public enum SimulatorXPC {
         let lock = NSLock()
         var angle: Double?
         var failure = ""
+        var completed = false
         xpc_connection_set_event_handler(conn) { event in
-            guard xpc_get_type(event) == XPC_TYPE_DICTIONARY else { return }
+            let type = xpc_get_type(event)
             lock.lock(); defer { lock.unlock() }
-            if let err = xpc_dictionary_get_dictionary(event, "CoreDevice.error"),
-               let info = xpc_dictionary_get_dictionary(err, "userInfo"),
-               let text = xpc_dictionary_get_string(info, "NSDebugDescription") {
-                failure = String(cString: text)
+            guard !completed else { return }
+            if type == XPC_TYPE_ERROR {
+                if let desc = xpc_dictionary_get_string(event, XPC_ERROR_KEY_DESCRIPTION) {
+                    failure = String(cString: desc)
+                } else {
+                    failure = "XPC connection error"
+                }
+                completed = true
+                sample.signal()
+                return
+            }
+            guard type == XPC_TYPE_DICTIONARY else { return }
+            if let err = xpc_dictionary_get_dictionary(event, "CoreDevice.error") {
+                if let info = xpc_dictionary_get_dictionary(err, "userInfo"),
+                   let text = xpc_dictionary_get_string(info, "NSDebugDescription") ?? xpc_dictionary_get_string(info, "NSLocalizedDescription") {
+                    failure = String(cString: text)
+                } else {
+                    failure = "CoreDevice error"
+                }
+                completed = true
                 sample.signal()
                 return
             }
@@ -38,7 +55,10 @@ public enum SimulatorXPC {
                   let elements = xpc_dictionary_get_array(pushing, "elements"), xpc_array_get_count(elements) > 0,
                   let first = xpc_array_get_dictionary(elements, 0),
                   let value = xpc_dictionary_get_dictionary(first, "angle") else { return }
-            angle = xpc_dictionary_get_double(value, "value")
+            let parsed = xpc_dictionary_get_double(value, "value")
+            guard parsed.isFinite else { return }
+            angle = parsed
+            completed = true
             sample.signal()
         }
         xpc_connection_resume(conn)
@@ -92,7 +112,13 @@ public enum SimulatorXPC {
         ])
         // Vendor-defined events travel on the digitizer HID endpoint, routed by featureIdentifier.
         let conn = try connection(session: session, service: digitizerFeature)
-        xpc_connection_set_event_handler(conn) { _ in }
+        let lock = NSLock()
+        var connectionError: String?
+        xpc_connection_set_event_handler(conn) { event in
+            guard xpc_get_type(event) == XPC_TYPE_ERROR else { return }
+            let text = xpc_dictionary_get_string(event, XPC_ERROR_KEY_DESCRIPTION).map { String(cString: $0) } ?? "XPC connection error"
+            lock.lock(); connectionError = text; lock.unlock()
+        }
         xpc_connection_resume(conn)
         defer { xpc_connection_cancel(conn) }
         xpc_connection_send_message(conn, dictionary([
@@ -104,6 +130,12 @@ public enum SimulatorXPC {
         guard done.wait(timeout: .now() + 2) == .success else {
             throw GestureHubError("The device control \(source) was not delivered. Read the device state before retrying.")
         }
+        lock.lock()
+        let xpcErr = connectionError
+        lock.unlock()
+        if let xpcErr {
+            throw GestureHubError("The device control \(source) failed: \(xpcErr).")
+        }
         let dispatcher = SimHIDDispatcher.shared(udid: udid)
         dispatcher.invalidateQueries()
         dispatcher.refreshServiceStatus()
@@ -111,11 +143,21 @@ public enum SimulatorXPC {
 
     // MARK: - Connection
 
-    /// The CoreSimulator `SimDevice` behind a session (`GHDeviceSession` keeps it in the `_device` ivar).
+    private static let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
+    private static let endpointCreateFn: (@convention(c) (mach_port_t, UInt64, UInt64) -> UnsafeMutableRawPointer?)? = {
+        dlsym(rtldDefault, "xpc_endpoint_create_mach_port_4sim").map {
+            unsafeBitCast($0, to: (@convention(c) (mach_port_t, UInt64, UInt64) -> UnsafeMutableRawPointer?).self)
+        }
+    }()
+    private static let enableSim2HostFn: (@convention(c) (xpc_connection_t) -> Void)? = {
+        dlsym(rtldDefault, "xpc_connection_enable_sim2host_4sim").map {
+            unsafeBitCast($0, to: (@convention(c) (xpc_connection_t) -> Void).self)
+        }
+    }()
+
+    /// The CoreSimulator `SimDevice` behind a session.
     static func simDevice(of session: GHDeviceSession) throws -> NSObject {
-        // Check the ivar first: KVC on a missing key raises an Objective-C exception, which Swift cannot catch.
-        guard class_getInstanceVariable(type(of: session), "_device") != nil,
-              let device = (session as NSObject).value(forKey: "_device") as? NSObject else {
+        guard let device = session.rawDevice as? NSObject else {
             throw GestureHubError("The session has no CoreSimulator device.")
         }
         return device
@@ -123,7 +165,7 @@ public enum SimulatorXPC {
 
     static func connection(session: GHDeviceSession, service: String) throws -> xpc_connection_t {
         let device = try simDevice(of: session)
-        typealias LookupFn = @convention(c) (AnyObject, Selector, NSString, UnsafeMutablePointer<NSError?>?) -> UInt32
+        typealias LookupFn = @convention(c) (AnyObject, Selector, NSString, AutoreleasingUnsafeMutablePointer<NSError?>?) -> UInt32
         let selector = NSSelectorFromString("lookup:error:")
         guard device.responds(to: selector), let imp = class_getMethodImplementation(object_getClass(device), selector) else {
             throw GestureHubError("This CoreSimulator has no lookup:error:.")
@@ -133,15 +175,17 @@ public enum SimulatorXPC {
         guard port != 0 else {
             throw GestureHubError("The simulator has no \(service) (it needs Xcode 27 or later and a fully booted simulator): \(error?.localizedDescription ?? "no reason").")
         }
-        let handle = dlopen(nil, RTLD_NOW)
-        guard let endpointSym = dlsym(handle, "xpc_endpoint_create_mach_port_4sim"),
-              let connectionSym = dlsym(handle, "xpc_connection_create_from_endpoint"),
-              let sim2HostSym = dlsym(handle, "xpc_connection_enable_sim2host_4sim"),
-              let endpoint = unsafeBitCast(endpointSym, to: (@convention(c) (mach_port_t, UInt64, UInt64) -> xpc_object_t?).self)(port, 0, 0),
-              let conn = unsafeBitCast(connectionSym, to: (@convention(c) (xpc_object_t) -> xpc_connection_t?).self)(endpoint) else {
+        guard let createEndpoint = endpointCreateFn,
+              let enableSim2Host = enableSim2HostFn,
+              let rawEndpoint = createEndpoint(port, 0, 0) else {
+            mach_port_deallocate(mach_task_self_, port)
             throw GestureHubError("macOS has no XPC connection to simulator ports.")
         }
-        unsafeBitCast(sim2HostSym, to: (@convention(c) (xpc_connection_t) -> Void).self)(conn)
+        guard let endpoint = Unmanaged<AnyObject>.fromOpaque(rawEndpoint).takeRetainedValue() as? xpc_object_t else {
+            throw GestureHubError("macOS has no XPC connection to simulator ports.")
+        }
+        let conn = xpc_connection_create_from_endpoint(endpoint)
+        enableSim2Host(conn)
         return conn
     }
 
@@ -162,7 +206,7 @@ public enum SimulatorXPC {
             case let u as UInt64: xpc_dictionary_set_uint64(d, key, u)
             case let i as Int64: xpc_dictionary_set_int64(d, key, i)
             case let f as Double: xpc_dictionary_set_double(d, key, f)
-            case let data as Data: data.withUnsafeBytes { xpc_dictionary_set_data(d, key, $0.baseAddress!, data.count) }
+            case let data as Data: data.withUnsafeBytes { xpc_dictionary_set_data(d, key, $0.baseAddress, $0.count) }
             case let sub as [String: Any]: xpc_dictionary_set_value(d, key, dictionary(sub))
             case let object as xpc_object_t: xpc_dictionary_set_value(d, key, object)
             default: break

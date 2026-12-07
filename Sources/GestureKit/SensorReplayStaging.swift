@@ -105,14 +105,16 @@ public enum SensorReplayTimeline {
         return Int(d)
     }
 
+    private static func isAbsent(_ v: Any?) -> Bool { v == nil || v is NSNull }
+
     private static func number(_ v: Any?) -> Double?? {
-        guard let v else { return .some(nil) }
+        if isAbsent(v) { return .some(nil) }
         guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(), n.doubleValue.isFinite else { return nil }
         return .some(n.doubleValue)
     }
 
     private static func vectorOK(_ v: Any?) -> Bool {
-        guard let v else { return true }
+        if isAbsent(v) { return true }
         guard let d = v as? [String: Any] else { return false }
         return ["x", "y", "z"].allSatisfy { (number(d[$0]) ?? nil) != nil }
     }
@@ -121,8 +123,8 @@ public enum SensorReplayTimeline {
     private static func problem(_ channel: SensorReplayChannel, _ p: [String: Any]) -> String? {
         switch channel {
         case .motion:
-            guard p["steps"] != nil || p["accelerationG"] != nil || p["rotationRate"] != nil else { return "motion needs steps, accelerationG or rotationRate" }
-            if let s = p["steps"] { guard let n = integer(s), n >= 0 else { return "motion steps must be a non-negative integer" } }
+            guard !isAbsent(p["steps"]) || !isAbsent(p["accelerationG"]) || !isAbsent(p["rotationRate"]) else { return "motion needs steps, accelerationG or rotationRate" }
+            if !isAbsent(p["steps"]) { guard let n = integer(p["steps"]), n >= 0 else { return "motion steps must be a non-negative integer" } }
             guard vectorOK(p["accelerationG"]), vectorOK(p["rotationRate"]) else { return "motion vectors need numeric x, y and z" }
         case .workout:
             var metrics: [Double] = []
@@ -130,7 +132,7 @@ public enum SensorReplayTimeline {
                 guard let n = number(p[k]) else { return "workout \(k) must be a number" }
                 if let n { metrics.append(n) }
             }
-            let phase = p["phase"]
+            let phase = isAbsent(p["phase"]) ? nil : p["phase"]
             guard !metrics.isEmpty || phase != nil else { return "workout needs a metric or a phase" }
             guard metrics.allSatisfy({ $0 >= 0 }) else { return "workout metrics must be zero or more" }
             if let phase { guard let s = phase as? String, ["running", "paused", "ended"].contains(s) else { return "workout phase must be running, paused or ended" } }
@@ -155,7 +157,8 @@ public enum SensorReplayTimeline {
                   let kind = CGImageSourceGetType(src) as String?, ["public.jpeg", "public.png"].contains(kind),
                   let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
                   let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int,
-                  (1...8192).contains(w), (1...8192).contains(h), w * h <= 16_777_216 else {
+                  (1...8192).contains(w), (1...8192).contains(h), w * h <= 16_777_216,
+                  CGImageSourceCreateImageAtIndex(src, 0, nil) != nil else {
                 return "camera imageData must be a base64 PNG or JPEG up to 16 megapixels"
             }
         }
@@ -229,7 +232,7 @@ public final class SensorReplayStager: @unchecked Sendable {
 
     public init(store: LeaseStore = .shared, filePrefix: String = SensorReplayStager.defaultPrefix, backend: Backend = .live) throws {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-"))
-        guard filePrefix.hasSuffix("-"), filePrefix.count <= 64,
+        guard filePrefix.count >= 2, !filePrefix.hasPrefix("-"), filePrefix.hasSuffix("-"), filePrefix.count <= 64,
               filePrefix.unicodeScalars.allSatisfy({ $0.isASCII && allowed.contains($0) }) else {
             throw SensorReplayStagingError.invalidPrefix(filePrefix)
         }
@@ -244,15 +247,17 @@ public final class SensorReplayStager: @unchecked Sendable {
 
     /// 다른 주인이 임대 중이거나(에이전트 요청이면) 보호 기기면 LeaseError를 던진다.
     public func checkAccess(device: String, requester: Requester) throws {
-        if requester.agentScoped, let p = store.protections().first(where: { $0.udid == device }) {
+        if requester.agentScoped, let p = store.protections().first(where: { $0.udid.caseInsensitiveCompare(device) == .orderedSame }) {
             throw LeaseError.protected(p)
         }
         if let token = requester.leaseToken {
-            try store.validate(token: token, udid: device)
+            let matching = store.leases().first(where: { $0.udid.caseInsensitiveCompare(device) == .orderedSame })
+            try store.validate(token: token, udid: matching?.udid ?? device)
             return
         }
-        if let lease = store.lease(for: device) {
-            let mine = lease.owner == requester.owner && lease.pid == requester.pid
+        if let lease = store.leases().first(where: { $0.udid.caseInsensitiveCompare(device) == .orderedSame }) {
+            let pidMatches = lease.pid == 0 || lease.pid == requester.pid
+            let mine = lease.owner == requester.owner && pidMatches
             if !mine { throw LeaseError.busy(lease) }
         }
     }
@@ -263,32 +268,42 @@ public final class SensorReplayStager: @unchecked Sendable {
     public func stageSimulator(udid: String, bundleID: String, timeline data: Data, requester: Requester,
                                id: UUID = UUID()) throws -> SensorReplayStagingReceipt {
         try Self.checkIdentifiers(device: udid, bundleID: bundleID)
+        guard udid.caseInsensitiveCompare("booted") != .orderedSame else {
+            throw SensorReplayStagingError.invalidArgument("Use an explicit simulator UDID instead of \"booted\".")
+        }
         let summary = try SensorReplayTimeline.validate(data)
         try checkAccess(device: udid, requester: requester)
 
         let container = try backend.appDataContainer(udid, bundleID)
-        let documents = try Self.verifiedDocuments(in: container)
+        let (documents, dirFD) = try Self.openVerifiedDocuments(in: container)
+        defer { Darwin.close(dirFD) }
         let name = fileName(id: id)
+        let readyName = name + ".ready"
         let file = documents.appendingPathComponent(name)
-        let ready = documents.appendingPathComponent(name + ".ready")
+        let ready = documents.appendingPathComponent(readyName)
 
-        // .withoutOverwriting = O_CREAT|O_EXCL: 이미 있는 파일·심볼릭 링크를 따라가지 않는다.
-        try data.write(to: file, options: .withoutOverwriting)
+        // openat + O_CREAT|O_EXCL|O_NOFOLLOW on verified directory FD prevents Documents symlink TOCTOU.
+        try Self.writeExclusive(data, dirFD: dirFD, name: name)
         do {
-            try Self.verifyRegularFile(file)
-            let back = try Data(contentsOf: file)
+            let back = try Self.readVerifiedRegularFile(dirFD: dirFD, name: name, displayPath: file.path)
             guard back == data else { throw SensorReplayStagingError.readbackMismatch(path: file.path) }
-            try Data().write(to: ready, options: .withoutOverwriting)
+            try Self.writeExclusive(Data(), dirFD: dirFD, name: readyName)
         } catch {
-            try? FileManager.default.removeItem(at: file)
+            _ = unlinkat(dirFD, name, 0)
             throw error
         }
         return SensorReplayStagingReceipt(platform: .simulator, device: udid, bundleID: bundleID, id: id, fileName: name,
                                           path: file.path, readyMarker: ready.path, bytes: data.count, summary: summary)
     }
 
-    /// 컨테이너 안 Documents가 진짜 디렉터리이고 컨테이너 밖으로 새지 않는지 확인한다. 없으면 만든다.
+    /// 컨테이너 안 Documents가 진짜 디렉터리이고 컨테이너 밖으로 새지 않는지 확인하고, O_NOFOLLOW 디렉터리 FD를 연다.
     static func verifiedDocuments(in container: URL) throws -> URL {
+        let (url, fd) = try openVerifiedDocuments(in: container)
+        Darwin.close(fd)
+        return url
+    }
+
+    private static func openVerifiedDocuments(in container: URL) throws -> (URL, Int32) {
         let documents = container.appendingPathComponent("Documents", isDirectory: true)
         var st = stat()
         if lstat(documents.path, &st) != 0 {
@@ -296,33 +311,93 @@ public final class SensorReplayStager: @unchecked Sendable {
             do { try FileManager.default.createDirectory(at: documents, withIntermediateDirectories: false) } catch {
                 throw SensorReplayStagingError.containerNotFound("\(container.path): \(error.localizedDescription)")
             }
-            guard lstat(documents.path, &st) == 0 else { throw SensorReplayStagingError.unsafeDocuments("cannot inspect \(documents.path)") }
         }
-        guard (st.st_mode & S_IFMT) != S_IFLNK else {
-            throw SensorReplayStagingError.unsafeDocuments("\(documents.path) is a symbolic link")
+        let dirFD = Darwin.open(documents.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+        guard dirFD >= 0 else {
+            let err = errno
+            if err == ELOOP { throw SensorReplayStagingError.unsafeDocuments("\(documents.path) is a symbolic link") }
+            if err == ENOTDIR { throw SensorReplayStagingError.unsafeDocuments("\(documents.path) is not a directory") }
+            throw SensorReplayStagingError.unsafeDocuments("cannot open \(documents.path): \(String(cString: strerror(err)))")
         }
-        guard (st.st_mode & S_IFMT) == S_IFDIR else {
-            throw SensorReplayStagingError.unsafeDocuments("\(documents.path) is not a directory")
+        var pathBuf = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        guard fcntl(dirFD, F_GETPATH, &pathBuf) == 0 else {
+            Darwin.close(dirFD)
+            throw SensorReplayStagingError.unsafeDocuments("cannot resolve \(documents.path)")
         }
-        let root = container.resolvingSymlinksInPath().standardizedFileURL.path
-        let resolved = documents.resolvingSymlinksInPath().standardizedFileURL.path
+        let resolved = String(cString: pathBuf)
+        var rootBuf = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        let rootFD = Darwin.open(container.path, O_RDONLY | O_DIRECTORY)
+        guard rootFD >= 0 else {
+            Darwin.close(dirFD)
+            throw SensorReplayStagingError.containerNotFound("\(container.path)")
+        }
+        let gotRoot = fcntl(rootFD, F_GETPATH, &rootBuf) == 0
+        Darwin.close(rootFD)
+        guard gotRoot else {
+            Darwin.close(dirFD)
+            throw SensorReplayStagingError.unsafeDocuments("cannot resolve \(container.path)")
+        }
+        let root = String(cString: rootBuf)
         guard resolved == root + "/Documents" else {
+            Darwin.close(dirFD)
             throw SensorReplayStagingError.unsafeDocuments("\(documents.path) resolves outside the app container (\(resolved))")
         }
-        return URL(fileURLWithPath: resolved, isDirectory: true)
+        return (URL(fileURLWithPath: resolved, isDirectory: true), dirFD)
     }
 
-    private static func verifyRegularFile(_ file: URL) throws {
-        var st = stat()
-        guard lstat(file.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else {
-            throw SensorReplayStagingError.unsafeDocuments("\(file.path) is not a regular file")
+    private static func writeExclusive(_ data: Data, dirFD: Int32, name: String) throws {
+        let fd = openat(dirFD, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else {
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno),
+                          userInfo: [NSLocalizedDescriptionKey: "Cannot create \(name): \(String(cString: strerror(errno)))"])
         }
+        defer { Darwin.close(fd) }
+        try data.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return }
+            var off = 0
+            while off < raw.count {
+                let n = Darwin.write(fd, base + off, raw.count - off)
+                if n > 0 { off += n }
+                else if n < 0 && errno == EINTR { continue }
+                else {
+                    throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno),
+                                  userInfo: [NSLocalizedDescriptionKey: "Write failed for \(name): \(String(cString: strerror(errno)))"])
+                }
+            }
+        }
+    }
+
+    private static func readVerifiedRegularFile(dirFD: Int32, name: String, displayPath: String) throws -> Data {
+        let fd = openat(dirFD, name, O_RDONLY | O_NOFOLLOW)
+        guard fd >= 0 else {
+            throw SensorReplayStagingError.unsafeDocuments("cannot reopen \(displayPath): \(String(cString: strerror(errno)))")
+        }
+        defer { Darwin.close(fd) }
+        var st = stat()
+        guard fstat(fd, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else {
+            throw SensorReplayStagingError.unsafeDocuments("\(displayPath) is not a regular file")
+        }
+        guard st.st_size >= 0 && st.st_size <= Int64(SensorReplayTimeline.byteLimit) else {
+            throw SensorReplayStagingError.tooLarge(bytes: Int(min(st.st_size, Int64(Int.max))))
+        }
+        var out = Data()
+        out.reserveCapacity(Int(st.st_size))
+        var buf = [UInt8](repeating: 0, count: 65_536)
+        while true {
+            let n = Darwin.read(fd, &buf, buf.count)
+            if n > 0 { out.append(buf, count: n) }
+            else if n == 0 { break }
+            else if errno == EINTR { continue }
+            else { throw SensorReplayStagingError.unsafeDocuments("readback failed for \(displayPath): \(String(cString: strerror(errno)))") }
+        }
+        return out
     }
 
     private static func checkIdentifiers(device: String, bundleID: String) throws {
         let ok = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._"))
         for (label, value) in [("device", device), ("bundle ID", bundleID)] {
-            guard !value.isEmpty, !value.hasPrefix("-"), value.unicodeScalars.allSatisfy({ $0.isASCII && ok.contains($0) }) else {
+            guard !value.isEmpty, value != ".", value != "..", !value.hasPrefix("-"),
+                  value.unicodeScalars.allSatisfy({ $0.isASCII && ok.contains($0) }) else {
                 throw SensorReplayStagingError.invalidArgument("Invalid \(label) \"\(value)\".")
             }
         }
@@ -352,7 +427,7 @@ public final class SensorReplayStager: @unchecked Sendable {
         try Data().write(to: marker, options: .withoutOverwriting)
 
         func copy(_ direction: String, source: String, destination: String) throws {
-            try backend.devicectl(["device", "copy", direction, "--device", identifier,
+            try backend.devicectl(["device", "copy", direction, "--timeout", "30", "--device", identifier,
                                    "--domain-type", "appDataContainer", "--domain-identifier", bundleID,
                                    "--source", source, "--destination", destination])
         }

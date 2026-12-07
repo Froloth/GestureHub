@@ -245,8 +245,12 @@ public enum PhysicalDevicePlatformPolicy {
 public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     private let lock = NSLock()
     private var selection: PhysicalDeviceInfo?
+    private var _onRelease: ((UUID) -> Void)?
     /// 허용이 풀린 기기(다른 기기 허용, release)를 알린다. XCTest·HID 세션 정리에 쓴다.
-    public var onRelease: ((UUID) -> Void)?
+    public var onRelease: ((UUID) -> Void)? {
+        get { lock.withLock { _onRelease } }
+        set { lock.withLock { _onRelease = newValue } }
+    }
 
     public init() {}
 
@@ -265,29 +269,32 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
         let id = try Self.parseIdentifier(raw)
         guard let found = devices.first(where: { $0.identifier == id }) else { throw PhysicalDeviceError.noSuchDevice(raw) }
         if let problem = found.connectionProblem { throw PhysicalDeviceError.unavailable(problem) }
-        let previous: UUID? = lock.withLock {
+        let (previous, callback): (UUID?, ((UUID) -> Void)?) = lock.withLock {
             defer { selection = found }
-            return selection.flatMap { $0.identifier == id ? nil : $0.identifier }
+            return (selection.flatMap { $0.identifier == id ? nil : $0.identifier }, _onRelease)
         }
-        if let previous { onRelease?(previous) }
+        if let previous { callback?(previous) }
         return found
     }
 
     @discardableResult
     public func release(deviceID raw: String) throws -> Bool {
         let id = try Self.parseIdentifier(raw)
-        let released: Bool = lock.withLock {
-            guard selection?.identifier == id else { return false }
+        let (released, callback): (Bool, ((UUID) -> Void)?) = lock.withLock {
+            guard selection?.identifier == id else { return (false, nil) }
             selection = nil
-            return true
+            return (true, _onRelease)
         }
-        if released { onRelease?(id) }
+        if released { callback?(id) }
         return released
     }
 
     public func releaseAll() {
-        let previous: UUID? = lock.withLock { defer { selection = nil }; return selection?.identifier }
-        if let previous { onRelease?(previous) }
+        let (previous, callback): (UUID?, ((UUID) -> Void)?) = lock.withLock {
+            defer { selection = nil }
+            return (selection?.identifier, _onRelease)
+        }
+        if let previous { callback?(previous) }
     }
 
     public func isAllowed(_ id: UUID) -> Bool { lock.withLock { selection?.identifier == id } }
@@ -578,6 +585,7 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
         if case .unavailable(let reason) = hid.probe() { throw PhysicalDeviceError.coreDeviceUnavailable(reason) }
         let feature = action.featureIdentifier
         let input = try hid.openInput(deviceID: deviceID, features: [PhysicalHIDFeature.digitizer, feature])
+        try allowance.requireAllowed(deviceID)
         guard try !isPasscodeRequired(deviceID) else { throw PhysicalDeviceError.lockedBeforeSend }
         try deliver(input, size)
         let drained = input.drain(feature)
@@ -822,12 +830,17 @@ public final class PhysicalHIDBridge: @unchecked Sendable {
         throw PhysicalDeviceError.noSuchDevice(id.uuidString)
     }
 
-    /// RemoteDevice.description은 "이름 (상태, OS …)" 꼴이다.
+    /// RemoteDevice.description은 "이름 (상태, OS …)" 꼴이다. 기기 이름 자체에 " ("가 들어 있어도 마지막 괄호 구간을 읽는다.
+    static func parseConnectionState(from description: String) -> String? {
+        let parts = description.components(separatedBy: " (")
+        guard parts.count >= 2, let tail = parts.last else { return nil }
+        return tail.trimmingCharacters(in: CharacterSet(charactersIn: ")"))
+            .components(separatedBy: ", ").first
+    }
+
     private func connectionState(_ device: AnyObject) throws -> String? {
         let text = unsafeBitCast(try thick(Self.descriptionSymbol, device), to: DescriptionGetter.self).call()
-        let parts = text.components(separatedBy: " (")
-        return parts.dropFirst().joined(separator: " (").trimmingCharacters(in: CharacterSet(charactersIn: ")"))
-            .components(separatedBy: ", ").first
+        return Self.parseConnectionState(from: text)
     }
 
     func openLink(deviceID: UUID, feature: String, timeout: Double = 20) throws -> PhysicalHIDLink {
@@ -836,7 +849,7 @@ public final class PhysicalHIDBridge: @unchecked Sendable {
         guard state == "Connected" else { throw PhysicalDeviceError.unavailable(state ?? "unknown state") }
         let connect = unsafeBitCast(try thick(Self.connectionSymbol, device), to: ConnectionCall.self).call
         let done = DispatchSemaphore(value: 0), once = PhysicalOnce(), box = PhysicalBox<Result<PeerExistential, Error>>()
-        Task.detached {
+        let task = Task.detached {
             let r: Result<PeerExistential, Error>
             do { r = .success(try await connect(feature)) } catch { r = .failure(error) }
             if once.claim() { box.value = r; done.signal() }
@@ -845,6 +858,7 @@ public final class PhysicalHIDBridge: @unchecked Sendable {
             }
         }
         guard done.wait(timeout: .now() + timeout) == .success || !once.claim() else {
+            task.cancel()
             throw PhysicalDeviceError.connectionRefused("HID connection (\(feature.split(separator: ".").last ?? "")) timed out; check pairing and try again")
         }
         if box.value == nil { done.wait() }

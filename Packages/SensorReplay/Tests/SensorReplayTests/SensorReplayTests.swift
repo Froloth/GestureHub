@@ -160,4 +160,11 @@ final class SensorReplayTests: XCTestCase {
             XCTFail("Expected CancellationError")
         } catch is CancellationError {}
     }
+
+    func testMicrophoneBufferRejectsOddByteCountWithoutOverflow() throws {
+        // 3 bytes ("AQID") is odd length for 16-bit PCM and must throw instead of overflowing AVAudioPCMBuffer.
+        let mic = try JSONDecoder().decode(SensorReplay.Microphone.self,
+                                           from: Data(#"{"sampleRate":16000,"pcmS16LE":"AQID"}"#.utf8))
+        XCTAssertThrowsError(try mic.buffer())
+    }
 }

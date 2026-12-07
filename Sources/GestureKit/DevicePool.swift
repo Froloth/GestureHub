@@ -109,16 +109,17 @@ public enum DevicePool {
     static func acquire(listDevices: () -> [GHSimDeviceInfo], bootDevice: (String) throws -> Void,
                         store: LeaseStore, query: DeviceQuery, template: LeaseStore.Request, options: Options,
                         log: ((String) -> Void)? = nil) throws -> DeviceLease {
-        func checkBudget(_ devices: [GHSimDeviceInfo]) throws {
+        func checkBudget(_ devices: [GHSimDeviceInfo], excludingUDID: String? = nil) throws {
             guard options.enforceBudget else { return }
             if let check = options.budgetCheck {
                 try check(devices, store)
             } else {
                 try SimulatorBudgetInspector(directory: store.directory)
-                    .checkCanBoot(devices: devices.map(SimulatorBudgetDevice.init), store: store)
+                    .checkCanBoot(devices: devices.map(SimulatorBudgetDevice.init), store: store, excludingUDID: excludingUDID)
             }
         }
         let deadline = Date().addingTimeInterval(max(0, template.wait))
+        var lastBudgetError: Error?
         while true {
             let all = listDevices().filter(query.matches)
             let usable = all.filter { !store.isProtected($0.udid) }
@@ -137,9 +138,14 @@ public enum DevicePool {
                     request.wait = 0
                     guard let lease = try? store.acquire(request) else { continue }
                     do {
-                        try checkBudget(listDevices())
+                        try checkBudget(listDevices(), excludingUDID: device.udid)
+                        lastBudgetError = nil
                     } catch {
                         _ = try? store.release(token: lease.token)
+                        if case LeaseError.budgetExceeded = error {
+                            lastBudgetError = error
+                            break
+                        }
                         throw error
                     }
                     log?("\(device.name) (\(device.runtimeName)) 부팅 중")
@@ -153,27 +159,40 @@ public enum DevicePool {
                 }
             }
             // 3) 같은 종류·런타임으로 새 기기를 만든다.
-            if options.create, let model = all.first ?? listDevices().first(where: query.matches) {
-                try checkBudget(listDevices())
-                let index = store.poolDevices().count + 1
-                let name = "GestureHub Pool \(model.deviceTypeName) #\(index)"
-                log?("\(name) 만드는 중")
-                let udid = try Shell.run("/usr/bin/xcrun", ["simctl", "create", name, model.deviceTypeIdentifier, model.runtimeIdentifier])
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                try store.registerPool(PoolDevice(udid: udid, name: name, createdAt: Date(), createdBy: template.owner))
-                var request = template
-                request.udid = udid
-                request.wait = 0
-                let lease = try store.acquire(request)
+            if options.create, lastBudgetError == nil, let model = all.first ?? listDevices().first(where: query.matches) {
+                var canCreate = true
                 do {
-                    try bootDevice(udid)
+                    try checkBudget(listDevices())
                 } catch {
-                    _ = try? store.release(token: lease.token)
-                    throw error
+                    if case LeaseError.budgetExceeded = error {
+                        lastBudgetError = error
+                        canCreate = false
+                    } else {
+                        throw error
+                    }
                 }
-                return lease
+                if canCreate {
+                    let index = store.poolDevices().count + 1
+                    let name = "GestureHub Pool \(model.deviceTypeName) #\(index)"
+                    log?("\(name) 만드는 중")
+                    let udid = try Shell.run("/usr/bin/xcrun", ["simctl", "create", name, model.deviceTypeIdentifier, model.runtimeIdentifier])
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    try store.registerPool(PoolDevice(udid: udid, name: name, createdAt: Date(), createdBy: template.owner))
+                    var request = template
+                    request.udid = udid
+                    request.wait = 0
+                    let lease = try store.acquire(request)
+                    do {
+                        try bootDevice(udid)
+                    } catch {
+                        _ = try? store.release(token: lease.token)
+                        throw error
+                    }
+                    return lease
+                }
             }
             if Date() >= deadline {
+                if let lastBudgetError { throw lastBudgetError }
                 if all.isEmpty { throw LeaseError.noMatchingDevice(query.description) }
                 if let busy = usable.compactMap({ store.lease(for: $0.udid) }).first { throw LeaseError.busy(busy) }
                 if usable.isEmpty, let p = all.first.flatMap({ d in store.protections().first { $0.udid == d.udid } }) {
@@ -182,7 +201,7 @@ public enum DevicePool {
                 throw LeaseError.noMatchingDevice(options.boot ? query.description
                     : String(localized: "\(query.description) (꺼진 기기는 --boot로 켤 수 있음)"))
             }
-            Thread.sleep(forTimeInterval: 0.5)
+            Thread.sleep(forTimeInterval: min(0.5, max(0.05, deadline.timeIntervalSinceNow)))
         }
     }
 

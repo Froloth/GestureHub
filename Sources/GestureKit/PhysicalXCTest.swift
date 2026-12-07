@@ -337,7 +337,7 @@ public final class ContainerFileTransport: PhysicalXCTestTransport {
     private func domain() -> [String] {
         ["--device", deviceID.uuidString, "--domain-type", "appDataContainer", "--domain-identifier", bundleID]
     }
-    private func seconds(until deadline: Double) -> Int { max(5, Int((deadline - PhysicalClock.now).rounded(.up))) }
+    private func seconds(until deadline: Double) -> Int { max(1, Int((deadline - PhysicalClock.now).rounded(.up))) }
 
     public func connectIfReady() throws -> Bool { true }
 
@@ -428,8 +428,10 @@ public enum PhysicalXCTestPolicy {
 
     /// 승인·인증·설치·결제·설정 화면을 띄우는 시스템 앱. XCTest로 대상 지정하지 않는다.
     public static let protectedBundleIDs: Set<String> = [
+        "com.apple.springboard", "com.apple.carousel", "com.apple.purplebuddy",
         "com.apple.preferences", "com.apple.nanosettings", "com.apple.bridge",
         "com.apple.coreauthui", "com.apple.authkituiservice", "com.apple.accountauthenticationdialog",
+        "com.apple.authenticationservicesui", "com.apple.sharingviewservice", "com.apple.credentialsharinguiviewservice",
         "com.apple.ios.storekituiservice", "com.apple.appstore", "com.apple.testflight",
         "com.apple.passbookuiservice", "com.apple.passbook",
     ]
@@ -569,25 +571,51 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         self.commandWait = commandWait
     }
 
+    deinit {
+        _ = stop()
+    }
+
+    private static func writePrivateFile(_ data: Data, to url: URL) throws {
+        let fd = Darwin.open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else {
+            throw PhysicalXCTestError.refused("Cannot write the private XCTest configuration.")
+        }
+        defer { Darwin.close(fd) }
+        try data.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return }
+            var off = 0
+            while off < raw.count {
+                let n = Darwin.write(fd, base + off, raw.count - off)
+                if n > 0 { off += n }
+                else if n < 0 && errno == EINTR { continue }
+                else { throw PhysicalXCTestError.refused("Cannot write the private XCTest configuration.") }
+            }
+        }
+    }
+
     /// 허용된 기기에서 러너를 띄운다. 기기가 잠겨 있으면 거부한다.
     public static func start(device: PhysicalDeviceInfo, manager: PhysicalDeviceManager, target: String?,
                              registration: PhysicalRunnerRegistration? = nil,
                              additionalProtectedBundleIDs: Set<String> = []) throws -> PhysicalXCTestSession {
         try PhysicalXCTestPolicy.checkTarget(target, additionalProtected: additionalProtectedBundleIDs)
+        let allowed = try manager.allowance.requireAllowed(device.identifier)
         let access: () throws -> Void = {
-            let allowed = try manager.allowance.requireAllowed(device.identifier)
-            guard allowed.isWired || allowed.pairingState == "paired" else {
+            let current = try manager.allowance.requireAllowed(allowed.identifier)
+            guard current.isWired || current.pairingState == "paired" else {
                 throw PhysicalXCTestError.refused("Select a paired Apple Watch, or an iPhone or iPad over USB or paired on the network, for XCTest.")
             }
-            guard try !manager.isPasscodeRequired(device.identifier) else { throw PhysicalDeviceError.locked }
+            guard try !manager.isPasscodeRequired(allowed.identifier) else { throw PhysicalDeviceError.locked }
         }
         try access()
-        guard let udid = device.hardwareUDID, !udid.isEmpty else { throw PhysicalXCTestError.refused("Missing hardware UDID for the selected device.") }
-        let reg = try registration ?? PhysicalRunnerRegistration.load(for: device)
+        guard let udid = allowed.hardwareUDID, !udid.isEmpty,
+              udid.range(of: #"^[A-Za-z0-9-]+$"#, options: .regularExpression) != nil else {
+            throw PhysicalXCTestError.refused("Missing or invalid hardware UDID for the selected device.")
+        }
+        let reg = try registration ?? PhysicalRunnerRegistration.load(for: allowed)
         guard let base = NSDictionary(contentsOfFile: reg.configuration) as? [String: Any] else {
             throw PhysicalXCTestError.refused("Cannot read the run configuration at \(reg.configuration). Rebuild the runner.")
         }
-        let kind = PhysicalXCTestTransportKind.select(for: device)
+        let kind = PhysicalXCTestTransportKind.select(for: allowed)
         let session = UUID(), key = EncryptedRunnerFrame.makeKey(), port = UInt16.random(in: 49152...65535)
         var env = ["GESTUREHUB_SESSION": session.uuidString, "GESTUREHUB_PORT": "\(port)",
                    "GESTUREHUB_KEY": key.withUnsafeBytes { Data($0).base64EncodedString() },
@@ -600,17 +628,18 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         let work = dir.appendingPathComponent("GestureHub-\(session.uuidString)")
         let config = work.appendingPathExtension("xctestrun")
         try fm.createDirectory(at: work, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        var launchedProcess: Process?
         do {
             let bytes = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
-            guard fm.createFile(atPath: config.path, contents: bytes, attributes: [.posixPermissions: 0o600]) else {
-                throw PhysicalXCTestError.refused("Cannot write the private XCTest configuration.")
-            }
+            try writePrivateFile(bytes, to: config)
             let transport: PhysicalXCTestTransport = kind == .usbLoopback
                 ? USBMuxLoopbackTransport(hardwareUDID: udid, port: port)
-                : ContainerFileTransport(deviceID: device.identifier, bundleID: host, session: session, workDirectory: work,
+                : ContainerFileTransport(deviceID: allowed.identifier, bundleID: host, session: session, workDirectory: work,
                                          devicectl: manager.devicectl)
             let logURL = work.appendingPathComponent("xcodebuild.log")
-            guard fm.createFile(atPath: logURL.path, contents: nil) else { throw PhysicalXCTestError.refused("Cannot create the runner log.") }
+            guard fm.createFile(atPath: logURL.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
+                throw PhysicalXCTestError.refused("Cannot create the runner log.")
+            }
             let log = try FileHandle(forWritingTo: logURL)
             defer { try? log.close() }
             let files = kind == .containerFiles
@@ -624,10 +653,14 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
             ]
             (process.standardOutput, process.standardError, process.standardInput) = (log, log, FileHandle.nullDevice)
             try process.run()
-            return try PhysicalXCTestSession(device: device, sessionID: session, key: key, target: target, transport: transport,
+            launchedProcess = process
+            return try PhysicalXCTestSession(device: allowed, sessionID: session, key: key, target: target, transport: transport,
                                              accessCheck: access, process: process, work: work, configuration: config,
                                              startupLimit: files ? 240 : 90, commandWait: files ? 45 : 20)
         } catch {
+            if let launchedProcess, launchedProcess.isRunning {
+                launchedProcess.terminate()
+            }
             try? fm.removeItem(at: work)
             try? fm.removeItem(at: config)
             throw error
@@ -653,11 +686,16 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
     private func checkAlive() throws {
         guard !finished else { throw PhysicalXCTestError.ended("The XCTest session has stopped. Start a new session.") }
         // terminationStatus는 실행 중에 읽으면 예외가 난다. 끝난 뒤에만 읽는다.
-        if let process, !process.isRunning { throw PhysicalXCTestError.ended(exitDescription) }
+        if let process, !process.isRunning {
+            let desc = exitDescription
+            interrupt()
+            throw PhysicalXCTestError.ended(desc)
+        }
     }
 
     private func abort(_ error: PhysicalXCTestError) -> PhysicalXCTestError {
         interrupt()
+        if let configuration { try? FileManager.default.removeItem(at: configuration) }
         return error
     }
 

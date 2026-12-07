@@ -358,7 +358,8 @@ private func runWebInspectorCommand(json: Bool, app: String?) throws {
         for t in listing.targets { print("  \(t.ref)\t\(t.appName)\t\(t.title)\t\(t.url)") }
         if listing.targets.isEmpty { print("검사할 수 있는 웹 페이지가 없습니다") }
     case "eval":
-        print(try client.evaluateJS(args.joined(separator: " "), awaitPromise: takeFlag("--await"), on: query))
+        let awaitPromise = takeFlag("--await")
+        print(try client.evaluateJS(args.joined(separator: " "), awaitPromise: awaitPromise, on: query))
     case "navigate":
         guard let url = args.first else { throw CLIError(description: "webinspector navigate <URL>") }
         print(try client.navigate(to: url, on: query))
@@ -395,6 +396,7 @@ private func runPhysicalCommand(json: Bool) throws {
         }
         return
     }
+    let secondsOption = takeOption("--seconds")
     guard let raw = args.first else { throw CLIError(description: "physical \(sub) <UUID> …") }
     let device = try manager.allow(deviceID: raw)
     defer { _ = try? manager.release(deviceID: raw) }
@@ -413,7 +415,7 @@ private func runPhysicalCommand(json: Bool) throws {
     case "tap":
         report = try manager.tap(deviceID: device.identifier, x: try number(0, "x"), y: try number(1, "y"))
     case "swipe":
-        let seconds = Double(takeOption("--seconds") ?? "") ?? 0.3
+        let seconds = Double(secondsOption ?? "") ?? 0.3
         report = try manager.swipe(deviceID: device.identifier, from: CGPoint(x: try number(0, "x1"), y: try number(1, "y1")),
                                    to: CGPoint(x: try number(2, "x2"), y: try number(3, "y2")), seconds: seconds)
     case "button":
@@ -442,7 +444,12 @@ func runSimulatorExtraCommand(_ command: String, controller: DeviceController, r
                               json: Bool, leaseToken: String?) throws -> Bool {
     switch command {
     case "ax":
-        let sub = args.isEmpty ? "describe" : args.removeFirst()
+        let sub: String
+        if let first = args.first, !first.hasPrefix("-") {
+            sub = args.removeFirst()
+        } else {
+            sub = "describe"
+        }
         let timeout = Double(takeOption("--timeout") ?? "") ?? 10
         let full = takeFlag("--full")
         let query = takeAXQuery()
@@ -467,10 +474,10 @@ func runSimulatorExtraCommand(_ command: String, controller: DeviceController, r
         return true
 
     case "logs", "console":
-        guard let bundleID = args.first else { throw CLIError(description: "\(command) <번들 ID> [--seconds 초] [--filter 단어]") }
         let filter = takeOption("--filter")
         let seconds = Double(takeOption("--seconds") ?? "") ?? (command == "logs" ? 3 : 10)
         let debug = takeFlag("--debug")
+        guard let bundleID = args.first else { throw CLIError(description: "\(command) <번들 ID> [--seconds 초] [--filter 단어]") }
         let emit: (String) -> Void = { line in print(line); fflush(stdout) }
         if command == "logs" {
             try controller.streamAppLogs(bundleID: bundleID, filter: filter, seconds: seconds, includeDebug: debug, onLine: emit)

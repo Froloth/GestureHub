@@ -97,10 +97,12 @@ GHSimAXStatus GHSimAXValueGate(GHSimAXProtection protection, GHSimAXResult *prot
 - (instancetype)init NS_UNAVAILABLE;
 /// AX 요청 하나를 기다리는 최대 시간(초). 기본 5.
 @property (nonatomic) NSTimeInterval requestTimeout;
-/// 앞에 있는 앱의 최상위 요소(AXPMacPlatformElement).
+/// 앞에 있는 앱의 최상위 요소(AXPMacPlatformElement). displayID=0은 기본 화면.
 - (GHSimAXResult *)frontmostApplicationElement;
-/// 앞에 있는 앱의 pid(NSNumber).
+- (GHSimAXResult *)frontmostApplicationElementForDisplayID:(uint32_t)displayID;
+/// 앞에 있는 앱의 pid(NSNumber). displayID=0은 기본 화면.
 - (GHSimAXResult *)frontmostProcessIdentifier;
+- (GHSimAXResult *)frontmostProcessIdentifierForDisplayID:(uint32_t)displayID;
 /// 요소의 보호 여부(NSNumber, GHSimAXProtection). 읽지 못하면 Unknown.
 - (GHSimAXResult *)protectionForElement:(id)element;
 - (GHSimAXResult *)read:(GHSimAXField)field element:(id)element protection:(GHSimAXProtection)protection;

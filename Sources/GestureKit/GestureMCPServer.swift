@@ -29,7 +29,16 @@ public final class GestureMCPServer: @unchecked Sendable {
 
     // Physical devices: one manager and one XCTest session per device for the whole MCP session.
     private let physicalQueue = DispatchQueue(label: "gesturehub.mcp.physical")
-    private lazy var physical = PhysicalDeviceManager()
+    private lazy var physical: PhysicalDeviceManager = {
+        let manager = PhysicalDeviceManager()
+        manager.allowance.onRelease = { [weak self] id in
+            guard let self else { return }
+            if let session = self.xctestSessions.removeValue(forKey: id) {
+                session.stop()
+            }
+        }
+        return manager
+    }()
     private var xctestSessions: [UUID: PhysicalXCTestSession] = [:]
     private lazy var webInspector = WebInspectorClient()
 
@@ -42,7 +51,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         self.identity = identity
         self.handoffs = HandoffStore(directory: store.directory, leases: store)
         self.budget = SimulatorBudgetInspector(directory: store.directory)
-        self.write = output ?? { FileHandle.standardOutput.write($0) }
+        self.write = output ?? { try? FileHandle.standardOutput.write(contentsOf: $0) }
     }
 
     func hub() throws -> SimulatorHub {
@@ -60,6 +69,8 @@ public final class GestureMCPServer: @unchecked Sendable {
         signal(SIGPIPE, SIG_IGN)
         let pid = getpid()
         defer {
+            keepers.values.forEach { $0.stop() }
+            keepers.removeAll()
             store.releaseAll(pid: pid)
             stopPhysicalSessions()
         }
@@ -264,44 +275,45 @@ public final class GestureMCPServer: @unchecked Sendable {
     static var v2ToolDefinitions: [[String: Any]] {
         let obj: [String: Any] = ["type": "object"]
         return [
-            tool("device", "Leases. acquire(udid|name,runtime,family,boot,create,wait_seconds,ttl_seconds,note)→token; release|displays|caps(token); lease_status(udid); handoff_request(udid,note); handoff_decline(request_id,note); handoff_release(token,to).",
+            tool("device", "Leases: acquire→token; release|displays|caps(token); lease_status|handoff_request(udid); handoff_decline(request_id); handoff_release(token,to).",
                  ["action": e(deviceActions), "token": s, "udid": s, "name": s, "runtime": s, "family": s, "boot": b, "create": b,
                   "wait_seconds": n, "ttl_seconds": n, "note": s, "request_id": s, "to": s],
                  ["action"]),
-            tool("gesture", "Leased simulator touch. x,y: 0-1 of screen, origin top-left. tap|long_press(x,y,fingers,taps,seconds); drag(x,y,x2,y2); swipe(direction); pinch(from,to radii); rotate(degrees); edge_swipe(edge); touch(phase,points[{x,y}]); tap+target{label|identifier|value|role|text|index,exact}=AX match. vision_*: Vision Pro (scale,degrees,scroll; camera op,x,y,z,pitch). describe:true adds AX delta.",
+            tool("gesture", "Touch (x,y: 0-1, top-left). tap|long_press|drag|swipe|pinch|rotate|edge_swipe|touch(phase,points); tap+target=AX; vision_*; describe:true adds AX delta.",
                  ["action": e(gestureActions), "token": s, "x": n, "y": n, "x2": n, "y2": n, "fingers": i, "taps": i, "seconds": n,
                   "direction": e(["up", "down", "left", "right"]), "distance": n, "from": n, "to": n, "degrees": n,
-                  "edge": e(["top", "bottom", "left", "right"]), "phase": e(["began", "moved", "ended"]), "points": ["type": "array"],
+                  "edge": e(["top", "bottom", "left", "right"]), "phase": e(["began", "moved", "ended"]),
+                  "points": ["type": "array", "items": ["type": "object", "properties": ["x": n, "y": n], "required": ["x", "y"]]],
                   "target": obj, "scale": n, "scroll": b, "op": e(["show", "reset", "set", "move", "turn", "orbit"]), "z": n, "pitch": n,
                   "describe": b],
                  ["action", "token"]),
-            tool("input", "control: hinge(value 0-1|posture; returns live angle), crown(value), remote(remote). type(text,mode).",
+            tool("input", "button, control(hinge|crown|remote), type(text,mode), hardware_keyboard, keyboard_language, orientation.",
                  ["action": e(inputActions), "token": s, "button": e(HardwareButton.allCases.map(\.rawValue)), "hold": n,
                   "control": e(["hinge", "crown", "crown_press", "side_button", "action_button", "camera_control", "remote"]),
                   "value": n, "posture": e(HingePosture.allCases.map(\.rawValue)), "remote": e(RemoteButton.allCases.map(\.rawValue)),
                   "text": s, "mode": e(TextInputMode.allCases.map(\.rawValue)), "connected": b, "language": s, "keyboard": s,
                   "orientation": e(DeviceOrientation.allCases.map(\.rawValue)), "describe": b],
                  ["action", "token"]),
-            tool("inspect", "screenshot: 1x JPEG (max_size px, guides, grid_step); describe: AX tree, then changes only (full); wait|ax_action(target,seconds,ax); logs(bundle_id,seconds≤15,filter,console).",
-                 ["action": e(inspectActions), "token": s, "format": e(["jpeg", "png"]), "max_size": n, "guides": b,
+            tool("inspect", "screenshot(1x JPEG,guides,grid_step); describe(AX delta,full); wait|ax_action(target,ax); logs(bundle_id,seconds≤15,console,debug).",
+                 ["action": e(inspectActions), "token": s, "format": e(["jpeg", "png"]), "max_size": n, "quality": n, "guides": b,
                   "grid_step": n, "full": b, "target": obj, "seconds": n, "ax": e(SimulatorAXAction.allCases.map(\.rawValue)),
-                  "bundle_id": s, "filter": s, "console": b],
+                  "describe": b, "bundle_id": s, "filter": s, "console": b, "debug": b],
                  ["action", "token"]),
-            tool("app", "push payload: APNs JSON; privacy(service,grant); status_bar: 9:41 override; photos(paths); scenario(path); sensor_replay(bundle_id,timeline JSON|path).",
+            tool("app", "launch|terminate|install|open_url|location|push|privacy|status_bar|ui_appearance|text_size|photos|scenario|sensor_replay.",
                  ["action": e(appActions), "token": s, "bundle_id": s, "path": s, "url": s, "latitude": n, "longitude": n, "payload": s,
                   "service": s, "grant": b, "enabled": b, "mode": e(["light", "dark"]), "size": e(ContentSize.allCases.map(\.rawValue)),
-                  "paths": ["type": "array"], "timeline": s],
+                  "paths": ["type": "array", "items": s], "timeline": s, "describe": b],
                  ["action", "token"]),
-            tool("library", "No lease. runtimes(available,include_beta); install_runtime(platform,build,dry_run)→job_id; job_status|cancel_job(job_id); catalog(device_type).",
+            tool("library", "No lease: runtimes, device_types, create_device, install_runtime→job_id, job_status, cancel_job, catalog, update_catalog.",
                  ["action": e(libraryActions), "available": b, "include_beta": b, "family": s, "runtime": s, "name": s, "device_type": s,
                   "boot": b, "platform": e(SimPlatform.allCases.map(\.rawValue)), "build": s, "dry_run": b, "job_id": s],
                  ["action"]),
-            tool("webinspector", "Web views in simulators/USB devices; pick by device/app/page substring or ref. eval(code,await); console|network(seconds,reload,url,headers,bodies); cookies(name,values). Secrets redacted.",
+            tool("webinspector", "WKWebView inspector (sim/USB; secrets redacted): list, eval(code,await), navigate, reload, screenshot, console, network, cookies.",
                  ["action": e(webActions), "device": s, "app": s, "page": s, "code": s, "await": b, "url": s, "seconds": n, "reload": b,
                   "headers": b, "bodies": b, "name": s, "values": b],
                  ["action"]),
-            tool("physical", "Real iPhone/iPad/Watch. allow(device UUID) first; others use it. tap(x,y points, portrait); swipe(x,y,x2,y2); type(text: US keys); xctest_start(bundle_id), then xctest_*(identifier|label,text,seconds). Locked or landscape: refused.",
-                 ["action": e(physicalActions), "device": s, "x": n, "y": n, "x2": n, "y2": n, "seconds": n,
+            tool("physical", "Real iPhone/iPad/Watch: allow(device UUID) first; screenshot|tap|swipe|button|type|sensor_replay|xctest_* (locked/landscape refused).",
+                 ["action": e(physicalActions), "device": s, "x": n, "y": n, "x2": n, "y2": n, "seconds": n, "max_size": n,
                   "button": e(PhysicalButton.allCases.map(\.rawValue)), "text": s, "bundle_id": s, "timeline": s,
                   "identifier": s, "label": s],
                  ["action"]),
@@ -311,11 +323,25 @@ public final class GestureMCPServer: @unchecked Sendable {
     // MARK: - Argument helpers
 
     static func double(_ args: [String: Any], _ key: String) -> Double? {
-        if let v = args[key] as? Double { return v }
-        if let v = args[key] as? Int { return Double(v) }
-        if let v = args[key] as? NSNumber { return v.doubleValue }
-        if let v = args[key] as? String { return Double(v) }
-        return nil
+        guard let raw = args[key] else { return nil }
+        let value: Double?
+        if let n = raw as? NSNumber {
+            guard CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
+            value = n.doubleValue
+        } else if let s = raw as? String {
+            value = Double(s)
+        } else {
+            value = nil
+        }
+        guard let value, value.isFinite else { return nil }
+        return value
+    }
+
+    static func int(_ args: [String: Any], _ key: String, min lo: Int = Int.min, max hi: Int = Int.max) -> Int? {
+        guard let d = double(args, key) else { return nil }
+        let rounded = d.rounded(.towardZero)
+        guard rounded >= Double(Int.min), rounded <= Double(Int.max).nextDown else { return nil }
+        return Swift.min(hi, Swift.max(lo, Int(rounded)))
     }
 
     static func required(_ args: [String: Any], _ key: String) throws -> Double {
@@ -349,22 +375,27 @@ public final class GestureMCPServer: @unchecked Sendable {
         guard let t = raw as? [String: Any] else { return nil }
         let q = SimulatorAXQuery(label: optionalString(t, "label"), identifier: optionalString(t, "identifier"),
                                  value: optionalString(t, "value"), role: optionalString(t, "role"),
-                                 index: double(t, "index").map { Int($0) }, text: optionalString(t, "text"),
+                                 index: int(t, "index", min: 0, max: 100_000), text: optionalString(t, "text"),
                                  exact: bool(t, "exact") ?? false)
         return q.isEmpty ? nil : q
     }
 
     // MARK: - Simulator lease helpers
 
+    private func requireOwnLease(token: String) throws -> DeviceLease {
+        guard let lease = store.lease(token: token) else { throw LeaseError.unknownToken(token) }
+        // A leaked token from another session must not drive or release this session's devices.
+        guard lease.pid == getpid() else {
+            throw GestureHubError(legacyTools ? "이 token은 다른 세션의 임대입니다. acquire_device로 직접 빌리세요" : "This token belongs to another session; acquire your own")
+        }
+        return lease
+    }
+
     private func controller(_ args: [String: Any]) throws -> (DeviceController, GestureRunner) {
         guard let token = args["token"] as? String, !token.isEmpty else {
             throw GestureHubError(legacyTools ? "token이 필요합니다. acquire_device로 먼저 기기를 빌리세요" : "token is required: device acquire first")
         }
-        guard let lease = store.lease(token: token) else { throw LeaseError.unknownToken(token) }
-        // A leaked token from another session must not drive this session's devices.
-        guard lease.pid == getpid() else {
-            throw GestureHubError(legacyTools ? "이 token은 다른 세션의 임대입니다. acquire_device로 직접 빌리세요" : "This token belongs to another session; acquire your own")
-        }
+        let lease = try requireOwnLease(token: token)
         try store.validate(token: token, udid: lease.udid, extend: 900)
         if let c = controllers[lease.udid], c.isConnected { return (c, GestureRunner(controller: c)) }
         let c = try hub().controller(udid: lease.udid)
@@ -426,7 +457,11 @@ public final class GestureMCPServer: @unchecked Sendable {
     /// Handoff notices addressed to this session (as holder or requester).
     func notices() -> [HandoffNotice] {
         var seen = Set<String>()
-        return (handoffs.pendingNotices(forOwner: owner) + handoffs.pendingNotices(forOwner: identity.sessionID))
+        var queries: [String] = []
+        for candidate in [owner, identity.sessionID, identity.label, identity.agentName] where !candidate.isEmpty && !queries.contains(candidate) {
+            queries.append(candidate)
+        }
+        return queries.flatMap { handoffs.pendingNotices(forOwner: $0) }
             .filter { seen.insert($0.id).inserted }
             .sorted { $0.at < $1.at }
     }
@@ -479,7 +514,9 @@ public final class GestureMCPServer: @unchecked Sendable {
         // Surface handoff requests to the holder on any simulator call; device tool results embed them already.
         if name != "device", name != "library", name != "physical", name != "webinspector" {
             let pending = notices()
-            if !pending.isEmpty { output.appendText("Handoff: " + pending.map(\.message).joined(separator: " | ")) }
+            if !pending.isEmpty {
+                output.appendText("Handoff: " + pending.map { "[\($0.requestID)] \($0.message)" }.joined(separator: " | "))
+            }
         }
         return output
     }
@@ -500,6 +537,9 @@ public final class GestureMCPServer: @unchecked Sendable {
             return .object(withNotices(info))
         case "release":
             let token = try Self.string(args, "token")
+            if let existing = store.lease(token: token), existing.pid != getpid() {
+                throw GestureHubError("This token belongs to another session; acquire your own")
+            }
             dropLease(token: token)
             let lease = try store.release(token: token)
             if let lease { controllers[lease.udid] = nil }
@@ -519,6 +559,7 @@ public final class GestureMCPServer: @unchecked Sendable {
             return .object(["request": Self.plain(request)], summary: "request id=\(request.id) status=\(request.status.rawValue) udid=\(request.udid)")
         case "handoff_release":
             let token = try Self.string(args, "token")
+            _ = try requireOwnLease(token: token)
             let released = try handoffs.releaseTo(token: token, recipientOwner: try Self.string(args, "to"), store: store)
             dropLease(token: token)
             controllers[released.udid] = nil
@@ -568,15 +609,15 @@ public final class GestureMCPServer: @unchecked Sendable {
             }
             var spec = GestureSpec(kind: action == "tap" ? .tap : .longPress)
             spec.center = NPoint(try Self.required(args, "x"), try Self.required(args, "y"))
-            if let f = Self.double(args, "fingers") { spec.fingers = Int(f) }
-            if let t = Self.double(args, "taps") { spec.taps = Int(t) }
+            if let f = Self.int(args, "fingers", min: 1, max: 10) { spec.fingers = f }
+            if let t = Self.int(args, "taps", min: 1, max: 20) { spec.taps = t }
             if let s = Self.double(args, "seconds") { spec.pressDuration = s } else if action == "long_press" { spec.pressDuration = 1.0 }
             output = try play(spec)
         case "drag":
             var spec = GestureSpec(kind: .drag)
             spec.center = try Self.start(args)
             spec.end = NPoint(try Self.required(args, "x2"), try Self.required(args, "y2"))
-            if let f = Self.double(args, "fingers") { spec.fingers = Int(f) }
+            if let f = Self.int(args, "fingers", min: 1, max: 10) { spec.fingers = f }
             if let s = Self.double(args, "seconds") { spec.duration = s }
             output = try play(spec)
         case "swipe":
@@ -584,7 +625,7 @@ public final class GestureMCPServer: @unchecked Sendable {
             guard let dir = SwipeDirection(rawValue: try Self.string(args, "direction")) else { throw GestureHubError("direction: up, down, left, right") }
             spec.direction = dir
             if let x = Self.double(args, "x"), let y = Self.double(args, "y") { spec.center = NPoint(x, y) }
-            if let f = Self.double(args, "fingers") { spec.fingers = Int(f) }
+            if let f = Self.int(args, "fingers", min: 1, max: 10) { spec.fingers = f }
             if let d = Self.double(args, "distance") { spec.distance = d }
             output = try play(spec)
         case "pinch":
@@ -592,13 +633,13 @@ public final class GestureMCPServer: @unchecked Sendable {
             spec.center = NPoint(try Self.required(args, "x"), try Self.required(args, "y"))
             spec.startRadius = try Self.required(args, "from")
             spec.endRadius = try Self.required(args, "to")
-            if let f = Self.double(args, "fingers") { spec.fingers = max(2, Int(f)) }
+            if let f = Self.int(args, "fingers", min: 2, max: 10) { spec.fingers = f }
             output = try play(spec)
         case "rotate":
             var spec = GestureSpec(kind: .rotate)
             spec.center = NPoint(try Self.required(args, "x"), try Self.required(args, "y"))
             spec.rotation = try Self.required(args, "degrees")
-            if let f = Self.double(args, "fingers") { spec.fingers = max(2, Int(f)) }
+            if let f = Self.int(args, "fingers", min: 2, max: 10) { spec.fingers = f }
             output = try play(spec)
         case "edge_swipe":
             var spec = GestureSpec(kind: .edgeSwipe)
@@ -750,7 +791,7 @@ public final class GestureMCPServer: @unchecked Sendable {
             guard let surface = c.copySurface(), let full = SurfaceImage.cgImage(from: surface) else {
                 throw GestureHubError("Could not read the screen")
             }
-            let maxSide = Self.double(args, "max_size").map { Int($0) } ?? Int(max(c.pointSize.width, c.pointSize.height).rounded())
+            let maxSide = Self.int(args, "max_size", min: 64, max: 8192) ?? Int(max(c.pointSize.width, c.pointSize.height).rounded())
             var image = SurfaceImage.resized(full, maxSide: maxSide)
             if Self.bool(args, "guides") == true {
                 let elements = try c.axElements().elements.filter(\.isVisible)
@@ -871,10 +912,25 @@ public final class GestureMCPServer: @unchecked Sendable {
     static func timeline(_ args: [String: Any]) throws -> Data {
         if let object = args["timeline"] as? [String: Any] { return encode(object) }
         if let text = optionalString(args, "timeline") {
-            if text.hasPrefix("{") || text.hasPrefix("[") { return Data(text.utf8) }
-            return try Data(contentsOf: URL(fileURLWithPath: text))
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.hasPrefix("{") || trimmed.hasPrefix("[") { return Data(trimmed.utf8) }
+            return try readBoundedTimelineFile(at: text)
         }
-        return try Data(contentsOf: URL(fileURLWithPath: try string(args, "path")))
+        return try readBoundedTimelineFile(at: try string(args, "path"))
+    }
+
+    private static func readBoundedTimelineFile(at path: String) throws -> Data {
+        var st = stat()
+        guard stat(path, &st) == 0 else {
+            throw GestureHubError("Cannot read timeline file at \(path): \(String(cString: strerror(errno)))")
+        }
+        guard (st.st_mode & S_IFMT) == S_IFREG else {
+            throw GestureHubError("Timeline path is not a regular file: \(path)")
+        }
+        guard st.st_size >= 0 && st.st_size <= Int64(SensorReplayTimeline.byteLimit) else {
+            throw SensorReplayStagingError.tooLarge(bytes: Int(min(st.st_size, Int64(Int.max))))
+        }
+        return try Data(contentsOf: URL(fileURLWithPath: path))
     }
 
     private func libraryTool(_ action: String, _ args: [String: Any]) throws -> Output {
@@ -951,8 +1007,13 @@ public final class GestureMCPServer: @unchecked Sendable {
             done.signal()
         }
         if Thread.isMainThread {
+            let keepAlive = Timer(timeInterval: 3600, repeats: true) { _ in }
+            RunLoop.main.add(keepAlive, forMode: .default)
+            defer { keepAlive.invalidate() }
             while done.wait(timeout: .now()) == .timedOut {
-                _ = RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05))
+                if !RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05)) {
+                    Thread.sleep(forTimeInterval: 0.01)
+                }
             }
         } else {
             done.wait()
@@ -1004,7 +1065,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         case "screenshot":
             let device = try physicalDevice(args)
             let png = try physical.screenshot(deviceID: device.identifier)
-            let maxSide = Self.double(args, "max_size").map { Int($0) } ?? 1024
+            let maxSide = Self.int(args, "max_size", min: 64, max: 8192) ?? 1024
             let (data, mime) = Self.reencodeJPEG(png, maxSide: maxSide) ?? (png, "image/png")
             return .image(data, mime: mime, note: "\(device.name) \(data.count)B")
         case "tap":
@@ -1071,10 +1132,11 @@ public final class GestureMCPServer: @unchecked Sendable {
     }
 
     private func stopPhysicalSessions() {
-        let sessions = Array(xctestSessions.values)
-        xctestSessions.removeAll()
-        guard !sessions.isEmpty else { return }
-        _ = try? onPhysicalQueue { sessions.forEach { $0.stop() } }
+        _ = try? onPhysicalQueue {
+            let sessions = Array(self.xctestSessions.values)
+            self.xctestSessions.removeAll()
+            sessions.forEach { $0.stop() }
+        }
     }
 
     // MARK: - JSON helpers shared with gesturectl
@@ -1171,6 +1233,9 @@ public final class GestureMCPServer: @unchecked Sendable {
             return text(Self.compactJSON(info))
         case "release_device":
             let token = try S(args, "token")
+            if let existing = store.lease(token: token), existing.pid != getpid() {
+                throw GestureHubError("이 token은 다른 세션의 임대입니다. acquire_device로 직접 빌리세요")
+            }
             dropLease(token: token)
             let lease = try store.release(token: token)
             if let lease { controllers[lease.udid] = nil }
@@ -1183,15 +1248,15 @@ public final class GestureMCPServer: @unchecked Sendable {
         case "screenshot":
             let (c, _) = try controller(args)
             guard let surface = c.copySurface(), let full = SurfaceImage.cgImage(from: surface) else { throw GestureHubError("화면을 읽지 못했습니다") }
-            let image = SurfaceImage.resized(full, maxSide: Int(D(args, "max_size") ?? 1024))
+            let image = SurfaceImage.resized(full, maxSide: Self.int(args, "max_size", min: 64, max: 8192) ?? 1024)
             let png = try SurfaceImage.png(image)
             return [["type": "image", "data": png.base64EncodedString(), "mimeType": "image/png"],
                     ["type": "text", "text": "\(image.width)×\(image.height) (원본 \(Int(c.pixelSize.width))×\(Int(c.pixelSize.height)))"]]
         case "tap", "long_press":
             var spec = GestureSpec(kind: name == "tap" ? .tap : .longPress)
             spec.center = NPoint(try R(args, "x"), try R(args, "y"))
-            if let f = D(args, "fingers") { spec.fingers = Int(f) }
-            if let t = D(args, "taps") { spec.taps = Int(t) }
+            if let f = Self.int(args, "fingers", min: 1, max: 10) { spec.fingers = f }
+            if let t = Self.int(args, "taps", min: 1, max: 20) { spec.taps = t }
             if let s = D(args, "seconds") { spec.pressDuration = s } else if name == "long_press" { spec.pressDuration = 1.0 }
             return try legacyGesture(args, spec)
         case "drag":

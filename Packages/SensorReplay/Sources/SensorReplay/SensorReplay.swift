@@ -37,12 +37,16 @@ public struct SensorReplay: Sendable {
         public let sampleRate: Int, pcmS16LE: Data
         /// Mono 16-bit PCM buffer at `sampleRate`.
         public func buffer() throws -> AVAudioPCMBuffer {
+            guard (8000...192_000).contains(sampleRate), !pcmS16LE.isEmpty, pcmS16LE.count.isMultiple(of: 2) else {
+                throw InvalidFixture("Invalid mono PCM16LE microphone sample.")
+            }
             let frames = AVAudioFrameCount(pcmS16LE.count / 2)
+            let byteCount = Int(frames) * MemoryLayout<Int16>.stride
             guard let fmt = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(sampleRate), channels: 1, interleaved: false),
                   let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: frames),
                   let ch = buf.int16ChannelData else { throw InvalidFixture("Cannot allocate microphone buffer.") }
             buf.frameLength = frames
-            _ = pcmS16LE.copyBytes(to: UnsafeMutableRawBufferPointer(start: ch[0], count: pcmS16LE.count))
+            _ = pcmS16LE.copyBytes(to: UnsafeMutableRawBufferPointer(start: ch[0], count: byteCount), count: byteCount)
             return buf
         }
     }
@@ -69,7 +73,18 @@ public struct SensorReplay: Sendable {
     public struct Event: Decodable, Sendable {
         public let offsetMs: Int, input: Input
         private enum Key: String, CodingKey, CaseIterable { case offsetMs, motion, workout, location, microphone, camera }
+        private struct AnyKey: CodingKey {
+            var stringValue: String
+            var intValue: Int?
+            init?(stringValue: String) { self.stringValue = stringValue }
+            init?(intValue: Int) { self.intValue = intValue; self.stringValue = "\(intValue)" }
+        }
         public init(from decoder: Decoder) throws {
+            let raw = try decoder.container(keyedBy: AnyKey.self)
+            let known = Set(Key.allCases.map(\.rawValue))
+            if let extra = raw.allKeys.first(where: { !known.contains($0.stringValue) }) {
+                throw InvalidFixture("Unknown event key \"\(extra.stringValue)\".")
+            }
             let c = try decoder.container(keyedBy: Key.self)
             offsetMs = try c.decode(Int.self, forKey: .offsetMs)
             let keys = c.allKeys.filter { $0 != .offsetMs }
@@ -210,27 +225,41 @@ public struct SensorReplay: Sendable {
         }
     }
 
-    /// One scan: claims the first ready fixture, or returns nil when none is ready.
+    /// One scan: claims the oldest ready fixture (FIFO by file timestamp, then name), or returns nil when none is ready.
     static func claimNext(in dir: URL) throws -> (id: UUID, replay: SensorReplay)? {
         let fm = FileManager.default
-        let names = try fm.contentsOfDirectory(atPath: dir.path).sorted()
-        for name in names {
-            guard let (prefix, id) = parseReadyMarker(name) else { continue }
-            let base = filename(id: id, prefix: prefix)
+        let urls = try fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.creationDateKey, .contentModificationDateKey])
+        let readyEntries: [(name: String, date: Date, prefix: String, id: UUID)] = urls.compactMap { url in
+            let name = url.lastPathComponent
+            guard let (prefix, id) = parseReadyMarker(name) else { return nil }
+            let vals = try? url.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey])
+            let date = vals?.contentModificationDate ?? vals?.creationDate ?? .distantPast
+            return (name, date, prefix, id)
+        }.sorted { a, b in
+            a.date != b.date ? a.date < b.date : a.name < b.name
+        }
+        for entry in readyEntries {
+            let base = filename(id: entry.id, prefix: entry.prefix)
+            let readyURL = dir.appendingPathComponent(base + ".ready")
+            let claimURL = dir.appendingPathComponent(base + ".claim")
             // Atomic claim: only one listener wins the rename; others see ENOENT and move on.
-            do { try fm.moveItem(at: dir.appendingPathComponent(base + ".ready"), to: dir.appendingPathComponent(base + ".claim")) }
+            do { try fm.moveItem(at: readyURL, to: claimURL) }
             catch where isMissing(error) { continue }
-            defer { try? remove(id: id, prefix: prefix, in: dir) }
-            return (id, try load(file: dir.appendingPathComponent(base)))
+            catch let err as CocoaError where err.code == .fileWriteFileExists { continue }
+            defer { try? remove(id: entry.id, prefix: entry.prefix, in: dir) }
+            return (entry.id, try load(file: dir.appendingPathComponent(base)))
         }
         return nil
     }
 
     /// Delivers events in order at their offsets from now, on a `ContinuousClock`.
-    @MainActor public func play(_ consume: (Event) throws -> Void) async throws {
+    @MainActor public func play(_ consume: @MainActor (Event) throws -> Void) async throws {
         let clock = ContinuousClock(), start = clock.now
         for e in events {
-            try await clock.sleep(until: start.advanced(by: .milliseconds(e.offsetMs)), tolerance: nil)
+            let target = start.advanced(by: .milliseconds(e.offsetMs))
+            if target > clock.now {
+                try await clock.sleep(until: target, tolerance: nil)
+            }
             try Task.checkCancellation()
             try consume(e)
         }

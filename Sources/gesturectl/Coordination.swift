@@ -157,7 +157,7 @@ func commandNeedsLease(_ command: String, sub: String? = nil) -> Bool {
     case "screenshot", "displays", "list", "devices", "logs", "caps", "budget", "handoff", "webinspector", "physical":
         return false
     case "ax":
-        return !(sub == nil || sub == "describe" || sub == "wait")
+        return !(sub == nil || sub == "describe" || sub == "wait" || sub?.hasPrefix("-") == true)
     default:
         return true
     }

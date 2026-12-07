@@ -389,6 +389,11 @@ static GHSimAXResult *GHAXSetUpTranslator(void) {
 }
 
 + (instancetype)adapterForDevice:(id)device error:(NSError **)error {
+    if (!GHAXLineage(device, GHAX_DEVICE)) {
+        if (error) *error = [NSError errorWithDomain:GHSimBridgeErrorDomain code:100 + GHSimAXStatusInvalidInput
+                                            userInfo:@{NSLocalizedDescriptionKey: @"Not a SimDevice"}];
+        return nil;
+    }
     NSRecursiveLock *lock = GHAXLock();
     [lock lock];
     GHSimAXResult *setup = GHAXSetUpTranslator();
@@ -396,11 +401,6 @@ static GHSimAXResult *GHAXSetUpTranslator(void) {
     if (!setup.isOK) {
         if (error) *error = [NSError errorWithDomain:GHSimBridgeErrorDomain code:100 + setup.status
                                             userInfo:@{NSLocalizedDescriptionKey: setup.diagnostic}];
-        return nil;
-    }
-    if (!GHAXLineage(device, GHAX_DEVICE)) {
-        if (error) *error = [NSError errorWithDomain:GHSimBridgeErrorDomain code:100 + GHSimAXStatusInvalidInput
-                                            userInfo:@{NSLocalizedDescriptionKey: @"Not a SimDevice"}];
         return nil;
     }
     GHSimAXAdapter *adapter = [[self alloc] initWithDevice:device];
@@ -429,6 +429,7 @@ static GHSimAXResult *GHAXSetUpTranslator(void) {
     NSRecursiveLock *lock = GHAXLock();
     [lock lock];
     _invalidated = YES;
+    _registration.device = nil;
     [GHAXSharedBridge unregisterToken:_token];
     [lock unlock];
 }
@@ -477,20 +478,24 @@ static GHSimAXResult *GHAXSetToken(id translation, NSString *token) {
     return GHAXR(GHSimAXStatusOK, nil, nil);
 }
 
-- (GHSimAXResult *)frontTranslation {
+- (GHSimAXResult *)frontTranslationForDisplayID:(uint32_t)displayID {
     GHSimAXResult *err = nil;
     const char *name = "frontmostApplicationWithDisplayId:bridgeDelegateToken:";
     IMP f = GHAXChecked(GHAXTranslator, GHAX_T, name, &err);
     if (!f) return err;
-    GHSimAXResult *t = GHAXValidated(((id (*)(id, SEL, uint32_t, id))f)(GHAXTranslator, sel_registerName(name), 0, _token), GHAX_O);
+    GHSimAXResult *t = GHAXValidated(((id (*)(id, SEL, uint32_t, id))f)(GHAXTranslator, sel_registerName(name), displayID, _token), GHAX_O);
     if (!t.isOK) return t;
     GHSimAXResult *set = GHAXSetToken(t.objectValue, _token);
     return set.isOK ? t : set;
 }
 
 - (GHSimAXResult *)frontmostApplicationElement {
+    return [self frontmostApplicationElementForDisplayID:0];
+}
+
+- (GHSimAXResult *)frontmostApplicationElementForDisplayID:(uint32_t)displayID {
     return [self guarded:^GHSimAXResult * {
-        GHSimAXResult *t = [self frontTranslation];
+        GHSimAXResult *t = [self frontTranslationForDisplayID:displayID];
         if (!t.isOK) return t;
         GHSimAXResult *err = nil;
         const char *name = "macPlatformElementFromTranslation:";
@@ -501,8 +506,12 @@ static GHSimAXResult *GHAXSetToken(id translation, NSString *token) {
 }
 
 - (GHSimAXResult *)frontmostProcessIdentifier {
+    return [self frontmostProcessIdentifierForDisplayID:0];
+}
+
+- (GHSimAXResult *)frontmostProcessIdentifierForDisplayID:(uint32_t)displayID {
     return [self guarded:^GHSimAXResult * {
-        GHSimAXResult *t = [self frontTranslation];
+        GHSimAXResult *t = [self frontTranslationForDisplayID:displayID];
         if (!t.isOK) return t;
         GHSimAXResult *err = nil;
         IMP f = GHAXChecked(t.objectValue, GHAX_O, "pid", &err);
@@ -537,6 +546,9 @@ static GHSimAXResult *GHAXSetToken(id translation, NSString *token) {
         if (!p.isOK) return p;
         const GHAXFieldSpec *s = &GHAXFields[field];
         if (field == GHSimAXFieldValue) {
+            if (protection != GHSimAXProtectionClear) {
+                return GHAXR(GHSimAXStatusRedacted, nil, @"Protected, secure or unknown-protection content");
+            }
             GHSimAXResult *prot = GHAXBool0(element, "isAccessibilityProtectedContent");
             GHSimAXResult *sub = GHAXObj0(element, GHAX_E, "accessibilitySubrole", "string");
             if (GHSimAXValueGate(protection, prot, sub) != GHSimAXStatusOK) {

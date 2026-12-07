@@ -293,6 +293,10 @@ def main():
         p.error("--bundle-prefix must be a reverse-DNS prefix such as com.example")
     if not args.unsigned and not (args.team and re.fullmatch(r"[A-Z0-9]{10}", args.team)):
         p.error("--team must be your 10-character Apple development team identifier (or pass --unsigned)")
+    if not re.fullmatch(r"\d+(\.\d+){1,2}", args.ios_deployment):
+        p.error("--ios-deployment must be a numeric version such as 17.0")
+    if not re.fullmatch(r"\d+(\.\d+){1,2}", args.watchos_deployment):
+        p.error("--watchos-deployment must be a numeric version such as 10.0")
 
     bundle_id = f"{args.bundle_prefix}.{TARGET}"
     root = args.output.expanduser().resolve()
@@ -333,9 +337,19 @@ def main():
         raise RuntimeError("The runner has no embedded provisioning profile; check --team and signing in Xcode")
 
     registration.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile("w", dir=registration.parent, delete=False) as tmp:
-        json.dump({"configuration": str(xctestrun), "platform": args.platform, "runner": str(host)}, tmp)
-    os.replace(tmp.name, registration)
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile("w", dir=registration.parent, delete=False) as tmp:
+            tmp_path = tmp.name
+            json.dump({"configuration": str(xctestrun), "platform": args.platform, "runner": str(host)}, tmp)
+        os.replace(tmp_path, registration)
+        tmp_path = None
+    finally:
+        if tmp_path:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
     print(json.dumps(summary | {"signed": True, "registration": str(registration)}))
 
 
