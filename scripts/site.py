@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "site")
 DOCS = os.path.join(ROOT, "docs")
 I18N = os.path.join(SRC, "i18n")
-BASE = "https://bbdyno.github.io/GestureHub/"
+BASE = "https://froloth.github.io/GestureHub/"
 PAGES = ["index.html", "guide/index.html"]
 
 # 코드, 경로, html lang, og:locale, 그 언어로 쓴 이름, "언어"라는 낱말

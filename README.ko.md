@@ -12,14 +12,14 @@ Xcode 시뮬레이터에 **진짜 멀티터치**를 보내는 macOS 앱입니다
 
 [English](README.md) · **한국어** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Svenska](README.sv.md)
 
-[![최신 버전](https://img.shields.io/github/v/release/bbdyno/GestureHub?style=flat-square&label=%EC%B5%9C%EC%8B%A0&color=8b5cff)](https://github.com/bbdyno/GestureHub/releases/latest)
+[![최신 버전](https://img.shields.io/github/v/release/Froloth/GestureHub?style=flat-square&label=%EC%B5%9C%EC%8B%A0&color=8b5cff)](https://github.com/Froloth/GestureHub/releases/latest)
 [![macOS 26+](https://img.shields.io/badge/macOS-26%2B-6e6e73?style=flat-square&logo=apple)](#설치)
 [![Swift](https://img.shields.io/badge/Swift-6.2-F05138?style=flat-square&logo=swift&logoColor=white)](Package.swift)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-4f8cff?style=flat-square)](LICENSE)
-[![MCP 도구 41개](https://img.shields.io/badge/MCP-41%20tools-3ee0d0?style=flat-square)](#ai-에이전트와-mcp)
-[![기여자](https://img.shields.io/github/contributors/bbdyno/GestureHub?style=flat-square&label=%EA%B8%B0%EC%97%AC%EC%9E%90&color=ff8a5c)](#기여자)
+[![MCP v2 도메인 도구 8개](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ai-에이전트와-mcp)
+[![기여자](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&label=%EA%B8%B0%EC%97%AC%EC%9E%90&color=ff8a5c)](#기여자)
 
-**[홈페이지](https://bbdyno.github.io/GestureHub/)** · **[내려받기](https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg)** · **[기술 노트](ARCHITECTURE.md)** · **[테마](https://github.com/bbdyno/gesturehub-themes)**
+**[홈페이지](https://froloth.github.io/GestureHub/)** · **[내려받기](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[기술 노트](ARCHITECTURE.md)** · **[기능 기록표](docs/CAPABILITY_LEDGER.md)** · **[테마](https://github.com/bbdyno/gesturehub-themes)**
 
 <br>
 
@@ -45,7 +45,8 @@ GestureHub는 Xcode와 같은 입력 경로를 일반화해 손가락 수 제한
 | 녹화·재생, 시나리오 | - | 코드로 | **✓** |
 | 시각 회귀 테스트(기준 이미지 비교) | - | - | **✓** |
 | CLI · CI(JUnit) | - | ✓ | **✓** |
-| AI 에이전트용 MCP 서버 | - | - | **✓** |
+| AI 에이전트용 MCP 서버(AX 트리·WebInspector·핸드오프) | - | - | **✓** |
+| 실제 iPhone · iPad · Apple Watch 자동화 | - | ✓ | **✓** (HID · XCTest) |
 | Vision Pro 시선·집기·양손 핀치 | ✓ | 일부 | **✓** |
 
 ## 주요 기능
@@ -63,14 +64,20 @@ GestureHub는 Xcode와 같은 입력 경로를 일반화해 손가락 수 제한
 ### ⏺️ 녹화하고 다시 실행
 직접 조작을 그대로 녹화해 시나리오로 만들고, 제스처·버튼·글자 입력·화면 확인·상태바 고정·위치를 한 흐름으로 묶습니다.
 
+### 🧭 AX 트리 · 웹 인스펙터 · 센서 리플레이
+시뮬레이터 접근성(AX) 트리를 변경분(delta)으로 읽고 요소별 동작·번호 안내선 스크린샷을 지원합니다. Safari 없이 `WKWebView`를 검사(민감 정보 자동 마스킹)하고, MIT 라이선스 `SensorReplay` SDK로 5채널 센서 타임라인을 재생합니다.
+
 </td>
 <td width="50%" valign="top">
 
-### 🧪 테스트까지 한자리에서
-화면 확인 단계가 기준 이미지와 비교해 차이 이미지를 남깁니다. XCUITest 코드 내보내기, JUnit, 시드 고정 몽키 테스트까지.
+### 🧪 테스트와 진단을 한자리에서
+화면 확인 단계가 기준 이미지와 비교해 차이 이미지를 남깁니다. XCUITest 코드 내보내기, JUnit, 앱 로그·`--console-pty` 스트리밍, 기능 조회, 사진 넣기, 시드 고정 몽키 테스트까지.
 
-### 🥽 모든 기기, 모든 버튼
-iPhone·iPad의 측면·동작·카메라 제어 버튼, Watch 크라운, TV 리모컨, 접는 iPhone 힌지, Vision Pro 시선·집기·시점 이동.
+### 🥽 시뮬레이터와 실기기 모두
+iPhone·iPad 버튼, Watch 크라운, TV 리모컨, iPhone Duo 실시간 힌지 각도·회전, Vision Pro 시선·집기에 더해, 실제 iPhone·iPad·Apple Watch를 CoreDevice HID와 암호화 XCTest 러너로 제어합니다.
+
+### 🤖 에이전트 친화 MCP v2와 자원 예산
+8개 도메인 도구 기반 MCP v2(스키마 48% 축소, 구조화 JSON+한 줄 요약, 1배 JPEG, `--legacy-tools`로 기존 41개 유지), 호스트 RAM·디스크 기반 부팅 예산, 외부 도구 감지, 협력 핸드오프를 제공합니다.
 
 ### 🎨 손에 익은 색으로
 Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. 테마는 JSON 하나라 직접 만들어 나눌 수 있습니다.
@@ -86,11 +93,11 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. �
 
 ## 설치
 
-1. **[GestureHub.dmg 내려받기](https://github.com/bbdyno/GestureHub/releases/latest/download/GestureHub.dmg)**
+1. **[GestureHub.dmg 내려받기](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)**
 2. DMG를 열고 GestureHub를 응용 프로그램 폴더로 끌어 놓습니다.
 3. 시뮬레이터를 하나 켜고 GestureHub를 실행합니다. 꺼진 기기는 툴바의 기기 메뉴에서 바로 켤 수 있습니다.
 
-처음 쓰신다면 [사용 설명서](https://bbdyno.github.io/GestureHub/guide/)에서 화면 조작부터 시나리오, `gesturectl`·MCP 연결까지 차례로 볼 수 있습니다.
+처음 쓰신다면 [사용 설명서](https://froloth.github.io/GestureHub/ko/guide/)에서 화면 조작부터 시나리오, `gesturectl`·MCP 연결까지 차례로 볼 수 있습니다.
 
 > [!NOTE]
 > **필요 환경**: macOS 26 이상, Apple Silicon Mac, Xcode와 시뮬레이터 런타임(Xcode 27.2에서 검증).
@@ -124,6 +131,12 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. �
 ```bash
 gesturectl swipe up --fingers 3                          # 세 손가락으로 위로 쓸기
 gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5 # 다섯 손가락으로 오므리기
+gesturectl ax describe                                   # 접근성(AX) 트리 또는 변경분 조회
+gesturectl ax tap --label "Sign In"                      # AX 라벨·식별자·역할로 요소 탭
+gesturectl logs com.example.App --seconds 5              # 앱 통합 로그 스트리밍
+gesturectl webinspector list                             # Safari 없는 WKWebView 대상(시뮬레이터·USB)
+gesturectl budget --json                                 # 호스트 시뮬레이터 부팅 예산·점유 현황
+gesturectl physical list                                 # 연결된 실기기 iPhone·iPad·Apple Watch
 gesturectl run login.json --junit report.xml             # 시나리오를 테스트로, 결과는 JUnit
 gesturectl run login.json --all-devices                  # 부팅된 모든 기기에서 차례로
 gesturectl export-xctest login.json --out LoginUITests.swift
@@ -134,8 +147,9 @@ gesturectl monkey --app com.example.App --count 200 --seed 42 --out repro.json
 
 ## AI 에이전트와 MCP
 
-`gesturectl mcp`는 41개 도구를 가진 MCP 서버입니다. 에이전트가 기기를 빌려(`acquire_device`) 탭·스와이프·핀치·글자 입력·스크린샷·시나리오 실행을 합니다.
-**기기 임대**가 있어 여러 에이전트와 사람이 같은 시뮬레이터를 동시에 건드리지 않고, 사람이 조작 중이거나 보호로 지정한 기기는 에이전트가 가져가지 않습니다.
+`gesturectl mcp`는 토큰 효율을 높인 **MCP v2** 서버를 실행합니다. 8개 도메인 도구(`device`, `gesture`, `input`, `inspect`, `app`, `library`, `webinspector`, `physical`)로 `tools/list` 크기를 48% 줄였고, `structuredContent` + 한 줄 요약, 번호 안내선 포함 1배 JPEG 스크린샷, 조작 응답에 AX 변경분 합치기(`describe: true`)를 지원합니다. 기존 41개 도구 이름이 필요하면 `--legacy-tools`를 붙이세요. 바로 쓸 수 있는 에이전트 스킬도 [`skills/gesturehub/`](skills/gesturehub/SKILL.md)에 함께 들어 있습니다.
+
+**기기 임대·호스트 자원 예산·협력 핸드오프**가 있어 여러 에이전트와 사람이 같은 시뮬레이터를 동시에 건드리지 않습니다. 호스트 RAM·디스크에 맞춰 부팅 한도를 지키고(Xcode Previews 슬롯 1개 예약), 외부 `xcodebuild`/`simctl` 점유를 안전하게 감지하며, 사람이 조작 중이거나 보호로 지정한 기기는 가져가지 않습니다. 다른 에이전트가 쓰는 기기는 `handoff`로 정중하게 요청하거나 넘겨받을 수 있습니다.
 
 ```bash
 claude mcp add gesturehub -- \
@@ -160,21 +174,24 @@ claude mcp add gesturehub -- \
 ## 소스에서 빌드
 
 ```bash
-git clone https://github.com/bbdyno/GestureHub.git
+git clone https://github.com/Froloth/GestureHub.git
 cd GestureHub
 ./scripts/build-app.sh --open    # build/GestureHub.app 만들고 실행
 swift test                       # 단위 테스트
 ```
 
 - 배포용 DMG(서명·공증): `./scripts/package-release.sh`
-- 동작 원리, 기기별 입력 경로, 한계: **[ARCHITECTURE.md](ARCHITECTURE.md)**
+- 동작 원리, 기기별 입력 경로, 한계: **[ARCHITECTURE.md](ARCHITECTURE.md)** · **[기능 기록표](docs/CAPABILITY_LEDGER.md)**
 
 | 폴더 | 하는 일 |
 | --- | --- |
 | `Sources/GestureHub` | macOS 앱(SwiftUI) |
-| `Sources/gesturectl` | 명령줄 도구와 MCP 서버 |
-| `Sources/GestureKit` | 제스처 계획·실행, 시나리오, 화면 비교, JUnit, XCUITest 내보내기 |
-| `Sources/SimBridge` | CoreSimulator·SimulatorKit을 실행 중에 불러오는 Objective-C 계층 |
+| `Sources/gesturectl` | 명령줄 도구와 MCP v2 / 레거시 서버 |
+| `Sources/GestureKit` | 제스처 엔진, AX 트리, 자원 예산·핸드오프, WebInspector, SensorReplay 스테이징, 실기기 브리지, MCP 서버 |
+| `Sources/SimBridge` | CoreSimulator·SimulatorKit·AccessibilityPlatformTranslation Objective-C 계층 |
+| `Packages/SensorReplay` | iOS·watchOS 앱에 부담 없이 넣을 수 있는 독립 MIT 라이선스 센서 리플레이 SDK |
+| `PhysicalRunner/` | 실기기 iPhone·iPad·Apple Watch용 사용자 서명 AES-256-GCM 암호화 XCTest 러너 |
+| `skills/gesturehub/` | AI 에이전트용 MCP v2 스킬 및 레퍼런스 문서 |
 | `GestureLab/` | 시뮬레이터에 설치하는 검증용 iOS 앱 |
 | `docs/` | 홈페이지(GitHub Pages) |
 
@@ -182,22 +199,26 @@ swift test                       # 단위 테스트
 
 - Xcode의 **비공개 프레임워크**에 기대므로 Xcode가 크게 바뀌면 깨질 수 있습니다. 필요한 기능은 실행 중에 찾고, 없으면 무엇이 안 되는지 알려 줍니다.
 - 3손가락 이상 메시지 형식은 Apple이 공개한 것이 아니라 관찰로 만든 것입니다. iOS 27.0 런타임에서 검증했습니다.
-- 실제 기기(USB·무선 iPhone)는 지원하지 않습니다.
+- 실제 iPhone·iPad·Apple Watch 제어는 `gesturectl physical`과 MCP `physical`로 지원합니다(세션별 UUID 명시 허용 및 잠금 해제 필요; 암호 잠금 상태에서는 입력을 거부하고 스크린샷만 허용).
+
+## Froloth 소개
+
+**[Froloth](https://github.com/Froloth)**는 열정 넘치는 iOS 개발자 두 명이 함께 만드는 오픈소스 조직입니다. 더 나은 개발 환경과 도구를 고민하고 만들어 나누는 데 깊은 관심을 두고 있으며, AI 에이전트 기반 플랫폼과 자동화 워크플로를 탐구하고 개발하는 일에도 적극적으로 힘쓰고 있습니다.
 
 ## 기여
 
-버그와 제안은 [이슈](https://github.com/bbdyno/GestureHub/issues)로 알려 주세요. 풀 리퀘스트도 환영하고, 이 README 번역도 반깁니다.
+버그와 제안은 [이슈](https://github.com/Froloth/GestureHub/issues)로 알려 주세요. 풀 리퀘스트도 환영하고, 이 README 번역도 반깁니다.
 
 ## 기여자
 
 <!-- CONTRIBUTORS:START -->
 <table>
-<tr><td align="center"><a href="https://github.com/bbdyno" title="bbdyno (14)"><img src="https://github.com/bbdyno.png?size=128" width="64" height="64" alt="bbdyno"><br><sub><b>bbdyno</b></sub></a></td></tr>
+<tr><td align="center"><a href="https://github.com/bbdyno" title="bbdyno (18)"><img src="https://github.com/bbdyno.png?size=128" width="64" height="64" alt="bbdyno"><br><sub><b>bbdyno</b></sub></a></td><td align="center"><a href="https://github.com/oozoofrog" title="oozoofrog (8)"><img src="https://github.com/oozoofrog.png?size=128" width="64" height="64" alt="oozoofrog"><br><sub><b>oozoofrog</b></sub></a></td></tr>
 </table>
 <!-- CONTRIBUTORS:END -->
 
 ## 라이선스
 
-[GPL-3.0](LICENSE). 인스펙터 아이콘에 [Phosphor Icons](https://github.com/phosphor-icons/core)(MIT)와 [Lucide](https://github.com/lucide-icons/lucide)(ISC)를 씁니다. 자세한 고지는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다.
+GestureHub는 [GPL-3.0](LICENSE) 라이선스이며, [`Packages/SensorReplay`](Packages/SensorReplay/LICENSE)는 앱에 부담 없이 넣을 수 있도록 독립 MIT 라이선스로 분리되어 있습니다. 인스펙터 아이콘에 [Phosphor Icons](https://github.com/phosphor-icons/core)(MIT)와 [Lucide](https://github.com/lucide-icons/lucide)(ISC)를 씁니다. 자세한 고지는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다.
 
 Apple, Xcode, iPhone, iPad, Apple Watch, Apple TV, Vision Pro는 Apple Inc.의 상표입니다. GestureHub는 Apple과 관련이 없습니다.
