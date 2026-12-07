@@ -6,3 +6,6 @@ GestureLab/build/
 SimHelper/build/
 _context/
 .DS_Store
+
+__pycache__/
+*.pyc
