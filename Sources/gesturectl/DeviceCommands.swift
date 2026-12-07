@@ -409,14 +409,22 @@ private func runRecordCommand(hub: SimulatorHub, udidOption: String?, leaseToken
        let screen = controller.followLitDisplay() {
         display = String(screen)
     }
+    // Ctrl-C stops the recording cleanly. The handler goes in only after simctl is running: an ignored SIGINT set
+    // before the spawn could be inherited by simctl, which then could not finalize the movie on SIGINT.
     let cancel = CancellationFlag()
-    signal(SIGINT, SIG_IGN)
-    let source = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
-    source.setEventHandler { cancel.cancel() }
-    source.resume()
-    defer { source.cancel(); signal(SIGINT, SIG_DFL) }
+    var source: DispatchSourceSignal?
+    defer {
+        if let source { source.cancel(); signal(SIGINT, SIG_DFL) }
+    }
     let url = try SimulatorDiagnostics.recordVideo(udid: udid, path: path, seconds: seconds, codec: codec, display: display,
-                                                   cancel: cancel, onStarted: { if !json { print("녹화 중… (Ctrl-C로 멈춤)"); fflush(stdout) } })
+                                                   cancel: cancel, onStarted: {
+        signal(SIGINT, SIG_IGN)
+        let s = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
+        s.setEventHandler { cancel.cancel() }
+        s.resume()
+        source = s
+        if !json { print("녹화 중… (Ctrl-C로 멈춤)"); fflush(stdout) }
+    })
     if json {
         printJSON(["udid": udid, "path": url.path, "codec": codec, "display": display ?? NSNull()])
     } else {

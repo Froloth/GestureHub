@@ -166,3 +166,52 @@ private func hookObject(_ object: [String: Any]) throws -> [String: Any] {
     #expect(SimulatorBudgetInspector.ancestors(of: 30, in: processes) == [30, 20, 10])
     #expect(SimulatorBudgetInspector.ancestors(of: 30, in: nil) == [30])
 }
+
+// MARK: - simulator-pilot CLI migration: built app discovery and recording helpers
+
+private func makeApp(_ root: URL, _ relative: String, bundleID: String, modified: Date) throws {
+    let app = root.appendingPathComponent(relative, isDirectory: true)
+    try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+    let plist = try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": bundleID, "CFBundleName": app.deletingPathExtension().lastPathComponent,
+                                                                      "CFBundleExecutable": app.deletingPathExtension().lastPathComponent],
+                                                   format: .xml, options: 0)
+    try plist.write(to: app.appendingPathComponent("Info.plist"))
+    try FileManager.default.setAttributes([.modificationDate: modified], ofItemAtPath: app.path)
+}
+
+@Test func findBuiltAppsPicksNewestSimulatorBuildByBundleAndScheme() throws {
+    let derived = tempDirectory(), custom = tempDirectory()
+    let old = Date(timeIntervalSince1970: 1_700_000_000), new = Date(timeIntervalSince1970: 1_800_000_000)
+    try makeApp(derived, "Sample-abcdef/Build/Products/Debug-iphonesimulator/Sample.app", bundleID: "com.example.sample", modified: old)
+    try makeApp(custom, "sample/ui-tests/Build/Products/Release-iphonesimulator/Sample.app", bundleID: "com.example.sample", modified: new)
+    // Device builds and other bundles are never picked; neither is anything below Intermediates.
+    try makeApp(derived, "Sample-abcdef/Build/Products/Debug-iphoneos/Sample.app", bundleID: "com.example.sample", modified: new)
+    try makeApp(derived, "Sample-abcdef/Build/Products/Debug-iphonesimulator/Other.app", bundleID: "com.example.other", modified: new)
+    try makeApp(derived, "Sample-abcdef/Build/Intermediates.noindex/Products/Debug-iphonesimulator/Sample.app", bundleID: "com.example.sample", modified: new)
+
+    let all = SimulatorDiagnostics.findBuiltApps(roots: [derived, custom], bundleID: "com.example.sample")
+    #expect(all.count == 2)
+    #expect(all.map(\.configuration) == ["Release", "Debug"])
+    #expect(all.allSatisfy { $0.bundleID == "com.example.sample" && $0.path.path.contains("iphonesimulator") })
+    // Scheme by DerivedData project folder (<Project>-<hash>) or by configuration.
+    #expect(SimulatorDiagnostics.findBuiltApps(roots: [derived, custom], bundleID: "com.example.sample", scheme: "Sample").count == 2)
+    #expect(SimulatorDiagnostics.findBuiltApps(roots: [derived, custom], scheme: "Release").map(\.configuration) == ["Release"])
+    #expect(SimulatorDiagnostics.findBuiltApps(roots: [derived, custom], bundleID: "com.example.sample", scheme: "Nope").isEmpty)
+    // Depth is bounded.
+    #expect(SimulatorDiagnostics.findBuiltApps(roots: [custom], bundleID: "com.example.sample", maxDepth: 2).isEmpty)
+    #expect(SimulatorDiagnostics.defaultBuildRoots(environment: ["GESTUREHUB_BUILD_ROOTS": "\(custom.path):\(derived.path)"]).prefix(2).map(\.path)
+            == [custom.path, derived.path])
+}
+
+@Test func recordingHelpersRefuseUnbootedDevicesAndUseTheLitDisplay() {
+    #expect(SimulatorDiagnostics.recordVideoArguments(udid: "U1", path: "/out/a.mov", codec: "h264", display: "2")
+            == ["io", "U1", "recordVideo", "--codec=h264", "--display=2", "--force", "/out/a.mov"])
+    #expect(SimulatorDiagnostics.recordVideoArguments(udid: "U1", path: "/out/a.mov")
+            == ["io", "U1", "recordVideo", "--codec=hevc", "--force", "/out/a.mov"])
+    #expect(throws: GestureHubError.self) { try SimulatorDiagnostics.requireBootedForRecording(udid: "U1", isBooted: false) }
+    #expect(throws: GestureHubError.self) { try SimulatorDiagnostics.requireBootedForRecording(udid: "U1", isBooted: nil) }
+    #expect(throws: Never.self) { try SimulatorDiagnostics.requireBootedForRecording(udid: "U1", isBooted: true) }
+    #expect(throws: GestureHubError.self) {
+        try SimulatorDiagnostics.recordVideo(udid: "U1", path: "/out/a.mov", seconds: 1, codec: "prores")
+    }
+}
