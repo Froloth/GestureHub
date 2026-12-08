@@ -8,7 +8,8 @@ import GestureKit
 @MainActor
 enum WindowClickSelfTest {
     static func runIfRequested(model: AppModel) -> Bool {
-        guard ProcessInfo.processInfo.arguments.contains("--window-click-selftest") else { return false }
+        let kbTest = ProcessInfo.processInfo.arguments.contains("--keyboard-window-selftest")
+        guard kbTest || ProcessInfo.processInfo.arguments.contains("--window-click-selftest") else { return false }
         Task { @MainActor in
             for _ in 0..<80 where model.controller == nil { try? await Task.sleep(for: .milliseconds(100)) }
             guard model.controller != nil, let udid = model.selectedUDID else {
@@ -29,10 +30,99 @@ enum WindowClickSelfTest {
             window.setFrameOrigin(NSPoint(x: -6000, y: -6000))
             try? await Task.sleep(for: .milliseconds(300))
             screen.layoutSubtreeIfNeeded()
-            let ok = await run(model: model, udid: udid, window: window, screen: screen)
+            let ok = kbTest
+                ? await runKeyboard(model: model, udid: udid, window: window, screen: screen)
+                : await run(model: model, udid: udid, window: window, screen: screen)
             exit(ok ? 0 : 1)
         }
         return true
+    }
+
+    private static func runKeyboard(model: AppModel, udid: String, window: NSWindow, screen: ScreenNSView) async -> Bool {
+        guard let log = try? GestureLabLog(udid: udid), let controller = model.controller else {
+            print("WINDOW-KB GestureLab이 설치되어 있지 않습니다")
+            return false
+        }
+        _ = try? Shell.run("/usr/bin/xcrun", ["simctl", "terminate", udid, LabSuite.bundleID])
+        _ = try? Shell.run("/usr/bin/xcrun", ["simctl", "launch", udid, LabSuite.bundleID, "-focusText"])
+        try? await Task.sleep(for: .seconds(2))
+        print("WINDOW-KB 초기 상태: forwardKeyboard=\(model.forwardKeyboard) hardwareKeyboard=\(model.hardwareKeyboard) needsHelperNow=\(controller.keyboardNeedsHelperNow) needsHelper=\(controller.keyboardNeedsHelper) firstResponder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")")
+        if ProcessInfo.processInfo.arguments.contains("--live-takeover") {
+            print("WINDOW-KB [live-takeover] dtuhidd.active=1 + backboardd 재시작으로 0xACEFADE00000001/2 제거 중...")
+            _ = try? Shell.run("/usr/bin/xcrun", ["simctl", "spawn", udid, "notifyutil", "-s", "com.apple.coredevice.dtuhidd.active", "1"])
+            _ = try? Shell.run("/usr/bin/xcrun", ["simctl", "spawn", udid, "launchctl", "kickstart", "-k", "user/foreground/com.apple.backboardd"])
+            try? await Task.sleep(for: .seconds(3))
+            _ = try? Shell.run("/usr/bin/xcrun", ["simctl", "terminate", udid, LabSuite.bundleID])
+            _ = try? Shell.run("/usr/bin/xcrun", ["simctl", "launch", udid, LabSuite.bundleID, "-focusText"])
+            try? await Task.sleep(for: .seconds(2))
+            print("WINDOW-KB [live-takeover] 제거 직후: needsHelperNow=\(controller.keyboardNeedsHelperNow) needsHelper=\(controller.keyboardNeedsHelper)")
+        }
+        var failures = 0
+        func waitEvent(_ desc: String, since offset: Int, seconds: Double = 3, _ pred: ([String: Any]) -> Bool) async -> Bool {
+            let deadline = Date().addingTimeInterval(seconds)
+            while Date() < deadline {
+                if log.events(since: offset).contains(where: pred) { return true }
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            let seen = log.events(since: offset).map(GestureLabLog.describe).joined(separator: " | ")
+            print("WINDOW-KB FAIL \(desc) (관찰: \(seen.isEmpty ? "없음" : seen))")
+            failures += 1
+            return false
+        }
+
+        // 1. 앱 시작 직후(setHardwareKeyboard 호출 전) 하단 키보드 버튼 2회 클릭
+        var offset = log.size
+        model.toggleSoftwareKeyboard()
+        let t1 = await waitEvent("하단 키보드 버튼 #1 (초기 상태)", since: offset) {
+            let k = $0["kind"] as? String; return k == "keyboardShown" || k == "keyboardHidden"
+        }
+        if t1 { print("WINDOW-KB PASS 하단 키보드 버튼 #1 → \(log.events(since: offset).map(GestureLabLog.describe).joined(separator: " | "))") }
+        try? await Task.sleep(for: .milliseconds(500))
+
+        offset = log.size
+        model.toggleSoftwareKeyboard()
+        let t2 = await waitEvent("하단 키보드 버튼 #2", since: offset) {
+            let k = $0["kind"] as? String; return k == "keyboardShown" || k == "keyboardHidden"
+        }
+        if t2 { print("WINDOW-KB PASS 하단 키보드 버튼 #2 → \(log.events(since: offset).map(GestureLabLog.describe).joined(separator: " | "))") }
+        try? await Task.sleep(for: .milliseconds(500))
+
+        // 2. 실제 창 경로로 화면 클릭 → firstResponder 확인 → NSWindow.sendEvent로 Mac 키 입력
+        let fb = screen.mapping.toFramebuffer(display: NPoint(0.5, 0.25))
+        let inWindow = screen.convert(screen.mapping.viewPoint(framebuffer: fb), to: nil)
+        let hit = window.contentView?.superview?.hitTest(inWindow) ?? window.contentView?.hitTest(inWindow)
+        let md = NSEvent.mouseEvent(with: .leftMouseDown, location: inWindow, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                    windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+        let mu = NSEvent.mouseEvent(with: .leftMouseUp, location: inWindow, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                    windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+        window.sendEvent(md)
+        try? await Task.sleep(for: .milliseconds(80))
+        window.sendEvent(mu)
+        try? await Task.sleep(for: .milliseconds(300))
+        print("WINDOW-KB 클릭 후: hit=\(hit.map { String(describing: type(of: $0)) } ?? "nil") firstResponder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil") focus=\(model.screenHasKeyboardFocus)")
+
+        // 영어로 맞춰 두고 window.sendEvent로 'a' 입력
+        if let en = model.deviceKeyboards.first(where: { $0.language == "en" }) {
+            model.setInputLanguage(en)
+            while model.keyboardBusy { try? await Task.sleep(for: .milliseconds(100)) }
+        }
+        offset = log.size
+        let kd = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                  windowNumber: window.windowNumber, context: nil, characters: "a",
+                                  charactersIgnoringModifiers: "a", isARepeat: false, keyCode: 0)!
+        let ku = NSEvent.keyEvent(with: .keyUp, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                  windowNumber: window.windowNumber, context: nil, characters: "a",
+                                  charactersIgnoringModifiers: "a", isARepeat: false, keyCode: 0)!
+        window.sendEvent(kd)
+        try? await Task.sleep(for: .milliseconds(40))
+        window.sendEvent(ku)
+        let typedA = await waitEvent("실제 창 window.sendEvent('a')", since: offset) {
+            ($0["kind"] as? String) == "text" && ($0["value"] as? String)?.hasSuffix("a") == true
+        }
+        if typedA { print("WINDOW-KB PASS 실제 창 window.sendEvent('a') → \(log.events(since: offset).map(GestureLabLog.describe).joined(separator: " | "))") }
+
+        print("WINDOW-KB 결과: failures=\(failures)")
+        return failures == 0
     }
 
     private static func findScreenView(in view: NSView?) -> ScreenNSView? {

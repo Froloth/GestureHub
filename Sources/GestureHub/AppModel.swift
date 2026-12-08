@@ -307,6 +307,7 @@ final class AppModel: ObservableObject {
                 self?.checkConnection()
                 self?.refreshLeases()
                 self?.refreshCurrentKeyboardIfNeeded()
+                self?.refreshKeyboardHelperIfNeeded()
                 self?.followLitDisplayIfNeeded()
                 self?.followInterfaceOrientation()
             }
@@ -436,7 +437,7 @@ final class AppModel: ObservableObject {
         isFoldable = controller.isFoldable
         family = controller.family
         // 하드웨어 버튼 도우미를 미리 띄워, 처음 누를 때 1초 넘게 기다리지 않게 한다.
-        DispatchQueue.global(qos: .utility).async { controller.prepareHardwareButtons() }
+        DispatchQueue.global(qos: .userInitiated).async { controller.prepareHardwareButtons() }
         ax.reset()
         hingePosition = nil
         if isFoldable {
@@ -1312,6 +1313,15 @@ final class AppModel: ObservableObject {
     }
 
     private var lastKeyboardRefresh = Date.distantPast
+    private var lastKeyboardHelperCheck = Date.distantPast
+
+    /// GestureHub 실행 중에 DeviceHub(dtuhidd)가 켜지면 SimulatorHID 키보드·버튼 서비스가 빠지므로,
+    /// 아직 정상으로 알고 있는 동안 2초마다 백그라운드에서 확인해 Mac 키 입력이 깨지지 않게 한다.
+    private func refreshKeyboardHelperIfNeeded() {
+        guard let controller, Date().timeIntervalSince(lastKeyboardHelperCheck) >= 2 else { return }
+        lastKeyboardHelperCheck = Date()
+        controller.refreshKeyboardHelperStatusIfNeeded()
+    }
 
     /// 기기에서 직접(지구본 키 등) 언어를 바꿀 수도 있으니, 화면에 포커스가 있거나 기기 탭을 보는 동안 3초마다 읽는다.
     private func refreshCurrentKeyboardIfNeeded() {
