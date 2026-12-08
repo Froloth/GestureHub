@@ -7,6 +7,11 @@ import simd
 final class CameraTests: XCTestCase {
     private let size = SIMD2<Float>(800, 600)
     private func straight() -> ViewInspectorCamera { var camera = ViewInspectorCamera(); camera.yaw = 0; camera.pitch = 0; return camera }
+    private func centroid(_ pts: [SIMD2<Float>]) -> SIMD2<Float> {
+        var sum = SIMD2<Float>.zero
+        for p in pts { sum += p }
+        return pts.isEmpty ? .zero : sum / Float(pts.count)
+    }
     private func area(_ polygon: [SIMD2<Float>]) -> Float {
         abs(zip(polygon, polygon.dropFirst() + polygon.prefix(1)).reduce(Float(0)) { $0 + $1.0.x * $1.1.y - $1.1.x * $1.0.y }) / 2
     }
@@ -40,7 +45,7 @@ final class CameraTests: XCTestCase {
         let rotated = camera.projected(node, matrix: camera.matrix(nodes: [node], aspect: size.x / size.y), size: size)
         XCTAssertNotEqual(rotated, front)
         XCTAssertEqual(rotated.count, 4)
-        XCTAssertTrue(ViewInspectorCamera.contains(rotated.reduce(.zero, +) / Float(rotated.count), polygon: rotated), "the centroid of a rotated quad still hits it")
+        XCTAssertTrue(ViewInspectorCamera.contains(centroid(rotated), polygon: rotated), "the centroid of a rotated quad still hits it")
         XCTAssertLessThan(area(rotated), area(front), "a quad turned away from the viewer covers less of the screen")
     }
 
@@ -62,7 +67,7 @@ final class CameraTests: XCTestCase {
             var camera = ViewInspectorCamera(); camera.yaw = 0.8; camera.pitch = 0; camera.setDepthSpacing(spacing)
             let matrix = camera.matrix(nodes: nodes, aspect: size.x / size.y)
             let a = camera.projected(parent, matrix: matrix, size: size), b = camera.projected(child, matrix: matrix, size: size)
-            return simd_length(a.reduce(.zero, +) / 4 - b.reduce(.zero, +) / 4)
+            return simd_length(centroid(a) - centroid(b))
         }
         XCTAssertEqual(offset(0), 0, accuracy: 0.01, "without spacing, views with the same frame coincide")
         XCTAssertGreaterThan(offset(40), 1)

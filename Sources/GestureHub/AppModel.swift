@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import GestureKit
+import ViewInspector
 import SimBridge
 import UniformTypeIdentifiers
 import Carbon
@@ -143,7 +144,12 @@ final class AppModel: ObservableObject {
             connect()
         }
     }
-    @Published private(set) var controller: DeviceController?
+    @Published private(set) var controller: DeviceController? {
+        // 기기 연결이 바뀌거나 끊기면 3D 뷰 검사 창을 닫는다(검사 권한도 함께 놓는다).
+        didSet { if oldValue !== controller { closeViewInspector() } }
+    }
+    /// 열려 있는 3D 뷰 검사(Packages/ViewInspector). 창을 닫으면 nil이 된다.
+    var viewInspector: (host: SimulatorViewInspectorHost, controller: ViewInspectorController)?
     @Published var connectionError: String?
     /// 연결해 둔 기기가 재부팅·종료돼 끊긴 뒤, 다시 켜지기를 기다리는 기기 이름. nil이면 기다리는 기기가 없다.
     @Published private(set) var reconnectingName: String?
@@ -1011,6 +1017,7 @@ final class AppModel: ObservableObject {
     /// 방향을 바꾼 뒤 미러 방향을 맞춘다. 접는 기기는 켜진 화면과 그 화면의 기본 회전을 다시 읽는다.
     private func didRotate(to orientation: DeviceOrientation) {
         deviceOrientation = orientation
+        viewInspectorPresentationChanged()
         if isFoldable, let controller {
             controller.followLitDisplay()
             updateLitDisplay()
@@ -1171,6 +1178,7 @@ final class AppModel: ObservableObject {
         if current?.name != litDisplayName, litDisplayName != nil {
             displayRotation = nativeDisplayRotation(controller.session)
             syncRotationToDisplay()
+            viewInspector?.controller.invalidate(reason: String(localized: "켜진 화면이 바뀌었습니다. 새로 캡처하세요."))
         }
         litDisplayName = current?.name
         litDisplayRole = controller.currentDisplayRole

@@ -297,6 +297,27 @@ final class InspectorModelTests: XCTestCase {
 
     // MARK: Restore contract
 
+    /// Regression: UIKit reads `alpha` back through a 32-bit opacity. An edit to 0.4 must ask for that 32-bit value,
+    /// and a receipt that observed it must grant restore authority instead of `recaptureRequired`.
+    func testAlphaRequestsUseTheValueUIKitReadsBack() throws {
+        let float32 = Double(Float(0.4))
+        XCTAssertEqual(float32, 0.4000000059604645, accuracy: 1e-16)
+        XCTAssertEqual(ViewEditableValue.alpha(0.4).canonical, .alpha(float32))
+        XCTAssertEqual(ViewEditableValue.alpha(0.5).canonical, .alpha(0.5), "values that 32 bits represent are unchanged")
+        XCTAssertEqual(ViewEditableValue.hidden(true).canonical, .hidden(true))
+
+        let (model, generation) = try readyModel()
+        model.select("a"); model.draft = ("a", .alpha(0.4))
+        let command = try XCTUnwrap(model.beginEdit())
+        XCTAssertEqual(command.requested, .alpha(float32))
+        XCTAssertEqual((command.envelope["value"] as? Double), float32)
+        let receipt = try Fixture.receipt(operation: command.operationID, before: command.expected.json, requested: float32, observed: float32)
+        XCTAssertTrue(model.complete(receipt, generation: generation, nodeID: "a"))
+        guard case .applied(let edit) = model.edits.state else { return XCTFail("the observed apply was not recorded: \(model.edits.state)") }
+        XCTAssertEqual(edit.applied, .alpha(float32))
+        XCTAssertTrue(model.canRevert())
+    }
+
     func testApplyThenMatchingRestore() throws {
         let (model, generation, command) = try applied(.alpha(0.5))
         guard case .applied(let edit) = model.edits.state else { return XCTFail("the observed apply was not recorded: \(model.edits.state)") }

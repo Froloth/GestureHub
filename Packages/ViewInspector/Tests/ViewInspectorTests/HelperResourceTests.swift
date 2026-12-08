@@ -212,6 +212,72 @@ final class HelperResourceTests: XCTestCase {
         XCTAssertEqual(entries.count, refused.count + 2, "every case was evaluated")
     }
 
+    // MARK: Resident export check
+
+    /// Fake LLDB symbol contexts for `verify_resident_exports`. The real image exports
+    /// `gesturehub_resident_submit_v2` and also contains a non-external C++ lambda whose demangled name starts
+    /// with the same prefix (`nm -m`: `non-external __ZZ29gesturehub_resident_submit_v2ENK3$_0clEib`).
+    private static let exportProbe = #"""
+    import json, sys
+    from pathlib import Path
+    sys.path.insert(0, sys.argv[1])
+    import resident_transport as t
+    image, uuid = sys.argv[2], "11111111-2222-4333-8444-555555555555"
+    class Spec:
+        def __init__(self, path): self.path = path
+        def __str__(self): return self.path
+    class Module:
+        def __init__(self, u, path): self.u, self.path = u, path
+        def GetUUIDString(self): return self.u
+        def GetFileSpec(self): return Spec(self.path)
+    class Named:
+        def __init__(self, name, valid=True, external=True): self.name, self.valid, self.external = name, valid, external
+        def GetName(self): return self.name if self.valid else None
+        def IsValid(self): return self.valid
+        def IsExternal(self): return self.external
+    class Ctx:
+        def __init__(self, name, external, u=uuid, path=image):
+            self.symbol, self.module = Named(name, True, external), Module(u, path)
+        def GetSymbol(self): return self.symbol
+        def GetFunction(self): return Named(None, False)
+        def GetModule(self): return self.module
+    class List:
+        def __init__(self, items): self.items = items
+        def GetSize(self): return len(self.items)
+        def GetContextAtIndex(self, i): return self.items[i]
+    class Target:
+        def __init__(self, items): self.items = items
+        def FindGlobalFunctions(self, prefix, limit, match): return List(self.items)
+    class LLDB: eMatchTypeStartsWith = 2
+    entry, lam = "gesturehub_resident_submit_v2", "gesturehub_resident_submit_v2::$_0::operator()(int, bool) const"
+    cases = {
+        "notLoaded": [],
+        "loadedWithLambda": [Ctx(entry, True), Ctx(lam, False)],
+        "secondExport": [Ctx(entry, True), Ctx("gesturehub_resident_submit_v3", True)],
+        "otherImage": [Ctx(entry, True, path=image + ".old")],
+        "otherUUID": [Ctx(entry, True, u="99999999-2222-4333-8444-555555555555")],
+    }
+    out = {}
+    for name, items in cases.items():
+        try: t.verify_resident_exports(Target(items), LLDB, image, uuid); out[name] = "accepted"
+        except RuntimeError as e: out[name] = "refused: " + str(e)
+    print(json.dumps(out))
+    """#
+
+    /// Regression: after a capture loaded the resident image, every edit, restore and release was refused with
+    /// "duplicate/unknown resident exports" because the non-external lambda counted as a second export
+    /// (iPhone 18 Pro Simulator, iOS 27.2 24B114, live run for #23).
+    func testResidentExportCheckIgnoresNonExternalSymbols() throws {
+        let image = try Fixture.scratch("export-check").appendingPathComponent("gesturehub-resident-v2.dylib")
+        defer { try? FileManager.default.removeItem(at: image.deletingLastPathComponent()) }
+        let out = try python(Self.exportProbe, [try resources().directory.path, image.path])
+        XCTAssertEqual(out["notLoaded"] as? String, "accepted")
+        XCTAssertEqual(out["loadedWithLambda"] as? String, "accepted", "the lambda inside the entry is not an export")
+        XCTAssertEqual(out["secondExport"] as? String, "refused: duplicate/unknown resident exports; target restart required")
+        XCTAssertEqual(out["otherImage"] as? String, "refused: unknown resident ABI/image; no second load; target restart required")
+        XCTAssertEqual(out["otherUUID"] as? String, "refused: unknown resident ABI/image; no second load; target restart required")
+    }
+
     // MARK: The real helper
 
     /// The packaged helper, started through the production session and watchdog. Without a built

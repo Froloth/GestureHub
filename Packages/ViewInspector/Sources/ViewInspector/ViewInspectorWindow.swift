@@ -138,9 +138,16 @@ final class ViewInspectorWindowController: NSWindowController, NSWindowDelegate,
         updatingTreeSelection = true
         if let s = model.snapshot, let col = tree.outlineTableColumn {
             let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
-            col.width = max(190, visible.map { id in
-                CGFloat((s.nodes[id]?.depth ?? s.swiftUI?.nodes[id]?.depth ?? 0) + 1) * tree.indentationPerLevel + (s.title(id) as NSString).size(withAttributes: [.font: font]).width + 32
-            }.max() ?? 190)
+            let attrs: [NSAttributedString.Key: Any] = [.font: font]
+            var widest: CGFloat = 190
+            for id in visible {
+                let depth = (s.nodes[id]?.depth ?? s.swiftUI?.nodes[id]?.depth ?? 0) + 1
+                let indent = CGFloat(depth) * tree.indentationPerLevel
+                let titleWidth = (s.title(id) as NSString).size(withAttributes: attrs).width
+                let rowWidth = indent + titleWidth + 32
+                if rowWidth > widest { widest = rowWidth }
+            }
+            col.width = widest
         }
         tree.reloadData(); tree.deselectAll(nil); if let selected { reveal(selected) }
         updatingTreeSelection = false; if selected != model.selection { interactor.select(selected) }

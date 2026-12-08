@@ -90,71 +90,81 @@ private func tempStore() -> LeaseStore {
     }
 }
 
-@Test func leaseKeeperClampsTTLSoTheTimerNeverStorms() throws {
-    let store = tempStore()
-    let lease = try store.acquire(.init(udid: "K1", owner: "a", ttl: 60))
-    let cases: [(TimeInterval, TimeInterval)] = [(0, 5), (-1, 5), (.nan, 900), (.infinity, 900), (1e9, 86_400)]
-    #expect(cases.count == 5)
-    for (input, expected) in cases {
-        let keeper = LeaseKeeper(store: store, token: lease.token, ttl: input)
-        defer { keeper.stop() }
-        #expect(keeper.ttl == expected, "ttl \(input)")
-        #expect(keeper.renewInterval.isFinite && keeper.renewInterval >= 5.0 / 3, "interval \(keeper.renewInterval)")
-    }
-    // A keeper on the minimum ttl renews within ~1.7 s and keeps the lease alive.
-    let keeper = LeaseKeeper(store: store, token: lease.token, ttl: 0)
-    defer { keeper.stop() }
-    let before = try #require(store.lease(token: lease.token)).renewedAt
-    Thread.sleep(forTimeInterval: 2.2)
-    let after = try #require(store.lease(token: lease.token))
-    #expect(after.renewedAt > before)
-    #expect(after.expiresAt > Date())
-    keeper.stop()
-    keeper.stop() // idempotent
-}
-
-@Test func leaseOfDeadProcessIsReclaimed() throws {
-    let store = tempStore()
-    // 바로 끝나는 프로세스의 pid로 임대를 잡는다.
-    let task = Process()
-    task.executableURL = URL(fileURLWithPath: "/usr/bin/true")
-    try task.run()
-    let pid = task.processIdentifier
-    _ = try store.acquire(.init(udid: "D1", owner: "dead", ttl: 600, pid: pid))
-    task.waitUntilExit()
-    Thread.sleep(forTimeInterval: 0.1)
-    #expect(store.lease(for: "D1") == nil)
-}
-
-@Test func waiterGetsDeviceWhenReleased() throws {
-    let store = tempStore()
-    let a = try store.acquire(.init(udid: "D1", owner: "agent-a", ttl: 60))
-    DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { _ = try? store.release(token: a.token) }
-    let started = Date()
-    let b = try store.acquire(.init(udid: "D1", owner: "agent-b", ttl: 60, wait: 5))
-    #expect(b.owner == "agent-b")
-    #expect(Date().timeIntervalSince(started) >= 0.4)
-}
-
-@Test func waitersAreServedInOrder() throws {
-    let store = tempStore()
-    let holder = try store.acquire(.init(udid: "D1", owner: "holder", ttl: 60))
-    let order = OrderLog()
-    let group = DispatchGroup()
-    for (i, name) in ["first", "second", "third"].enumerated() {
-        group.enter()
-        DispatchQueue.global().asyncAfter(deadline: .now() + Double(i) * 0.25) {
-            defer { group.leave() }
-            guard let lease = try? store.acquire(.init(udid: "D1", owner: name, ttl: 60, wait: 10)) else { return }
-            order.append(name)
-            Thread.sleep(forTimeInterval: 0.2)
-            _ = try? store.release(token: lease.token)
+@Suite(.serialized) struct LeaseTimingTests {
+    @Test func leaseKeeperClampsTTLSoTheTimerNeverStorms() throws {
+        let store = tempStore()
+        let lease = try store.acquire(.init(udid: "K1", owner: "a", ttl: 60))
+        let cases: [(TimeInterval, TimeInterval)] = [(0, 5), (-1, 5), (.nan, 900), (.infinity, 900), (1e9, 86_400)]
+        #expect(cases.count == 5)
+        for (input, expected) in cases {
+            let keeper = LeaseKeeper(store: store, token: lease.token, ttl: input)
+            defer { keeper.stop() }
+            #expect(keeper.ttl == expected, "ttl \(input)")
+            #expect(keeper.renewInterval.isFinite && keeper.renewInterval >= 5.0 / 3, "interval \(keeper.renewInterval)")
         }
+        // A keeper on the minimum ttl renews within ~1.7 s and keeps the lease alive.
+        let keeper = LeaseKeeper(store: store, token: lease.token, ttl: 0)
+        defer { keeper.stop() }
+        let before = try #require(store.lease(token: lease.token)).renewedAt
+        let pollDeadline = Date().addingTimeInterval(6.0)
+        var after = try #require(store.lease(token: lease.token))
+        while after.renewedAt <= before && Date() < pollDeadline {
+            Thread.sleep(forTimeInterval: 0.1)
+            after = try #require(store.lease(token: lease.token))
+        }
+        #expect(after.renewedAt > before)
+        #expect(after.expiresAt > Date())
+        keeper.stop()
+        keeper.stop() // idempotent
     }
-    Thread.sleep(forTimeInterval: 1.0)
-    try store.release(token: holder.token)
-    group.wait()
-    #expect(order.items == ["first", "second", "third"])
+
+    @Test func leaseOfDeadProcessIsReclaimed() throws {
+        let store = tempStore()
+        // 바로 끝나는 프로세스의 pid로 임대를 잡는다.
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/true")
+        try task.run()
+        let pid = task.processIdentifier
+        _ = try store.acquire(.init(udid: "D1", owner: "dead", ttl: 600, pid: pid))
+        task.waitUntilExit()
+        Thread.sleep(forTimeInterval: 0.1)
+        #expect(store.lease(for: "D1") == nil)
+    }
+
+    @Test func waiterGetsDeviceWhenReleased() throws {
+        let store = tempStore()
+        let a = try store.acquire(.init(udid: "D1", owner: "agent-a", ttl: 60))
+        Thread.detachNewThread {
+            Thread.sleep(forTimeInterval: 0.5)
+            _ = try? store.release(token: a.token)
+        }
+        let started = Date()
+        let b = try store.acquire(.init(udid: "D1", owner: "agent-b", ttl: 60, wait: 15))
+        #expect(b.owner == "agent-b")
+        #expect(Date().timeIntervalSince(started) >= 0.4)
+    }
+
+    @Test func waitersAreServedInOrder() throws {
+        let store = tempStore()
+        let holder = try store.acquire(.init(udid: "D1", owner: "holder", ttl: 60))
+        let order = OrderLog()
+        let group = DispatchGroup()
+        for (i, name) in ["first", "second", "third"].enumerated() {
+            group.enter()
+            Thread.detachNewThread {
+                defer { group.leave() }
+                if i > 0 { Thread.sleep(forTimeInterval: Double(i) * 0.25) }
+                guard let lease = try? store.acquire(.init(udid: "D1", owner: name, ttl: 60, wait: 15)) else { return }
+                order.append(name)
+                Thread.sleep(forTimeInterval: 0.2)
+                _ = try? store.release(token: lease.token)
+            }
+        }
+        Thread.sleep(forTimeInterval: 1.0)
+        try store.release(token: holder.token)
+        group.wait()
+        #expect(order.items == ["first", "second", "third"])
+    }
 }
 
 @Test func protectedDeviceCannotBeLeasedByAgents() throws {

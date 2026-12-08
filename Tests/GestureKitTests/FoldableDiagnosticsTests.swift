@@ -184,3 +184,28 @@ private func json(_ text: String) throws -> [String: Any] {
     #expect(supports["orientation"] == true)
     #expect(supports["faceID"] == true)
 }
+
+// MARK: - Hinge sensor sync
+
+@Test func hingeSensorDegreesFollowThePosition() {
+    #expect(HingeSensorSync.source == "hinge-slider-control")
+    #expect(HingeSensorSync.degrees(position: 0) == 0)
+    #expect(HingeSensorSync.degrees(position: 0.55) == 99)
+    #expect(HingeSensorSync.degrees(position: 1) == 180)
+    // Out-of-range and non-finite positions are clamped instead of being sent to the device.
+    #expect(HingeSensorSync.degrees(position: 1.4) == 180)
+    #expect(HingeSensorSync.degrees(position: -0.2) == 0)
+    #expect(HingeSensorSync.degrees(position: .nan) == 0)
+}
+
+@Test func hingeSensorReadbackMustAgree() {
+    // Values measured on an iPhone Duo (iOS 27.2) after a slider report: the sensor stops near the request.
+    #expect(HingeSensorSync.agrees(target: 60, observed: 58.5))
+    #expect(HingeSensorSync.agrees(target: 100, observed: 94.9))
+    #expect(HingeSensorSync.agrees(target: 40, observed: 46.2))
+    // The defect this guards: the posture moved to open, the sensor stayed at 0.
+    #expect(!HingeSensorSync.agrees(target: 180, observed: 0))
+    #expect(!HingeSensorSync.agrees(target: 99, observed: nil))
+    #expect(!HingeSensorSync.agrees(target: 99, observed: .nan))
+    #expect(HingeSensorSync.attempts == 2)
+}

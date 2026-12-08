@@ -9,6 +9,10 @@ let package = Package(
         .executable(name: "gesturectl", targets: ["gesturectl"]),
         .library(name: "GestureKit", targets: ["GestureKit"]),
     ],
+    dependencies: [
+        // 3D 뷰 검사(MIT, Packages/ViewInspector/NOTICE.md). GestureHub 앱만 링크하고 GestureKit은 링크하지 않는다.
+        .package(path: "Packages/ViewInspector"),
+    ],
     targets: [
         .target(
             name: "SimBridge",
@@ -34,7 +38,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "GestureHub",
-            dependencies: ["GestureKit"],
+            dependencies: ["GestureKit", .product(name: "ViewInspector", package: "ViewInspector")],
             path: "Sources/GestureHub",
             resources: [.copy("Resources/Icons")],
             swiftSettings: [.swiftLanguageMode(.v5)]

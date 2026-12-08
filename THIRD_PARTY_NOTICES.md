@@ -158,8 +158,25 @@ Copyright (c) 2026 oozoofrog and GestureHub contributors, Copyright (c) 2026 Bri
 위 mac-computer-use(BrickleRex, MIT)의 센서 리플레이 규칙에서 왔으므로 원저작권을 `LICENSE`에도 함께 남깁니다. 루트
 `Package.swift`와 GestureKit은 이 패키지를 링크하거나 import하지 않습니다. GestureKit은 같은 타임라인 규칙을 따로 구현해 검증합니다.
 
+## Packages/ViewInspector (GestureHub 안의 별도 MIT 패키지)
+
+`Packages/ViewInspector`는 디버그 서명된 iOS 시뮬레이터 앱의 3D 뷰 계층 검사기이며, 자체 고지 파일
+(`Packages/ViewInspector/NOTICE.md`, MIT, Copyright (c) 2026 oozoofrog, Copyright (c) 2026 BrickleRex)을 따릅니다.
+mac-pilot 저장소의 `mac-computer-use` 스킬에 있던 시뮬레이터 뷰 계층 검사기를 옮겨 이름을 바꾸고, 호스트 연결
+(`ViewInspectorHost`), 대상 허용 검사(`ViewTargetEligibility`), 프로세스 그룹 감시(`ProcessWatchdog`), 편집 기록
+(`ViewEditLedger`)을 더했습니다. 위 두 MIT 저작권 고지와 허가 문구는 `NOTICE.md`에 그대로 있습니다.
+
+- 루트 `Package.swift`는 이 패키지를 `GestureHub` 앱 타깃에만 링크합니다(메뉴 **기기 ▸ 3D 뷰 검사…**). GestureKit과
+  `gesturectl`은 링크하거나 import하지 않습니다.
+- `scripts/build-app.sh`는 리소스 번들(`ViewInspector_ViewInspector.bundle`, `view-capture` 도우미)과 `NOTICE.md`
+  (`Contents/Resources/ViewInspector-NOTICE.md`)를 앱에 함께 넣습니다.
+- 서드파티 의존성은 없습니다. 실행할 때 Xcode와 macOS에 들어 있는 도구(`xcrun`, `python3`, `lldb`, `debugserver`,
+  `simctl`, `codesign`, `clang`, `swiftc`)를 쓰고, 이 도구들은 다시 배포하지 않습니다.
+
 ## 라이선스 경계
 
 - GestureHub 전체(앱, gesturectl, GestureKit, SimBridge)는 GPL-3.0([LICENSE](LICENSE))입니다. 위 MIT 프로젝트에서 옮긴 부분은
   GPL-3.0과 함께 쓸 수 있으며, 원래 저작권 고지와 MIT 허가 문구를 이 문서에 그대로 남깁니다.
 - `Packages/SensorReplay`는 GPL 코드에 의존하지 않는 MIT 패키지로 따로 배포합니다. 시험 앱이 이 SDK를 넣어도 GPL 의무가 생기지 않습니다.
+- `Packages/ViewInspector`도 GPL 코드(GestureKit, 앱)에 의존하지 않는 MIT 패키지입니다. GPL-3.0인 `GestureHub.app`에
+  링크하면 합친 앱은 GPL-3.0으로 배포되고, `NOTICE.md`를 함께 넣어야 합니다. 패키지 자체는 MIT 조건으로 따로 쓸 수 있습니다.

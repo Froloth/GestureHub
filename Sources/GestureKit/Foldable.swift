@@ -3,6 +3,28 @@ import CoreGraphics
 import IOSurface
 import SimBridge
 
+/// 가상 힌지 센서(`monitormotion`)를 SpringBoard 자세와 맞추는 규칙.
+enum HingeSensorSync {
+    static let source = "hinge-slider-control"
+    static let attempts = 2
+    /// 센서는 요청한 각도 근처에서 멈춘다(iPhone Duo iOS 27.2 실측: 60→58.5°, 100→94.9°, 160→156.9°, 160에서 40→46.2°).
+    static let tolerance = 10.0
+    /// 센서가 보낸 각도까지 움직이는 데 걸리는 최대 시간(초). 실측으로는 0.7초 안에 멈췄다.
+    static let settle = 1.5
+
+    /// 위치(0 닫힘 ~ 1 펼침)를 센서에 보낼 각도(0~180°, 0.1° 단위)로 바꾼다.
+    static func degrees(position: Double) -> Double {
+        guard position.isFinite else { return 0 }
+        return (min(1, max(0, position)) * 1800).rounded() / 10
+    }
+
+    /// 다시 읽은 센서 각도가 보낸 각도와 맞는지. 읽지 못했으면 false.
+    static func agrees(target: Double, observed: Double?) -> Bool {
+        guard let observed, observed.isFinite else { return false }
+        return abs(observed - target) <= tolerance
+    }
+}
+
 /// 시뮬레이터 안에서 실행하는 도우미(SimHelper/GestureHubSimHelper)의 위치.
 public enum SimHelper {
     public static var path: String? {
@@ -55,7 +77,29 @@ extension DeviceController {
             try SimHelper.run(udid: udid, ["hinge", String(format: "%.4f", target), String(format: "%.3f", max(0, duration))])
         }
         hingePosition = target
+        syncHingeSensor(position: target)
         settleLitDisplay()
+    }
+
+    /// SpringBoard 시험 도구(SBSDisplayToolService)는 자세만 바꾸고 가상 힌지 센서는 그대로 둔다. 그래서 `monitormotion`
+    /// (`liveHingeAngle`)이 펼친 기기에서도 0°를 읽었다(iPhone Duo iOS 27.2 실측). 같은 각도를 Virtualization
+    /// `hinge-slider-control`로도 보내 센서를 자세와 맞추고, 센서가 움직임을 마칠 때까지(최대 `settle`초) 다시 읽어 확인한다.
+    /// 맞지 않으면 한 번만 다시 보낸다. 실패해도 자세는 이미 바뀌었으므로 던지지 않는다.
+    func syncHingeSensor(position: Double) {
+        let degrees = HingeSensorSync.degrees(position: position)
+        for _ in 0..<HingeSensorSync.attempts {
+            do {
+                try SimulatorXPC.sendVendorDeviceControl(session: session, udid: udid, source: HingeSensorSync.source,
+                                                         type: "range", value: degrees)
+            } catch { return }
+            // 보낸 직전에는 스트림이 이전 값을 먼저 내므로, 센서가 멈출 때까지 짧게 거듭 읽는다.
+            let deadline = Date().addingTimeInterval(HingeSensorSync.settle)
+            repeat {
+                Thread.sleep(forTimeInterval: 0.15)
+                let observed = try? SimulatorXPC.readLiveHingeAngle(session: session, udid: udid, timeout: 1)
+                if HingeSensorSync.agrees(target: degrees, observed: observed) { return }
+            } while Date() < deadline
+        }
     }
 
     /// 화면 전환 애니메이션이 끝나 한 화면만 켜진 상태가 두 번 이어질 때까지(최대 2초) 기다리고, 그 화면으로 옮긴다.
