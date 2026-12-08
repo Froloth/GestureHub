@@ -263,6 +263,11 @@ public final class DeviceController: @unchecked Sendable {
         if buttonsViaHelper { SimHIDDispatcher.shared(udid: udid).prepare() }
     }
 
+    /// 아직 키보드 서비스 고장을 모르는 동안 주기적으로 백그라운드 상태를 갱신한다(DeviceHub가 나중에 켜진 경우 감지).
+    public func refreshKeyboardHelperStatusIfNeeded() {
+        if buttonsViaHelper { SimHIDDispatcher.shared(udid: udid).refreshServiceStatusIfNeeded() }
+    }
+
     /// HID usage 하나를 누르거나 뗀다. iPhone·iPad는 도우미로 backboardd에 직접 넣고, 안 되면 Indigo로 보낸다.
     public func hidUsage(page: UInt32, usage: UInt32, down: Bool) throws {
         if buttonsViaHelper, (try? SimHIDDispatcher.shared(udid: udid).send(page: page, usage: usage, down: down)) != nil { return }

@@ -280,6 +280,10 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         let surfaceChanged: () -> Void = { [weak self] in self?.reloadSurface() }
         lastDamage = 0
         current.startScreenUpdates(frameHandler: frame, surfaceHandler: surfaceChanged)
+        // 기기에 새로 붙었을 때 인스펙터 입력창 등을 쓰고 있지 않으면 화면이 바로 키보드 입력을 받을 수 있게 한다.
+        if let window, window.firstResponder == nil || window.firstResponder === window {
+            window.makeFirstResponder(self)
+        }
         // 일부 런타임은 화면 갱신(damage) 알림을 보내지 않는다. 알림이 한 번도 오지 않은 동안에만 30Hz로 직접 갱신한다.
         // (알림이 오는데도 늘 30Hz로 갱신하면 화면이 멈춰 있을 때도 WindowServer가 계속 다시 합성한다.)
         let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in

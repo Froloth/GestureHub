@@ -73,6 +73,18 @@ final class SimHIDDispatcher: @unchecked Sendable {
         }
     }
 
+    /// 아직 키보드 서비스 고장을 모르는 동안 주기적으로(백그라운드에서) 상태를 다시 확인한다.
+    /// GestureHub가 먼저 붙은 뒤 DeviceHub(dtuhidd)가 나중에 켜져도 키를 누르기 전에 곧바로 우회 경로로 바꾼다.
+    func refreshServiceStatusIfNeeded() {
+        cacheLock.lock()
+        let alreadyKnown = brokenServices.contains(Self.externalKeyboardID)
+        let detached = keyboardDetached
+        cacheLock.unlock()
+        guard !alreadyKnown, !detached else { return }
+        _ = isServiceMissing(Self.externalKeyboardID, wait: false)
+        _ = isServiceMissing(Self.mainScreenButtonsID, wait: false)
+    }
+
     /// 도우미가 떠 있으면 가상 키보드 서비스를 뗀다(하드웨어 키보드 연결을 끌 때). 떠 있지 않으면 아무것도 하지 않는다.
     func releaseKeyboard() {
         lock.lock()
@@ -134,14 +146,13 @@ final class SimHIDDispatcher: @unchecked Sendable {
     private var queryCache: [String: (at: Date, reply: String)] = [:]
     private var refreshing: Set<String> = []
 
-    /// 2초 동안 결과를 재사용한다. 2초가 지났으면 지난 결과를 바로 돌려주고 새로 고침은 뒤에서 한다
-    /// (키를 칠 때마다 도우미 답을 기다리면 Caps Lock처럼 짧게 눌러야 하는 키가 길게 눌려 대문자 고정으로 받아들여진다).
-    /// 지난 결과가 아예 없을 때만 wait가 true면 기다린다.
+    /// 2초 동안 결과를 재사용한다. 2초가 지났을 때 wait가 true면 지금 새로 묻고,
+    /// wait가 false면(메인 스레드의 Mac 키 입력처럼 막히면 안 되는 곳) 지난 결과를 돌려주고 뒤에서 새로 고친다.
     private func cachedQuery(_ line: String, wait: Bool) -> String? {
         cacheLock.lock()
         let cached = queryCache[line]
         let fresh = cached.map { Date().timeIntervalSince($0.at) < 2 } ?? false
-        let blocking = cached == nil && wait
+        let blocking = !fresh && wait
         let startRefresh = !fresh && !blocking && !refreshing.contains(line)
         if startRefresh { refreshing.insert(line) }
         cacheLock.unlock()
@@ -161,6 +172,16 @@ final class SimHIDDispatcher: @unchecked Sendable {
         guard let reply = try? request(line) else { return nil }
         cacheLock.lock()
         queryCache[line] = (Date(), reply)
+        // 백그라운드 갱신에서 버튼·키보드 서비스 이탈을 발견하면 바로 brokenServices에 반영해
+        // 다음 Mac 키 입력(wait: false)부터 즉시 도우미 경로로 보낸다.
+        if reply == "has no" {
+            for id in [Self.mainScreenButtonsID, Self.externalKeyboardID] {
+                if line == String(format: "has 0x%llX", id),
+                   !(id == Self.externalKeyboardID && keyboardDetached) {
+                    brokenServices.insert(id)
+                }
+            }
+        }
         cacheLock.unlock()
         return reply
     }
@@ -213,7 +234,7 @@ final class SimHIDDispatcher: @unchecked Sendable {
         if let process, process.isRunning, input != nil { return }
         stopLocked()
         // 띄우지 못했으면 잠시 다시 시도하지 않는다(누를 때마다 몇 초씩 기다리지 않게).
-        if let failed = lastStartFailure, Date().timeIntervalSince(failed) < 15 {
+        if let failed = lastStartFailure, Date().timeIntervalSince(failed) < 3 {
             throw GestureHubError(String(localized: "HID 도우미를 띄우지 못했습니다"))
         }
         do {

@@ -27,6 +27,8 @@
 #import <objc/message.h>
 #include <dlfcn.h>
 #include <mach/mach_time.h>
+#include <notify.h>
+#include <stdatomic.h>
 
 typedef struct __IOHIDEventSystemClient *IOHIDEventSystemClientRef;
 typedef struct __IOHIDEvent *IOHIDEventRef;
@@ -92,16 +94,85 @@ enum {
 static NSMutableDictionary<NSString *, id> *gTouchServices;
 static NSMutableArray *gTouchDelegates;
 static NSMutableSet<NSNumber *> *gOwnServiceIDs;
+static IOHIDEventSystemClientRef gHidClient;
+static id gResetWatcherClient;
+static atomic_bool gNeedsHIDReset = ATOMIC_VAR_INIT(false);
 
 // SimulatorHID의 MainScreenButtonsService 식별자. 버튼 이벤트를 내장 버튼에서 온 것처럼 보이게 한다.
 static const uint64_t kMainScreenButtonsSenderID = 0xACEFADE00000001ULL;
 // SimulatorHID의 ExternalKeyboardService 식별자. 이 sender로 온 줄은 가상 키보드 서비스로 넣는다.
 static const uint64_t kExternalKeyboardSenderID = 0xACEFADE00000002ULL;
 
+// DeviceHub의 dtuhidd가 활성 상태인지(SimulatorHID 내장 버튼·키보드·터치 서비스를 떼어내는 신호).
+static BOOL isDtuhiddActive(void) {
+    static int token = -1;
+    if (token < 0) {
+        if (notify_register_check("com.apple.coredevice.dtuhidd.active", &token) != NOTIFY_STATUS_OK) {
+            token = -1;
+            return NO;
+        }
+    }
+    uint64_t state = 0;
+    if (notify_get_state(token, &state) != NOTIFY_STATUS_OK) return NO;
+    return state != 0;
+}
+
+// freshClient에서 CoreDevice HID 서비스가 하나라도 붙어 있는지 확인한다.
+static BOOL hasCoreDeviceServices(IOHIDEventSystemClientRef client) {
+    if (!client) return NO;
+    BOOL found = NO;
+    CFArrayRef services = IOHIDEventSystemClientCopyServices(client);
+    for (CFIndex i = 0; services && i < CFArrayGetCount(services) && !found; i++) {
+        id transport = CFBridgingRelease(IOHIDServiceClientCopyProperty(CFArrayGetValueAtIndex(services, i), CFSTR("Transport")));
+        if ([transport isKindOfClass:NSString.class] && [(NSString *)transport isEqualToString:@"CoreDevice"]) found = YES;
+    }
+    if (services) CFRelease(services);
+    return found;
+}
+
+// backboardd가 재시작되면 기존 IOHIDEventSystemClient와 HIDVirtualEventService 연결이 끊어지므로
+// reset 핸들러로 감지해 다음 이벤트 전송 전에 모두 새로 만든다.
+static void startResetWatcher(void) {
+    if (gResetWatcherClient) return;
+    dlopen("/System/Library/PrivateFrameworks/HID.framework/HID", RTLD_NOW);
+    Class clientClass = NSClassFromString(@"HIDEventSystemClient");
+    if (!clientClass) return;
+    id client = ((id (*)(id, SEL, long))objc_msgSend)([clientClass alloc], NSSelectorFromString(@"initWithType:"), 0 /* admin */);
+    if (!client) return;
+    SEL setQueueSel = NSSelectorFromString(@"setDispatchQueue:");
+    SEL setResetSel = NSSelectorFromString(@"setResetHandler:");
+    SEL activateSel = NSSelectorFromString(@"activate");
+    if ([client respondsToSelector:setQueueSel] && [client respondsToSelector:setResetSel] && [client respondsToSelector:activateSel]) {
+        dispatch_queue_t q = dispatch_queue_create("GestureHub.hidreset", DISPATCH_QUEUE_SERIAL);
+        ((void (*)(id, SEL, id))objc_msgSend)(client, setQueueSel, q);
+        void (^handler)(void) = ^{
+            atomic_store(&gNeedsHIDReset, true);
+            if (getenv("GESTUREHUB_HELPER_LOG")) NSLog(@"GestureHub HID client reset detected (backboardd restarted)");
+        };
+        ((void (*)(id, SEL, id))objc_msgSend)(client, setResetSel, handler);
+        ((void (*)(id, SEL))objc_msgSend)(client, activateSel);
+        gResetWatcherClient = client;
+    }
+}
+
+static void resetHIDIfNeeded(void) {
+    if (!atomic_exchange(&gNeedsHIDReset, false)) return;
+    for (id service in gTouchServices.allValues) {
+        ((void (*)(id, SEL))objc_msgSend)(service, NSSelectorFromString(@"cancel"));
+    }
+    [gTouchServices removeAllObjects];
+    [gTouchDelegates removeAllObjects];
+    [gOwnServiceIDs removeAllObjects];
+    if (gHidClient) {
+        CFRelease(gHidClient);
+        gHidClient = NULL;
+    }
+}
+
 static IOHIDEventSystemClientRef hidClient(void) {
-    static IOHIDEventSystemClientRef client;
-    if (!client) client = IOHIDEventSystemClientCreateWithType(kCFAllocatorDefault, 0 /* admin */, NULL);
-    return client;
+    resetHIDIfNeeded();
+    if (!gHidClient) gHidClient = IOHIDEventSystemClientCreateWithType(kCFAllocatorDefault, 0 /* admin */, NULL);
+    return gHidClient;
 }
 
 static BOOL dispatchButton(uint32_t page, uint32_t usage, BOOL down, uint64_t sender) {
@@ -117,6 +188,7 @@ static BOOL dispatchButton(uint32_t page, uint32_t usage, BOOL down, uint64_t se
 
 // 가상 HID 서비스를 만들어 backboardd에 붙인다(key마다 하나). properties는 delegate가 backboardd에 알려 준다.
 static id virtualService(NSString *key, NSDictionary *properties) {
+    resetHIDIfNeeded();
     if (!gTouchServices) {
         gTouchServices = [NSMutableDictionary dictionary];
         gTouchDelegates = [NSMutableArray array];
@@ -153,7 +225,8 @@ static id touchService(NSString *displayUUID) {
     });
 }
 
-// 하드웨어 키보드. SimulatorHID ExternalKeyboardService와 같은 속성(PrimaryUsagePage 1, PrimaryUsage 6)이다.
+// 하드웨어 키보드. SimulatorHID ExternalKeyboardService와 같은 속성(PrimaryUsagePage 1, PrimaryUsage 6)에
+// 화면 키보드 토글(Eject, 소비자 페이지 0x0C)을 위한 Consumer Control(0x0C/0x01)도 함께 선언한다.
 // 지워진 키보드 서비스의 식별자로 이벤트만 넣으면 backboardd는 영문 키로만 다뤄 한글 조합(r k → 가)이 되지 않았다.
 // 실제로 붙은 키보드 서비스에서 온 키여야 입력 언어의 하드웨어 자판이 적용된다.
 static NSString *const kKeyboardServiceKey = @"keyboard";
@@ -161,7 +234,10 @@ static NSString *const kKeyboardServiceKey = @"keyboard";
 static id keyboardService(void) {
     return virtualService(kKeyboardServiceKey, @{
         @"PrimaryUsagePage": @1, @"PrimaryUsage": @6,
-        @"DeviceUsagePairs": @[@{@"DeviceUsagePage": @1, @"DeviceUsage": @6}],
+        @"DeviceUsagePairs": @[
+            @{@"DeviceUsagePage": @1, @"DeviceUsage": @6},
+            @{@"DeviceUsagePage": @12, @"DeviceUsage": @1},
+        ],
         @"Product": @"GestureHub Keyboard", @"Transport": @"GestureHub",
     });
 }
@@ -172,6 +248,12 @@ static BOOL dispatchKey(uint32_t page, uint32_t usage, BOOL down) {
     IOHIDEventRef event = IOHIDEventCreateKeyboardEvent(kCFAllocatorDefault, mach_absolute_time(), page, usage, down, 0);
     if (!event) return NO;
     BOOL ok = ((BOOL (*)(id, SEL, id))objc_msgSend)(service, NSSelectorFromString(@"dispatchEvent:"), (__bridge id)event);
+    if (!ok) {
+        // backboardd 재시작 직후 등 기존 가상 서비스가 거절하면 한 번만 새로 만들어 보낸다.
+        atomic_store(&gNeedsHIDReset, true);
+        service = keyboardService();
+        if (service) ok = ((BOOL (*)(id, SEL, id))objc_msgSend)(service, NSSelectorFromString(@"dispatchEvent:"), (__bridge id)event);
+    }
     CFRelease(event);
     return ok;
 }
@@ -218,20 +300,31 @@ static BOOL dispatchTouch(NSString *displayUUID, uint32_t mask, BOOL touching, i
         }
     }
     BOOL ok = ((BOOL (*)(id, SEL, id))objc_msgSend)(service, NSSelectorFromString(@"dispatchEvent:"), (__bridge id)hand);
+    if (!ok) {
+        atomic_store(&gNeedsHIDReset, true);
+        service = touchService(displayUUID);
+        if (service) ok = ((BOOL (*)(id, SEL, id))objc_msgSend)(service, NSSelectorFromString(@"dispatchEvent:"), (__bridge id)hand);
+    }
     CFRelease(hand);
     return ok;
 }
 
-// 그 화면에 SimulatorHID(또는 다른) 내장 터치 서비스가 backboardd에 붙어 있는지. 이 도우미가 만든 것은 빼고 본다.
+// 그 화면에 SimulatorHID(또는 다른) 내장 터치 서비스가 backboardd에 붙어 있는지. 이 도우미와 CoreDevice가 만든 것은 빼고 본다.
+// 오래 들고 있는 IOHIDEventSystemClient는 런루프가 없어 서비스 제거 알림을 받지 못하므로 조회마다 새 클라이언트로 묻는다.
 static BOOL hasSystemDigitizer(NSString *displayUUID) {
+    if (isDtuhiddActive()) return NO;
+    IOHIDEventSystemClientRef client = IOHIDEventSystemClientCreateWithType(kCFAllocatorDefault, 0, NULL);
+    if (!client) return NO;
     BOOL found = NO;
-    CFArrayRef services = IOHIDEventSystemClientCopyServices(hidClient());
+    CFArrayRef services = IOHIDEventSystemClientCopyServices(client);
     for (CFIndex i = 0; services && i < CFArrayGetCount(services) && !found; i++) {
         CFTypeRef service = CFArrayGetValueAtIndex(services, i);
         CFTypeRef rid = IOHIDServiceClientGetRegistryID(service);
         uint64_t value = 0;
         if (rid && CFGetTypeID(rid) == CFNumberGetTypeID()) CFNumberGetValue(rid, kCFNumberSInt64Type, &value);
         if ([gOwnServiceIDs containsObject:@(value)]) continue;
+        id transport = CFBridgingRelease(IOHIDServiceClientCopyProperty(service, CFSTR("Transport")));
+        if ([transport isKindOfClass:NSString.class] && [(NSString *)transport isEqualToString:@"CoreDevice"]) continue;
         id page = CFBridgingRelease(IOHIDServiceClientCopyProperty(service, CFSTR("PrimaryUsagePage")));
         id usage = CFBridgingRelease(IOHIDServiceClientCopyProperty(service, CFSTR("PrimaryUsage")));
         id uuid = CFBridgingRelease(IOHIDServiceClientCopyProperty(service, CFSTR("displayUUID")));
@@ -239,6 +332,7 @@ static BOOL hasSystemDigitizer(NSString *displayUUID) {
             && [(NSString *)uuid caseInsensitiveCompare:displayUUID] == NSOrderedSame) found = YES;
     }
     if (services) CFRelease(services);
+    CFRelease(client);
     return found;
 }
 
@@ -299,6 +393,7 @@ static NSString *runDisplayTool(NSString *command, double position, double durat
 
 static int serveHID(void) {
     if (!hidClient()) { printf("error HID 클라이언트를 만들지 못했습니다\n"); fflush(stdout); return 1; }
+    startResetWatcher();
     printf("ready\n");
     fflush(stdout);
     char line[1024];
@@ -351,19 +446,41 @@ static int serveHID(void) {
             fflush(stdout);
             continue;
         }
-        // "has <id>": 그 서비스가 backboardd에 붙어 있는지. services보다 가볍다(서비스 하나만 찾는다).
+        // "has <id>": 그 서비스가 backboardd에 붙어 있는지.
+        // 오래 들고 있는 IOHIDEventSystemClient는 서비스 제거 알림을 받지 못하므로 조회마다 새 클라이언트로 묻는다.
+        // dtuhidd가 켜졌거나 CoreDevice HID 서비스가 붙어 있으면 SimulatorHID의 버튼·키보드 서비스는 좀비 상태이므로 항상 no로 답한다.
         if (strncmp(line, "has ", 4) == 0) {
             unsigned long long rid = strtoull(line + 4, NULL, 0);
-            CFTypeRef service = rid ? IOHIDEventSystemClientCopyServiceForRegistryID(hidClient(), rid) : NULL;
+            BOOL simHIDService = (rid == kMainScreenButtonsSenderID || rid == kExternalKeyboardSenderID);
+            if (simHIDService && isDtuhiddActive()) {
+                printf("has no\n");
+                fflush(stdout);
+                continue;
+            }
+            IOHIDEventSystemClientRef queryClient = IOHIDEventSystemClientCreateWithType(kCFAllocatorDefault, 0, NULL);
+            if (!queryClient) {
+                printf("has no\n");
+                fflush(stdout);
+                continue;
+            }
+            if (simHIDService && hasCoreDeviceServices(queryClient)) {
+                CFRelease(queryClient);
+                printf("has no\n");
+                fflush(stdout);
+                continue;
+            }
+            CFTypeRef service = rid ? IOHIDEventSystemClientCopyServiceForRegistryID(queryClient, rid) : NULL;
             printf("has %s\n", service ? "yes" : "no");
             if (service) CFRelease(service);
+            CFRelease(queryClient);
             fflush(stdout);
             continue;
         }
         // "services": backboardd에 지금 붙어 있는 SimulatorHID 서비스(0xACEFADE…) 식별자를 알려 준다.
         if (strncmp(line, "services", 8) == 0) {
             NSMutableString *reply = [NSMutableString stringWithString:@"services"];
-            CFArrayRef services = IOHIDEventSystemClientCopyServices(hidClient());
+            IOHIDEventSystemClientRef queryClient = IOHIDEventSystemClientCreateWithType(kCFAllocatorDefault, 0, NULL);
+            CFArrayRef services = queryClient ? IOHIDEventSystemClientCopyServices(queryClient) : NULL;
             for (CFIndex i = 0; services && i < CFArrayGetCount(services); i++) {
                 CFTypeRef rid = IOHIDServiceClientGetRegistryID(CFArrayGetValueAtIndex(services, i));
                 uint64_t value = 0;
@@ -373,6 +490,7 @@ static int serveHID(void) {
                 }
             }
             if (services) CFRelease(services);
+            if (queryClient) CFRelease(queryClient);
             printf("%s\n", reply.UTF8String);
             fflush(stdout);
             continue;
