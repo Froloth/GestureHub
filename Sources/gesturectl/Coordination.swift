@@ -101,11 +101,15 @@ func runCoordinationCommand(_ command: String, hub: SimulatorHub, udidOption: St
                 throw CLIError(description: "lease status에는 --udid 또는 --lease가 필요합니다")
             }
             let lease = store.lease(for: udid)
+            let q = store.queue(for: udid)
             if json {
                 printJSON(["udid": udid, "leased": lease != nil, "protected": store.isProtected(udid),
-                           "waiting": store.waiting(for: udid), "lease": lease.map { leaseJSON($0) } ?? NSNull()])
+                           "waiting": q.count, "queue": q.map(GestureMCPServer.queueEntryJSON),
+                           "lease": lease.map { leaseJSON($0) } ?? NSNull()])
             } else {
-                print(lease.map(describe) ?? (store.isProtected(udid) ? "보호 기기" : "비어 있음"))
+                var summary = lease.map(describe) ?? (store.isProtected(udid) ? "보호 기기" : "비어 있음")
+                if !q.isEmpty { summary += "  (대기 \(q.count)개)" }
+                print(summary)
             }
         case "list":
             let leases = store.leases()
@@ -118,6 +122,63 @@ func runCoordinationCommand(_ command: String, hub: SimulatorHub, udidOption: St
             }
         default:
             throw CLIError(description: "lease 하위 명령: acquire | release | renew | status | list")
+        }
+        return true
+
+    case "sessions":
+        let active = SessionPresenceStore.shared.activeSessions()
+        let leases = store.leases()
+        let queues = store.allQueues()
+        let queueEntries = queues.values.flatMap { $0 }.sorted { ($0.udid, $0.position) < ($1.udid, $1.position) }
+        if json {
+            printJSON([
+                "sessions": active.map(GestureMCPServer.sessionRecordJSON),
+                "leases": leases.map { leaseJSON($0, device: device($0.udid)) },
+                "queues": queueEntries.map(GestureMCPServer.queueEntryJSON),
+            ])
+        } else if active.isEmpty && leases.isEmpty {
+            print("활성 에이전트 세션과 기기 임대가 없습니다")
+        } else {
+            if !active.isEmpty {
+                print("활성 에이전트 세션 (\(active.count)개):")
+                for s in active {
+                    print("  - \(s.identity.label) (PID \(s.pid)) [\(s.state.summary)]")
+                }
+            }
+            if !leases.isEmpty {
+                print("기기 임대 (\(leases.count)개):")
+                for lease in leases {
+                    print("  - \(device(lease.udid)?.name ?? lease.udid): \(describe(lease))")
+                }
+            }
+            if !queueEntries.isEmpty {
+                print("사용 대기열 (\(queueEntries.count)개):")
+                for entry in queueEntries {
+                    print("  - #\(entry.position) \(device(entry.udid)?.name ?? entry.udid): \(entry.label) (PID \(entry.pid))")
+                }
+            }
+        }
+        return true
+
+    case "queue":
+        let queues = store.allQueues()
+        let filtered: [String: [LeaseQueueEntry]]
+        if let udidOption {
+            filtered = queues[udidOption].map { [udidOption: $0] } ?? [:]
+        } else {
+            filtered = queues
+        }
+        let entries = filtered.values.flatMap { $0 }.sorted { ($0.udid, $0.position) < ($1.udid, $1.position) }
+        if json {
+            printJSON(["queues": entries.map(GestureMCPServer.queueEntryJSON)])
+        } else if entries.isEmpty {
+            print("대기 중인 에이전트가 없습니다")
+        } else {
+            for entry in entries {
+                let name = device(entry.udid)?.name ?? entry.udid
+                let purposeText = entry.purpose.map { " (\($0))" } ?? ""
+                print("#\(entry.position)\t\(name)\t\(entry.label)\tPID \(entry.pid)\(purposeText)")
+            }
         }
         return true
 

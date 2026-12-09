@@ -100,14 +100,16 @@ public enum DevicePool {
     /// template의 udid는 무시한다. 고른 기기의 임대를 돌려준다.
     public static func acquire(hub: SimulatorHub, store: LeaseStore = .shared, query: DeviceQuery,
                                template: LeaseStore.Request, options: Options = Options(),
+                               cancel: CancellationFlag? = nil, onWaitBudget: ((Int) -> Void)? = nil,
                                log: ((String) -> Void)? = nil) throws -> DeviceLease {
         try acquire(listDevices: { hub.devices() }, bootDevice: { try boot(udid: $0) }, store: store, query: query,
-                    template: template, options: options, log: log)
+                    template: template, options: options, cancel: cancel, onWaitBudget: onWaitBudget, log: log)
     }
 
     /// 기기 목록과 부팅을 바꿔 끼울 수 있는 본체(시험용).
     static func acquire(listDevices: () -> [GHSimDeviceInfo], bootDevice: (String) throws -> Void,
                         store: LeaseStore, query: DeviceQuery, template: LeaseStore.Request, options: Options,
+                        cancel: CancellationFlag? = nil, onWaitBudget: ((Int) -> Void)? = nil,
                         log: ((String) -> Void)? = nil) throws -> DeviceLease {
         func checkBudget(_ devices: [GHSimDeviceInfo], excludingUDID: String? = nil) throws {
             guard options.enforceBudget else { return }
@@ -119,8 +121,9 @@ public enum DevicePool {
             }
         }
         let deadline = Date().addingTimeInterval(max(0, template.wait))
-        var lastBudgetError: Error?
+        var reportedBudgetWait = false
         while true {
+            var lastBudgetError: Error? = nil
             let all = listDevices().filter(query.matches)
             let usable = all.filter { !store.isProtected($0.udid) }
             // 1) 켜져 있고 빈 기기
@@ -191,7 +194,7 @@ public enum DevicePool {
                     return lease
                 }
             }
-            if Date() >= deadline {
+            if Date() >= deadline || cancel?.isCancelled == true {
                 if let lastBudgetError { throw lastBudgetError }
                 if all.isEmpty { throw LeaseError.noMatchingDevice(query.description) }
                 if let busy = usable.compactMap({ store.lease(for: $0.udid) }).first { throw LeaseError.busy(busy) }
@@ -200,6 +203,10 @@ public enum DevicePool {
                 }
                 throw LeaseError.noMatchingDevice(options.boot ? query.description
                     : String(localized: "\(query.description) (꺼진 기기는 --boot로 켤 수 있음)"))
+            }
+            if lastBudgetError != nil, !reportedBudgetWait {
+                reportedBudgetWait = true
+                onWaitBudget?(1)
             }
             Thread.sleep(forTimeInterval: min(0.5, max(0.05, deadline.timeIntervalSinceNow)))
         }

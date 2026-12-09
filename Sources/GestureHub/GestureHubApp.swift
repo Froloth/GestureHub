@@ -6,27 +6,370 @@ import SimBridge
 @main
 struct GestureHubApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var model = AppModel()
+    @StateObject private var coordinator = WorkspaceCoordinator.shared
     @StateObject private var themes = ThemeStore.shared
+    private let launchedInMenuBarMode = ProcessInfo.processInfo.arguments.contains("--menubar")
 
     var body: some Scene {
-        WindowGroup("GestureHub", id: "main") {
-            ContentView()
-                .environmentObject(model)
-                .environmentObject(themes)
+        WindowGroup("GestureHub", id: "simulator", for: String.self) { $udid in
+            SimulatorWindowRoot(initialUDID: udid, coordinator: coordinator, themes: themes)
                 .themed(themes.current, translucency: themes.translucency, windowBackground: true)
-                .frame(minWidth: 980, minHeight: 720)
+                .frame(minWidth: 460, minHeight: 520)
+        } defaultValue: {
+            ""
         }
         .defaultSize(width: 1280, height: 900)
+        .defaultLaunchBehavior(launchedInMenuBarMode ? .suppressed : .presented)
+        .restorationBehavior(launchedInMenuBarMode ? .disabled : .automatic)
         .windowToolbarStyle(.unified(showsTitle: false))
-        .commands { AppCommands(model: model, themes: themes) }
+        .commands { AppCommands(coordinator: coordinator, themes: themes) }
+
+        MenuBarExtra {
+            GestureHubMenuBarMenu(coordinator: coordinator, themes: themes)
+        } label: {
+            GestureHubMenuBarLabel(coordinator: coordinator)
+        }
+        .menuBarExtraStyle(.menu)
 
         Settings {
             SettingsView()
-                .environmentObject(model)
+                .environmentObject(coordinator)
                 .environmentObject(themes)
                 .themed(themes.current, translucency: themes.translucency)
         }
+    }
+}
+
+private struct SimulatorWindowRoot: View {
+    @ObservedObject var coordinator: WorkspaceCoordinator
+    @ObservedObject var themes: ThemeStore
+    @StateObject private var model: AppModel
+    @State private var windowID = UUID()
+    @Environment(\.openWindow) private var openWindow
+
+    init(initialUDID: String, coordinator: WorkspaceCoordinator, themes: ThemeStore) {
+        self.coordinator = coordinator
+        self.themes = themes
+        _model = StateObject(wrappedValue: AppModel(initialUDID: initialUDID, coordinator: coordinator))
+    }
+
+    var body: some View {
+        ContentView()
+            .environmentObject(model)
+            .environmentObject(coordinator)
+            .environmentObject(themes)
+            .focusedSceneObject(model)
+            .background(WindowAccessor(
+                windowID: windowID,
+                title: model.windowTitle,
+                coordinator: coordinator,
+                model: model
+            ))
+            .onAppear {
+                coordinator.openWindowHandler = { udid in
+                    openWindow(id: "simulator", value: udid)
+                }
+            }
+    }
+}
+
+private struct WindowAccessor: NSViewRepresentable {
+    let windowID: UUID
+    let title: String
+    @ObservedObject var coordinator: WorkspaceCoordinator
+    @ObservedObject var model: AppModel
+
+    func makeCoordinator() -> Helper { Helper() }
+
+    func makeNSView(context: Context) -> AccessorView {
+        let view = AccessorView()
+        let helper = context.coordinator
+        view.onWindowChange = { [weak coordinator, weak model] window in
+            MainActor.assumeIsolated {
+                guard let coordinator, let model else { return }
+                helper.attach(window: window, windowID: windowID, coordinator: coordinator, model: model)
+            }
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: AccessorView, context: Context) {
+        let helper = context.coordinator
+        nsView.onWindowChange = { [weak coordinator, weak model] window in
+            MainActor.assumeIsolated {
+                guard let coordinator, let model else { return }
+                helper.attach(window: window, windowID: windowID, coordinator: coordinator, model: model)
+            }
+        }
+        if let window = nsView.window, window.title != title {
+            window.title = title
+        }
+    }
+
+    final class AccessorView: NSView {
+        var onWindowChange: ((NSWindow?) -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            onWindowChange?(window)
+        }
+    }
+
+    @MainActor
+    final class Helper {
+        private weak var attachedWindow: NSWindow?
+        private nonisolated(unsafe) var closeObserver: NSObjectProtocol?
+        private nonisolated(unsafe) var unregisterClosure: (@MainActor () -> Void)?
+
+        func attach(window: NSWindow?, windowID: UUID, coordinator: WorkspaceCoordinator, model: AppModel) {
+            guard window !== attachedWindow else { return }
+            if let closeObserver {
+                NotificationCenter.default.removeObserver(closeObserver)
+                self.closeObserver = nil
+            }
+            if attachedWindow != nil, let closure = unregisterClosure {
+                unregisterClosure = nil
+                closure()
+            }
+            attachedWindow = window
+            guard let window else { return }
+            window.title = model.windowTitle
+            coordinator.registerWindow(id: windowID, window: window, model: model)
+            unregisterClosure = { [weak coordinator, weak model] in
+                coordinator?.unregisterWindow(id: windowID)
+                model?.close()
+            }
+            closeObserver = NotificationCenter.default.addObserver(
+                forName: NSWindow.willCloseNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.handleClose()
+                }
+            }
+        }
+
+        private func handleClose() {
+            if let closeObserver {
+                NotificationCenter.default.removeObserver(closeObserver)
+                self.closeObserver = nil
+            }
+            if let closure = unregisterClosure {
+                unregisterClosure = nil
+                closure()
+            }
+            attachedWindow = nil
+        }
+
+        deinit {
+            if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
+            if let closure = unregisterClosure {
+                Task { @MainActor in closure() }
+            }
+        }
+    }
+}
+
+private struct GestureHubMenuBarLabel: View {
+    @ObservedObject var coordinator: WorkspaceCoordinator
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbolName)
+            if !badgeText.isEmpty {
+                Text(badgeText)
+            }
+        }
+        .onAppear {
+            coordinator.openWindowHandler = { udid in
+                openWindow(id: "simulator", value: udid)
+            }
+        }
+    }
+
+    private var totalQueued: Int {
+        coordinator.queuesByDevice.values.reduce(0) { $0 + $1.count }
+    }
+
+    private var symbolName: String {
+        if totalQueued > 0 { return "iphone.badge.exclamationmark" }
+        if !coordinator.activeSessions.isEmpty || !coordinator.leasesByDevice.isEmpty {
+            return "iphone.gen3.radiowaves.left.and.right"
+        }
+        return "iphone.gen3"
+    }
+
+    private var badgeText: String {
+        let active = coordinator.activeSessions.count
+        let queued = totalQueued
+        if queued > 0 { return "\(active) · 대기 \(queued)" }
+        if active > 0 { return "\(active)" }
+        return ""
+    }
+}
+
+private struct GestureHubMenuBarMenu: View {
+    @ObservedObject var coordinator: WorkspaceCoordinator
+    @ObservedObject var themes: ThemeStore
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
+
+    private func openWindowAction(_ udid: String? = nil) {
+        coordinator.openWindowHandler = { target in
+            openWindow(id: "simulator", value: target)
+        }
+        coordinator.openSimulatorWindow(udid: udid, activate: true)
+    }
+
+    private var totalQueued: Int {
+        coordinator.queuesByDevice.values.reduce(0) { $0 + $1.count }
+    }
+
+    private var occupiedUDIDs: [String] {
+        let all = Set(coordinator.leasesByDevice.keys).union(coordinator.queuesByDevice.keys)
+        return all.sorted { coordinator.deviceName(for: $0) < coordinator.deviceName(for: $1) }
+    }
+
+    var body: some View {
+        Text("세션 \(coordinator.activeSessions.count) · 점유 \(coordinator.leasesByDevice.count) · 대기 \(totalQueued) · 창 \(coordinator.openWindowCount)")
+        Divider()
+
+        Section("에이전트 세션") {
+            if coordinator.activeSessions.isEmpty {
+                Text("활성 에이전트 세션 없음")
+            } else {
+                ForEach(coordinator.activeSessions) { session in
+                    Menu("\(session.identity.label) · \(session.state.summary)") {
+                        Text("PID \(session.pid) · \(session.identity.sessionID)")
+                        Text("상태: \(session.state.summary)")
+                        if !session.leasedUDIDs.isEmpty {
+                            Divider()
+                            ForEach(session.leasedUDIDs, id: \.self) { udid in
+                                Button("\(coordinator.deviceName(for: udid)) 창 열기") {
+                                    openWindowAction(udid)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Section("시뮬레이터 점유 · 대기열") {
+            if occupiedUDIDs.isEmpty {
+                Text("점유 또는 대기 중인 시뮬레이터 없음")
+            } else {
+                ForEach(occupiedUDIDs, id: \.self) { udid in
+                    let lease = coordinator.leasesByDevice[udid]
+                    let queue = coordinator.queuesByDevice[udid] ?? []
+                    let holder = lease?.identity?.label ?? lease?.owner ?? String(localized: "대기열")
+                    let suffix = queue.isEmpty ? "" : String(localized: " (대기 \(queue.count))")
+                    Menu("\(coordinator.deviceName(for: udid)) · \(holder)\(suffix)") {
+                        if let lease {
+                            Text("점유: \(holder) · PID \(lease.pid)")
+                            if let purpose = lease.purpose { Text("작업: \(purpose)") }
+                            Text("남은 시간: \(max(0, Int(lease.remaining)))초")
+                        }
+                        if !queue.isEmpty {
+                            Divider()
+                            Text("대기열 (\(queue.count))")
+                            ForEach(queue) { entry in
+                                let purposeText = entry.purpose.map { " (\($0))" } ?? ""
+                                Text("#\(entry.position) \(entry.label) · PID \(entry.pid)\(purposeText)")
+                            }
+                        }
+                        Divider()
+                        Button("창으로 보기") { openWindowAction(udid) }
+                        if let lease, lease.kind != .human {
+                            Button("양보 요청") { coordinator.requestHandoff(udid: udid) }
+                        }
+                        if lease != nil {
+                            Button("임대 강제 해제", role: .destructive) { coordinator.forceRelease(udid: udid) }
+                        }
+                    }
+                }
+            }
+        }
+
+        if !coordinator.pendingHandoffs.isEmpty {
+            Section("넘김 요청") {
+                ForEach(coordinator.pendingHandoffs) { req in
+                    Menu("\(coordinator.deviceName(for: req.udid)) ← \(req.from.label)") {
+                        if let reason = req.reason { Text("사유: \(reason)") }
+                        Button("양보하기") { coordinator.yieldHandoff(request: req) }
+                        Button("바쁨 거절") { coordinator.declineHandoff(request: req, reason: "메뉴바에서 거절") }
+                    }
+                }
+            }
+        }
+
+        Divider()
+
+        Section("시뮬레이터 창") {
+            Button("새 시뮬레이터 창") { openWindowAction(nil) }
+            Menu("기기 창 열기") {
+                let booted = coordinator.devices.filter(\.isBooted)
+                if !booted.isEmpty {
+                    Section("실행 중") {
+                        ForEach(booted, id: \.udid) { device in
+                            let openSuffix = coordinator.openWindowUDIDs.contains(device.udid) ? " (열림)" : ""
+                            Button("\(device.name) · \(device.runtimeName)\(openSuffix)") {
+                                openWindowAction(device.udid)
+                            }
+                        }
+                    }
+                }
+                Section("부팅해서 열기") {
+                    let families = Dictionary(grouping: coordinator.devices.filter { !$0.isBooted }, by: \.productFamily)
+                    ForEach(["iPhone", "iPad", "Apple Watch", "Apple TV", "Apple Vision"], id: \.self) { family in
+                        if let list = families[family], !list.isEmpty {
+                            Menu(family) {
+                                ForEach(list, id: \.udid) { device in
+                                    Button("\(device.name) · \(device.runtimeName)") {
+                                        coordinator.openWindowHandler = { target in
+                                            openWindow(id: "simulator", value: target)
+                                        }
+                                        coordinator.bootDevice(device)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Button("부팅된 기기 모두 열기") {
+                coordinator.openWindowHandler = { target in
+                    openWindow(id: "simulator", value: target)
+                }
+                coordinator.openAllBootedWindows()
+            }
+            .disabled(coordinator.devices.filter(\.isBooted).isEmpty)
+
+            Button("창 나란히 정렬") { coordinator.arrangeWindows(.tile) }
+                .disabled(coordinator.openWindowCount < 1)
+            Button("창 계단식 정렬") { coordinator.arrangeWindows(.cascade) }
+                .disabled(coordinator.openWindowCount < 1)
+            Button("모든 창 닫기") { coordinator.closeAllSimulatorWindows() }
+                .disabled(coordinator.openWindowCount < 1)
+            Toggle("에이전트 임대 시 창 자동 열기", isOn: $coordinator.autoOpenOnAgentLease)
+        }
+
+        Divider()
+
+        Button("기기 추가…") {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+            DeviceLibraryWindow.show()
+        }
+        Button("설정…") {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+            DispatchQueue.main.async { openSettings() }
+        }
+        Divider()
+        Button("GestureHub 종료") { NSApp.terminate(nil) }
     }
 }
 
@@ -103,6 +446,8 @@ private struct WindowVibrancy: NSViewRepresentable {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let launchedInMenuBarMode = ProcessInfo.processInfo.arguments.contains("--menubar")
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         // 검사용: --validate-themes <폴더>로 테마 파일을 앱과 같은 규칙으로 검사하고 끝낸다.
         let args = ProcessInfo.processInfo.arguments
@@ -112,10 +457,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // swift run 처럼 번들 없이 실행해도 일반 앱처럼 Dock·메뉴바에 나오게 한다.
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
+        if launchedInMenuBarMode {
+            NSApp.setActivationPolicy(.accessory)
+        } else {
+            // swift run 처럼 번들 없이 실행해도 일반 앱처럼 Dock·메뉴바에 나오게 한다.
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+        }
         ThemeStore.shared.applyAppearance()
+        WorkspaceCoordinator.shared.start()
     }
 
     /// Finder에서 테마 파일(.ghtheme)을 열거나 `open -a GestureHub 파일`로 넘기면 가져온다.
@@ -125,31 +475,81 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in ThemeStore.shared.importFiles(files) }
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag {
+            WorkspaceCoordinator.shared.openSimulatorWindow(udid: nil, activate: true)
+        }
+        return true
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        LeaseStore.shared.releaseAll(pid: getpid())
+    }
 }
 
 // MARK: - Menus
 
 struct AppCommands: Commands {
-    @ObservedObject var model: AppModel
+    @FocusedObject private var model: AppModel?
+    @ObservedObject var coordinator: WorkspaceCoordinator
     @ObservedObject var themes: ThemeStore
+    @Environment(\.openWindow) private var openWindow
+
+    private func binding<T>(_ keyPath: ReferenceWritableKeyPath<AppModel, T>, fallback: T) -> Binding<T> {
+        Binding(
+            get: { model?[keyPath: keyPath] ?? fallback },
+            set: { model?[keyPath: keyPath] = $0 }
+        )
+    }
 
     var body: some Commands {
-        // 기기 하나를 다루는 단일 창 앱이다.
-        CommandGroup(replacing: .newItem) {}
+        CommandGroup(replacing: .newItem) {
+            Button("새 시뮬레이터 창") {
+                coordinator.openWindowHandler = { udid in
+                    openWindow(id: "simulator", value: udid)
+                }
+                coordinator.openSimulatorWindow(udid: nil, activate: true)
+            }
+            .keyboardShortcut("n", modifiers: [.command])
+
+            Button("부팅된 기기 모두 열기") {
+                coordinator.openWindowHandler = { udid in
+                    openWindow(id: "simulator", value: udid)
+                }
+                coordinator.openAllBootedWindows()
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option])
+        }
+        CommandGroup(before: .windowList) {
+            Button("창 나란히 정렬") { coordinator.arrangeWindows(.tile) }
+                .keyboardShortcut("t", modifiers: [.command, .option])
+                .disabled(coordinator.openWindowCount < 1)
+            Button("창 계단식 정렬") { coordinator.arrangeWindows(.cascade) }
+                .disabled(coordinator.openWindowCount < 1)
+            Button("모든 창 닫기") { coordinator.closeAllSimulatorWindows() }
+                .disabled(coordinator.openWindowCount < 1)
+            Divider()
+        }
         CommandGroup(replacing: .help) {
-            Button("GestureHub 조작 방법") { model.showHelp = true }
+            Button("GestureHub 조작 방법") { model?.showHelp = true }
                 .keyboardShortcut("/", modifiers: [.command])
+                .disabled(model == nil)
         }
         CommandGroup(after: .sidebar) {
-            Button(model.inspectorShown ? "인스펙터 가리기" : "인스펙터 보기") { model.inspectorShown.toggle() }
+            Button(model?.inspectorShown == true ? "인스펙터 가리기" : "인스펙터 보기") { model?.inspectorShown.toggle() }
                 .keyboardShortcut("i", modifiers: [.command, .option])
+                .disabled(model == nil)
             Divider()
-            Toggle("기기 프레임 보기", isOn: $model.showFrame)
+            Toggle("기기 프레임 보기", isOn: binding(\.showFrame, fallback: true))
                 .keyboardShortcut("f", modifiers: [.command, .shift])
-            Toggle("손가락 위치 표시", isOn: $model.showTouches)
+                .disabled(model == nil)
+            Toggle("손가락 위치 표시", isOn: binding(\.showTouches, fallback: true))
                 .keyboardShortcut("t", modifiers: [.command, .shift])
-            Toggle("앱 방향에 맞춰 미러 자동 회전", isOn: $model.autoRotate)
+                .disabled(model == nil)
+            Toggle("앱 방향에 맞춰 미러 자동 회전", isOn: binding(\.autoRotate, fallback: true))
+                .disabled(model == nil)
             Divider()
             Menu("테마") {
                 Picker("테마", selection: Binding(get: { themes.selectedID }, set: { themes.select($0) })) {
@@ -166,89 +566,112 @@ struct AppCommands: Commands {
             Divider()
         }
         CommandMenu("조작") {
-            Picker("도구", selection: $model.pointerMode) {
+            Picker("도구", selection: binding(\.pointerMode, fallback: .touch)) {
                 ForEach(PointerMode.allCases) { mode in
                     Text(mode.label).tag(mode)
                 }
             }
             .pickerStyle(.inline)
+            .disabled(model == nil)
             Divider()
-            Picker("드래그할 때 손가락 수", selection: $model.directFingers) {
+            Picker("드래그할 때 손가락 수", selection: binding(\.directFingers, fallback: 1)) {
                 ForEach(1...5, id: \.self) { n in
                     Text("\(n)개").tag(n).keyboardShortcut(KeyEquivalent(Character("\(n)")), modifiers: [.command])
                 }
             }
+            .disabled(model == nil)
             Divider()
-            Button("고정 손가락 모두 지우기") { model.clearPins() }
+            Button("고정 손가락 모두 지우기") { model?.clearPins() }
                 .keyboardShortcut(.delete, modifiers: [.command])
-                .disabled(model.pins.isEmpty)
+                .disabled(model?.pins.isEmpty ?? true)
             Divider()
-            Button(model.isRecording ? "녹화 멈추기" : "직접 조작 녹화") { model.toggleRecording() }
+            Button(model?.isRecording == true ? "녹화 멈추기" : "직접 조작 녹화") { model?.toggleRecording() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
+                .disabled(model == nil)
         }
         CommandMenu("제스처") {
-            Button("선택한 제스처 실행") { model.runGesture() }
+            Button("선택한 제스처 실행") { model?.runGesture() }
                 .keyboardShortcut(.return, modifiers: [.command])
-                .disabled(model.controller == nil || model.isRunning)
-            Button("멈추기") { model.stop() }
+                .disabled(model?.controller == nil || model?.isRunning == true)
+            Button("멈추기") { model?.stop() }
                 .keyboardShortcut(".", modifiers: [.command])
-                .disabled(!model.isRunning)
+                .disabled(model?.isRunning != true)
             Divider()
-            Button("시나리오에 추가") { model.addCurrentGestureToScenario() }
+            Button("시나리오에 추가") { model?.addCurrentGestureToScenario() }
                 .keyboardShortcut("d", modifiers: [.command])
+                .disabled(model == nil)
         }
         CommandMenu("기기") {
-            Button("홈") { model.press(.home) }
+            Button("홈") { model?.press(.home) }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
-            Button("잠금") { model.press(.lock) }
+                .disabled(model == nil)
+            Button("잠금") { model?.press(.lock) }
                 .keyboardShortcut("l", modifiers: [.command])
-            Button("볼륨 높이기") { model.press(.volumeUp) }
+                .disabled(model == nil)
+            Button("볼륨 높이기") { model?.press(.volumeUp) }
                 .keyboardShortcut(.upArrow, modifiers: [.command, .shift])
-            Button("볼륨 낮추기") { model.press(.volumeDown) }
+                .disabled(model == nil)
+            Button("볼륨 낮추기") { model?.press(.volumeDown) }
                 .keyboardShortcut(.downArrow, modifiers: [.command, .shift])
-            Button("흔들기") { model.run(.shake) }
+                .disabled(model == nil)
+            Button("흔들기") { model?.run(.shake) }
                 .keyboardShortcut("z", modifiers: [.command, .control])
+                .disabled(model == nil)
             Divider()
-            Button("화면 키보드 보이기·숨기기") { model.toggleSoftwareKeyboard() }
+            Button("화면 키보드 보이기·숨기기") { model?.toggleSoftwareKeyboard() }
                 .keyboardShortcut("k", modifiers: [.command])
-            Button(model.hardwareKeyboard ? "화면 키보드로 입력" : "Mac 키보드로 입력") { model.setHardwareKeyboard(!model.hardwareKeyboard) }
-                .keyboardShortcut("k", modifiers: [.command, .shift])
+                .disabled(model == nil)
+            Button(model?.hardwareKeyboard == true ? "화면 키보드로 입력" : "Mac 키보드로 입력") {
+                if let model { model.setHardwareKeyboard(!model.hardwareKeyboard) }
+            }
+            .keyboardShortcut("k", modifiers: [.command, .shift])
+            .disabled(model == nil)
             Menu("입력 언어") {
-                ForEach(model.deviceKeyboards.filter { !$0.isEmoji }) { k in
-                    Button(k.label) { model.setInputLanguage(k) }
+                ForEach((model?.deviceKeyboards ?? []).filter { !$0.isEmoji }) { k in
+                    Button(k.label) { model?.setInputLanguage(k) }
                 }
             }
+            .disabled(model == nil)
             Divider()
-            Button("왼쪽으로 돌리기") { model.rotateDevice(clockwise: false) }
+            Button("왼쪽으로 돌리기") { model?.rotateDevice(clockwise: false) }
                 .keyboardShortcut(.leftArrow, modifiers: [.command])
-            Button("오른쪽으로 돌리기") { model.rotateDevice(clockwise: true) }
+                .disabled(model == nil)
+            Button("오른쪽으로 돌리기") { model?.rotateDevice(clockwise: true) }
                 .keyboardShortcut(.rightArrow, modifiers: [.command])
-            if model.isFoldable {
+                .disabled(model == nil)
+            if model?.isFoldable == true {
                 Menu("접기") {
                     ForEach(HingePosture.allCases) { posture in
-                        Button(posture.label) { model.setHinge(posture.position) }
+                        Button(posture.label) { model?.setHinge(posture.position) }
                             .keyboardShortcut(posture.shortcut, modifiers: [.command, .control])
                     }
                 }
             }
             Divider()
-            Button("스크린샷 저장") { model.saveScreenshot() }
+            Button("스크린샷 저장") { model?.saveScreenshot() }
                 .keyboardShortcut("s", modifiers: [.command])
-            Button("스크린샷 다른 이름으로 저장…") { model.saveScreenshotAs() }
+                .disabled(model == nil)
+            Button("스크린샷 다른 이름으로 저장…") { model?.saveScreenshotAs() }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
-            Button("스크린샷 복사") { model.copyScreenshot() }
+                .disabled(model == nil)
+            Button("스크린샷 복사") { model?.copyScreenshot() }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
+                .disabled(model == nil)
             Divider()
             // 창만 연다. 캡처·편집·복원은 검사 창의 버튼으로만 시작한다(디버그 서명된 앱 한정).
-            Button("3D 뷰 검사…") { model.openViewInspector() }
+            Button("3D 뷰 검사…") { model?.openViewInspector() }
                 .keyboardShortcut("i", modifiers: [.command, .option, .shift])
-                .disabled(!model.canOpenViewInspector)
+                .disabled(model?.canOpenViewInspector != true)
             Divider()
-            Button("GestureLab 설치·실행") { model.installLab() }
+            Button("GestureLab 설치·실행") { model?.installLab() }
+                .disabled(model == nil)
             Button("기기 추가…") { DeviceLibraryWindow.show() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
-            Button("기기 목록 새로고침") { model.reloadDevices() }
-                .keyboardShortcut("r", modifiers: [.command])
+            Button("기기 목록 새로고침") {
+                model?.reloadDevices()
+                coordinator.handleDeviceLibraryChange()
+            }
+            .keyboardShortcut("r", modifiers: [.command])
         }
     }
 }
@@ -264,11 +687,11 @@ struct ContentView: View {
         ScreenArea()
             .inspector(isPresented: $model.inspectorShown) {
                 Inspector()
-                    .inspectorColumnWidth(min: 340, ideal: 380, max: 480)
+                    .inspectorColumnWidth(min: 280, ideal: 340, max: 460)
             }
             .toolbar { MainToolbar() }
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-            .navigationTitle(model.selectedDevice?.name ?? "GestureHub")
+            .navigationTitle(model.windowTitle)
             .sheet(isPresented: $model.showHelp) { HelpView() }
             .sheet(item: $model.bootBlock) { block in BootBudgetSheet(block: block) }
             .alert("에이전트에게서 기기를 가져올까요?", isPresented: $model.confirmTakeOver, presenting: model.agentLease) { lease in
@@ -360,6 +783,8 @@ func deviceSymbol(_ family: String) -> String {
 struct DevicePicker: View {
     @Environment(\.theme) private var theme
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var coordinator: WorkspaceCoordinator
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Menu {
@@ -372,6 +797,20 @@ struct DevicePicker: View {
                     } label: {
                         Label(deviceMenuTitle(device),
                               systemImage: model.selectedUDID == device.udid ? "checkmark" : deviceSymbol(device.productFamily))
+                    }
+                }
+            }
+            if !booted.isEmpty {
+                Menu("새 창에서 열기") {
+                    ForEach(booted, id: \.udid) { device in
+                        Button {
+                            coordinator.openWindowHandler = { target in
+                                openWindow(id: "simulator", value: target)
+                            }
+                            coordinator.openSimulatorWindow(udid: device.udid, activate: true)
+                        } label: {
+                            Label(deviceMenuTitle(device), systemImage: deviceSymbol(device.productFamily))
+                        }
                     }
                 }
             }
@@ -497,15 +936,21 @@ struct ScreenArea: View {
                     ZStack(alignment: .topTrailing) {
                         HStack {
                             Spacer()
-                            if let lease = model.agentLease {
-                                AgentLeaseBanner(lease: lease)
-                                    .transition(.opacity)
-                            } else if let notice = model.incomingHandoff {
-                                IncomingHandoffBanner(notice: notice)
-                                    .id(notice.id)
-                                    .transition(.opacity)
-                            } else if model.family != .tv && model.family != .vision {
-                                HintPill(live: model.live)
+                            VStack(spacing: 6) {
+                                if let lease = model.agentLease {
+                                    AgentLeaseBanner(lease: lease)
+                                        .transition(.opacity)
+                                } else if let notice = model.incomingHandoff {
+                                    IncomingHandoffBanner(notice: notice)
+                                        .id(notice.id)
+                                        .transition(.opacity)
+                                } else if model.family != .tv && model.family != .vision {
+                                    HintPill(live: model.live)
+                                }
+                                if !model.queueWaiters.isEmpty {
+                                    QueueWaitersBadge(waiters: model.queueWaiters)
+                                        .transition(.opacity)
+                                }
                             }
                             Spacer()
                         }
@@ -520,6 +965,7 @@ struct ScreenArea: View {
                 .padding(16)
                 .animation(reduceMotion ? nil : .snappy, value: model.agentLease?.token)
                 .animation(reduceMotion ? nil : .snappy, value: model.incomingHandoff?.id)
+                .animation(reduceMotion ? nil : .snappy, value: model.queueWaiters.count)
             } else {
                 EmptyDeviceView()
             }
@@ -953,37 +1399,50 @@ struct AppLanguageSection: View {
 }
 
 struct SettingsView: View {
-    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var coordinator: WorkspaceCoordinator
     @AppStorage(SettingsTab.storageKey) private var tab = SettingsTab.general.rawValue
+    @AppStorage("showFrame") private var showFrame = true
+    @AppStorage("showTouches") private var showTouches = true
+    @AppStorage("showTrails") private var showTrails = true
+    @AppStorage("autoRotate") private var autoRotate = true
+    @AppStorage("directSpacing") private var directSpacing = 0.12
+    @AppStorage("edgeGestures") private var edgeGestures = true
+    @AppStorage("forwardKeyboard") private var forwardKeyboard = true
 
     var body: some View {
         TabView(selection: $tab) {
             Tab("일반", systemImage: "gearshape", value: SettingsTab.general.rawValue) {
             Form {
                 AppLanguageSection()
+                Section("에이전트 협조") {
+                    Toggle("에이전트 임대 시 시뮬레이터 창 자동 열기", isOn: $coordinator.autoOpenOnAgentLease)
+                    Text("꺼 두면 에이전트가 작업할 때 메뉴바 아이콘으로만 상주하며, 필요할 때 메뉴바에서 창을 열 수 있습니다.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Section("화면") {
-                    Toggle("기기 프레임 보기", isOn: $model.showFrame)
-                    Toggle("닿은 손가락 표시", isOn: $model.showTouches)
-                    Toggle("손가락 뒤에 짧은 꼬리 표시", isOn: $model.showTrails)
-                        .disabled(!model.showTouches)
-                    Toggle("앱 방향에 맞춰 미러 자동 회전", isOn: $model.autoRotate)
+                    Toggle("기기 프레임 보기", isOn: $showFrame)
+                    Toggle("닿은 손가락 표시", isOn: $showTouches)
+                    Toggle("손가락 뒤에 짧은 꼬리 표시", isOn: $showTrails)
+                        .disabled(!showTouches)
+                    Toggle("앱 방향에 맞춰 미러 자동 회전", isOn: $autoRotate)
                 }
                 Section("직접 조작") {
                     LabeledContent("여러 손가락 간격") {
                         HStack {
-                            Slider(value: $model.directSpacing, in: 0.04...0.3)
-                            Text(String(format: "%.2f", model.directSpacing)).monospacedDigit().frame(width: 40)
+                            Slider(value: $directSpacing, in: 0.04...0.3)
+                            Text(String(format: "%.2f", directSpacing)).monospacedDigit().frame(width: 40)
                         }
                     }
-                    Toggle("가장자리에서 시작하면 시스템 제스처로 보내기", isOn: $model.edgeGestures)
+                    Toggle("가장자리에서 시작하면 시스템 제스처로 보내기", isOn: $edgeGestures)
                     Text("홈 인디케이터 스와이프, 알림 센터처럼 가장자리에서 시작하는 시스템 제스처가 동작합니다. 드래그할 때 ⌃를 누르면 이번만 끕니다.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Toggle("화면을 클릭한 뒤 맥 키보드 입력을 기기로 보내기", isOn: $model.forwardKeyboard)
+                    Toggle("화면을 클릭한 뒤 맥 키보드 입력을 기기로 보내기", isOn: $forwardKeyboard)
                 }
             }
             .formStyle(.grouped)
-            .frame(width: 560, height: 520)
+            .frame(width: 560, height: 560)
             }
 
             Tab("테마", systemImage: "paintpalette", value: SettingsTab.theme.rawValue) {
@@ -994,7 +1453,7 @@ struct SettingsView: View {
             Tab("고급", systemImage: "wrench.and.screwdriver", value: SettingsTab.advanced.rawValue) {
             Form {
                 Section("Xcode") {
-                    LabeledContent("Developer 디렉터리", value: model.developerDir)
+                    LabeledContent("Developer 디렉터리", value: coordinator.developerDir)
                     LabeledContent("기기 프레임 위치", value: "/Library/Developer/DeviceKit/Chrome")
                 }
                 Section("명령줄 도구") {

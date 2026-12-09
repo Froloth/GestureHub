@@ -253,3 +253,33 @@ struct BudgetSection: View {
         }
     }
 }
+
+/// 현재 선택한 기기에 줄 서 있는 다음 에이전트 대기열 요약 배지.
+struct QueueWaitersBadge: View {
+    @Environment(\.theme) private var theme
+    let waiters: [LeaseQueueEntry]
+
+    var body: some View {
+        if let first = waiters.first {
+            HStack(spacing: 7) {
+                Image(systemName: "clock.badge.questionmark")
+                    .foregroundStyle(theme.accent)
+                    .accessibilityHidden(true)
+                Text("대기 \(waiters.count)명 · 1순위: \(first.label)")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .glassEffect(.regular, in: .capsule)
+            .help(tooltip)
+        }
+    }
+
+    private var tooltip: String {
+        waiters.map { entry in
+            let purpose = entry.purpose.map { " (\($0))" } ?? ""
+            return "#\(entry.position) \(entry.label) · PID \(entry.pid)\(purpose)"
+        }.joined(separator: "\n")
+    }
+}

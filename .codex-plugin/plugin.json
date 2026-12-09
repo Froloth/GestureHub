@@ -1,7 +1,7 @@
 {
   "name": "gesturehub",
-  "description": "Drive Xcode simulators (iPhone, iPad, Apple Watch, Apple TV, Vision Pro, foldable iPhone Duo) and allowed physical iPhone, iPad or Apple Watch through the GestureHub MCP server or gesturectl CLI. Use for multi-finger gestures, hardware buttons, crown/hinge/remote controls, AX-tree reading and element taps, app logs, scenarios, WKWebView inspection, sensor replay fixtures, and coordinating simulator use between agents. Not for Mac desktop apps or desktop browsers.",
-  "version": "2.0.0",
+  "description": "Drive Xcode simulators (iPhone, iPad, Apple Watch, Apple TV, Vision Pro, foldable iPhone Duo) and allowed physical iPhone, iPad or Apple Watch through the GestureHub MCP server, menu bar multi-window app, or gesturectl CLI. Use for multi-finger gestures, hardware buttons, crown/hinge/remote controls, AX-tree reading and element taps, app logs, scenarios, WKWebView inspection, sensor replay fixtures, multi-simulator windows, FIFO wait queues, and cross-session agent coordination. 시뮬레이터 실행·조작, 터치·스크린샷·AX 트리·앱 테스트, 멀티 시뮬레이터 창, 사용 대기열과 에이전트 협조에도 사용한다. Not for Mac desktop apps or desktop browsers.",
+  "version": "2.1.0",
   "author": {
     "name": "Froloth"
   },
@@ -11,7 +11,7 @@
   "interface": {
     "displayName": "GestureHub",
     "shortDescription": "Drive Xcode simulators and allowed physical devices: gestures, AX tree, logs, WebInspector",
-    "longDescription": "Drive Xcode simulators (iPhone, iPad, Apple Watch, Apple TV, Vision Pro, foldable iPhone Duo) and allowed physical iPhone, iPad or Apple Watch through the GestureHub MCP server or gesturectl CLI. Use for multi-finger gestures, hardware buttons, crown/hinge/remote controls, AX-tree reading and element taps, app logs, scenarios, WKWebView inspection, sensor replay fixtures, and coordinating simulator use between agents. Not for Mac desktop apps or desktop browsers.",
+    "longDescription": "Drive Xcode simulators (iPhone, iPad, Apple Watch, Apple TV, Vision Pro, foldable iPhone Duo) and allowed physical iPhone, iPad or Apple Watch through the GestureHub MCP server, menu bar multi-window app, or gesturectl CLI. Use for multi-finger gestures, hardware buttons, crown/hinge/remote controls, AX-tree reading and element taps, app logs, scenarios, WKWebView inspection, sensor replay fixtures, multi-simulator windows, FIFO wait queues, and cross-session agent coordination. 시뮬레이터 실행·조작, 터치·스크린샷·AX 트리·앱 테스트, 멀티 시뮬레이터 창, 사용 대기열과 에이전트 협조에도 사용한다. Not for Mac desktop apps or desktop browsers.",
     "category": "Developer Tools",
     "defaultPrompt": [
       "Use $gesturehub to tap through the sign-in flow on a free iPhone simulator and read the screen."

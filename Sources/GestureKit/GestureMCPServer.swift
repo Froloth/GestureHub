@@ -19,6 +19,7 @@ public final class GestureMCPServer: @unchecked Sendable {
     public let legacyTools: Bool
     public let store: LeaseStore
     public let identity: AgentIdentity
+    let sessions: SessionPresenceStore
     let handoffs: HandoffStore
     let budget: SimulatorBudgetInspector
     /// Devices the budget sees. nil: read them from the simulator hub. Tests inject a fixture so no host state leaks in.
@@ -28,6 +29,11 @@ public final class GestureMCPServer: @unchecked Sendable {
     private var controllers: [String: DeviceController] = [:]
     private var keepers: [String: LeaseKeeper] = [:]
     private let write: (Data) -> Void
+    private let processStart: Double?
+    private let startedAt = Date()
+    private let presenceLock = NSLock()
+    private var lastPresenceState: SessionActivityState = .idle
+    private var heartbeatTimer: DispatchSourceTimer?
 
     // Physical devices: one manager and one XCTest session per device for the whole MCP session.
     private let physicalQueue = DispatchQueue(label: "gesturehub.mcp.physical")
@@ -60,6 +66,8 @@ public final class GestureMCPServer: @unchecked Sendable {
         self.legacyTools = legacyTools
         self.store = store
         self.identity = identity
+        self.sessions = SessionPresenceStore(directory: store.directory)
+        self.processStart = ProcessLiveness.startTime(of: getpid())
         self.handoffs = HandoffStore(directory: store.directory, leases: store)
         self.budget = budget ?? SimulatorBudgetInspector(directory: store.directory)
         self.budgetDevices = budgetDevices
@@ -79,14 +87,24 @@ public final class GestureMCPServer: @unchecked Sendable {
 
     /// Reads requests from stdin until EOF. The read loop runs off the main thread while the main run loop keeps
     /// serving the main queue, so CoreDevice and AX work never deadlocks on it.
-    public func run() throws {
+    public func run(autoLaunchApp: Bool = true) throws {
         signal(SIGPIPE, SIG_IGN)
+        if autoLaunchApp { GestureHubLauncher.ensureMenuBarAppRunning() }
         let pid = getpid()
+        updatePresence(.idle)
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "gesturehub.mcp.presence", qos: .utility))
+        timer.schedule(deadline: .now() + 30, repeating: 30, leeway: .seconds(2))
+        timer.setEventHandler { [weak self] in self?.refreshPresenceHeartbeat() }
+        timer.resume()
+        heartbeatTimer = timer
         defer {
+            heartbeatTimer?.cancel()
+            heartbeatTimer = nil
             keepers.values.forEach { $0.stop() }
             keepers.removeAll()
             store.releaseAll(pid: pid)
             stopPhysicalSessions()
+            sessions.remove(sessionID: identity.sessionID, pid: pid)
         }
         guard Thread.isMainThread else { readLoop(); return }
         let finished = GestureMCPFlag()
@@ -98,6 +116,29 @@ public final class GestureMCPServer: @unchecked Sendable {
         RunLoop.main.add(keepAlive, forMode: .default)
         while !finished.isSet { _ = RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.2)) }
         keepAlive.invalidate()
+    }
+
+    private func currentLeasedUDIDs() -> [String] {
+        let pid = getpid()
+        return store.leases().filter {
+            $0.pid == pid && ($0.owner == owner || $0.identity?.sessionID == identity.sessionID)
+        }.map(\.udid)
+    }
+
+    func updatePresence(_ state: SessionActivityState) {
+        presenceLock.withLock { lastPresenceState = state }
+        sessions.update(AgentSessionRecord(
+            identity: identity, owner: owner, pid: getpid(), processStart: processStart,
+            startedAt: startedAt, lastSeenAt: Date(), state: state, leasedUDIDs: currentLeasedUDIDs()
+        ))
+    }
+
+    private func refreshPresenceHeartbeat() {
+        let state = presenceLock.withLock { lastPresenceState }
+        sessions.update(AgentSessionRecord(
+            identity: identity, owner: owner, pid: getpid(), processStart: processStart,
+            startedAt: startedAt, lastSeenAt: Date(), state: state, leasedUDIDs: currentLeasedUDIDs()
+        ))
     }
 
     private func readLoop() {
@@ -127,6 +168,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         func result(_ r: [String: Any]) -> [String: Any] { ["jsonrpc": "2.0", "id": id, "result": r] }
         switch method {
         case "initialize":
+            updatePresence(.idle)
             return result([
                 "protocolVersion": params["protocolVersion"] as? String ?? "2025-06-18",
                 "capabilities": ["tools": ["listChanged": false]],
@@ -246,6 +288,7 @@ public final class GestureMCPServer: @unchecked Sendable {
     gesture/input/inspect/app need the token. Prefer inspect describe (AX tree, changes on repeat) or describe:true on
     gesture/input/app launch|open_url/ax_action (appends the AX delta) over screenshots; screenshots are 1x JPEG.
     Protected devices cannot be leased; busy ones wait wait_seconds. Ask a holder with device handoff_request; never force.
+    Use device sessions to inspect active agents and queues; finish or release promptly when a Handoff: or Queue: line appears.
     library needs no lease. physical needs physical allow first and acts only on that one device.
     """
 
@@ -270,7 +313,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         ["name": name, "description": description, "inputSchema": ["type": "object", "properties": props, "required": required]]
     }
 
-    static let deviceActions = ["list", "acquire", "release", "lease_status", "budget", "handoff_request", "handoff_decline",
+    static let deviceActions = ["list", "acquire", "release", "lease_status", "sessions", "budget", "handoff_request", "handoff_decline",
                                 "handoff_release", "notices", "displays", "caps"]
     static let gestureActions = ["tap", "long_press", "drag", "swipe", "pinch", "rotate", "edge_swipe", "touch",
                                  "vision_tap", "vision_drag", "vision_zoom", "vision_hover", "vision_camera"]
@@ -289,7 +332,7 @@ public final class GestureMCPServer: @unchecked Sendable {
     static var v2ToolDefinitions: [[String: Any]] {
         let obj: [String: Any] = ["type": "object"]
         return [
-            tool("device", "Leases: acquire→token; release|displays|caps(token); lease_status|handoff_request(udid); handoff_decline(request_id); handoff_release(token,to).",
+            tool("device", "Leases: acquire→token; release|displays|caps(token); sessions; lease_status|handoff_request(udid); handoff_decline(request_id); handoff_release(token,to).",
                  ["action": e(deviceActions), "token": s, "udid": s, "name": s, "runtime": s, "family": s, "boot": b, "create": b,
                   "wait_seconds": n, "ttl_seconds": n, "note": s, "request_id": s, "to": s],
                  ["action"]),
@@ -428,7 +471,9 @@ public final class GestureMCPServer: @unchecked Sendable {
         let lease: DeviceLease
         if let udid = Self.optionalString(args, "udid") {
             request.udid = udid
-            lease = try store.acquire(request)
+            lease = try store.acquire(request, onWait: { [weak self] pos in
+                self?.updatePresence(.waitingDevice(udid: udid, position: pos, purpose: request.purpose))
+            })
             if boot, hub.devices().first(where: { $0.udid == udid })?.isBooted == false {
                 do {
                     try budget.checkCanBoot(hub: hub, store: store)
@@ -441,7 +486,10 @@ public final class GestureMCPServer: @unchecked Sendable {
         } else {
             let query = DeviceQuery(name: args["name"] as? String, runtime: args["runtime"] as? String, family: args["family"] as? String)
             lease = try DevicePool.acquire(hub: hub, store: store, query: query, template: request,
-                                           options: .init(boot: boot, create: Self.bool(args, "create") ?? false))
+                                           options: .init(boot: boot, create: Self.bool(args, "create") ?? false),
+                                           onWaitBudget: { [weak self] pos in
+                                               self?.updatePresence(.waitingBudget(position: pos, purpose: request.purpose))
+                                           })
         }
         keepers[lease.token] = LeaseKeeper(store: store, token: lease.token, ttl: request.ttl)
         return lease
@@ -462,6 +510,7 @@ public final class GestureMCPServer: @unchecked Sendable {
     private func devicesJSON(_ args: [String: Any]) throws -> [[String: Any]] {
         let query = DeviceQuery(name: args["name"] as? String, runtime: args["runtime"] as? String, family: args["family"] as? String)
         let leases = Dictionary(store.leases().map { ($0.udid, $0) }, uniquingKeysWith: { a, _ in a })
+        let queues = store.allQueues()
         let protected = Set(store.protections().map(\.udid))
         return try hub().devices().filter(query.matches).map { d -> [String: Any] in
             var item: [String: Any] = ["udid": d.udid, "name": d.name, "runtime": d.runtimeName, "state": d.stateName,
@@ -471,7 +520,19 @@ public final class GestureMCPServer: @unchecked Sendable {
                 item["mine"] = lease.pid == getpid()
                 if let p = lease.purpose { item["purpose"] = p }
             }
+            let waiters = queues[d.udid] ?? []
+            item["waiting_count"] = waiters.count
+            if !waiters.isEmpty { item["queue"] = waiters.map(Self.queueEntryJSON) }
             return item
+        }
+    }
+
+    func queueWaitersForMyLeases() -> [LeaseQueueEntry] {
+        let myUDIDs = Set(currentLeasedUDIDs())
+        guard !myUDIDs.isEmpty else { return [] }
+        let queues = store.allQueues()
+        return myUDIDs.sorted().flatMap { udid in
+            (queues[udid] ?? []).filter { $0.identity?.sessionID != identity.sessionID || $0.owner != owner }
         }
     }
 
@@ -489,9 +550,11 @@ public final class GestureMCPServer: @unchecked Sendable {
 
     private func withNotices(_ object: [String: Any]) -> [String: Any] {
         let pending = notices()
-        guard !pending.isEmpty else { return object }
+        let waiters = queueWaitersForMyLeases()
+        guard !pending.isEmpty || !waiters.isEmpty else { return object }
         var out = object
-        out["notices"] = Self.plain(pending)
+        if !pending.isEmpty { out["notices"] = Self.plain(pending) }
+        if !waiters.isEmpty { out["queue_waiters"] = waiters.map(Self.queueEntryJSON) }
         return out
     }
 
@@ -522,6 +585,11 @@ public final class GestureMCPServer: @unchecked Sendable {
 
     func call(_ name: String, _ args: [String: Any]) throws -> Output {
         let action = (args["action"] as? String) ?? ""
+        let targetUDID = Self.optionalString(args, "udid")
+            ?? Self.optionalString(args, "token").flatMap { store.lease(token: $0)?.udid }
+        updatePresence(.busy(tool: name, action: action, udid: targetUDID))
+        defer { updatePresence(.idle) }
+
         var output: Output
         switch name {
         case "device": output = try deviceTool(action, args)
@@ -534,11 +602,21 @@ public final class GestureMCPServer: @unchecked Sendable {
         case "physical": output = try onPhysicalQueue { try self.physicalTool(action, args) }
         default: throw GestureHubError("Unknown tool: \(name). Tools: device, gesture, input, inspect, app, library, webinspector, physical")
         }
-        // Surface handoff requests to the holder on any simulator call; device tool results embed them already.
+        // Surface handoff requests and FIFO queue waiters to the holder on simulator calls; device tool results embed them already.
         if name != "device", name != "library", name != "physical", name != "webinspector" {
             let pending = notices()
             if !pending.isEmpty {
                 output.appendText("Handoff: " + pending.map { "[\($0.requestID)] \($0.message)" }.joined(separator: " | "))
+            }
+            let waiters = queueWaitersForMyLeases()
+            if !waiters.isEmpty {
+                let grouped = Dictionary(grouping: waiters, by: \.udid)
+                let text = grouped.keys.sorted().compactMap { udid -> String? in
+                    guard let list = grouped[udid], !list.isEmpty else { return nil }
+                    let labels = list.map { "#\($0.position) \($0.label)" }.joined(separator: ", ")
+                    return "Queue: \(list.count) waiting on \(udid) (\(labels))"
+                }.joined(separator: " | ")
+                if !text.isEmpty { output.appendText(text) }
             }
         }
         return output
@@ -570,8 +648,23 @@ public final class GestureMCPServer: @unchecked Sendable {
         case "lease_status":
             let udid = try Self.string(args, "udid")
             let lease = store.lease(for: udid)
+            let q = store.queue(for: udid)
             return .object(["udid": udid, "in_use": lease != nil, "protected": store.isProtected(udid),
-                            "waiting": store.waiting(for: udid), "lease": lease.map { Self.leaseJSON($0) } ?? NSNull()])
+                            "waiting": q.count, "queue": q.map(Self.queueEntryJSON),
+                            "lease": lease.map { Self.leaseJSON($0) } ?? NSNull()])
+        case "sessions":
+            let active = sessions.activeSessions()
+            let leases = store.leases()
+            let queues = store.allQueues()
+            let queueList = queues.values.flatMap { $0 }.sorted { ($0.udid, $0.position) < ($1.udid, $1.position) }
+            let pending = handoffs.requests().filter { $0.status == .pending }
+            let payload = withNotices([
+                "sessions": active.map(Self.sessionRecordJSON),
+                "leases": leases.map { Self.leaseJSON($0) },
+                "queues": queueList.map(Self.queueEntryJSON),
+                "handoffs": Self.plain(pending),
+            ])
+            return .object(payload, summary: "sessions=\(active.count), leases=\(leases.count), queued=\(queueList.count), handoffs=\(pending.count)")
         case "budget":
             return .object(budgetJSON())
         case "handoff_request":
@@ -1230,6 +1323,53 @@ public final class GestureMCPServer: @unchecked Sendable {
             out["family"] = DeviceFamily(device: device).label
         }
         return out
+    }
+
+    public static func queueEntryJSON(_ entry: LeaseQueueEntry) -> [String: Any] {
+        var out: [String: Any] = [
+            "udid": entry.udid,
+            "position": entry.position,
+            "owner": entry.owner,
+            "agent": entry.label,
+            "pid": Int(entry.pid),
+            "enqueuedAt": ISO8601DateFormatter().string(from: entry.enqueuedAt),
+        ]
+        if let purpose = entry.purpose { out["purpose"] = purpose }
+        return out
+    }
+
+    public static func sessionRecordJSON(_ record: AgentSessionRecord) -> [String: Any] {
+        let iso = ISO8601DateFormatter()
+        var stateObj: [String: Any] = ["kind": record.state.kind, "summary": record.state.summary]
+        switch record.state {
+        case .idle:
+            break
+        case .busy(let tool, let action, let udid):
+            stateObj["tool"] = tool
+            if !action.isEmpty { stateObj["action"] = action }
+            if let udid { stateObj["udid"] = udid }
+        case .waitingDevice(let udid, let position, let purpose):
+            stateObj["udid"] = udid
+            stateObj["position"] = position
+            if let purpose { stateObj["purpose"] = purpose }
+        case .waitingBudget(let position, let purpose):
+            stateObj["position"] = position
+            if let purpose { stateObj["purpose"] = purpose }
+        }
+        return [
+            "id": record.id,
+            "agent": record.identity.agentName,
+            "provider": record.identity.provider,
+            "project": record.identity.project,
+            "label": record.identity.label,
+            "session_id": record.identity.sessionID,
+            "owner": record.owner,
+            "pid": Int(record.pid),
+            "startedAt": iso.string(from: record.startedAt),
+            "lastSeenAt": iso.string(from: record.lastSeenAt),
+            "state": stateObj,
+            "leased_udids": record.leasedUDIDs,
+        ]
     }
 
     // MARK: - Legacy (41 tools)
