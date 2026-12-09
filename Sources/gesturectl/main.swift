@@ -60,9 +60,11 @@ let usage = """
   lease renew --lease T [--ttl 초]        임대를 늘린다
   lease status --udid U | --lease T       누가 쓰고 있는지
   lease list [--json]                     빌린 기기 목록
+  sessions [--json]                       활성 에이전트 세션·점유·대기열
+  queue [--udid U] [--json]               기기별 사용 대기열
   protect --udid U [--note 설명]          보호 기기로 지정(에이전트가 빌릴 수 없음). unprotect로 해제
   pool list | pool prune                  GestureHub가 만든 풀 기기 보기·지우기
-  mcp [--legacy-tools]                    MCP 서버(stdio)로 동작. 기본은 도메인 도구 8개(v2),
+  mcp [--legacy-tools] [--no-app]         MCP 서버(stdio)로 동작. 기본은 도메인 도구 8개(v2),
                                           --legacy-tools는 예전 도구 41개를 그대로 쓴다
 
   조작 명령은 임대가 있어야 실행된다. --lease(또는 GESTUREHUB_LEASE)가 없으면 명령이 끝날 때까지
@@ -73,7 +75,8 @@ let usage = """
   --easing <linear|easeIn|easeOut|easeInOut>  움직임 속도 곡선
   --udid <UDID>     대상 시뮬레이터(생략하면 임대한 기기, GESTUREHUB_UDID, 비어 있는 첫 번째 부팅된 기기 순)
   --lease <token>   빌린 임대로 조작(GESTUREHUB_LEASE)
-  --json            결과를 JSON으로 출력(list, lease, protect, pool)
+  --no-app          GestureHub.app 메뉴바 상주 자동 실행 끄기
+  --json            결과를 JSON으로 출력(list, lease, sessions, queue, protect, pool)
   --apple-encoder   1~2손가락에 SimulatorKit의 메시지 생성 함수를 사용(비교용)
   --dump            보낸 마지막 터치 메시지 바이트를 출력
 """
@@ -133,6 +136,7 @@ func run() throws {
     let bootFlag = takeFlag("--boot")
     let createFlag = takeFlag("--create")
     let forceFlag = takeFlag("--force")
+    let noAppFlag = takeFlag("--no-app")
     let pidOption = try double(takeOption("--pid")).map { Int32($0) }
     let nameOption = takeOption("--name")
     let runtimeOption = takeOption("--runtime")
@@ -167,6 +171,10 @@ func run() throws {
     let hub = try SimulatorHub()
     let command = args.removeFirst()
 
+    if !noAppFlag, !["sessions", "queue", "list", "devices", "example", "export-xctest", "mcp"].contains(command) {
+        GestureHubLauncher.ensureMenuBarAppRunning()
+    }
+
     if try runCoordinationCommand(command, hub: hub, udidOption: udidOption, owner: owner, json: json, ttl: ttl,
                                   wait: waitOption, purpose: purpose, token: leaseToken, boot: bootFlag, create: createFlag,
                                   force: forceFlag, pidOption: pidOption, name: nameOption, runtime: runtimeOption,
@@ -184,7 +192,7 @@ func run() throws {
     }
 
     if command == "mcp" {
-        try MCPServer.run(hub: hub, owner: owner, legacyTools: takeFlag("--legacy-tools"))
+        try MCPServer.run(hub: hub, owner: owner, legacyTools: takeFlag("--legacy-tools"), autoLaunchApp: !noAppFlag)
         return
     }
 

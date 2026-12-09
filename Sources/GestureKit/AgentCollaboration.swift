@@ -34,8 +34,8 @@ public struct AgentIdentity: Codable, Hashable, Sendable {
     }
 
     /// 환경변수와 작업 폴더로 신원을 알아낸다.
-    /// Claude Code(CLAUDECODE, CLAUDE_CODE_*), Codex(CODEX_*), Antigravity(ANTIGRAVITY_*, AGY_*), Paseo(PASEO_AGENT_ID)를 가린다.
-    /// Paseo 안에서 도는 에이전트는 "<도구> via Paseo"가 되고, 세션은 Paseo 에이전트 ID를 쓴다.
+    /// Claude Code(CLAUDECODE, CLAUDE_CODE_*), Codex(CODEX_*), Antigravity(ANTIGRAVITY_*, AGY_*), Paseo(PASEO_AGENT_ID), Orca(ORCA_AGENT_ID)를 가린다.
+    /// Paseo나 Orca 안에서 도는 에이전트는 "<도구> via Paseo|Orca"가 되고, 세션 ID는 각 오케스트레이터의 ID를 쓴다.
     public static func detectedFromEnvironment(env: [String: String] = ProcessInfo.processInfo.environment,
                                                cwd: String = FileManager.default.currentDirectoryPath) -> AgentIdentity {
         func has(_ prefixes: String...) -> Bool { env.keys.contains { key in prefixes.contains { key.hasPrefix($0) } } }
@@ -55,8 +55,11 @@ public struct AgentIdentity: Codable, Hashable, Sendable {
         if let paseo = first("PASEO_AGENT_ID") {
             name = name.map { "\($0) via Paseo" } ?? "Paseo"
             session = paseo
+        } else if let orca = first("ORCA_AGENT_ID") {
+            name = name.map { "\($0) via Orca" } ?? "Orca"
+            session = session ?? orca
         }
-        let directory = first("CLAUDE_PROJECT_DIR", "PASEO_AGENT_CWD") ?? cwd
+        let directory = first("CLAUDE_PROJECT_DIR", "PASEO_AGENT_CWD", "ORCA_WORKTREE") ?? cwd
         return AgentIdentity(agentName: name ?? "terminal", provider: provider, project: projectName(directory: directory),
                              sessionID: session ?? "pid-\(ProcessInfo.processInfo.processIdentifier)")
     }

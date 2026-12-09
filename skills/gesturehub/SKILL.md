@@ -1,21 +1,22 @@
 ---
 name: gesturehub
-description: Drive Xcode simulators (iPhone, iPad, Apple Watch, Apple TV, Vision Pro, foldable iPhone Duo) and allowed physical iPhone, iPad or Apple Watch through the GestureHub MCP server or gesturectl CLI. Use for multi-finger gestures, hardware buttons, crown/hinge/remote controls, AX-tree reading and element taps, app logs, scenarios, WKWebView inspection, sensor replay fixtures, and coordinating simulator use between agents. Not for Mac desktop apps or desktop browsers.
+description: Drive Xcode simulators (iPhone, iPad, Apple Watch, Apple TV, Vision Pro, foldable iPhone Duo) and allowed physical iPhone, iPad or Apple Watch through the GestureHub MCP server, menu bar multi-window app, or gesturectl CLI. Use for multi-finger gestures, hardware buttons, crown/hinge/remote controls, AX-tree reading and element taps, app logs, scenarios, WKWebView inspection, sensor replay fixtures, multi-simulator windows, FIFO wait queues, and cross-session agent coordination. 시뮬레이터 실행·조작, 터치·스크린샷·AX 트리·앱 테스트, 멀티 시뮬레이터 창, 사용 대기열과 에이전트 협조에도 사용한다. Not for Mac desktop apps or desktop browsers.
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # GestureHub
 
 MCP server: `gesturectl mcp` (8 tools: `device`, `gesture`, `input`, `inspect`, `app`, `library`, `webinspector`,
 `physical`; each takes `action`). `gesturectl mcp --legacy-tools` serves the old 41 tools for clients that need them.
-The same features exist as `gesturectl` commands (`gesturectl --help`).
+`gesturectl mcp` and interactive `gesturectl` commands silently auto-launch `GestureHub.app --menubar` for menu-bar visibility and multi-simulator window management (pass `--no-app` or set `GESTUREHUB_NO_AUTO_LAUNCH=1` to suppress).
+The same features exist as `gesturectl` commands (`gesturectl --help`, `gesturectl sessions`, `gesturectl queue`).
 
 **Read ONLY the one reference for your task:**
 
 | Task | Tool / action | Read |
 | --- | --- | --- |
-| Get a simulator, share it, check host capacity | `device` list, acquire, release, budget, handoff_* | this file |
+| Get a simulator, share it, check sessions/queues/host capacity | `device` list, acquire, release, sessions, budget, handoff_* | this file |
 | Tap, swipe, pinch, buttons, text, hinge, crown, Vision Pro | `gesture`, `input` | [gestures-and-ax](references/gestures-and-ax.md) |
 | Read the screen as an AX tree, wait for or press elements | `inspect` describe, wait, ax_action | [gestures-and-ax](references/gestures-and-ax.md) |
 | Launch apps, settings, scenarios, logs, photos | `app`, `inspect` logs | [scenarios-and-logs](references/scenarios-and-logs.md) |
@@ -40,8 +41,9 @@ The same features exist as `gesturectl` commands (`gesturectl --help`).
   tree omits, such as images, colors or layout.
 - Prefer `gesture` `tap` with `target` (label, identifier, text…) over guessed coordinates.
 - Protected devices are off limits. If another agent holds the device you need, use `device` `handoff_request`
-  with a `note`; never force-release. When a `Handoff:` line appears in your results, finish, then
-  `handoff_release` (token, `to`) or `handoff_decline` with a reason.
+  with a `note`; never force-release. Check `device` `sessions` to inspect active agent sessions and FIFO wait queues.
+  When a `Handoff:` or `Queue:` line appears in your results, finish, then `handoff_release` (token, `to`), `release`,
+  or `handoff_decline` with a reason.
 - Check `device` `budget` before booting many simulators; `acquire` refuses when the host is full.
 - Ask the user before deleting apps or data, sending push notifications to real apps, or acting on a physical device.
 - Confirm results with a fresh `describe` or screenshot; do not assume an action worked.

@@ -142,6 +142,7 @@ final class AppModel: ObservableObject {
             guard oldValue != selectedUDID else { return }
             if let selectedUDID { UserDefaults.standard.set(selectedUDID, forKey: "lastUDID") }
             connect()
+            coordinator?.modelSelectionChanged()
         }
     }
     @Published private(set) var controller: DeviceController? {
@@ -161,9 +162,10 @@ final class AppModel: ObservableObject {
     private var intentionalShutdownUDID: String?
 
     // 에이전트와 함께 쓰기(기기 임대)
-    /// 고른 기기를 다른 쪽(에이전트)이 쓰고 있으면 그 임대. 이때 화면 조작을 막는다.
+    /// 기기 연결이 바뀌거나 끊기면 3D 뷰 검사 창을 닫는다(검사 권한도 함께 놓는다).
     @Published private(set) var agentLease: DeviceLease?
     @Published private(set) var leasesByDevice: [String: DeviceLease] = [:]
+    @Published private(set) var queueWaiters: [LeaseQueueEntry] = []
     @Published private(set) var protectedDevices: Set<String> = []
     @Published var confirmTakeOver = false
     private let leaseStore = LeaseStore.shared
@@ -195,7 +197,9 @@ final class AppModel: ObservableObject {
 
     // 접근성 검사와 부팅 예산
     let ax = AXInspectorModel()
-    let budget = SimulatorBudgetMonitor()
+    let budget: SimulatorBudgetMonitor
+    private weak var coordinator: WorkspaceCoordinator?
+    private let requestedInitialUDID: String?
     /// 부팅 한도에 걸려 부팅하지 않은 기기와 그 이유.
     @Published var bootBlock: BootBudgetBlock?
     /// 부팅 전 한도를 확인하는 중인 기기.
@@ -211,21 +215,23 @@ final class AppModel: ObservableObject {
     let live = LiveState()
 
     // 설정(UserDefaults에 저장)
-    @Published var showFrame: Bool { didSet { defaults.set(showFrame, forKey: "showFrame") } }
-    @Published var showTouches: Bool { didSet { defaults.set(showTouches, forKey: "showTouches") } }
+    @Published var showFrame: Bool { didSet { guard !syncingDefaults else { return }; defaults.set(showFrame, forKey: "showFrame") } }
+    @Published var showTouches: Bool { didSet { guard !syncingDefaults else { return }; defaults.set(showTouches, forKey: "showTouches") } }
     /// 손가락 뒤를 짧게 따라오는 꼬리 표시.
-    @Published var showTrails: Bool { didSet { defaults.set(showTrails, forKey: "showTrails") } }
+    @Published var showTrails: Bool { didSet { guard !syncingDefaults else { return }; defaults.set(showTrails, forKey: "showTrails") } }
     /// 화면을 클릭해 포커스가 있을 때 맥 키보드 입력을 기기로 보낼지.
-    @Published var forwardKeyboard: Bool { didSet { defaults.set(forwardKeyboard, forKey: "forwardKeyboard") } }
-    @Published var directSpacing: Double { didSet { defaults.set(directSpacing, forKey: "directSpacing") } }
+    @Published var forwardKeyboard: Bool { didSet { guard !syncingDefaults else { return }; defaults.set(forwardKeyboard, forKey: "forwardKeyboard") } }
+    @Published var directSpacing: Double { didSet { guard !syncingDefaults else { return }; defaults.set(directSpacing, forKey: "directSpacing") } }
     /// 앱 화면이 가로로 돌면 미러도 따라 돌린다.
-    @Published var autoRotate: Bool { didSet { defaults.set(autoRotate, forKey: "autoRotate") } }
+    @Published var autoRotate: Bool { didSet { guard !syncingDefaults else { return }; defaults.set(autoRotate, forKey: "autoRotate") } }
     /// 화면 가장자리에서 시작한 직접 조작을 시스템 엣지 제스처로 보낸다.
-    @Published var edgeGestures: Bool { didSet { defaults.set(edgeGestures, forKey: "edgeGestures") } }
+    @Published var edgeGestures: Bool { didSet { guard !syncingDefaults else { return }; defaults.set(edgeGestures, forKey: "edgeGestures") } }
     @Published var inspectorShown = true
     @Published var toast: Toast?
     @Published var showHelp = false
     private let defaults = UserDefaults.standard
+    private var syncingDefaults = false
+    private var defaultsObserver: NSObjectProtocol?
     private var orientationTimer: Timer?
 
     // 제스처 팔레트
@@ -275,7 +281,11 @@ final class AppModel: ObservableObject {
     private(set) var runner: GestureRunner?
     private var sender: DirectTouchSender?
 
-    init() {
+    init(initialUDID: String? = nil, coordinator: WorkspaceCoordinator? = nil) {
+        let resolvedCoordinator = coordinator ?? .shared
+        self.coordinator = resolvedCoordinator
+        self.budget = resolvedCoordinator.budget
+        self.requestedInitialUDID = (initialUDID?.isEmpty == false) ? initialUDID : nil
         defaults.register(defaults: ["showFrame": true, "showTouches": true, "forwardKeyboard": true,
                                      "directSpacing": 0.12, "autoRotate": true, "edgeGestures": true, "showTrails": true])
         showFrame = defaults.bool(forKey: "showFrame")
@@ -287,7 +297,7 @@ final class AppModel: ObservableObject {
         autoRotate = defaults.bool(forKey: "autoRotate")
         edgeGestures = defaults.bool(forKey: "edgeGestures")
         do {
-            hub = try SimulatorHub()
+            hub = try resolvedCoordinator.hub ?? SimulatorHub()
         } catch {
             connectionError = String(localized: "CoreSimulator에 연결하지 못했습니다: \(error.localizedDescription)")
         }
@@ -298,9 +308,13 @@ final class AppModel: ObservableObject {
             inspectorTab = tab
         }
         observeMacInputSource()
+        defaultsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: defaults, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.syncSettingsFromDefaults() }
+        }
+        resolvedCoordinator.start()
         reloadDevices()
-        // 기기 추가·삭제·이름·부팅 상태, 새 런타임이 생기면 곧바로 목록을 고친다.
-        DeviceLibraryModel.shared.attach { [weak self] in self?.refreshDeviceListLive() }
         refreshPreview()
         let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -314,10 +328,61 @@ final class AppModel: ObservableObject {
         }
         RunLoop.main.add(timer, forMode: .common)
         orientationTimer = timer
-        // budget.json에 idleShutdownSeconds가 있을 때만 실제로 끈다. 지금 보여 주는 기기는 끄지 않는다.
-        budget.start(devices: { [weak self] in self?.hub?.devices() ?? [] },
-                     exempt: { [weak self] in Set([self?.selectedUDID, self?.reconnectUDID].compactMap { $0 }) },
-                     onShutdown: { [weak self] in self?.refreshDeviceListLive() })
+    }
+
+    deinit {
+        orientationTimer?.invalidate()
+        if let inputSourceObserver { DistributedNotificationCenter.default().removeObserver(inputSourceObserver) }
+        if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
+        cancelFlag?.cancel()
+    }
+
+    var reconnectTargetUDID: String? { reconnectUDID }
+
+    var windowTitle: String {
+        guard let device = selectedDevice else { return "GestureHub" }
+        return "\(device.name) · \(device.runtimeName)"
+    }
+
+    private func syncSettingsFromDefaults() {
+        syncingDefaults = true
+        defer { syncingDefaults = false }
+        let newShowFrame = defaults.object(forKey: "showFrame") as? Bool ?? true
+        if showFrame != newShowFrame { showFrame = newShowFrame }
+        let newShowTouches = defaults.object(forKey: "showTouches") as? Bool ?? true
+        if showTouches != newShowTouches { showTouches = newShowTouches }
+        let newShowTrails = defaults.object(forKey: "showTrails") as? Bool ?? true
+        if showTrails != newShowTrails { showTrails = newShowTrails }
+        let newForwardKeyboard = defaults.object(forKey: "forwardKeyboard") as? Bool ?? true
+        if forwardKeyboard != newForwardKeyboard { forwardKeyboard = newForwardKeyboard }
+        let newSyncInput = defaults.object(forKey: "syncInputSource") as? Bool ?? true
+        if syncInputSource != newSyncInput { syncInputSource = newSyncInput }
+        let newSpacing = defaults.object(forKey: "directSpacing") as? Double ?? 0.12
+        if directSpacing != newSpacing { directSpacing = newSpacing }
+        let newAutoRotate = defaults.object(forKey: "autoRotate") as? Bool ?? true
+        if autoRotate != newAutoRotate { autoRotate = newAutoRotate }
+        let newEdgeGestures = defaults.object(forKey: "edgeGestures") as? Bool ?? true
+        if edgeGestures != newEdgeGestures { edgeGestures = newEdgeGestures }
+    }
+
+    func close() {
+        orientationTimer?.invalidate()
+        orientationTimer = nil
+        if let inputSourceObserver {
+            DistributedNotificationCenter.default().removeObserver(inputSourceObserver)
+            self.inputSourceObserver = nil
+        }
+        if let defaultsObserver {
+            NotificationCenter.default.removeObserver(defaultsObserver)
+            self.defaultsObserver = nil
+        }
+        cancelFlag?.cancel()
+        releaseActiveTouch()
+        releaseHumanLease()
+        closeViewInspector()
+        controller = nil
+        runner = nil
+        sender = nil
     }
 
     /// 앞에 있는 앱의 UI 방향에 맞춰 미러를 돌린다(자동 회전이 켜져 있을 때).
@@ -357,12 +422,17 @@ final class AppModel: ObservableObject {
         // 재부팅을 기다리는 중이면 다른 기기로 넘어가지 않는다.
         if let reconnectUDID, reconnectUDID == selectedUDID { return }
         if selectedUDID == nil || !(devices.contains { $0.udid == selectedUDID && $0.isBooted }) {
-            // 환경 변수 → 마지막으로 쓴 기기 → 첫 번째 부팅된 기기 순서로 고른다.
-            let preferred = [ProcessInfo.processInfo.environment["GESTUREHUB_UDID"],
-                             UserDefaults.standard.string(forKey: "lastUDID")]
-                .compactMap { $0 }
-                .first { udid in devices.contains { $0.udid == udid && $0.isBooted } }
-            selectedUDID = preferred ?? devices.first(where: \.isBooted)?.udid
+            let preferred = coordinator?.preferredInitialUDID(requested: selectedUDID == nil ? requestedInitialUDID : nil)
+            if let preferred, devices.contains(where: { $0.udid == preferred && $0.isBooted }) {
+                selectedUDID = preferred
+            } else {
+                // 환경 변수 → 마지막으로 쓴 기기 → 첫 번째 부팅된 기기 순서로 고른다.
+                let fallback = [ProcessInfo.processInfo.environment["GESTUREHUB_UDID"],
+                                UserDefaults.standard.string(forKey: "lastUDID")]
+                    .compactMap { $0 }
+                    .first { udid in devices.contains { $0.udid == udid && $0.isBooted } }
+                selectedUDID = fallback ?? devices.first(where: \.isBooted)?.udid
+            }
         }
     }
 
@@ -471,6 +541,8 @@ final class AppModel: ObservableObject {
         if byDevice != leasesByDevice { leasesByDevice = byDevice }
         let protected = Set(leaseStore.protections().map(\.udid))
         if protected != protectedDevices { protectedDevices = protected }
+        let waiters = selectedUDID.map { leaseStore.queue(for: $0) } ?? []
+        if waiters != queueWaiters { queueWaiters = waiters }
         if let human = humanLease {
             if leasesByDevice[human.udid]?.token != human.token {
                 // 누가(관리 명령 등) 강제로 풀었다.
@@ -1225,7 +1297,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var deviceKeyboards: [InputKeyboard] = []
     @Published private(set) var currentKeyboard: InputKeyboard?
     /// Mac에서 입력 소스(한/영)를 바꾸면 기기 입력 언어도 맞춘다.
-    @Published var syncInputSource: Bool { didSet { defaults.set(syncInputSource, forKey: "syncInputSource") } }
+    @Published var syncInputSource: Bool { didSet { guard !syncingDefaults else { return }; defaults.set(syncInputSource, forKey: "syncInputSource") } }
     @Published private(set) var keyboardBusy = false
     private let keyboardQueue = DispatchQueue(label: "gesturehub.keyboard")
     private var inputSourceObserver: NSObjectProtocol?

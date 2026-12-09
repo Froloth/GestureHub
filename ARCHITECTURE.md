@@ -7,7 +7,7 @@ OS·Xcode·런타임별로 무엇이 확인됐고 무엇이 아직인지는 [기
 
 | 구성 | 위치 | 하는 일 |
 | --- | --- | --- |
-| **GestureHub.app** | `Sources/GestureHub` | 화면 미러(기기 프레임 포함), 여러 손가락 직접 조작, 제스처, 시나리오, 테스트, 기기 조작 |
+| **GestureHub.app** | `Sources/GestureHub` | 메뉴바 상주(`--menubar`), 멀티 시뮬레이터 창·정렬(`WorkspaceCoordinator`), 화면 미러, 여러 손가락 직접 조작, 제스처, 시나리오, 테스트, 기기 조작 |
 | **gesturectl** | `Sources/gesturectl` | 같은 엔진을 쓰는 명령줄 도구(스크립트·CI·에이전트용) |
 | **GestureKit** | `Sources/GestureKit` | 제스처 계획, 실행기, 시나리오, 화면 비교, JUnit, XCUITest 내보내기, 몽키 테스트 |
 | **SimBridge** | `Sources/SimBridge` | CoreSimulator·SimulatorKit 비공개 API를 실행 중에 불러오는 ObjC 계층 |
@@ -21,7 +21,9 @@ GestureKit 안의 주요 모듈:
 | --- | --- | --- |
 | SimBridgeAX | `Sources/SimBridge/SimBridgeAX.*`, `SimulatorAccessibility.swift` | AccessibilityPlatformTranslation을 `dlopen`해 앞 앱의 AX 트리 읽기, 클라이언트별 변경분, `axWait`·`axTap`·`axPerform`, 번호 안내선. 보호 값·보안 입력란은 숨김(fail-closed). main 스레드에서 부르지 않음 |
 | SimulatorBudget | `SimulatorBudget.swift` | RAM·디스크로 정한 부팅 천장(Previews 한 칸 예약), `budget.json`, 다른 도구 점유 단서(임대·`ps`·claim 파일), 유휴 종료 |
-| AgentCollaboration | `AgentCollaboration.swift` | `AgentIdentity`(도구·제공자·프로젝트·세션), `handoffs.json`의 요청·거절·넘김·알림. 강제로 빼앗지 않음 |
+| AgentCollaboration | `AgentCollaboration.swift` | `AgentIdentity`(Claude Code·Codex·Antigravity·Paseo·Orca), `handoffs.json`의 요청·거절·넘김·알림. 강제로 빼앗지 않음 |
+| SessionPresence | `SessionPresence.swift` | lock-free 하트비트(`sessions/<id>-<pid>.json`), 프로세스 활동 상태(`idle`/`busy`/`waitingDevice`/`waitingBudget`), 죽은 PID·만료 정리 |
+| WindowArranger / Launcher | `WindowArranger.swift`, `GestureHubLauncher.swift` | 멀티 창 격자·계단식 배치(`tileFrames`/`cascadeFrames`), MCP/CLI 시작 시 `--menubar` 자동 실행(시험·CI 환경 제외) |
 | SimulatorXPC | `SimulatorXPC.swift` | sim2host XPC로 실제 힌지 각도 읽기(`liveHingeAngle`), vendor HID 장치 제어(접는 기기 회전) |
 | SimulatorDiagnostics | `SimulatorDiagnostics.swift` | 앱 통합 로그, `--console-pty` 콘솔, devicectl 기능 표, 사진 넣기 |
 | WebInspector | `WebInspector.swift` | Safari 없이 `webinspectord_sim` 소켓·USB lockdown으로 WKWebView 대상 목록·JS·이동·화면·콘솔·네트워크·쿠키. 비밀 값 가림 |
@@ -74,7 +76,8 @@ Watch·Vision Pro는 화면 위 스크롤이 크라운 회전으로 바뀝니다
 - **명시 임대**: `gesturectl lease acquire --name "iPhone 17 Pro" --runtime "iOS 27.0" --purpose "로그인 시험" --json` → 받은 token을 이후 명령에 줍니다. 조건만 주면 빈 기기를 고르고, `--boot`는 꺼진 기기를 켜고, `--create`는 같은 종류의 새 기기(풀 기기)를 만듭니다. 다 쓰면 `lease release --lease <token>`.
 - **자동 회수**: 임대는 만료 시각이 있고(기본 15분, 쓸 때마다 연장), 프로세스에 묶은 임대는 그 프로세스가 끝나면 바로 풀립니다(시작 시각까지 비교해 PID 재사용을 가림).
 - **보호 기기**: `gesturectl protect --udid <UDID> --note "개인 작업용"`. 에이전트는 빌릴 수 없고, 사람은 앱에서 그대로 씁니다.
-- **GestureHub 앱**: 사람이 조작하는 동안 사람 임대를 잡아 에이전트를 막고(조작이 20초 멈추면 풀림), 에이전트가 쓰는 기기는 화면 위에 "사용 중" 배너를 띄우고 조작을 막습니다. 배너의 "가져오기"로 확인을 거쳐 가져올 수 있습니다. 기기 메뉴에서 사용 현황·강제 해제·보호 지정을 합니다.
+- **GestureHub 앱과 메뉴바**: `--menubar`로 시작하면 창 없이 메뉴바 아이콘으로 상주(`applicationShouldTerminateAfterLastWindowClosed = false`)하며, 활성 에이전트 세션·점유·FIFO 대기열·넘김 요청을 보여 주고 `새 시뮬레이터 창`/`부팅된 기기 모두 열기`/`나란히·계단식 정렬`로 멀티 창을 관리합니다. 사람이 조작하는 동안 사람 임대를 잡아 에이전트를 막고(조작이 20초 멈추면 풀림), 에이전트가 쓰는 기기는 화면 위에 "사용 중" 배너와 대기열 배지를 띄웁니다. `gesturectl sessions`, `gesturectl queue`, MCP `device sessions`로 세션·대기열을 조회할 수 있으며, 점유자에게는 `Queue:` 줄로 대기 에이전트를 알립니다.
+- **자동 실행**: `gesturectl mcp`와 시뮬레이터 CLI 명령은 필요 시 `GestureHub.app --args --menubar`를 백그라운드로 실행합니다(`--no-app`, `GESTUREHUB_NO_AUTO_LAUNCH=1`, `XCTestConfigurationFilePath`, `GESTUREHUB_STATE_DIR`, `CI` 환경에서는 비활성).
 - **자원 예산**: 기기를 켜기 전에 `SimulatorBudgetInspector`가 RAM·디스크 천장과 다른 도구(Xcode Previews, xcodebuild, 다른 에이전트 claim)의 점유를 확인하고, 꽉 찼으면 `LeaseError.budgetExceeded`로 거절합니다. `gesturectl budget`으로 봅니다.
 - **협력 넘김**: 다른 에이전트가 쓰는 기기가 필요하면 `handoff request`(MCP `device handoff_request`)로 요청합니다. 주인은 알림을 받고 `handoff release`로 풀어 주거나 이유를 적어 `decline`합니다. 임대 기록에는 `AgentIdentity`(도구·제공자·프로젝트·세션)가 함께 남습니다.
 - **MCP 서버**: `gesturectl mcp`(stdio). 아래 "MCP v2"를 보세요. 다른 세션이 빌린 token은 받지 않고, 세션이 끝나면 임대가 자동으로 풀립니다. Claude Code에 등록하는 예:
@@ -89,7 +92,7 @@ claude mcp add gesturehub -- /path/to/GestureHub.app/Contents/MacOS/gesturectl -
 
 | 도구 | action | 임대 |
 | --- | --- | --- |
-| `device` | list, acquire, release, lease_status, budget, handoff_request, handoff_decline, handoff_release, notices, displays, caps | acquire가 token을 줌 |
+| `device` | list, acquire, release, lease_status, sessions, budget, handoff_request, handoff_decline, handoff_release, notices, displays, caps | acquire가 token을 줌 |
 | `gesture` | tap, long_press, drag, swipe, pinch, rotate, edge_swipe, touch, vision_tap, vision_drag, vision_zoom, vision_hover, vision_camera | 필요 |
 | `input` | button, control(hinge는 실제 각도를 돌려줌), type, keyboard_status, hardware_keyboard, toggle_keyboard, input_language, add_keyboard, orientation, shake | 필요 |
 | `inspect` | screenshot(1배 JPEG, `guides`), describe(AX 변경분), wait, ax_action, logs(최대 15초) | 필요 |

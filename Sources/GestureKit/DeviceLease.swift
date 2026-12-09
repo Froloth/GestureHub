@@ -59,6 +59,24 @@ struct LeaseTicket: Codable, Hashable, Sendable {
     var processStart: Double?
     var enqueuedAt: Date
     var deadline: Date
+    var identity: AgentIdentity?
+    var purpose: String?
+}
+
+public struct LeaseQueueEntry: Codable, Hashable, Sendable, Identifiable {
+    public var udid: String
+    public var token: String
+    public var owner: String
+    public var identity: AgentIdentity?
+    public var purpose: String?
+    public var pid: Int32
+    public var processStart: Double?
+    public var position: Int
+    public var enqueuedAt: Date
+    public var deadline: Date
+
+    public var id: String { token }
+    public var label: String { identity?.label ?? owner }
 }
 
 struct LeaseRegistry: Codable {
@@ -237,6 +255,30 @@ public final class LeaseStore: @unchecked Sendable {
         (try? withRegistry { $0.queues[udid]?.count ?? 0 }) ?? 0
     }
 
+    private static func queueEntries(udid: String, tickets: [LeaseTicket]) -> [LeaseQueueEntry] {
+        tickets.enumerated().map { index, t in
+            LeaseQueueEntry(udid: udid, token: t.token, owner: t.owner, identity: t.identity,
+                            purpose: t.purpose, pid: t.pid, processStart: t.processStart,
+                            position: index + 1, enqueuedAt: t.enqueuedAt, deadline: t.deadline)
+        }
+    }
+
+    public func queue(for udid: String) -> [LeaseQueueEntry] {
+        (try? withRegistry { reg in
+            Self.queueEntries(udid: udid, tickets: reg.queues[udid] ?? [])
+        }) ?? []
+    }
+
+    public func allQueues() -> [String: [LeaseQueueEntry]] {
+        (try? withRegistry { reg in
+            var out: [String: [LeaseQueueEntry]] = [:]
+            for (udid, tickets) in reg.queues where !tickets.isEmpty {
+                out[udid] = Self.queueEntries(udid: udid, tickets: tickets)
+            }
+            return out
+        }) ?? [:]
+    }
+
     public func poolDevices() -> [PoolDevice] {
         (try? withRegistry { Array($0.pool.values) }) ?? []
     }
@@ -299,16 +341,18 @@ public final class LeaseStore: @unchecked Sendable {
     }
 
     /// 기기를 빌린다. 이미 같은 주인(같은 pid·owner)이 빌린 기기면 그 임대를 늘려 돌려준다.
-    public func acquire(_ request: Request, cancel: CancellationFlag? = nil) throws -> DeviceLease {
+    public func acquire(_ request: Request, cancel: CancellationFlag? = nil, onWait: ((Int) -> Void)? = nil) throws -> DeviceLease {
         let token = UUID().uuidString.lowercased()
         let start = request.pid > 0 ? ProcessLiveness.startTime(of: request.pid) : nil
         let ttl = Self.clampTTL(request.ttl)
         let deadline = Date().addingTimeInterval(Self.clampWait(request.wait))
         var enqueued = false
+        var lastReportedPosition = 0
         defer {
             if enqueued { _ = try? withRegistry { $0.queues[request.udid]?.removeAll { $0.token == token } } }
         }
         while true {
+            var waitPosition: Int?
             let outcome: Result<DeviceLease, LeaseError>? = try withRegistry { reg in
                 if !request.ignoreProtection, let p = reg.protected[request.udid] { return .failure(.protected(p)) }
                 let now = Date()
@@ -328,8 +372,12 @@ public final class LeaseStore: @unchecked Sendable {
                         if !enqueued {
                             reg.queues[request.udid, default: []].append(LeaseTicket(
                                 token: token, owner: request.owner, pid: request.pid, processStart: start,
-                                enqueuedAt: now, deadline: deadline.addingTimeInterval(5)))
+                                enqueuedAt: now, deadline: deadline.addingTimeInterval(5),
+                                identity: request.identity, purpose: request.purpose))
                             enqueued = true
+                        }
+                        if let idx = reg.queues[request.udid]?.firstIndex(where: { $0.token == token }) {
+                            waitPosition = idx + 1
                         }
                         return nil
                     }
@@ -344,8 +392,12 @@ public final class LeaseStore: @unchecked Sendable {
                     if !enqueued {
                         reg.queues[request.udid, default: []].append(LeaseTicket(
                             token: token, owner: request.owner, pid: request.pid, processStart: start,
-                            enqueuedAt: now, deadline: deadline.addingTimeInterval(5)))
+                            enqueuedAt: now, deadline: deadline.addingTimeInterval(5),
+                            identity: request.identity, purpose: request.purpose))
                         enqueued = true
+                    }
+                    if let idx = reg.queues[request.udid]?.firstIndex(where: { $0.token == token }) {
+                        waitPosition = idx + 1
                     }
                     return nil
                 }
@@ -365,6 +417,10 @@ public final class LeaseStore: @unchecked Sendable {
             case .failure(let error):
                 throw error
             case nil:
+                if let pos = waitPosition, pos != lastReportedPosition {
+                    lastReportedPosition = pos
+                    onWait?(pos)
+                }
                 if cancel?.isCancelled == true {
                     throw LeaseError.busy(lease(for: request.udid) ?? DeviceLease(
                         udid: request.udid, token: "", owner: String(localized: "알 수 없음"), purpose: nil, kind: .agent, pid: 0, processStart: nil,
