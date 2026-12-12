@@ -81,10 +81,17 @@ public struct PhysicalDeviceInfo: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
+    /// 기기에 닿지 못했을 때 사람에게 확인시킬 것.
+    public static let reachabilityAdvice = "Check that the device is on and unlocked, connected by USB (or on the same Wi-Fi after USB pairing), "
+        + "trusts this Mac, and shows as connected in `xcrun devicectl list devices`; reconnect the cable or restart the device if not, then retry."
     case identifierRequired(String)
     case noSuchDevice(String)
     case notAllowed(UUID)
     case unavailable(String)
+    /// 시한 안에 기기에 닿지 못했다(멈춘 devicectl, 응답 없는 터널 등).
+    case unreachable(String)
+    /// devicectl이 기기에 묻기 전에 끝났다(인자 오류 등). 다시 물어도 같으므로 기다리지 않는다.
+    case invocationFailed(String)
     case locked
     case lockStateUnknown
     case lockedBeforeSend
@@ -102,6 +109,8 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
         case .noSuchDevice(let id): return "No such physical device: \(id)."
         case .notAllowed(let id): return "Device \(id.uuidString) is not allowed in this session. Allow this identifier first."
         case .unavailable(let d): return "Device not connected or unavailable: \(d)."
+        case .unreachable(let d): return "Device not reachable: \(d). \(Self.reachabilityAdvice)"
+        case .invocationFailed(let d): return "GestureHub could not run devicectl: \(d). Check the selected Xcode (xcode-select -p)."
         case .locked: return "Device is locked or requires a passcode. Unlock it yourself and retry; GestureHub never enters a passcode."
         case .lockStateUnknown: return "Cannot read the device lock state; input refused."
         case .lockedBeforeSend: return "Device became locked before the input was sent; nothing was sent. Unlock it yourself and retry."
@@ -375,25 +384,75 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
 
     // MARK: devicectl
 
+    /// devicectl 자체 `--timeout` 뒤에 더 기다리는 시간. 이 시간이 지나면 프로세스를 끝낸다.
+    static let devicectlGraceSeconds: Double = 10
+    /// devicectl은 `--timeout`이 5 미만이면 기기에 묻지도 않고 사용법 오류(exit 64)로 끝난다.
+    static let devicectlMinimumTimeout = 5
+
+    /// devicectl 명령줄과 벽시계 시한. 남은 시간이 5초 미만이어도 5초로 보낸다: 보내지 않으면 짧은 대기(러너 준비 확인 4초)가
+    /// 한 번도 기기에 닿지 못한다. 넘치는 시간은 몇 초이고, 벽시계 시한과 physical 호출 상한(60초)이 여전히 끝을 보장한다.
+    static func devicectlCommand(_ arguments: [String], json: String, timeoutSeconds: Int) -> (arguments: [String], wallClock: Double) {
+        let seconds = max(devicectlMinimumTimeout, timeoutSeconds)
+        return (["devicectl"] + arguments + ["--json-output", json, "--quiet", "--timeout", "\(seconds)"],
+                Double(seconds) + devicectlGraceSeconds)
+    }
+
     public static func runDevicectl(_ arguments: [String], timeoutSeconds: Int) throws -> [String: Any] {
         let json = FileManager.default.temporaryDirectory.appendingPathComponent("gesturehub-devicectl-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: json) }
+        let command = devicectlCommand(arguments, json: json.path, timeoutSeconds: timeoutSeconds)
         var failure: Error?
         do {
-            try Shell.run("/usr/bin/xcrun", ["devicectl"] + arguments
-                + ["--json-output", json.path, "--quiet", "--timeout", "\(timeoutSeconds)"])
+            // devicectl의 --timeout은 터널·CoreDeviceService 대기를 다 덮지 못한다. 벽시계 시한을 따로 둔다.
+            try Shell.run("/usr/bin/xcrun", command.arguments, timeout: command.wallClock)
+        } catch let timeout as ShellTimeout {
+            throw PhysicalDeviceError.unreachable("devicectl \(arguments.prefix(3).joined(separator: " ")) did not answer within "
+                + "\(Int(timeout.seconds.rounded())) seconds and was stopped")
         } catch { failure = error }
         let root = (try? Data(contentsOf: json)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-        if let failure {
-            let detail = (root?["error"] as? [String: Any]).flatMap { $0["userInfo"] as? [String: Any] }
-                .flatMap { ($0["NSLocalizedDescription"] as? [String: Any])?["string"] as? String }
-            throw PhysicalDeviceError.commandFailed("devicectl \(arguments.prefix(3).joined(separator: " ")) failed: "
-                + (detail ?? failure.localizedDescription))
-        }
+        if let failure { throw devicectlFailure(arguments, failure: failure, output: root) }
         guard let result = root?["result"] as? [String: Any] else {
             throw PhysicalDeviceError.commandFailed("devicectl \(arguments.prefix(3).joined(separator: " ")) returned no result.")
         }
         return result
+    }
+
+    /// devicectl이 실패했다. JSON 출력이 없으면 기기에 묻기 전에 끝난 것(인자·사용법 오류, 실행 실패)이므로 따로 알린다.
+    static func devicectlFailure(_ arguments: [String], failure: Error, output root: [String: Any]?) -> PhysicalDeviceError {
+        let label = "devicectl \(arguments.prefix(3).joined(separator: " "))"
+        guard let root else { return .invocationFailed("\(label) did not run: \(failure.localizedDescription.prefix(300))") }
+        let chain = errorChain(root["error"] as? [String: Any])
+        let codes = chain.compactMap { e in e.domain.map { "\($0) \(e.code.map(String.init) ?? "?")" } }
+        let text = "\(label) failed: " + (chain.first?.text ?? failure.localizedDescription)
+            + (codes.isEmpty ? "" : " (\(codes.joined(separator: " → ")))")
+        // 도메인·코드를 먼저 본다. 문구는 Xcode마다 달라질 수 있어 보조로만 쓴다. 분류하지 못하면 원문을 그대로 보인다.
+        let byCode = chain.contains { e in connectionErrorCodes.contains { $0.domain == e.domain && $0.code == e.code } }
+        let byText = chain.contains { e in
+            let t = e.text?.lowercased() ?? ""
+            return connectionErrorPhrases.contains { t.contains($0) }
+        }
+        return byCode || byText ? .unreachable(text) : .commandFailed(text)
+    }
+
+    /// 기기에 닿지 못했음을 뜻하는 devicectl 오류(현장 확인: 연결이 끊긴 기기 → CoreDeviceError 1011).
+    static let connectionErrorCodes: [(domain: String, code: Int)] = [
+        ("com.apple.dt.CoreDeviceError", 1011),  // This device is not currently reachable.
+        ("NSPOSIXErrorDomain", Int(ETIMEDOUT)),
+    ]
+    /// 코드를 모르는 연결 오류의 문구(현장 확인: Wi-Fi가 끊긴 iPhone에서 devicectl이 낸 문구).
+    static let connectionErrorPhrases = ["could not be established", "not currently reachable", "timed out"]
+
+    /// devicectl JSON `error`와 `NSUnderlyingError`를 바깥부터 펼친다.
+    static func errorChain(_ error: [String: Any]?) -> [(domain: String?, code: Int?, text: String?)] {
+        var chain: [(domain: String?, code: Int?, text: String?)] = []
+        var current = error
+        while let e = current, chain.count < 8 {
+            let info = e["userInfo"] as? [String: Any]
+            chain.append((e["domain"] as? String, (e["code"] as? NSNumber)?.intValue,
+                          (info?["NSLocalizedDescription"] as? [String: Any])?["string"] as? String))
+            current = (info?["NSUnderlyingError"] as? [String: Any])?["error"] as? [String: Any]
+        }
+        return chain
     }
 
     /// `devicectl list devices --json-output` 전체 JSON을 읽는다. 실기기 iPhone·iPad·Apple Watch만 남긴다.

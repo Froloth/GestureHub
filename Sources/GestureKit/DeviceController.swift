@@ -401,8 +401,9 @@ public enum Shell {
         return FileManager.default.isExecutableFile(atPath: resolved) ? resolved : "/Applications/Xcode.app/Contents/Developer/usr/bin/simctl"
     }()
 
+    /// `timeout`(초)이 지나도 끝나지 않으면 SIGTERM, 2초 뒤 SIGKILL로 끝내고 `ShellTimeout`을 던진다.
     @discardableResult
-    public static func run(_ path: String, _ args: [String], input: Data? = nil) throws -> String {
+    public static func run(_ path: String, _ args: [String], input: Data? = nil, timeout: Double? = nil) throws -> String {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: path)
         task.arguments = args
@@ -422,9 +423,19 @@ public enum Shell {
             inPipe.fileHandleForWriting.write(input)
             try? inPipe.fileHandleForWriting.close()
         }
-        let outData = out.fileHandleForReading.readDataToEndOfFile()
-        let errData = err.fileHandleForReading.readDataToEndOfFile()
+        // 두 파이프를 따로 읽는다. 한쪽 버퍼가 차서 자식이 멈추는 일을 막는다.
+        let outBox = ShellBox(), errBox = ShellBox(), reads = DispatchGroup()
+        for (pipe, box) in [(out, outBox), (err, errBox)] {
+            DispatchQueue.global(qos: .userInitiated).async(group: reads) { box.data = pipe.fileHandleForReading.readDataToEndOfFile() }
+        }
+        if let timeout, reads.wait(timeout: .now() + max(0, timeout)) == .timedOut {
+            // 손자 프로세스가 파이프를 쥐고 있을 수 있으므로 읽기 완료는 기다리지 않는다.
+            terminate(task, grace: 2)
+            throw ShellTimeout(command: ([path] + args).joined(separator: " "), seconds: timeout)
+        }
+        reads.wait()
         task.waitUntilExit()
+        let outData = outBox.data, errData = errBox.data
         let output = String(decoding: outData, as: UTF8.self)
         guard task.terminationStatus == 0 else {
             let message = String(decoding: errData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -432,4 +443,24 @@ public enum Shell {
         }
         return output
     }
+
+    /// SIGTERM을 보내고 `grace`초 안에 끝나지 않으면 SIGKILL을 보낸다. 끝없이 기다리지 않는다.
+    public static func terminate(_ process: Process, grace: Double) {
+        guard process.isRunning else { return }
+        process.terminate()
+        let end = Date().addingTimeInterval(grace)
+        while process.isRunning && Date() < end { Thread.sleep(forTimeInterval: 0.05) }
+        if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+        let killed = Date().addingTimeInterval(1)
+        while process.isRunning && Date() < killed { Thread.sleep(forTimeInterval: 0.02) }
+    }
 }
+
+/// `Shell.run`이 시한 안에 끝나지 않았다.
+public struct ShellTimeout: LocalizedError, Equatable, Sendable {
+    public let command: String
+    public let seconds: Double
+    public var errorDescription: String? { "\(command.prefix(200)) did not finish within \(Int(seconds.rounded())) seconds and was stopped." }
+}
+
+private final class ShellBox: @unchecked Sendable { var data = Data() }

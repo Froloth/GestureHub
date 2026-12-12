@@ -352,15 +352,25 @@ public final class ContainerFileTransport: PhysicalXCTestTransport {
     public func receive(sequence: UInt64, deadline: Double) throws -> Data? {
         let local = work.appendingPathComponent("reply-\(sequence)-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: local) }
+        var unreachable: PhysicalDeviceError?
         repeat {
             // 러너가 아직 쓰지 않았으면 devicectl이 실패한다. 시한까지 다시 묻는다.
-            if (try? devicectl(["device", "copy", "from"] + domain()
-                + ["--source", "\(remoteDirectory)/reply-\(sequence)", "--destination", local.path], seconds(until: deadline))) != nil,
-               let data = try? Data(contentsOf: local), !data.isEmpty {
-                return data
-            }
+            // devicectl이 돌지 못했으면(인자 오류) 바로 알리고, 기기에 닿지 못했으면 시한까지 다시 물은 뒤 그 오류를 알린다.
+            do {
+                _ = try devicectl(["device", "copy", "from"] + domain()
+                    + ["--source", "\(remoteDirectory)/reply-\(sequence)", "--destination", local.path], seconds(until: deadline))
+                if let data = try? Data(contentsOf: local), !data.isEmpty { return data }
+                unreachable = nil
+            } catch let error as PhysicalDeviceError {
+                switch error {
+                case .invocationFailed: throw error
+                case .unreachable: unreachable = error
+                default: unreachable = nil
+                }
+            } catch { unreachable = nil }
             Thread.sleep(forTimeInterval: pollInterval)
         } while PhysicalClock.now < deadline
+        if let unreachable { throw unreachable }
         return nil
     }
 
@@ -676,12 +686,14 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
             (process.standardOutput, process.standardError, process.standardInput) = (log, log, FileHandle.nullDevice)
             try process.run()
             launchedProcess = process
+            PhysicalRunnerProcesses.shared.add(process)
             return try PhysicalXCTestSession(device: allowed, sessionID: session, key: key, target: target, transport: transport,
                                              accessCheck: access, process: process, work: work, configuration: config,
                                              startupLimit: files ? 240 : 90, commandWait: files ? 45 : 20)
         } catch {
-            if let launchedProcess, launchedProcess.isRunning {
-                launchedProcess.terminate()
+            if let launchedProcess {
+                Shell.terminate(launchedProcess, grace: 2)
+                PhysicalRunnerProcesses.shared.remove(launchedProcess)
             }
             try? fm.removeItem(at: work)
             try? fm.removeItem(at: config)
@@ -845,15 +857,34 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
                 clean = !process.isRunning && process.terminationReason == .exit && process.terminationStatus == 0
             }
             interrupt()
-            waitForExit(2)
-            if let process {
-                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
-                process.waitUntilExit()
-            }
+            // waitUntilExit()는 기기에 닿지 못해 멈춘 xcodebuild를 끝없이 기다릴 수 있다. 시한을 둔다.
+            if let process { Shell.terminate(process, grace: 2); PhysicalRunnerProcesses.shared.remove(process) }
             cleaned = true
             if let configuration { try? FileManager.default.removeItem(at: configuration) }
             if let work { try? FileManager.default.removeItem(at: work) }
             return clean
+        }
+    }
+}
+
+/// GestureHub가 띄운 xcodebuild 러너 프로세스. 세션 정리가 멈췄을 때 이것만 끝낸다.
+final class PhysicalRunnerProcesses: @unchecked Sendable {
+    static let shared = PhysicalRunnerProcesses()
+    private let lock = NSLock()
+    private var processes: [ObjectIdentifier: Process] = [:]
+
+    func add(_ process: Process) { lock.withLock { processes[ObjectIdentifier(process)] = process } }
+    func remove(_ process: Process) { _ = lock.withLock { processes.removeValue(forKey: ObjectIdentifier(process)) } }
+    var running: [Process] { lock.withLock { processes.values.filter(\.isRunning) } }
+
+    /// 아직 실행 중인 러너를 모두 끝낸다. 끝낸 프로세스 ID를 돌려준다.
+    @discardableResult
+    func terminateAll(grace: Double = 2) -> [Int32] {
+        let list = lock.withLock { () -> [Process] in defer { processes.removeAll() }; return Array(processes.values) }
+        return list.filter(\.isRunning).map { p in
+            let pid = p.processIdentifier
+            Shell.terminate(p, grace: grace)
+            return pid
         }
     }
 }
