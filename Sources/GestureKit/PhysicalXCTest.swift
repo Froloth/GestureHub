@@ -352,21 +352,25 @@ public final class ContainerFileTransport: PhysicalXCTestTransport {
     public func receive(sequence: UInt64, deadline: Double) throws -> Data? {
         let local = work.appendingPathComponent("reply-\(sequence)-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: local) }
+        var unreachable: PhysicalDeviceError?
         repeat {
             // 러너가 아직 쓰지 않았으면 devicectl이 실패한다. 시한까지 다시 묻는다.
-            // 다만 devicectl이 돌지 못했거나(인자 오류) 기기가 응답하지 않으면 "아직 없음"으로 가리지 않고 바로 알린다.
+            // devicectl이 돌지 못했으면(인자 오류) 바로 알리고, 기기에 닿지 못했으면 시한까지 다시 물은 뒤 그 오류를 알린다.
             do {
                 _ = try devicectl(["device", "copy", "from"] + domain()
                     + ["--source", "\(remoteDirectory)/reply-\(sequence)", "--destination", local.path], seconds(until: deadline))
                 if let data = try? Data(contentsOf: local), !data.isEmpty { return data }
+                unreachable = nil
             } catch let error as PhysicalDeviceError {
                 switch error {
-                case .invocationFailed, .unreachable: throw error
-                default: break
+                case .invocationFailed: throw error
+                case .unreachable: unreachable = error
+                default: unreachable = nil
                 }
-            } catch {}
+            } catch { unreachable = nil }
             Thread.sleep(forTimeInterval: pollInterval)
         } while PhysicalClock.now < deadline
+        if let unreachable { throw unreachable }
         return nil
     }
 

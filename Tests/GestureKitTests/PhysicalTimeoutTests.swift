@@ -202,3 +202,54 @@ private func fileTransport(_ devicectl: @escaping PhysicalDeviceManager.DeviceCt
     #expect(try transport.receive(sequence: 0, deadline: PhysicalClock.now + 0.3) == nil)
     #expect(Date().timeIntervalSince(start) >= 0.3)
 }
+
+// MARK: - devicectl connection errors read as "Device not reachable"
+
+private func devicectlError(_ domain: String?, _ code: Int?, _ text: String, underlying: [String: Any]? = nil) -> [String: Any] {
+    var info: [String: Any] = ["NSLocalizedDescription": ["string": text]]
+    if let underlying { info["NSUnderlyingError"] = ["error": underlying] }
+    var e: [String: Any] = ["userInfo": info]
+    if let domain { e["domain"] = domain }
+    if let code { e["code"] = code }
+    return e
+}
+
+@Test func devicectlConnectionErrorsBecomeUnreachableWithTheOriginalText() {
+    let args = ["device", "capture", "screenshot"]
+    // 도메인·코드로 분류한다(연결이 끊긴 기기에서 devicectl이 낸 실제 값).
+    let byCode = PhysicalDeviceManager.devicectlFailure(args, failure: GestureHubError("exit 1"), output: [
+        "error": devicectlError("com.apple.dt.CoreDeviceError", 1011, "This device is not currently reachable."),
+    ])
+    #expect(byCode == .unreachable("devicectl device capture screenshot failed: This device is not currently reachable. (com.apple.dt.CoreDeviceError 1011)"))
+    #expect(byCode.localizedDescription.hasPrefix("Device not reachable: "))
+    #expect(byCode.localizedDescription.contains("xcrun devicectl list devices"))
+
+    // 바깥 오류는 모르는 코드여도 안쪽 오류(시한)로 분류한다.
+    let nested = PhysicalDeviceManager.devicectlFailure(args, failure: GestureHubError("exit 1"), output: [
+        "error": devicectlError("com.apple.dt.CoreDeviceError", 4, "The operation couldn't be completed.",
+                                underlying: devicectlError("NSPOSIXErrorDomain", Int(ETIMEDOUT), "Operation timed out")),
+    ])
+    guard case .unreachable(let nestedText) = nested else { Issue.record("got \(nested)"); return }
+    #expect(nestedText.contains("com.apple.dt.CoreDeviceError 4 → NSPOSIXErrorDomain 60"))
+
+    // 코드가 없으면 문구로 분류한다(Wi-Fi가 끊긴 iPhone에서 본 문구).
+    for text in ["A connection to a remote process could not be established.", "A connection to this device could not be established."] {
+        let byText = PhysicalDeviceManager.devicectlFailure(args, failure: GestureHubError("exit 1"), output: ["error": devicectlError(nil, nil, text)])
+        #expect(byText == .unreachable("devicectl device capture screenshot failed: \(text)"))
+    }
+
+    // 분류하지 못한 오류는 원문과 코드를 그대로 보인다.
+    let other = PhysicalDeviceManager.devicectlFailure(args, failure: GestureHubError("exit 1"), output: [
+        "error": devicectlError("com.apple.dt.CoreDeviceError", 1000, "The specified device was not found."),
+    ])
+    #expect(other == .commandFailed("devicectl device capture screenshot failed: The specified device was not found. (com.apple.dt.CoreDeviceError 1000)"))
+}
+
+@Test func fileTransportRetriesUnreachableUntilTheDeadlineThenReportsIt() throws {
+    let transport = try fileTransport { _, _ in throw PhysicalDeviceError.unreachable("copy failed") }
+    let start = Date()
+    #expect(throws: PhysicalDeviceError.unreachable("copy failed")) {
+        _ = try transport.receive(sequence: 0, deadline: PhysicalClock.now + 0.3)
+    }
+    #expect(Date().timeIntervalSince(start) >= 0.3)
+}

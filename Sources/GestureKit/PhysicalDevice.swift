@@ -421,9 +421,38 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
     static func devicectlFailure(_ arguments: [String], failure: Error, output root: [String: Any]?) -> PhysicalDeviceError {
         let label = "devicectl \(arguments.prefix(3).joined(separator: " "))"
         guard let root else { return .invocationFailed("\(label) did not run: \(failure.localizedDescription.prefix(300))") }
-        let detail = (root["error"] as? [String: Any]).flatMap { $0["userInfo"] as? [String: Any] }
-            .flatMap { ($0["NSLocalizedDescription"] as? [String: Any])?["string"] as? String }
-        return .commandFailed("\(label) failed: " + (detail ?? failure.localizedDescription))
+        let chain = errorChain(root["error"] as? [String: Any])
+        let codes = chain.compactMap { e in e.domain.map { "\($0) \(e.code.map(String.init) ?? "?")" } }
+        let text = "\(label) failed: " + (chain.first?.text ?? failure.localizedDescription)
+            + (codes.isEmpty ? "" : " (\(codes.joined(separator: " → ")))")
+        // 도메인·코드를 먼저 본다. 문구는 Xcode마다 달라질 수 있어 보조로만 쓴다. 분류하지 못하면 원문을 그대로 보인다.
+        let byCode = chain.contains { e in connectionErrorCodes.contains { $0.domain == e.domain && $0.code == e.code } }
+        let byText = chain.contains { e in
+            let t = e.text?.lowercased() ?? ""
+            return connectionErrorPhrases.contains { t.contains($0) }
+        }
+        return byCode || byText ? .unreachable(text) : .commandFailed(text)
+    }
+
+    /// 기기에 닿지 못했음을 뜻하는 devicectl 오류(현장 확인: 연결이 끊긴 기기 → CoreDeviceError 1011).
+    static let connectionErrorCodes: [(domain: String, code: Int)] = [
+        ("com.apple.dt.CoreDeviceError", 1011),  // This device is not currently reachable.
+        ("NSPOSIXErrorDomain", Int(ETIMEDOUT)),
+    ]
+    /// 코드를 모르는 연결 오류의 문구(현장 확인: Wi-Fi가 끊긴 iPhone에서 devicectl이 낸 문구).
+    static let connectionErrorPhrases = ["could not be established", "not currently reachable", "timed out"]
+
+    /// devicectl JSON `error`와 `NSUnderlyingError`를 바깥부터 펼친다.
+    static func errorChain(_ error: [String: Any]?) -> [(domain: String?, code: Int?, text: String?)] {
+        var chain: [(domain: String?, code: Int?, text: String?)] = []
+        var current = error
+        while let e = current, chain.count < 8 {
+            let info = e["userInfo"] as? [String: Any]
+            chain.append((e["domain"] as? String, (e["code"] as? NSNumber)?.intValue,
+                          (info?["NSLocalizedDescription"] as? [String: Any])?["string"] as? String))
+            current = (info?["NSUnderlyingError"] as? [String: Any])?["error"] as? [String: Any]
+        }
+        return chain
     }
 
     /// `devicectl list devices --json-output` 전체 JSON을 읽는다. 실기기 iPhone·iPad·Apple Watch만 남긴다.
