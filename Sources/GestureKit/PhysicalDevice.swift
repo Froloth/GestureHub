@@ -81,10 +81,15 @@ public struct PhysicalDeviceInfo: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
+    /// 기기에 닿지 못했을 때 사람에게 확인시킬 것.
+    public static let reachabilityAdvice = "Check that the device is on and unlocked, connected by USB (or on the same Wi-Fi after USB pairing), "
+        + "trusts this Mac, and shows as connected in `xcrun devicectl list devices`; reconnect the cable or restart the device if not, then retry."
     case identifierRequired(String)
     case noSuchDevice(String)
     case notAllowed(UUID)
     case unavailable(String)
+    /// 시한 안에 기기에 닿지 못했다(멈춘 devicectl, 응답 없는 터널 등).
+    case unreachable(String)
     case locked
     case lockStateUnknown
     case lockedBeforeSend
@@ -102,6 +107,7 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
         case .noSuchDevice(let id): return "No such physical device: \(id)."
         case .notAllowed(let id): return "Device \(id.uuidString) is not allowed in this session. Allow this identifier first."
         case .unavailable(let d): return "Device not connected or unavailable: \(d)."
+        case .unreachable(let d): return "Device not reachable: \(d). \(Self.reachabilityAdvice)"
         case .locked: return "Device is locked or requires a passcode. Unlock it yourself and retry; GestureHub never enters a passcode."
         case .lockStateUnknown: return "Cannot read the device lock state; input refused."
         case .lockedBeforeSend: return "Device became locked before the input was sent; nothing was sent. Unlock it yourself and retry."
@@ -375,13 +381,21 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
 
     // MARK: devicectl
 
+    /// devicectl 자체 `--timeout` 뒤에 더 기다리는 시간. 이 시간이 지나면 프로세스를 끝낸다.
+    static let devicectlGraceSeconds: Double = 10
+
     public static func runDevicectl(_ arguments: [String], timeoutSeconds: Int) throws -> [String: Any] {
         let json = FileManager.default.temporaryDirectory.appendingPathComponent("gesturehub-devicectl-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: json) }
         var failure: Error?
         do {
+            // devicectl의 --timeout은 터널·CoreDeviceService 대기를 다 덮지 못한다. 벽시계 시한을 따로 둔다.
             try Shell.run("/usr/bin/xcrun", ["devicectl"] + arguments
-                + ["--json-output", json.path, "--quiet", "--timeout", "\(timeoutSeconds)"])
+                + ["--json-output", json.path, "--quiet", "--timeout", "\(timeoutSeconds)"],
+                timeout: Double(timeoutSeconds) + devicectlGraceSeconds)
+        } catch let timeout as ShellTimeout {
+            throw PhysicalDeviceError.unreachable("devicectl \(arguments.prefix(3).joined(separator: " ")) did not answer within "
+                + "\(Int(timeout.seconds.rounded())) seconds and was stopped")
         } catch { failure = error }
         let root = (try? Data(contentsOf: json)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
         if let failure {

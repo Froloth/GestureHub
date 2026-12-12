@@ -65,6 +65,7 @@ Match on the text the server returns (Korean lease messages and English tool mes
 | `AX unavailable` | Retry once; the front app may be launching. Fall back to a screenshot |
 | `action must be one of` | Use an action from the list in the message |
 | `is required` (for example `x is required`) | Add the named argument. `vision_zoom` and `vision_hover` need `x` and `y` |
+| `Device not reachable` | The physical device did not answer in time. Stop physical calls and ask a person to check what the message lists; retry after `physical` `list` shows it connected. If it says `delivery is unconfirmed`, check the screen before repeating input |
 
 Other failures (SpringBoard crash loops, simulators that shut down together, a dropped first `type`): see
 [known-issues](references/known-issues.md).

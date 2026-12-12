@@ -37,10 +37,13 @@ public final class GestureMCPServer: @unchecked Sendable {
 
     // Physical devices: one manager and one XCTest session per device for the whole MCP session.
     private let physicalQueue = DispatchQueue(label: "gesturehub.mcp.physical")
+    /// Bounds every `physical` call; a call that overran refuses the next ones until it returns.
+    private let physicalGate: PhysicalCallGate
+    private let physicalDevicectl: PhysicalDeviceManager.DeviceCtl?
     /// The one physical device this session allowed (`physical allow`). WebInspector device actions also check it.
     let physicalAllowance: PhysicalDeviceAllowanceStore
     private lazy var physical: PhysicalDeviceManager = {
-        let manager = PhysicalDeviceManager(allowance: physicalAllowance)
+        let manager = PhysicalDeviceManager(allowance: physicalAllowance, devicectl: physicalDevicectl)
         manager.allowance.onRelease = { [weak self] id in
             guard let self else { return }
             if let session = self.xctestSessions.removeValue(forKey: id) {
@@ -56,11 +59,15 @@ public final class GestureMCPServer: @unchecked Sendable {
     ///   - budget, budgetDevices: injected by tests; default to the live inspector and the simulator hub.
     ///   - webInspector: injected by tests; defaults to `WebInspectorClient()`.
     ///   - physicalAllowance: the session's physical-device allowlist (shared with the `physical` tool).
+    ///   - physicalDevicectl, physicalCallLimit: injected by tests; default to the real devicectl and
+    ///     `PhysicalCallGate.defaultLimit` seconds per `physical` call.
     public init(hub: SimulatorHub?, owner: String, legacyTools: Bool = false, store: LeaseStore = .shared,
                 identity: AgentIdentity = .detectedFromEnvironment(), output: ((Data) -> Void)? = nil,
                 budget: SimulatorBudgetInspector? = nil, budgetDevices: (() throws -> [SimulatorBudgetDevice])? = nil,
                 webInspector: WebInspectorBackend? = nil,
-                physicalAllowance: PhysicalDeviceAllowanceStore = PhysicalDeviceAllowanceStore()) {
+                physicalAllowance: PhysicalDeviceAllowanceStore = PhysicalDeviceAllowanceStore(),
+                physicalDevicectl: PhysicalDeviceManager.DeviceCtl? = nil,
+                physicalCallLimit: Double = PhysicalCallGate.defaultLimit) {
         self.hubStorage = hub
         self.owner = owner
         self.legacyTools = legacyTools
@@ -73,6 +80,8 @@ public final class GestureMCPServer: @unchecked Sendable {
         self.budgetDevices = budgetDevices
         self.webInspector = webInspector ?? WebInspectorClient()
         self.physicalAllowance = physicalAllowance
+        self.physicalDevicectl = physicalDevicectl
+        self.physicalGate = PhysicalCallGate(queue: physicalQueue, limit: physicalCallLimit)
         self.write = output ?? { try? FileHandle.standardOutput.write(contentsOf: $0) }
     }
 
@@ -599,7 +608,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         case "app": output = try appTool(action, args)
         case "library": output = try libraryTool(action, args)
         case "webinspector": output = try webInspectorTool(action, args)
-        case "physical": output = try onPhysicalQueue { try self.physicalTool(action, args) }
+        case "physical": output = try physicalGate.run(action) { try self.physicalTool(action, args) }
         default: throw GestureHubError("Unknown tool: \(name). Tools: device, gesture, input, inspect, app, library, webinspector, physical")
         }
         // Surface handoff requests and FIFO queue waiters to the holder on simulator calls; device tool results embed them already.
@@ -1157,17 +1166,13 @@ public final class GestureMCPServer: @unchecked Sendable {
 
     // MARK: - Physical devices (always off the main thread)
 
-    /// Runs `body` on the physical serial queue. Off the main thread it waits on a semaphore; on the main thread it
-    /// keeps the main run loop turning instead (CoreDevice finishes its init on the main queue).
-    func onPhysicalQueue<T>(_ body: @escaping () throws -> T) throws -> T {
-        try Self.offMain(queue: physicalQueue, body)
-    }
-
     /// Runs `body` on `queue` and waits for it. On the main thread the wait turns the main run loop (default mode), so run loop
     /// sources and, at top level, main-queue blocks keep running; it never blocks main on a bare semaphore.
     /// Note: when the caller is itself inside a main-queue block, CF does not drain the main dispatch queue re-entrantly, so a
     /// body that waits on `DispatchQueue.main` work from there can still stall; call it from top level or a background thread.
-    public static func offMain<T>(queue: DispatchQueue = .global(qos: .userInitiated), _ body: @escaping () throws -> T) throws -> T {
+    /// With `timeout` (seconds) it throws `GestureMCPTimedOut` when `body` has not returned by then; `body` keeps running.
+    public static func offMain<T>(queue: DispatchQueue = .global(qos: .userInitiated), timeout: Double? = nil,
+                                  _ body: @escaping () throws -> T) throws -> T {
         let box = GestureMCPBox<Result<T, Error>>()
         let done = DispatchSemaphore(value: 0)
         queue.async {
@@ -1178,11 +1183,15 @@ public final class GestureMCPServer: @unchecked Sendable {
             let keepAlive = Timer(timeInterval: 3600, repeats: true) { _ in }
             RunLoop.main.add(keepAlive, forMode: .default)
             defer { keepAlive.invalidate() }
+            let deadline = timeout.map { Date(timeIntervalSinceNow: $0) }
             while done.wait(timeout: .now()) == .timedOut {
+                if let deadline, Date() >= deadline { throw GestureMCPTimedOut(seconds: timeout ?? 0) }
                 if !RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05)) {
                     Thread.sleep(forTimeInterval: 0.01)
                 }
             }
+        } else if let timeout {
+            guard done.wait(timeout: .now() + max(0, timeout)) == .success else { throw GestureMCPTimedOut(seconds: timeout) }
         } else {
             done.wait()
         }
@@ -1300,10 +1309,15 @@ public final class GestureMCPServer: @unchecked Sendable {
     }
 
     private func stopPhysicalSessions() {
-        _ = try? onPhysicalQueue {
-            let sessions = Array(self.xctestSessions.values)
-            self.xctestSessions.removeAll()
-            sessions.forEach { $0.stop() }
+        do {
+            try physicalGate.run("shutdown") {
+                let sessions = Array(self.xctestSessions.values)
+                self.xctestSessions.removeAll()
+                sessions.forEach { $0.stop() }
+            }
+        } catch {
+            // A stuck physical call holds the queue: end the xcodebuild runners this process launched, and nothing else.
+            PhysicalRunnerProcesses.shared.terminateAll()
         }
     }
 
@@ -1801,4 +1815,50 @@ final class GestureMCPFlag: @unchecked Sendable {
 
 final class GestureMCPBox<T>: @unchecked Sendable {
     var value: T?
+}
+
+/// `GestureMCPServer.offMain(timeout:)` gave up waiting; the body may still be running.
+public struct GestureMCPTimedOut: Error, Sendable { public let seconds: Double }
+
+/// Runs `physical` calls one at a time on `queue` and never waits longer than `limit` seconds for one.
+/// A call that overran keeps running (CoreDevice and devicectl cannot be cancelled safely), so until it returns the next
+/// calls are refused at once instead of queueing behind it.
+public final class PhysicalCallGate: @unchecked Sendable {
+    /// Seconds. Longer than the slowest healthy call (XCTest over devicectl files, about 45 s), well under client timeouts.
+    public static let defaultLimit: Double = 60
+    static let inputActions: Set<String> = ["tap", "swipe", "button", "type", "xctest_tap", "xctest_type", "xctest_activate"]
+
+    let queue: DispatchQueue
+    let limit: Double
+    private let lock = NSLock()
+    private var stuck: (action: String, since: Date, token: GestureMCPFlag)?
+
+    init(queue: DispatchQueue, limit: Double) {
+        self.queue = queue
+        self.limit = limit
+    }
+
+    func run<T>(_ action: String, _ body: @escaping () throws -> T) throws -> T {
+        if let s = lock.withLock({ stuck }) {
+            throw PhysicalDeviceError.unreachable("an earlier physical \(s.action) call is still waiting on the device after "
+                + "\(Int(-s.since.timeIntervalSinceNow)) seconds, so this call was refused")
+        }
+        let finished = GestureMCPFlag(), started = Date()
+        do {
+            return try GestureMCPServer.offMain(queue: queue, timeout: limit) {
+                defer {
+                    self.lock.withLock {
+                        finished.set()
+                        if self.stuck?.token === finished { self.stuck = nil }
+                    }
+                }
+                return try body()
+            }
+        } catch is GestureMCPTimedOut {
+            lock.withLock { if !finished.isSet { stuck = (action, started, finished) } }
+            let input = Self.inputActions.contains(action)
+                ? "; delivery is unconfirmed, so check the screen before repeating the input" : ""
+            throw PhysicalDeviceError.unreachable("physical \(action) did not finish within \(Int(limit)) seconds\(input)")
+        }
+    }
 }
