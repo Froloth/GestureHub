@@ -354,11 +354,17 @@ public final class ContainerFileTransport: PhysicalXCTestTransport {
         defer { try? FileManager.default.removeItem(at: local) }
         repeat {
             // 러너가 아직 쓰지 않았으면 devicectl이 실패한다. 시한까지 다시 묻는다.
-            if (try? devicectl(["device", "copy", "from"] + domain()
-                + ["--source", "\(remoteDirectory)/reply-\(sequence)", "--destination", local.path], seconds(until: deadline))) != nil,
-               let data = try? Data(contentsOf: local), !data.isEmpty {
-                return data
-            }
+            // 다만 devicectl이 돌지 못했거나(인자 오류) 기기가 응답하지 않으면 "아직 없음"으로 가리지 않고 바로 알린다.
+            do {
+                _ = try devicectl(["device", "copy", "from"] + domain()
+                    + ["--source", "\(remoteDirectory)/reply-\(sequence)", "--destination", local.path], seconds(until: deadline))
+                if let data = try? Data(contentsOf: local), !data.isEmpty { return data }
+            } catch let error as PhysicalDeviceError {
+                switch error {
+                case .invocationFailed, .unreachable: throw error
+                default: break
+                }
+            } catch {}
             Thread.sleep(forTimeInterval: pollInterval)
         } while PhysicalClock.now < deadline
         return nil

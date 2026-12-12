@@ -158,3 +158,47 @@ private final class IdleTransport: PhysicalXCTestTransport {
     #expect(!process.isRunning)
     #expect(PhysicalRunnerProcesses.shared.running.allSatisfy { $0 !== process })
 }
+
+// MARK: - devicectl minimum timeout and invocation errors
+
+@Test func devicectlNeverGetsATimeoutBelowFiveSeconds() {
+    // devicectl은 --timeout 5 미만을 사용법 오류(exit 64)로 거절한다. 러너 준비 확인은 4초를 넘겼다.
+    let short = PhysicalDeviceManager.devicectlCommand(["device", "copy", "from"], json: "out.json", timeoutSeconds: 4)
+    #expect(Array(short.arguments.suffix(2)) == ["--timeout", "5"])
+    #expect(short.wallClock == 15)
+    let long = PhysicalDeviceManager.devicectlCommand(["list", "devices"], json: "out.json", timeoutSeconds: 15)
+    #expect(Array(long.arguments.suffix(2)) == ["--timeout", "15"])
+    #expect(long.wallClock == 25)
+}
+
+@Test func devicectlFailureWithoutJSONIsAnInvocationError() {
+    let usage = PhysicalDeviceManager.devicectlFailure(["device", "copy", "from"], failure: GestureHubError("exit 64"), output: nil)
+    guard case .invocationFailed = usage else { Issue.record("got \(usage)"); return }
+    let device = PhysicalDeviceManager.devicectlFailure(["device", "copy", "from"], failure: GestureHubError("exit 1"), output: [
+        "error": ["userInfo": ["NSLocalizedDescription": ["string": "The file does not exist."]]],
+    ])
+    #expect(device == .commandFailed("devicectl device copy from failed: The file does not exist."))
+}
+
+private func fileTransport(_ devicectl: @escaping PhysicalDeviceManager.DeviceCtl) throws -> ContainerFileTransport {
+    let work = FileManager.default.temporaryDirectory.appendingPathComponent("gesturehub-timeout-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+    return ContainerFileTransport(deviceID: UUID(), bundleID: "com.example.runner", session: UUID(), workDirectory: work,
+                                  devicectl: devicectl, pollInterval: 0.05)
+}
+
+@Test func fileTransportSurfacesDevicectlInvocationErrorsAtOnce() throws {
+    let transport = try fileTransport { _, _ in throw PhysicalDeviceError.invocationFailed("usage error") }
+    let start = Date()
+    #expect(throws: PhysicalDeviceError.invocationFailed("usage error")) {
+        _ = try transport.receive(sequence: 0, deadline: PhysicalClock.now + 5)
+    }
+    #expect(Date().timeIntervalSince(start) < 1)
+}
+
+@Test func fileTransportKeepsPollingWhileTheReplyIsMissing() throws {
+    let transport = try fileTransport { _, _ in throw PhysicalDeviceError.commandFailed("The file does not exist.") }
+    let start = Date()
+    #expect(try transport.receive(sequence: 0, deadline: PhysicalClock.now + 0.3) == nil)
+    #expect(Date().timeIntervalSince(start) >= 0.3)
+}
