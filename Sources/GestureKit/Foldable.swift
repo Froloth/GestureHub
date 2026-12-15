@@ -65,8 +65,9 @@ extension DeviceController {
     /// 펼침(openFlat)에서는 닫힘 구간이 0~0.47이지만, 108°의 반쯤 펼침에서는 0~0.30, 56°에서는 0~0.16으로 줄어든다.
     /// 그래서 180°에서 108°, 56°로 조금씩 접으면 안쪽 화면이 켜진 채로 있고, 180°에서 56°로 한 번에 접으면 바깥 화면으로 바뀐다
     /// (iOS 27.1 SpringBoard 로그 "prepare pose before"로 확인). 각도로 짐작하지 않고, 전환이 끝나 한 화면만 켜질 때까지 본다.
-    public func setHinge(position: Double, duration: Double = 0.4) throws {
+    public func setHinge(position: Double, duration: Double = 0.4, waitForSensor: Bool = true) throws {
         guard isFoldable else { throw GestureHubError(String(localized: "\(name)은(는) 접는 기기가 아닙니다")) }
+        SimulatorFreezeManager.shared.thawIfNeeded(udid: udid)
         let target = min(1, max(0, position))
         do {
             // 띄워 둔 도우미로 보낸다(새로 띄우면 1초 넘게 더 걸린다).
@@ -77,8 +78,14 @@ extension DeviceController {
             try SimHelper.run(udid: udid, ["hinge", String(format: "%.4f", target), String(format: "%.3f", max(0, duration))])
         }
         hingePosition = target
-        syncHingeSensor(position: target)
-        settleLitDisplay()
+        if waitForSensor {
+            syncHingeSensor(position: target)
+        } else {
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                self?.syncHingeSensor(position: target)
+            }
+        }
+        settleLitDisplay(timeout: waitForSensor ? 2.0 : 0.9)
     }
 
     /// SpringBoard 시험 도구(SBSDisplayToolService)는 자세만 바꾸고 가상 힌지 센서는 그대로 둔다. 그래서 `monitormotion`

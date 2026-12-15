@@ -227,6 +227,27 @@ final class AppModel: ObservableObject {
     /// 화면 가장자리에서 시작한 직접 조작을 시스템 엣지 제스처로 보낸다.
     @Published var edgeGestures: Bool { didSet { guard !syncingDefaults else { return }; defaults.set(edgeGestures, forKey: "edgeGestures") } }
     @Published var inspectorShown = true
+    @Published var sidebarShown: Bool = UserDefaults.standard.object(forKey: "sidebarShown") as? Bool ?? true {
+        didSet { defaults.set(sidebarShown, forKey: "sidebarShown") }
+    }
+    @Published var fold3DEnabled: Bool = UserDefaults.standard.object(forKey: "fold3DEnabled") as? Bool ?? true {
+        didSet { defaults.set(fold3DEnabled, forKey: "fold3DEnabled") }
+    }
+    @Published var fold3DLandscapeTilt = false
+    @Published var fold3DResetToken = UUID()
+    @Published var fleetSummary = SimulatorFleetSummary()
+    @Published var frozenUDIDs: Set<String> = []
+    @Published var isVideoRecording = false
+    let videoRecorder = SimulatorVideoRecorder()
+    @Published var devicePairs: [SimDevicePairInfo] = []
+    @Published var lastBenchmark: SimulatorBenchmarkReport?
+    @Published var isBenchmarking = false
+    @Published var axAuditReport: SimulatorAXAuditReport?
+    @Published var webTargets: [WebInspectorTarget] = []
+    @Published var webEvalOutput: String = ""
+    @Published var liveAppLogs: [String] = []
+    @Published var isFetchingAppLogs = false
+    @Published var webHubStatus: GestureWebHub.Status = GestureWebHub.shared.status
     @Published var toast: Toast?
     @Published var showHelp = false
     private let defaults = UserDefaults.standard
@@ -316,16 +337,19 @@ final class AppModel: ObservableObject {
         resolvedCoordinator.start()
         reloadDevices()
         refreshPreview()
-        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+        pollTelemetryAndOrientationInBackground()
+        refreshPairs()
+        let timer = Timer(timeInterval: 0.75, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.checkConnection()
                 self?.refreshLeases()
                 self?.refreshCurrentKeyboardIfNeeded()
                 self?.refreshKeyboardHelperIfNeeded()
                 self?.followLitDisplayIfNeeded()
-                self?.followInterfaceOrientation()
+                self?.pollTelemetryAndOrientationInBackground()
             }
         }
+        timer.tolerance = 0.2
         RunLoop.main.add(timer, forMode: .common)
         orientationTimer = timer
     }
@@ -377,6 +401,7 @@ final class AppModel: ObservableObject {
             self.defaultsObserver = nil
         }
         cancelFlag?.cancel()
+        if isVideoRecording { _ = videoRecorder.stop(); isVideoRecording = false }
         releaseActiveTouch()
         releaseHumanLease()
         closeViewInspector()
@@ -1227,7 +1252,7 @@ final class AppModel: ObservableObject {
         isMovingHinge = true
         hingeQueue.async { [weak self] in
             var failure: Error?
-            do { try controller.setHinge(position: target, duration: 0.4) } catch { failure = error }
+            do { try controller.setHinge(position: target, duration: 0.35, waitForSensor: false) } catch { failure = error }
             DispatchQueue.main.async {
                 guard let self else { return }
                 if let failure { self.report(failure, title: String(localized: "힌지 \(Int(target * 180))°")) }

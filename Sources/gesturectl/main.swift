@@ -121,6 +121,7 @@ func positional(_ index: Int, _ what: String) throws -> String {
 func run() throws {
     if args.isEmpty || args.contains("--help") || args.contains("-h") {
         print(usage)
+        print(turboUsage)
         print(deviceLibraryUsage)
         print(serviceUsage)
         print(visionUsage)
@@ -171,8 +172,12 @@ func run() throws {
     let hub = try SimulatorHub()
     let command = args.removeFirst()
 
-    if !noAppFlag, !["sessions", "queue", "list", "devices", "example", "export-xctest", "mcp"].contains(command) {
+    if !noAppFlag, !["sessions", "queue", "list", "devices", "example", "export-xctest", "mcp", "telemetry", "frozen", "pair", "serve"].contains(command) {
         GestureHubLauncher.ensureMenuBarAppRunning()
+    }
+
+    if try runTurboServiceCommand(command, hub: hub, udidOption: udidOption, leaseToken: leaseToken, json: json) {
+        return
     }
 
     if try runCoordinationCommand(command, hub: hub, udidOption: udidOption, owner: owner, json: json, ttl: ttl,
@@ -367,6 +372,24 @@ func run() throws {
     case "camera-control":
         try controller.apply(.cameraControl)
         print("카메라 제어를 눌렀습니다")
+
+    case "watch-gesture":
+        let raw = (try positional(0, "제스처(doubletap|wristflick)")).lowercased()
+        guard let g = WatchHandGesture(rawValue: raw) else {
+            throw CLIError(description: "watch-gesture: doubletap | wristflick")
+        }
+        try controller.apply(.watchGesture(g))
+        print("Watch 손 제스처: \(g.label)")
+
+    case "biometric":
+        let kindOpt = takeOption("--kind").flatMap { BiometricKind(rawValue: $0.lowercased()) } ?? .face
+        let rawAct = (try positional(0, "동작(enroll|unenroll|match|nomatch)")).lowercased()
+        guard let act = BiometricAction(rawValue: rawAct) else {
+            throw CLIError(description: "biometric 동작: enroll | unenroll | match | nomatch")
+        }
+        try SimulatorBiometrics.perform(udid: controller.udid, session: controller.session, action: act, kind: kindOpt)
+        if json { printJSON(["udid": controller.udid, "kind": kindOpt.rawValue, "action": act.rawValue]) }
+        else { print("\(kindOpt.label): \(act.label)") }
 
     case "remote":
         guard let button = RemoteButton(rawValue: try positional(0, "리모컨 버튼")) else {

@@ -41,6 +41,7 @@ enum LocalizationSnapshot {
                 UserDefaults.standard.set(tab.rawValue, forKey: SettingsTab.storageKey)
                 let host = NSHostingView(rootView: SettingsView()
                     .environmentObject(model)
+                    .environmentObject(WorkspaceCoordinator.shared)
                     .environmentObject(themes)
                     .themed(themes.current, translucency: 0))
                 let size = host.fittingSize

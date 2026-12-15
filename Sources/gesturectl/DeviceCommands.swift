@@ -550,6 +550,26 @@ func runSimulatorExtraCommand(_ command: String, controller: DeviceController, r
         case "describe":
             if json { printJSON(GestureMCPServer.jsonObject(try controller.axElements())) }
             else { print(try controller.axDescribe(client: owner, full: full)) }
+        case "audit":
+            let snap = try controller.axElements()
+            let report = SimulatorAXAuditor.audit(elements: snap.elements, screenSize: snap.screenSize)
+            if json {
+                printJSON([
+                    "score": report.score,
+                    "checked": report.checkedCount,
+                    "passed": report.passed,
+                    "issues": report.issues.map { [
+                        "index": $0.elementIndex, "severity": $0.severity.rawValue,
+                        "kind": $0.kind, "role": $0.role, "title": $0.title, "detail": $0.detail
+                    ] }
+                ])
+            } else {
+                print("접근성 감사 점수: \(report.score)/100 (검사 요소 \(report.checkedCount)개, 문제 \(report.issues.count)건)")
+                for issue in report.issues {
+                    let tag = issue.severity == .error ? "오류" : "주의"
+                    print("  [\(tag)] @\(issue.elementIndex) \(issue.role) - \(issue.title): \(issue.detail)")
+                }
+            }
         case "wait", "tap", "action":
             guard let query else { throw CLIError(description: "ax \(sub)에는 --label·--identifier 같은 조건이 필요합니다") }
             let hit: SimulatorAXElement

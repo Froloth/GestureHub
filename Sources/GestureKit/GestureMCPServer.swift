@@ -891,6 +891,8 @@ public final class GestureMCPServer: @unchecked Sendable {
         case "side_button": control = .sideButton(hold: hold)
         case "action_button": control = .actionButton(hold: hold)
         case "camera_control": control = .cameraControl
+        case "double_tap", "doubletap": control = .watchGesture(.doubleTap)
+        case "wrist_flick", "wristflick": control = .watchGesture(.wristFlick)
         case "remote":
             guard let button = RemoteButton(rawValue: (args["remote"] as? String) ?? (args["button"] as? String) ?? "") else {
                 throw GestureHubError("remote: \(RemoteButton.allCases.map(\.rawValue).joined(separator: ", "))")

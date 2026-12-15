@@ -15,6 +15,11 @@ struct Inspector: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            InspectorTelemetryHeader()
+            InspectorContextualHingeCard()
+            if model.controller != nil {
+                Divider()
+            }
             InspectorTabBar(selection: $model.inspectorTab)
             Divider()
             Group {

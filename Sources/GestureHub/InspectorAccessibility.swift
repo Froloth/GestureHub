@@ -97,6 +97,13 @@ private struct AXReadToolbar: View {
                 }
                 .disabled(model.controller == nil || ax.isLoading)
                 .help("앞 앱의 접근성 트리를 다시 읽습니다. 기기를 조작하지 않습니다")
+                Button {
+                    model.runAXAudit()
+                } label: {
+                    Label("감사", systemImage: "checkmark.shield")
+                }
+                .disabled(model.controller == nil || ax.isLoading)
+                .help("44×44pt 터치 영역·라벨 누락·잘림·중복 라벨 자동 감사")
                 if ax.isLoading { ProgressView().controlSize(.small) }
                 Spacer(minLength: 0)
                 Toggle(isOn: $ax.picking) {
@@ -105,6 +112,33 @@ private struct AXReadToolbar: View {
                 .toggleStyle(.button)
                 .disabled(ax.inspection == nil)
                 .help("미러를 클릭해 요소를 고릅니다. 터치는 보내지 않습니다. Esc로 끝냅니다")
+            }
+            if let audit = model.axAuditReport {
+                HStack(spacing: 8) {
+                    Label("감사 점수 \(audit.score)/100", systemImage: audit.passed ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(audit.passed ? .green : .orange)
+                    Text("· 문제 \(audit.issues.count)건")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if let first = audit.issues.first {
+                        Button("@\(first.elementIndex) 보기") {
+                            ax.selectedIndex = first.elementIndex
+                        }
+                        .controlSize(.mini)
+                    }
+                    Button {
+                        model.axAuditReport = nil
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 9))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.05)))
             }
             if ax.picking {
                 Label("화면을 클릭해 요소를 고르세요. 터치는 보내지 않습니다 · Esc: 선택 종료", systemImage: "scope")
