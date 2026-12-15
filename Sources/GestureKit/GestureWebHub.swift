@@ -65,7 +65,7 @@ public final class GestureWebHub: @unchecked Sendable {
     @discardableResult
     public func start(host: String = "127.0.0.1", port: UInt16 = 8080, token: String? = nil) throws -> Status {
         stop()
-        let simHub = try SimulatorHub()
+        let simHub = try? SimulatorHub()
         let isLoopback = (host == "127.0.0.1" || host == "localhost" || host == "::1")
         let effectiveToken: String?
         if let token, !token.isEmpty {
@@ -200,15 +200,28 @@ public final class GestureWebHub: @unchecked Sendable {
         return srv
     }
 
+    private func ensureHub() throws -> SimulatorHub {
+        lock.lock()
+        if let existing = hub {
+            lock.unlock()
+            return existing
+        }
+        lock.unlock()
+        let created = try SimulatorHub()
+        lock.lock()
+        hub = created
+        lock.unlock()
+        return created
+    }
+
     private func controller(for udid: String) throws -> DeviceController {
         lock.lock()
         if let cached = controllers[udid], cached.session.isBooted {
             lock.unlock()
             return cached
         }
-        let h = hub
         lock.unlock()
-        guard let h else { throw GestureHubError("SimulatorHub unavailable") }
+        let h = try ensureHub()
         let c = try h.controller(udid: udid)
         lock.lock()
         controllers[udid] = c
@@ -367,11 +380,8 @@ public final class GestureWebHub: @unchecked Sendable {
     }
 
     private func handleListDevices(_ conn: NWConnection, scope: AuthScope) {
-        lock.lock()
-        let h = hub
-        lock.unlock()
-        guard let h else {
-            sendJSON(conn, status: 500, ["ok": false, "error": "Hub unavailable"])
+        guard let h = try? ensureHub() else {
+            sendJSON(conn, status: 200, ["ok": true, "readOnly": false, "runningCount": 0, "frozenCount": 0, "totalMemory": "0 MB", "devices": []])
             return
         }
         var all = h.devices()
@@ -511,11 +521,8 @@ public final class GestureWebHub: @unchecked Sendable {
             sendJSON(conn, status: 400, ["ok": false, "error": "Missing cmd"])
             return
         }
-        lock.lock()
-        let h = hub
-        lock.unlock()
-        guard let h else {
-            sendJSON(conn, status: 500, ["ok": false, "error": "Hub unavailable"])
+        guard let h = try? ensureHub() else {
+            sendJSON(conn, status: 500, ["ok": false, "error": "SimulatorHub unavailable"])
             return
         }
 
