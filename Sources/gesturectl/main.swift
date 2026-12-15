@@ -172,11 +172,12 @@ func run() throws {
     let hub = try SimulatorHub()
     let command = args.removeFirst()
 
-    if !noAppFlag, !["sessions", "queue", "list", "devices", "example", "export-xctest", "mcp", "telemetry", "frozen", "pair", "serve"].contains(command) {
+    if !noAppFlag, !["sessions", "queue", "list", "devices", "example", "export-xctest", "mcp", "telemetry", "frozen", "pair", "serve", "ps", "saved", "app-cache"].contains(command) {
         GestureHubLauncher.ensureMenuBarAppRunning()
     }
 
-    if try runTurboServiceCommand(command, hub: hub, udidOption: udidOption, leaseToken: leaseToken, json: json) {
+    if try runTurboServiceCommand(command, hub: hub, udidOption: udidOption, leaseToken: leaseToken,
+                                  outPath: outPath, bundleOption: bundleOption, ttlOption: ttl, bootFlag: bootFlag, json: json) {
         return
     }
 
@@ -475,8 +476,20 @@ func run() throws {
         print(String(format: "힌지 %.0f°%@ · 켜진 화면: %@ (%@)", position * 180, live, controller.currentDisplayRole ?? "?", screen?.name ?? "?"))
 
     case "screenshot":
-        let path = try positional(0, "저장할 파일 경로")
-        if ["jpg", "jpeg"].contains(URL(fileURLWithPath: path).pathExtension.lowercased()) {
+        let dual = takeFlag("--dual")
+        let settle = Double(takeOption("--settle") ?? "") ?? 1.2
+        let path: String
+        if let outPath { path = outPath } else { path = try positional(0, "저장할 파일 경로") }
+        if dual {
+            let rep = try FoldableDualScreenshot.capture(controller: controller, baseOutputURL: URL(fileURLWithPath: path), settleSeconds: settle)
+            if json {
+                printJSON(GestureMCPServer.jsonObject(rep))
+            } else {
+                print("듀얼 스크린샷 저장 완료 (\(String(format: "%.0f", rep.elapsedMs)) ms):")
+                print("  커버(닫힘): \(rep.foldedPath)")
+                print("  메인(펼침): \(rep.unfoldedPath)")
+            }
+        } else if ["jpg", "jpeg"].contains(URL(fileURLWithPath: path).pathExtension.lowercased()) {
             // JPEG는 1배(포인트 크기)로 줄여 저장한다.
             let shot = try controller.screenshotJPEG()
             try shot.data.write(to: URL(fileURLWithPath: path))

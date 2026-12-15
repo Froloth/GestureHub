@@ -243,6 +243,16 @@ final class AppModel: ObservableObject {
     @Published var lastBenchmark: SimulatorBenchmarkReport?
     @Published var isBenchmarking = false
     @Published var axAuditReport: SimulatorAXAuditReport?
+    @Published var ocrReport: SimulatorOCRReport?
+    @Published var isRunningOCR = false
+    @Published var simProcesses: [SimulatorProcessEntry] = []
+    @Published var isProfilingCPU = false
+    @Published var lastProfileReport: SimulatorProfileReport?
+    @Published var netMocks: [SimulatorNetworkMockRule] = []
+    @Published var netEvents: [SimulatorNetworkEvent] = []
+    @Published var capturedNetBundles: Set<String> = []
+    @Published var savedStates: [SimulatorSavedState] = []
+    @Published var currentFidelity: String = "high"
     @Published var webTargets: [WebInspectorTarget] = []
     @Published var webEvalOutput: String = ""
     @Published var liveAppLogs: [String] = []

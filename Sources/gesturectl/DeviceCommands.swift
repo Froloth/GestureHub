@@ -545,11 +545,26 @@ func runSimulatorExtraCommand(_ command: String, controller: DeviceController, r
         }
         let timeout = Double(takeOption("--timeout") ?? "") ?? 10
         let full = takeFlag("--full")
+        let withOCR = takeFlag("--ocr")
         let query = takeAXQuery()
         switch sub {
         case "describe":
-            if json { printJSON(GestureMCPServer.jsonObject(try controller.axElements())) }
-            else { print(try controller.axDescribe(client: owner, full: full)) }
+            if json {
+                var payload: [String: Any] = ["ax": GestureMCPServer.jsonObject(try controller.axElements())]
+                if withOCR {
+                    let ocr = try SimulatorOCR.recognize(controller: controller)
+                    payload["ocr"] = GestureMCPServer.jsonObject(ocr)
+                }
+                printJSON(payload["ocr"] == nil ? payload["ax"]! : payload)
+            } else {
+                var out = try controller.axDescribe(client: owner, full: full)
+                if withOCR {
+                    let ocr = try SimulatorOCR.recognize(controller: controller)
+                    out += String(format: "\n--- Vision OCR (%d개 · %.1fms) ---\n", ocr.items.count, ocr.elapsedMs)
+                    out += ocr.items.map { String(format: "  [%.3f, %.3f] %@", $0.centerX, $0.centerY, $0.text) }.joined(separator: "\n")
+                }
+                print(out)
+            }
         case "audit":
             let snap = try controller.axElements()
             let report = SimulatorAXAuditor.audit(elements: snap.elements, screenSize: snap.screenSize)
