@@ -9,6 +9,9 @@ struct GestureHubApp: App {
     @StateObject private var coordinator = WorkspaceCoordinator.shared
     @StateObject private var themes = ThemeStore.shared
     private let launchedInMenuBarMode = ProcessInfo.processInfo.arguments.contains("--menubar")
+    private let disableRestoration = ProcessInfo.processInfo.arguments.contains {
+        $0 == "--menubar" || $0.hasSuffix("-selftest") || $0 == "--l10n-snapshot"
+    }
 
     var body: some Scene {
         WindowGroup("GestureHub", id: "simulator", for: String.self) { $udid in
@@ -20,7 +23,7 @@ struct GestureHubApp: App {
         }
         .defaultSize(width: 1280, height: 900)
         .defaultLaunchBehavior(launchedInMenuBarMode ? .suppressed : .presented)
-        .restorationBehavior(launchedInMenuBarMode ? .disabled : .automatic)
+        .restorationBehavior(disableRestoration ? .disabled : .automatic)
         .windowToolbarStyle(.unified(showsTitle: false))
         .commands { AppCommands(coordinator: coordinator, themes: themes) }
 
@@ -466,6 +469,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         ThemeStore.shared.applyAppearance()
         WorkspaceCoordinator.shared.start()
+        if !launchedInMenuBarMode {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                if WorkspaceCoordinator.shared.openWindowCount == 0 {
+                    WorkspaceCoordinator.shared.openSimulatorWindow(udid: nil, activate: true)
+                }
+            }
+        }
     }
 
     /// Finder에서 테마 파일(.ghtheme)을 열거나 `open -a GestureHub 파일`로 넘기면 가져온다.
@@ -538,6 +548,9 @@ struct AppCommands: Commands {
                 .disabled(model == nil)
         }
         CommandGroup(after: .sidebar) {
+            Button(model?.sidebarShown == true ? "사이드바 가리기" : "사이드바 보기") { model?.sidebarShown.toggle() }
+                .keyboardShortcut("s", modifiers: [.command, .control])
+                .disabled(model == nil)
             Button(model?.inspectorShown == true ? "인스펙터 가리기" : "인스펙터 보기") { model?.inspectorShown.toggle() }
                 .keyboardShortcut("i", modifiers: [.command, .option])
                 .disabled(model == nil)
@@ -684,41 +697,47 @@ struct ContentView: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        ScreenArea()
-            .inspector(isPresented: $model.inspectorShown) {
-                Inspector()
-                    .inspectorColumnWidth(min: 280, ideal: 340, max: 460)
+        HStack(spacing: 0) {
+            if model.sidebarShown {
+                HubSidebarView()
+                Divider()
             }
-            .toolbar { MainToolbar() }
-            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-            .navigationTitle(model.windowTitle)
-            .sheet(isPresented: $model.showHelp) { HelpView() }
-            .sheet(item: $model.bootBlock) { block in BootBudgetSheet(block: block) }
-            .alert("에이전트에게서 기기를 가져올까요?", isPresented: $model.confirmTakeOver, presenting: model.agentLease) { lease in
-                Button("가져오기", role: .destructive) { model.takeOver() }
-                Button("취소", role: .cancel) {}
-            } message: { lease in
-                Text("\(lease.owner)이(가) \(lease.purpose ?? "작업")에 쓰고 있습니다. 가져오면 그 에이전트의 다음 조작은 거절되고, 진행 중이던 작업이 실패할 수 있습니다.")
+            ScreenArea()
+        }
+        .inspector(isPresented: $model.inspectorShown) {
+            Inspector()
+                .inspectorColumnWidth(min: 310, ideal: 360, max: 480)
+        }
+        .toolbar { MainToolbar() }
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .navigationTitle(model.windowTitle)
+        .sheet(isPresented: $model.showHelp) { HelpView() }
+        .sheet(item: $model.bootBlock) { block in BootBudgetSheet(block: block) }
+        .alert("에이전트에게서 기기를 가져올까요?", isPresented: $model.confirmTakeOver, presenting: model.agentLease) { lease in
+            Button("가져오기", role: .destructive) { model.takeOver() }
+            Button("취소", role: .cancel) {}
+        } message: { lease in
+            Text("\(lease.owner)이(가) \(lease.purpose ?? "작업")에 쓰고 있습니다. 가져오면 그 에이전트의 다음 조작은 거절되고, 진행 중이던 작업이 실패할 수 있습니다.")
+        }
+        .onChange(of: themes.notice) { _, notice in
+            // 설정 창이 앞에 있으면 그쪽에 안내가 뜨므로 여기서는 띄우지 않는다.
+            guard let notice, NSApp.keyWindow?.identifier?.rawValue.localizedCaseInsensitiveContains("settings") != true else { return }
+            model.showToast(notice)
+        }
+        .task {
+            // 화면 확인용: --appearance dark|light, --theme <id>는 ThemeStore가 읽는다.
+            // --open-settings [general|theme|advanced]로 설정 창을 연다.
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "--open-settings") {
+                let next = i + 1 < args.count ? args[i + 1] : ""
+                let tab = SettingsTab(rawValue: next) ?? .theme
+                UserDefaults.standard.set(tab.rawValue, forKey: SettingsTab.storageKey)
+                openSettings()
             }
-            .onChange(of: themes.notice) { _, notice in
-                // 설정 창이 앞에 있으면 그쪽에 안내가 뜨므로 여기서는 띄우지 않는다.
-                guard let notice, NSApp.keyWindow?.identifier?.rawValue.localizedCaseInsensitiveContains("settings") != true else { return }
-                model.showToast(notice)
-            }
-            .task {
-                // 화면 확인용: --appearance dark|light, --theme <id>는 ThemeStore가 읽는다.
-                // --open-settings [general|theme|advanced]로 설정 창을 연다.
-                let args = ProcessInfo.processInfo.arguments
-                if let i = args.firstIndex(of: "--open-settings") {
-                    let next = i + 1 < args.count ? args[i + 1] : ""
-                    let tab = SettingsTab(rawValue: next) ?? .theme
-                    UserDefaults.standard.set(tab.rawValue, forKey: SettingsTab.storageKey)
-                    openSettings()
-                }
-                InteractionSelfTest.runIfRequested(model: model)
-                ReconnectSelfTest.runIfRequested(model: model)
-                ViewInspectorSelfTest.runIfRequested(model: model)
-            }
+            InteractionSelfTest.runIfRequested(model: model)
+            ReconnectSelfTest.runIfRequested(model: model)
+            ViewInspectorSelfTest.runIfRequested(model: model)
+        }
     }
 }
 
@@ -726,38 +745,80 @@ struct ContentView: View {
 
 struct MainToolbar: ToolbarContent {
     @EnvironmentObject var model: AppModel
+    @State private var showWebShare = false
 
     var body: some ToolbarContent {
-        // 앞쪽: 조작할 기기(Xcode의 실행 대상 선택과 같은 자리)
-        ToolbarItem(placement: .navigation) {
+        ToolbarItemGroup(placement: .navigation) {
+            Button("사이드바", systemImage: "sidebar.leading") {
+                withAnimation(.snappy(duration: 0.2)) { model.sidebarShown.toggle() }
+            }
+            .help("기기 허브 사이드바 보기/가리기 (⌃⌘S)")
+
             DevicePicker()
+
+            if model.controller != nil {
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(model.isCurrentDeviceFrozen ? Color.cyan : Color.green)
+                        .frame(width: 7, height: 7)
+                    Text(model.isCurrentDeviceFrozen ? "Frozen" : "Running")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 6)
+            }
         }
 
         ToolbarSpacer(.flexible)
 
-        // 뒤쪽 첫 그룹: 실행 제어
+        // 생명주기 빠른 조작 (simbox 상단 Restart / Stop + Freeze)
         ToolbarItemGroup {
             if model.isRunning {
-                Button("멈추기", systemImage: "stop.fill", role: .destructive) { model.stop() }
+                Button("멈추기", systemImage: "xmark.octagon.fill", role: .destructive) { model.stop() }
                     .help("실행 중인 제스처·시나리오 멈추기 (⌘.)")
             }
-            Button(model.isRecording ? "녹화 멈추기" : "녹화",
-                   systemImage: model.isRecording ? "stop.circle.fill" : "record.circle") {
-                model.toggleRecording()
+            if let selected = model.selectedDevice, selected.isBooted {
+                Button(model.isCurrentDeviceFrozen ? "깨우기" : "일시정지",
+                       systemImage: model.isCurrentDeviceFrozen ? "play.fill" : "snowflake") {
+                    model.toggleFreeze()
+                }
+                .help(model.isCurrentDeviceFrozen ? "시뮬레이터 즉시 깨우기 (<10ms)" : "시뮬레이터 CPU 0% 일시정지")
+
+                Button("재시작", systemImage: "arrow.clockwise") {
+                    model.restartSelectedDevice()
+                }
+                .help("시뮬레이터 재시작")
+                .disabled(model.isRunning)
+
+                Button("종료", systemImage: "stop.fill") {
+                    model.shutdown(selected)
+                }
+                .help("시뮬레이터 종료")
+                .disabled(model.isRunning)
             }
-            .symbolRenderingMode(model.isRecording ? .multicolor : .monochrome)
-            .help("직접 조작을 녹화해 시나리오로 저장 (⇧⌘R)")
-            .disabled(model.controller == nil)
         }
 
         ToolbarSpacer(.fixed)
 
-        // 뒤쪽 둘째 그룹: 보기
+        // 보기·공유
         ToolbarItemGroup {
+            if model.isFoldable {
+                Toggle("3D 힌지", systemImage: "cube.transparent", isOn: $model.fold3DEnabled)
+                    .help("iPhone Duo V68 3D 힌지 뷰 전환")
+            }
             Toggle("기기 프레임", systemImage: "iphone.gen3", isOn: $model.showFrame)
                 .help("기기 프레임 보기 (⇧⌘F)")
             Toggle("손가락 표시", systemImage: "hand.point.up.braille", isOn: $model.showTouches)
                 .help("손가락 위치와 궤적 표시 (⇧⌘T)")
+
+            Button("웹 공유", systemImage: model.webHubStatus.running ? "antenna.radiowaves.left.and.right" : "globe") {
+                showWebShare.toggle()
+            }
+            .help("Mac·Linux·Windows 브라우저 원격 조작 웹 허브")
+            .popover(isPresented: $showWebShare, arrowEdge: .bottom) {
+                WebHubPopoverView()
+                    .environmentObject(model)
+            }
         }
 
         ToolbarSpacer(.fixed)
@@ -924,15 +985,21 @@ struct ScreenArea: View {
         ZStack {
             CanvasBackground()
             if model.controller != nil {
-                ScreenView(model: model)
-                if model.family != .tv && model.family != .vision {
-                    HStack {
-                        ToolPalette()
-                        Spacer()
-                    }
-                    .padding(.leading, 16)
+                if model.isFoldable && model.fold3DEnabled {
+                    Foldable3DStageView(model: model)
+                } else {
+                    ScreenView(model: model)
                 }
-                VStack(spacing: 10) {
+
+                // 오른쪽 베젤 옆 simbox 스타일 2단 세로 플로팅 독
+                HStack {
+                    Spacer()
+                    DeviceControlBar()
+                        .padding(.trailing, 14)
+                }
+
+                // 상단 배너·좌표 칩 & 하단 3D/멀티터치 상태 칩
+                VStack(spacing: 8) {
                     ZStack(alignment: .topTrailing) {
                         HStack {
                             Spacer()
@@ -944,7 +1011,11 @@ struct ScreenArea: View {
                                     IncomingHandoffBanner(notice: notice)
                                         .id(notice.id)
                                         .transition(.opacity)
-                                } else if model.family != .tv && model.family != .vision {
+                                } else if model.isCurrentDeviceFrozen {
+                                    FrozenDeviceBanner()
+                                        .transition(.opacity)
+                                } else if (!model.live.touches.isEmpty || !model.pins.isEmpty || model.ax.picking || model.pointerMode != .touch)
+                                            && model.family != .tv && model.family != .vision {
                                     HintPill(live: model.live)
                                 }
                                 if !model.queueWaiters.isEmpty {
@@ -955,17 +1026,36 @@ struct ScreenArea: View {
                             Spacer()
                         }
                         HStack(spacing: 8) {
+                            if model.isVideoRecording { VideoRecordingBadge() }
                             if model.isRecording { RecordingBadge() }
                             CoordinateChip(live: model.live)
                         }
                     }
                     Spacer()
-                    DeviceControlBar()
+                    if model.isFoldable && model.fold3DEnabled {
+                        HStack(spacing: 10) {
+                            Image(systemName: "cube.transparent")
+                                .foregroundStyle(.secondary)
+                            Text("3D 힌지 스테이지 · 화면 클릭: 터치 · 바깥/⌘드래그: 시점 회전")
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundStyle(.secondary)
+                            Button("시점 초기화") { model.reset3DFoldView() }
+                                .buttonStyle(.borderless)
+                                .font(.system(size: 11.5, weight: .semibold))
+                            Button("2D 정밀 터치") { model.fold3DEnabled = false }
+                                .buttonStyle(.borderless)
+                                .font(.system(size: 11.5, weight: .semibold))
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .glassPanel()
+                    }
                 }
-                .padding(16)
+                .padding(14)
                 .animation(reduceMotion ? nil : .snappy, value: model.agentLease?.token)
                 .animation(reduceMotion ? nil : .snappy, value: model.incomingHandoff?.id)
                 .animation(reduceMotion ? nil : .snappy, value: model.queueWaiters.count)
+                .animation(reduceMotion ? nil : .snappy, value: model.isCurrentDeviceFrozen)
             } else {
                 EmptyDeviceView()
             }
@@ -973,12 +1063,53 @@ struct ScreenArea: View {
                 if let toast = model.toast {
                     ToastView(toast: toast)
                         .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
-                        .padding(.top, 64)
+                        .padding(.top, 56)
                 }
                 Spacer()
             }
             .allowsHitTesting(false)
         }
+    }
+}
+
+struct FrozenDeviceBanner: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "snowflake")
+                .foregroundStyle(.cyan)
+            Text("일시정지됨 (CPU 0%)")
+                .font(.system(size: 12.5, weight: .semibold))
+            Button("즉시 깨우기") { model.toggleFreeze() }
+                .buttonStyle(.borderedProminent)
+                .tint(.cyan)
+                .controlSize(.small)
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 8)
+        .padding(.vertical, 6)
+        .glassPanel()
+    }
+}
+
+struct VideoRecordingBadge: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        Button {
+            model.stopVideoRecording()
+        } label: {
+            HStack(spacing: 6) {
+                Circle().fill(.red).frame(width: 8, height: 8)
+                Text("MP4 녹화 중 · 저장")
+                    .font(.system(size: 11.5, weight: .semibold))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .glassPanel()
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -989,30 +1120,23 @@ struct CanvasBackground: View {
 
     var body: some View {
         ZStack {
-            // 창 뒤 비침이 켜져 있으면 캔버스 색을 덜 칠해 뒤 재질이 보이게 한다. 색은 남겨 테마 느낌과 글자 대비를 지킨다.
-            theme.canvas.opacity(1 - 0.62 * translucency)
-            // 점 격자: 화면 밖이 작업 공간처럼 보이게 한다.
-            Canvas { context, size in
-                let spacing: CGFloat = 22
-                let dot = Path(ellipseIn: CGRect(x: 0, y: 0, width: 1.6, height: 1.6))
-                var y: CGFloat = 11
-                while y < size.height {
-                    var x: CGFloat = 11
-                    while x < size.width {
-                        context.fill(dot.offsetBy(dx: x, dy: y), with: .color(.primary.opacity(scheme == .dark ? 0.10 : 0.09)))
-                        x += spacing
-                    }
-                    y += spacing
-                }
-            }
-            // 가운데 은은한 빛. 내장 테마는 macOS 강조색으로 낸다.
-            RadialGradient(colors: [glow, glow.opacity(0)], center: .center, startRadius: 60, endRadius: 620)
+            // simbox 스타일의 차분하고 깊이감 있는 무배경 매트 스테이지(기기 베젤과 화면에 시선 집중).
+            let matte = scheme == .dark
+                ? Color(red: 0.065, green: 0.070, blue: 0.082)
+                : theme.canvas
+            matte.opacity(1 - 0.55 * translucency)
+            RadialGradient(
+                colors: [glow, glow.opacity(0)],
+                center: .center,
+                startRadius: 40,
+                endRadius: 560
+            )
         }
         .ignoresSafeArea()
     }
 
     private var glow: Color {
-        theme.followsSystemAccent ? theme.accent.opacity(scheme == .dark ? 0.14 : 0.08) : theme.canvasGlow
+        theme.followsSystemAccent ? theme.accent.opacity(scheme == .dark ? 0.07 : 0.05) : theme.canvasGlow.opacity(0.55)
     }
 }
 
@@ -1185,60 +1309,172 @@ struct CoordinateChip: View {
     }
 }
 
+/// simbox 스타일의 베젤 밀착형 2단 세로 플로팅 컨트롤 독.
+/// 1단(하드웨어·회전·레이어·키보드)과 2단(멀티터치 도구·비디오 녹화·제스처 녹화·스크린샷·더보기)으로 나뉜다.
 struct DeviceControlBar: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.theme) private var theme
+    @State private var showTouchPopover = false
 
     var body: some View {
-        HStack(spacing: 2) {
-            switch model.family {
-            case .watch:
-                barButton("digitalcrown.horizontal.press.fill", String(localized: "크라운 누르기"), "⇧⌘H") { model.control(.crownPress(hold: 0.1)) }
-                barButton("arrow.up", String(localized: "크라운 위로"), String(localized: "스크롤")) { model.control(.crown(steps: 3)) }
-                barButton("arrow.down", String(localized: "크라운 아래로"), String(localized: "스크롤")) { model.control(.crown(steps: -3)) }
-                barButton("button.vertical.right.press.fill", String(localized: "사이드 버튼"), "") { model.control(.sideButton(hold: 0.1)) }
-            case .tv:
-                barButton("tv", String(localized: "TV(홈)"), "⇧⌘H") { model.control(.remote(.home)) }
-                barButton("chevron.backward.circle", String(localized: "뒤로(메뉴)"), "Esc") { model.control(.remote(.back)) }
-                barButton("playpause.fill", String(localized: "재생/일시정지"), "Space") { model.control(.remote(.playPause)) }
-            case .vision:
-                barButton("digitalcrown.horizontal.press.fill", String(localized: "크라운 누르기(홈)"), "⇧⌘H") { model.control(.crownPress(hold: 0.1)) }
-                barButton("minus.circle", String(localized: "몰입 줄이기"), String(localized: "스크롤")) { model.control(.crown(steps: -3)) }
-                barButton("plus.circle", String(localized: "몰입 늘리기"), String(localized: "스크롤")) { model.control(.crown(steps: 3)) }
-            default:
-                if model.isFoldable {
-                    // 접는 기기: 접힘 상태와 힌지 각도를 같은 조작 바 맨 앞에 둔다.
-                    FoldControls()
+        VStack(spacing: 10) {
+            // 1단 알약: 하드웨어 버튼 · 레이어 · 방향 · 키보드
+            VStack(spacing: 2) {
+                switch model.family {
+                case .watch:
+                    barButton("digitalcrown.horizontal.press.fill", String(localized: "크라운 누르기"), "⇧⌘H") { model.control(.crownPress(hold: 0.1)) }
+                    barButton("arrow.up", String(localized: "크라운 위로"), String(localized: "스크롤")) { model.control(.crown(steps: 3)) }
+                    barButton("arrow.down", String(localized: "크라운 아래로"), String(localized: "스크롤")) { model.control(.crown(steps: -3)) }
+                    barButton("button.vertical.right.press.fill", String(localized: "사이드 버튼"), "") { model.control(.sideButton(hold: 0.1)) }
+                    divider
+                    barButton("hand.pinch.fill", String(localized: "더블 탭"), "") { model.control(.watchGesture(.doubleTap)) }
+                    barButton("hand.wave.fill", String(localized: "손목 플릭"), "") { model.control(.watchGesture(.wristFlick)) }
+                case .tv:
+                    barButton("tv", String(localized: "TV(홈)"), "⇧⌘H") { model.control(.remote(.home)) }
+                    barButton("chevron.backward.circle", String(localized: "뒤로(메뉴)"), "Esc") { model.control(.remote(.back)) }
+                    barButton("playpause.fill", String(localized: "재생/일시정지"), "Space") { model.control(.remote(.playPause)) }
+                case .vision:
+                    barButton("digitalcrown.horizontal.press.fill", String(localized: "크라운 누르기(홈)"), "⇧⌘H") { model.control(.crownPress(hold: 0.1)) }
+                    barButton("minus.circle", String(localized: "몰입 줄이기"), String(localized: "스크롤")) { model.control(.crown(steps: -3)) }
+                    barButton("plus.circle", String(localized: "몰입 늘리기"), String(localized: "스크롤")) { model.control(.crown(steps: 3)) }
+                default:
+                    barButton("house", String(localized: "홈"), "⇧⌘H") { model.press(.home) }
+                    barButton("lock", String(localized: "잠금"), "⌘L") { model.press(.lock) }
+                    barButton("speaker.plus", String(localized: "볼륨 높이기"), "⇧⌘↑") { model.press(.volumeUp) }
+                    barButton("speaker.minus", String(localized: "볼륨 낮추기"), "⇧⌘↓") { model.press(.volumeDown) }
+
+                    // 레이어 검사 메뉴 (3D 뷰 계층 검사 · AX 번호 상자 · 격자)
+                    Menu {
+                        Button("3D 뷰 계층 검사…") { model.openViewInspector() }
+                            .disabled(!model.canOpenViewInspector)
+                        Toggle("접근성 번호 상자", isOn: Binding(get: { model.ax.showGuides }, set: { model.ax.showGuides = $0 }))
+                        Toggle("포인트 격자", isOn: Binding(get: { model.ax.showGrid }, set: { model.ax.showGrid = $0 }))
+                        Divider()
+                        Button("접근성 요소 읽기") {
+                            model.inspectorShown = true
+                            model.inspectorTab = .accessibility
+                            model.ax.refresh(controller: model.controller)
+                        }
+                        if model.isFoldable {
+                            Divider()
+                            Toggle("Duo 3D 힌지 스테이지", isOn: $model.fold3DEnabled)
+                            ForEach(HingePosture.allCases) { posture in
+                                Button(posture.label) { model.setHinge(posture.position) }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "square.3.layers.3d")
+                            .frame(width: 32, height: 30)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .frame(width: 32, height: 30)
+                    .help("레이어 · 3D 뷰 검사 · 접근성 안내선")
+
+                    divider
+                    barButton("rotate.left", String(localized: "왼쪽으로 돌리기"), "⌘←") { model.rotateDevice(clockwise: false) }
+                    barButton("rotate.right", String(localized: "오른쪽으로 돌리기"), "⌘→") { model.rotateDevice(clockwise: true) }
+                    barButton("iphone.radiowaves.left.and.right", String(localized: "흔들기"), "⌃⌘Z") { model.run(.shake) }
+                    barButton("keyboard", String(localized: "화면 키보드 보이기·숨기기"), "⌘K") { model.toggleSoftwareKeyboard() }
+                }
+            }
+            .padding(.vertical, 8)
+            .padding(.horizontal, 5)
+            .glassPanel(cornerRadius: 18)
+
+            // 2단 알약: 멀티터치 손가락 · 비디오 녹화 · 시나리오 녹화 · 스크린샷 · 더보기
+            VStack(spacing: 2) {
+                if model.family != .tv && model.family != .vision {
+                    Button {
+                        showTouchPopover.toggle()
+                    } label: {
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: model.pointerMode.symbol)
+                                .font(.system(size: 13.5, weight: .medium))
+                                .frame(width: 32, height: 30)
+                            if model.directFingers > 1 || !model.pins.isEmpty {
+                                Text("\(model.pins.isEmpty ? model.directFingers : model.pins.count)")
+                                    .font(.system(size: 9, weight: .bold).monospacedDigit())
+                                    .foregroundStyle(.white)
+                                    .frame(width: 14, height: 14)
+                                    .background(Circle().fill(theme.accent))
+                                    .offset(x: 1, y: 1)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .help("멀티터치 도구 · 손가락 수 (⌘1~⌘5)")
+                    .popover(isPresented: $showTouchPopover, arrowEdge: .leading) {
+                        ToolPalette()
+                            .environmentObject(model)
+                            .padding(6)
+                    }
                     divider
                 }
-                barButton("house.fill", String(localized: "홈"), "⇧⌘H") { model.press(.home) }
-                barButton("lock.fill", String(localized: "잠금"), "⌘L") { model.press(.lock) }
-                barButton("speaker.minus.fill", String(localized: "볼륨 낮추기"), "⇧⌘↓") { model.press(.volumeDown) }
-                barButton("speaker.plus.fill", String(localized: "볼륨 높이기"), "⇧⌘↑") { model.press(.volumeUp) }
-                divider
-                barButton("rotate.left", String(localized: "왼쪽으로 돌리기"), "⌘←") { model.rotateDevice(clockwise: false) }
-                barButton("rotate.right", String(localized: "오른쪽으로 돌리기"), "⌘→") { model.rotateDevice(clockwise: true) }
-                barButton("iphone.radiowaves.left.and.right", String(localized: "흔들기"), "⌃⌘Z") { model.run(.shake) }
-                divider
-                barButton("keyboard", String(localized: "화면 키보드 보이기·숨기기"), "⌘K") { model.toggleSoftwareKeyboard() }
+
+                // 화면 MP4 비디오 녹화
+                Button {
+                    model.toggleVideoRecording()
+                } label: {
+                    Image(systemName: model.isVideoRecording ? "stop.circle.fill" : "video")
+                        .foregroundStyle(model.isVideoRecording ? Color.red : Color.primary)
+                        .frame(width: 32, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .help(model.isVideoRecording ? "화면 비디오 녹화 멈추고 저장" : "화면 비디오 녹화 시작 (MP4)")
+                .accessibilityLabel(Text("화면 비디오 녹화"))
+
+                // 터치 시나리오 녹화
+                Button {
+                    model.toggleRecording()
+                } label: {
+                    Image(systemName: model.isRecording ? "record.circle.fill" : "record.circle")
+                        .foregroundStyle(model.isRecording ? Color.orange : Color.primary)
+                        .frame(width: 32, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .help("직접 조작을 녹화해 시나리오로 저장 (⇧⌘R)")
+                .accessibilityLabel(Text("직접 조작 녹화"))
+
+                barButton("camera", String(localized: "스크린샷 저장(데스크톱)"), "⌘S") { model.saveScreenshot() }
+
+                Menu {
+                    Button("스크린샷 클립보드 복사") { model.copyScreenshot() }
+                    Button("스크린샷 다른 이름으로 저장…") { model.saveScreenshotAs() }
+                    Divider()
+                    Button("Face ID 일치") { model.triggerBiometric(.match, kind: .face) }
+                    Button("Face ID 불일치") { model.triggerBiometric(.noMatch, kind: .face) }
+                    Divider()
+                    Button("성능 벤치마크 실행") { model.runLiveBenchmark() }
+                    Button("GestureLab 설치·실행") { model.installLab() }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .frame(width: 32, height: 28)
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .frame(width: 32, height: 28)
+                .help("추가 작업")
             }
-            divider
-            barButton("camera", String(localized: "스크린샷 저장(데스크톱)"), "⌘S") { model.saveScreenshot() }
+            .padding(.vertical, 8)
+            .padding(.horizontal, 5)
+            .glassPanel(cornerRadius: 18)
         }
-        .font(.system(size: 14, weight: .medium))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .glassPanel()
+        .font(.system(size: 13.5, weight: .medium))
         .disabled(model.isRunning)
     }
 
     private var divider: some View {
-        Divider().frame(height: 18).padding(.horizontal, 5)
+        Divider().frame(width: 20).padding(.vertical, 3)
     }
 
     private func barButton(_ symbol: String, _ title: String, _ shortcut: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .frame(width: 32, height: 28)
+                .frame(width: 32, height: 30)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)

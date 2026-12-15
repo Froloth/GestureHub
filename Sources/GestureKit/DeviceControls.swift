@@ -15,6 +15,8 @@ public enum DeviceControl: Codable, Hashable, Sendable {
     case actionButton(hold: Double)
     /// 카메라 제어 버튼(iPhone 16 이후·Duo).
     case cameraControl
+    /// Apple Watch 손 제스처(더블 탭, 손목 플릭).
+    case watchGesture(WatchHandGesture)
     /// Apple TV 리모컨 버튼.
     case remote(RemoteButton)
 
@@ -29,6 +31,7 @@ public enum DeviceControl: Codable, Hashable, Sendable {
         case .sideButton(let hold): return hold >= 0.5 ? String(localized: "사이드 버튼 길게 누르기") : String(localized: "사이드 버튼")
         case .actionButton(let hold): return hold >= 0.5 ? String(localized: "동작 버튼 길게 누르기") : String(localized: "동작 버튼")
         case .cameraControl: return String(localized: "카메라 제어")
+        case .watchGesture(let gesture): return gesture.label
         case .remote(let button): return String(localized: "리모컨: \(button.label)")
         }
     }
@@ -41,7 +44,29 @@ public enum DeviceControl: Codable, Hashable, Sendable {
         case .sideButton: return "button.vertical.right.press"
         case .actionButton: return "button.horizontal.top.press"
         case .cameraControl: return "camera.shutter.button"
+        case .watchGesture(let gesture): return gesture.symbol
         case .remote(let button): return button.symbol
+        }
+    }
+}
+
+public enum WatchHandGesture: String, Codable, CaseIterable, Sendable, Identifiable {
+    case doubleTap = "doubletap"
+    case wristFlick = "wristflick"
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .doubleTap: return String(localized: "더블 탭")
+        case .wristFlick: return String(localized: "손목 플릭")
+        }
+    }
+
+    public var symbol: String {
+        switch self {
+        case .doubleTap: return "hand.pinch"
+        case .wristFlick: return "hand.wave"
         }
     }
 }
@@ -139,6 +164,7 @@ extension DeviceController {
         case .sideButton: return profile.button("side") != nil
         case .actionButton: return profile.button("action") != nil
         case .cameraControl: return profile.button("camera") != nil
+        case .watchGesture: return profile.family == .watch
         case .remote: return profile.remote
         }
     }
@@ -177,6 +203,20 @@ extension DeviceController {
             try hid(profile.button("action"), hold: hold)
         case .cameraControl:
             try hid(profile.button("camera"), hold: 0.1)
+        case .watchGesture(let gesture):
+            switch gesture {
+            case .doubleTap:
+                // watchOS primary hand gesture Darwin notification + Space/Select confirmation fallback
+                try? session.postDarwinNotification("com.apple.Carousel.handGesture.doubleTap")
+                try key(0x2C, down: true)
+                Thread.sleep(forTimeInterval: 0.05)
+                try key(0x2C, down: false)
+            case .wristFlick:
+                try? session.postDarwinNotification("com.apple.Carousel.handGesture.wristFlick")
+                try key(0x29, down: true)
+                Thread.sleep(forTimeInterval: 0.05)
+                try key(0x29, down: false)
+            }
         case .remote(let button):
             if let usage = button.keyUsage {
                 try key(usage, down: true)

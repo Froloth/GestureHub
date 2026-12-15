@@ -356,8 +356,8 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         let rotation = model.displayRotation
         let canvas = chromeLayout.canvasSize
         let rotatedCanvas = rotation % 180 == 0 ? canvas : CGSize(width: canvas.height, height: canvas.width)
-        // 왼쪽 도구 팔레트, 위쪽 안내, 아래쪽 컨트롤 바 자리를 비운다.
-        let insets = NSEdgeInsets(top: 64, left: 92, bottom: 92, right: 40)
+        // 오른쪽 베젤 옆 2단 세로 컨트롤 독과 위쪽 상태 칩 자리만 비워 기기 화면을 훨씬 크게 그린다.
+        let insets = NSEdgeInsets(top: 44, left: 26, bottom: 24, right: 68)
         let available = CGRect(x: insets.left, y: insets.top,
                                width: max(10, bounds.width - insets.left - insets.right),
                                height: max(10, bounds.height - insets.top - insets.bottom))

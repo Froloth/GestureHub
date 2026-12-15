@@ -9,7 +9,7 @@ struct DevicePanel: View {
     var body: some View {
         ScrollViewReader { proxy in
             Form {
-                if model.isFoldable { FoldSection() }
+                InspectorDiagnosticsSections()
                 switch model.family {
                 case .watch: WatchControlsSection()
                 case .tv: TVRemoteSection()
@@ -133,6 +133,8 @@ private struct WatchControlsSection: View {
                 ActionTile(title: String(localized: "크라운 누르기"), symbol: "digitalcrown.horizontal.press", icon: "disc-3") { model.control(.crownPress(hold: longPress ? 1.5 : 0.1)) }
                 ActionTile(title: String(localized: "사이드 버튼"), symbol: "button.vertical.right.press", icon: "power") { model.control(.sideButton(hold: longPress ? 1.5 : 0.1)) }
                 ActionTile(title: String(localized: "동작 버튼"), symbol: "button.vertical.left.press", icon: "zap") { model.control(.actionButton(hold: longPress ? 1.5 : 0.1)) }
+                ActionTile(title: String(localized: "더블 탭"), symbol: "hand.pinch") { model.control(.watchGesture(.doubleTap)) }
+                ActionTile(title: String(localized: "손목 플릭"), symbol: "hand.wave") { model.control(.watchGesture(.wristFlick)) }
             }
             LongPressToggle(isOn: $longPress)
         } header: {

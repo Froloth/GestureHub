@@ -215,10 +215,11 @@ func runCoordinationCommand(_ command: String, hub: SimulatorHub, udidOption: St
 /// 임대를 잡지 않는다. ax tap·action, console(앱을 다시 띄움), photos, 시뮬레이터 sensor-replay는 잡는다.
 func commandNeedsLease(_ command: String, sub: String? = nil) -> Bool {
     switch command {
-    case "screenshot", "displays", "list", "devices", "logs", "caps", "budget", "handoff", "webinspector", "physical", "record":
+    case "screenshot", "displays", "list", "devices", "logs", "caps", "budget", "handoff", "webinspector", "physical", "record",
+         "telemetry", "frozen", "pair", "serve", "benchmark":
         return false
     case "ax":
-        return !(sub == nil || sub == "describe" || sub == "wait" || sub?.hasPrefix("-") == true)
+        return !(sub == nil || sub == "describe" || sub == "wait" || sub == "audit" || sub?.hasPrefix("-") == true)
     default:
         return true
     }
