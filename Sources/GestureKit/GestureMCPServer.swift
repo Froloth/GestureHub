@@ -323,16 +323,17 @@ public final class GestureMCPServer: @unchecked Sendable {
     }
 
     static let deviceActions = ["list", "acquire", "release", "lease_status", "sessions", "budget", "handoff_request", "handoff_decline",
-                                "handoff_release", "notices", "displays", "caps"]
+                                "handoff_release", "notices", "displays", "caps", "freeze", "thaw", "frozen", "telemetry", "saved", "pool"]
     static let gestureActions = ["tap", "long_press", "drag", "swipe", "pinch", "rotate", "edge_swipe", "touch",
                                  "vision_tap", "vision_drag", "vision_zoom", "vision_hover", "vision_camera"]
     static let inputActions = ["button", "control", "type", "keyboard_status", "hardware_keyboard", "toggle_keyboard",
-                               "input_language", "add_keyboard", "orientation", "shake"]
-    static let inspectActions = ["screenshot", "describe", "wait", "ax_action", "logs"]
+                               "input_language", "add_keyboard", "orientation", "shake", "biometric", "pointer", "trackpad"]
+    static let inspectActions = ["screenshot", "describe", "wait", "ax_action", "logs", "ocr", "audit", "ps", "profile", "benchmark", "compare"]
     static let appActions = ["launch", "terminate", "install", "open_url", "location", "push", "privacy", "status_bar", "ui_get",
-                             "ui_appearance", "ui_content_size", "ui_contrast", "photos", "scenario", "sensor_replay"]
+                             "ui_appearance", "ui_content_size", "ui_contrast", "photos", "scenario", "sensor_replay",
+                             "net", "app_cache", "env", "fidelity"]
     static let libraryActions = ["runtimes", "device_types", "create_device", "install_runtime", "job_status", "cancel_job",
-                                 "catalog", "update_catalog"]
+                                 "catalog", "update_catalog", "pair"]
     static let webActions = ["list", "eval", "navigate", "reload", "screenshot", "console", "network", "cookies"]
     static let physicalActions = ["list", "allow", "release", "screenshot", "tap", "swipe", "button", "type", "sensor_replay",
                                   "xctest_start", "xctest_status", "xctest_ping", "xctest_activate", "xctest_describe",
@@ -341,11 +342,11 @@ public final class GestureMCPServer: @unchecked Sendable {
     static var v2ToolDefinitions: [[String: Any]] {
         let obj: [String: Any] = ["type": "object"]
         return [
-            tool("device", "Leases: acquire→token; release|displays|caps(token); sessions; lease_status|handoff_request(udid); handoff_decline(request_id); handoff_release(token,to).",
-                 ["action": e(deviceActions), "token": s, "udid": s, "name": s, "runtime": s, "family": s, "boot": b, "create": b,
-                  "wait_seconds": n, "ttl_seconds": n, "note": s, "request_id": s, "to": s],
+            tool("device", "Leases, freeze/thaw, telemetry, saved(op), pool(op).",
+                 ["action": e(deviceActions), "op": s, "token": s, "udid": s, "name": s, "runtime": s, "family": s, "boot": b, "create": b,
+                  "wait_seconds": n, "ttl_seconds": n, "note": s, "request_id": s, "to": s, "count": i],
                  ["action"]),
-            tool("gesture", "Touch (x,y: 0-1, top-left). tap|long_press|drag|swipe|pinch|rotate|edge_swipe|touch(phase,points); tap+target=AX; vision_*; describe:true adds AX delta.",
+            tool("gesture", "Touch (x,y: 0-1, top-left). tap|long_press|drag|swipe|pinch|rotate|edge_swipe|touch; vision_*; describe:true.",
                  ["action": e(gestureActions), "token": s, "x": n, "y": n, "x2": n, "y2": n, "fingers": i, "taps": i, "seconds": n,
                   "direction": e(["up", "down", "left", "right"]), "distance": n, "from": n, "to": n, "degrees": n,
                   "edge": e(["top", "bottom", "left", "right"]), "phase": e(["began", "moved", "ended"]),
@@ -353,32 +354,33 @@ public final class GestureMCPServer: @unchecked Sendable {
                   "target": obj, "scale": n, "scroll": b, "op": e(["show", "reset", "set", "move", "turn", "orbit"]), "z": n, "pitch": n,
                   "describe": b],
                  ["action", "token"]),
-            tool("input", "button, control(hinge|crown|remote), type(text,mode), hardware_keyboard, keyboard_language, orientation.",
+            tool("input", "button, control, biometric, pointer, trackpad, type, keyboard, orientation.",
                  ["action": e(inputActions), "token": s, "button": e(HardwareButton.allCases.map(\.rawValue)), "hold": n,
-                  "control": e(["hinge", "crown", "crown_press", "side_button", "action_button", "camera_control", "remote"]),
+                  "control": e(["hinge", "crown", "crown_press", "side_button", "action_button", "camera_control", "remote", "double_tap", "wrist_flick"]),
                   "value": n, "posture": e(HingePosture.allCases.map(\.rawValue)), "remote": e(RemoteButton.allCases.map(\.rawValue)),
-                  "text": s, "mode": e(TextInputMode.allCases.map(\.rawValue)), "connected": b, "language": s, "keyboard": s,
-                  "orientation": e(DeviceOrientation.allCases.map(\.rawValue)), "describe": b],
+                  "text": s, "mode": s, "connected": b, "language": s, "keyboard": s,
+                  "orientation": e(DeviceOrientation.allCases.map(\.rawValue)), "x": n, "y": n, "dx": n, "dy": n, "describe": b],
                  ["action", "token"]),
-            tool("inspect", "screenshot(1x JPEG,guides,grid_step); describe(AX delta,full); wait|ax_action(target,ax); logs(bundle_id,seconds≤15,console,debug).",
-                 ["action": e(inspectActions), "token": s, "format": e(["jpeg", "png"]), "max_size": n, "quality": n, "guides": b,
+            tool("inspect", "screenshot(guides,dual), describe(full,ocr), ocr, audit, ps, profile, benchmark, compare, wait, ax_action, logs.",
+                 ["action": e(inspectActions), "token": s, "format": s, "max_size": n, "quality": n, "guides": b, "dual": b, "ocr": b,
                   "grid_step": n, "full": b, "target": obj, "seconds": n, "ax": e(SimulatorAXAction.allCases.map(\.rawValue)),
-                  "describe": b, "bundle_id": s, "filter": s, "console": b, "debug": b],
+                  "describe": b, "bundle_id": s, "filter": s, "path": s, "tolerance": n, "console": b, "debug": b],
                  ["action", "token"]),
-            tool("app", "launch|terminate|install|open_url|location|push|privacy|status_bar|ui_appearance|text_size|photos|scenario|sensor_replay.",
-                 ["action": e(appActions), "token": s, "bundle_id": s, "path": s, "url": s, "latitude": n, "longitude": n, "payload": s,
-                  "service": s, "grant": b, "enabled": b, "mode": e(["light", "dark"]), "size": e(ContentSize.allCases.map(\.rawValue)),
+            tool("app", "launch|terminate|install|open_url|location|push|privacy|status_bar|ui_*|photos|scenario|sensor_replay|net(op)|app_cache(op)|env|fidelity.",
+                 ["action": e(appActions), "op": s, "token": s, "bundle_id": s, "path": s, "url": s, "latitude": n, "longitude": n, "payload": s,
+                  "service": s, "grant": b, "enabled": b, "status": i, "fail": s,
+                  "mode": s, "size": e(ContentSize.allCases.map(\.rawValue)),
                   "paths": ["type": "array", "items": s], "timeline": s, "describe": b],
                  ["action", "token"]),
-            tool("library", "No lease: runtimes, device_types, create_device, install_runtime→job_id, job_status, cancel_job, catalog, update_catalog.",
-                 ["action": e(libraryActions), "available": b, "include_beta": b, "family": s, "runtime": s, "name": s, "device_type": s,
-                  "boot": b, "platform": e(SimPlatform.allCases.map(\.rawValue)), "build": s, "dry_run": b, "job_id": s],
+            tool("library", "No lease: runtimes, device_types, create_device, install_runtime, job_status, cancel_job, catalog, update_catalog, pair(op).",
+                 ["action": e(libraryActions), "op": s, "available": b, "include_beta": b, "family": s, "runtime": s, "name": s, "device_type": s,
+                  "boot": b, "platform": e(SimPlatform.allCases.map(\.rawValue)), "build": s, "dry_run": b, "job_id": s, "udid": s],
                  ["action"]),
-            tool("webinspector", "WKWebView inspector (sim/USB; secrets redacted): list, eval(code,await), navigate, reload, screenshot, console, network, cookies. Non-list: sim needs your lease token, USB device needs physical allow.",
+            tool("webinspector", "WKWebView inspector: list, eval, navigate, reload, screenshot, console, network, cookies.",
                  ["action": e(webActions), "token": s, "device": s, "app": s, "page": s, "code": s, "await": b, "url": s, "seconds": n, "reload": b,
                   "headers": b, "bodies": b, "name": s, "values": b],
                  ["action"]),
-            tool("physical", "Real iPhone/iPad/Watch: allow(device UUID) first; screenshot|tap|swipe|button|type|sensor_replay|xctest_* (locked/landscape refused).",
+            tool("physical", "Real device: allow(device UUID) first; screenshot|tap|swipe|button|type|sensor_replay|xctest_*.",
                  ["action": e(physicalActions), "device": s, "x": n, "y": n, "x2": n, "y2": n, "seconds": n, "max_size": n,
                   "button": e(PhysicalButton.allCases.map(\.rawValue)), "text": s, "bundle_id": s, "timeline": s,
                   "identifier": s, "label": s],
@@ -699,9 +701,79 @@ public final class GestureMCPServer: @unchecked Sendable {
         case "caps":
             let (c, _) = try controller(args)
             return .object(try c.probeCapabilities())
+        case "freeze":
+            let udid = try resolveDeviceUDID(args)
+            let rep = try SimulatorFreezeManager.shared.freeze(udid: udid)
+            return .object(["udid": rep.udid, "frozen": true, "processes": rep.affectedProcesses, "elapsed_ms": rep.elapsedMs])
+        case "thaw":
+            let udid = try resolveDeviceUDID(args)
+            let rep = try SimulatorFreezeManager.shared.thaw(udid: udid)
+            return .object(["udid": rep.udid, "frozen": false, "processes": rep.affectedProcesses, "elapsed_ms": rep.elapsedMs])
+        case "frozen":
+            return .object(["frozen": Array(SimulatorFreezeManager.shared.frozenUDIDs()).sorted()])
+        case "telemetry":
+            let booted = try hub().bootedDevices()
+            let fleet = SimulatorTelemetry.shared.summary(bootedUDIDs: booted.map(\.udid), maxAge: 0)
+            return .object([
+                "running": fleet.runningCount, "frozen": fleet.frozenCount, "total_memory_mb": fleet.totalMemoryMB,
+                "devices": booted.map { d -> [String: Any] in
+                    let m = fleet.byUDID[d.udid] ?? SimulatorDeviceMetrics(udid: d.udid)
+                    return ["udid": d.udid, "name": d.name, "memory_mb": m.memoryMB, "cpu_percent": m.cpuPercent,
+                            "processes": m.processCount, "uptime": m.uptime, "frozen": m.isFrozen, "buffers": m.bufferMode]
+                }
+            ])
+        case "saved", "saved_list", "saved_save", "saved_restore", "saved_delete":
+            let op = action == "saved" ? (Self.optionalString(args, "op") ?? "list") : String(action.dropFirst(6))
+            switch op {
+            case "list":
+                return .object(["states": Self.plain(SimulatorSavedStates.list(includeSizes: true))])
+            case "save":
+                let udid = try resolveDeviceUDID(args)
+                let rec = try SimulatorSavedStates.save(udid: udid, name: try Self.string(args, "name"),
+                                                        replace: Self.bool(args, "create") ?? true, hub: try hub())
+                return .object(["saved": Self.plain(rec)], summary: "saved state \(rec.name) from \(rec.sourceUDID)")
+            case "restore":
+                let stateName = try Self.string(args, "name")
+                let target = Self.optionalString(args, "udid") ?? Self.optionalString(args, "to") ?? "\(stateName)-restored"
+                let outUDID = try SimulatorSavedStates.restore(name: stateName, targetDeviceNameOrUDID: target,
+                                                               replace: true, bootAfter: Self.bool(args, "boot") ?? false,
+                                                               hub: try hub())
+                return .object(["udid": outUDID, "state": stateName])
+            case "delete":
+                let stateName = try Self.string(args, "name")
+                try SimulatorSavedStates.delete(name: stateName)
+                return .object(["deleted": stateName])
+            default:
+                throw GestureHubError("saved op: list, save, restore, delete")
+            }
+        case "pool", "pool_status", "pool_up", "pool_down":
+            let op = action == "pool" ? (Self.optionalString(args, "op") ?? "status") : String(action.dropFirst(5))
+            switch op {
+            case "status":
+                let st = WarmPoolManager.status(hub: try hub(), store: store)
+                return .object(Self.plain(st) as? [String: Any] ?? [:])
+            case "up":
+                let q = DeviceQuery(name: Self.optionalString(args, "name"), runtime: Self.optionalString(args, "runtime"),
+                                    family: Self.optionalString(args, "family") ?? "iPhone")
+                let st = try WarmPoolManager.up(count: Self.int(args, "count", min: 1, max: 8) ?? 1,
+                                                query: q, owner: owner, hub: try hub(), store: store)
+                return .object(Self.plain(st) as? [String: Any] ?? [:])
+            case "down":
+                let removed = try WarmPoolManager.down(deleteDevices: Self.bool(args, "create") ?? false, hub: try hub(), store: store)
+                return .object(["stopped": removed])
+            default:
+                throw GestureHubError("pool op: status, up, down")
+            }
         default:
             throw unknown("device", action, Self.deviceActions)
         }
+    }
+
+    private func resolveDeviceUDID(_ args: [String: Any]) throws -> String {
+        if let token = Self.optionalString(args, "token") {
+            return try requireOwnLease(token: token).udid
+        }
+        return try Self.string(args, "udid")
     }
 
     /// Appends the AX delta when `describe` is true (after 0.25 s so the UI can settle).
@@ -862,6 +934,24 @@ public final class GestureMCPServer: @unchecked Sendable {
             guard let o = DeviceOrientation(rawValue: try Self.string(args, "orientation")) else { throw GestureHubError("Unknown orientation") }
             try c.setOrientation(o)
             output = .text("Orientation: \(o.rawValue)")
+        case "biometric":
+            let rawAct = Self.optionalString(args, "mode") ?? Self.optionalString(args, "text") ?? "match"
+            let act = BiometricAction(rawValue: rawAct.lowercased()) ?? .match
+            let kind = Self.optionalString(args, "keyboard").flatMap(BiometricKind.init(rawValue:)) ?? .face
+            try SimulatorBiometrics.perform(udid: c.udid, session: c.session, action: act, kind: kind)
+            output = .text("Biometric \(kind.rawValue): \(act.rawValue)")
+        case "pointer":
+            let pAct = Self.optionalString(args, "mode") ?? "click"
+            let pt = try SimulatorDeterministicTools.pointer(
+                controller: c, action: pAct,
+                dx: Self.double(args, "dx"), dy: Self.double(args, "dy"),
+                nx: Self.double(args, "x"), ny: Self.double(args, "y")
+            )
+            output = .object(["pointer": pAct, "x": pt.x, "y": pt.y])
+        case "trackpad":
+            let on = Self.bool(args, "connected") ?? true
+            SimulatorDeterministicTools.setTrackpad(udid: c.udid, enabled: on)
+            output = .text("Trackpad \(on ? "on" : "off")")
         default: // shake
             try c.shake()
             output = .text("Shook the device")
@@ -915,6 +1005,13 @@ public final class GestureMCPServer: @unchecked Sendable {
         let (c, _) = try controller(args)
         switch action {
         case "screenshot":
+            if Self.bool(args, "dual") == true, let outPath = Self.optionalString(args, "path") {
+                let dual = try FoldableDualScreenshot.capture(
+                    controller: c, baseOutputURL: URL(fileURLWithPath: outPath),
+                    settleSeconds: Self.double(args, "seconds") ?? 1.2
+                )
+                return .object(["folded": dual.foldedPath, "unfolded": dual.unfoldedPath, "elapsed_ms": dual.elapsedMs])
+            }
             guard let surface = c.copySurface(), let full = SurfaceImage.cgImage(from: surface) else {
                 throw GestureHubError("Could not read the screen")
             }
@@ -931,7 +1028,46 @@ public final class GestureMCPServer: @unchecked Sendable {
                           note: "\(image.width)x\(image.height) \(png ? "png" : "jpeg") \(data.count)B (screen \(Int(c.pixelSize.width))x\(Int(c.pixelSize.height))px)")
         case "describe":
             let full = Self.bool(args, "full") == true || (args["tree"] as? String) == "full"
-            return .text(try c.axDescribe(client: owner, full: full))
+            var desc = try c.axDescribe(client: owner, full: full)
+            if Self.bool(args, "ocr") == true {
+                let ocr = try SimulatorOCR.recognize(controller: c)
+                let ocrLines = ocr.items.map { String(format: "[OCR %.2f,%.2f] %@", $0.centerX, $0.centerY, $0.text) }.joined(separator: "\n")
+                desc += "\n--- Vision OCR (\(ocr.items.count) items, \(String(format: "%.1f", ocr.elapsedMs))ms) ---\n" + ocrLines
+            }
+            return .text(desc)
+        case "ocr":
+            let rep = try SimulatorOCR.recognize(controller: c)
+            return .object(["elapsed_ms": rep.elapsedMs, "count": rep.items.count, "items": Self.plain(rep.items)])
+        case "audit":
+            let snap = try c.axElements()
+            let rep = SimulatorAXAuditor.audit(elements: snap.elements, screenSize: snap.screenSize)
+            return .object(["score": rep.score, "elements": snap.elements.count, "issues": Self.plain(rep.issues)])
+        case "ps":
+            let sort = Self.optionalString(args, "sort").flatMap(SimulatorProcessSort.init(rawValue:)) ?? .cpu
+            let list = SimulatorProcessInspector.list(udid: c.udid, filter: Self.optionalString(args, "filter"), sortBy: sort)
+            return .object(["count": list.count, "processes": Self.plain(list)])
+        case "profile":
+            let target = Self.optionalString(args, "bundle_id") ?? Self.optionalString(args, "filter") ?? "SpringBoard"
+            let fmt = Self.optionalString(args, "format").flatMap(SimulatorProfileFormat.init(rawValue:)) ?? .speedscope
+            let outURL = Self.optionalString(args, "path").map { URL(fileURLWithPath: $0) }
+            let rep = try SimulatorProfiler.sample(udid: c.udid, target: target,
+                                                   seconds: Self.int(args, "seconds", min: 1, max: 60) ?? 3,
+                                                   format: fmt, outputURL: outURL)
+            if fmt == .text && outURL == nil { return .text(rep.renderedOutput) }
+            return .object(["pid": rep.pid, "process": rep.processName, "samples": rep.totalSamples,
+                            "format": rep.format.rawValue, "path": rep.outputPath ?? NSNull(),
+                            "hot_symbols": Self.plain(rep.hotSymbols)])
+        case "benchmark":
+            let rep = try SimulatorBenchmark.run(controller: c, samples: Self.int(args, "max_size", min: 1, max: 20) ?? 3, includeFreezeThaw: false)
+            return .object(rep.toJSON())
+        case "compare":
+            let rep = try SimulatorDeterministicTools.compareScreen(
+                controller: c,
+                baselineURL: URL(fileURLWithPath: try Self.string(args, "path")),
+                tolerance: Self.double(args, "tolerance") ?? 0.01,
+                recordMissing: Self.bool(args, "full") ?? false
+            )
+            return .object(Self.plain(rep) as? [String: Any] ?? [:])
         case "wait":
             guard let query = Self.axQuery(args["target"]) else { throw GestureHubError("target is required") }
             let hit = try c.axWait(query: query, timeout: min(60, max(0, Self.double(args, "seconds") ?? Self.double(args, "timeout") ?? 10)))
@@ -1021,6 +1157,69 @@ public final class GestureMCPServer: @unchecked Sendable {
                 if let m = r.message { step["message"] = m }
                 return step
             }])
+        case "net":
+            let op = Self.optionalString(args, "op") ?? "log"
+            switch op {
+            case "capture":
+                let msg = try SimulatorNetworkManager.shared.setCapture(
+                    udid: c.udid, bundleID: try Self.string(args, "bundle_id"),
+                    enabled: Self.bool(args, "enabled") ?? true, relaunch: Self.bool(args, "grant") ?? false
+                )
+                return .text(msg)
+            case "log":
+                let list = SimulatorNetworkManager.shared.logs(udid: c.udid, bundleID: Self.optionalString(args, "bundle_id"),
+                                                               filter: Self.optionalString(args, "url"))
+                return .object(["count": list.count, "events": Self.plain(list)])
+            case "mock_add":
+                let rule = try SimulatorNetworkManager.shared.addMock(
+                    udid: c.udid, url: try Self.string(args, "url"), status: Self.int(args, "status"),
+                    body: Self.optionalString(args, "payload"), latencyMs: nil, fail: Self.optionalString(args, "fail")
+                )
+                return .object(["mock": Self.plain(rule)], summary: "mock id=\(rule.id) url=\(rule.url)")
+            case "mock_list":
+                let rules = SimulatorNetworkManager.shared.listMocks(udid: c.udid)
+                return .object(["count": rules.count, "mocks": Self.plain(rules)])
+            case "mock_clear":
+                try SimulatorNetworkManager.shared.clearMocks(udid: c.udid)
+                return .text("Cleared network mocks")
+            default:
+                throw GestureHubError("net op: capture, log, mock_add, mock_list, mock_clear")
+            }
+        case "app_cache":
+            let op = Self.optionalString(args, "op") ?? "inspect"
+            switch op {
+            case "inspect":
+                let fp = try MachOAppCache.inspect(appURL: URL(fileURLWithPath: try Self.string(args, "path")))
+                return .object(Self.plain(fp) as? [String: Any] ?? [:])
+            case "diff":
+                let d = try MachOAppCache.diff(udid: c.udid, appURL: URL(fileURLWithPath: try Self.string(args, "path")))
+                return .object(Self.plain(d) as? [String: Any] ?? [:])
+            case "install":
+                let r = try MachOAppCache.installSmart(udid: c.udid, appURL: URL(fileURLWithPath: try Self.string(args, "path")),
+                                                       ifChanged: Self.bool(args, "enabled") ?? true)
+                return .object(["skipped": r.skipped, "bundle_id": r.fingerprint.bundleID, "elapsed_ms": r.elapsedMs])
+            case "clear":
+                return .object(["removed": MachOAppCache.clear(udid: c.udid)])
+            default:
+                throw GestureHubError("app_cache op: inspect, diff, install, clear")
+            }
+        case "env":
+            let loc: (Double, Double)? = (Self.double(args, "latitude") != nil && Self.double(args, "longitude") != nil)
+                ? (Self.double(args, "latitude")!, Self.double(args, "longitude")!) : nil
+            let grants: [(String, String)]
+            if let svc = Self.optionalString(args, "service"), let bid = Self.optionalString(args, "bundle_id") {
+                grants = [(svc, bid)]
+            } else { grants = [] }
+            let applied = try SimulatorDeterministicTools.applyEnvironment(
+                udid: c.udid, appearance: Self.optionalString(args, "mode"),
+                language: Self.optionalString(args, "language"), locale: Self.optionalString(args, "locale"),
+                timezone: Self.optionalString(args, "timezone"), location: loc, grants: grants,
+                resetKeychain: Self.bool(args, "enabled") ?? false, restart: Self.bool(args, "relaunch") ?? false
+            )
+            return .object(["applied": applied])
+        case "fidelity":
+            let cur = try SimulatorDeterministicTools.fidelity(udid: c.udid, mode: Self.optionalString(args, "mode"))
+            return .object(["fidelity": cur])
         default: // sensor_replay
             let token = try Self.string(args, "token")
             let stager = try SensorReplayStager(store: store)
@@ -1061,6 +1260,26 @@ public final class GestureMCPServer: @unchecked Sendable {
     }
 
     private func libraryTool(_ action: String, _ args: [String: Any]) throws -> Output {
+        if action == "pair" {
+            let op = Self.optionalString(args, "op") ?? "list"
+            switch op {
+            case "list":
+                return .object(["pairs": Self.plain(try SimulatorPairing.listPairs())])
+            case "create":
+                let id = try SimulatorPairing.pair(watchUDID: try Self.string(args, "udid"), phoneUDID: try Self.string(args, "name"))
+                return .object(["pair_udid": id])
+            case "unpair":
+                let id = try Self.string(args, "udid")
+                try SimulatorPairing.unpair(pairUDID: id)
+                return .object(["unpaired": id])
+            case "activate":
+                let id = try Self.string(args, "udid")
+                try SimulatorPairing.activate(pairUDID: id)
+                return .object(["activated": id])
+            default:
+                throw GestureHubError("pair op: list, create, unpair, activate")
+            }
+        }
         let names = ["runtimes": "list_runtimes", "device_types": "list_device_types", "create_device": "create_device",
                      "install_runtime": "install_runtime", "job_status": "runtime_job_status", "cancel_job": "cancel_runtime_job",
                      "catalog": "device_catalog", "update_catalog": "update_device_catalog"]

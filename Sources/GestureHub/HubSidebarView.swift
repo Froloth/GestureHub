@@ -422,6 +422,16 @@ struct WebHubPopoverView: View {
                         }
                     }
                     .controlSize(.small)
+
+                    HStack(spacing: 6) {
+                        Button("30분 읽기 링크") {
+                            model.copyExpiringWebShareLink(allowControl: false)
+                        }
+                        Button("30분 제어 링크") {
+                            model.copyExpiringWebShareLink(allowControl: true)
+                        }
+                    }
+                    .controlSize(.mini)
                 }
             } else {
                 Button {

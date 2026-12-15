@@ -386,4 +386,239 @@ extension AppModel {
             }
         }
     }
+
+    func copyExpiringWebShareLink(allowControl: Bool, ttlSeconds: TimeInterval = 1800) {
+        do {
+            if !webHubStatus.running {
+                webHubStatus = try GestureWebHub.shared.start(host: "0.0.0.0", port: 8080)
+            }
+            let link = try GestureWebHub.shared.createScopedLink(udid: selectedUDID, allowControl: allowControl, ttlSeconds: ttlSeconds)
+            let url = link.lanURL ?? link.localURL
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(url, forType: .string)
+            showToast(allowControl
+                      ? String(localized: "30분 제어 공유 링크를 복사했습니다")
+                      : String(localized: "30분 읽기 전용 공유 링크를 복사했습니다"))
+        } catch {
+            showToast(error.localizedDescription, error: true)
+        }
+    }
+
+    // MARK: Vision Neural-Engine Pixel OCR
+
+    func runVisionOCR() {
+        guard let controller, !isRunningOCR else { return }
+        isRunningOCR = true
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            do {
+                let report = try SimulatorOCR.recognize(controller: controller)
+                DispatchQueue.main.async {
+                    self?.isRunningOCR = false
+                    self?.ocrReport = report
+                    self?.showToast(String(localized: "Vision OCR 완료: 텍스트 \(report.items.count)개 (\(String(format: "%.1f", report.elapsedMs))ms)"))
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self?.isRunningOCR = false
+                    self?.showToast(error.localizedDescription, error: true)
+                }
+            }
+        }
+    }
+
+    func tapOCRItem(_ item: SimulatorOCRItem) {
+        var tapSpec = GestureSpec(kind: .tap)
+        tapSpec.center = NPoint(item.centerX, item.centerY)
+        run(.gesture(tapSpec))
+        showToast(String(localized: "OCR 탭: \(item.text)"))
+    }
+
+    // MARK: Dual Foldable Screenshot (Cover + Inner)
+
+    func captureDualFoldableScreenshot() {
+        guard let controller, controller.isFoldable else { return }
+        let folder = Self.screenshotFolder()
+        let base = Self.screenshotBaseName(device: controller.name)
+        let outURL = folder.appendingPathComponent(base + ".png")
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            do {
+                let rep = try FoldableDualScreenshot.capture(controller: controller, baseOutputURL: outURL, settleSeconds: 1.1)
+                DispatchQueue.main.async {
+                    self?.append(String(localized: "듀얼 스크린샷 저장: \(rep.foldedPath), \(rep.unfoldedPath)"))
+                    self?.showToast(String(localized: "커버+메인 듀얼 스크린샷 저장 완료"))
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self?.showToast(error.localizedDescription, error: true)
+                }
+            }
+        }
+    }
+
+    // MARK: Simulator Process Tree (`ps`) & CPU Sampling Profiler (`Speedscope`)
+
+    func refreshSimProcesses(filter: String? = nil) {
+        guard let udid = selectedUDID else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let list = SimulatorProcessInspector.list(udid: udid, filter: filter, sortBy: .cpu)
+            DispatchQueue.main.async {
+                self?.simProcesses = list
+            }
+        }
+    }
+
+    func captureSpeedscopeProfile(target: String, seconds: Int = 3) {
+        guard let udid = selectedUDID, !isProfilingCPU else { return }
+        let cleanTarget = target.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "SpringBoard" : target
+        isProfilingCPU = true
+        let folder = Self.screenshotFolder()
+        let safeTarget = cleanTarget.replacingOccurrences(of: "/", with: "_")
+        let outURL = folder.appendingPathComponent("Profile-\(safeTarget)-\(Int(Date().timeIntervalSince1970)).speedscope.json")
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            do {
+                let rep = try SimulatorProfiler.sample(udid: udid, target: cleanTarget, seconds: seconds, format: .speedscope, outputURL: outURL)
+                DispatchQueue.main.async {
+                    self?.isProfilingCPU = false
+                    self?.lastProfileReport = rep
+                    self?.append(String(localized: "Speedscope 프로파일 저장: \(outURL.path)"))
+                    self?.showToast(String(localized: "Speedscope 저장됨 · \(outURL.lastPathComponent)"))
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self?.isProfilingCPU = false
+                    self?.showToast(error.localizedDescription, error: true)
+                }
+            }
+        }
+    }
+
+    // MARK: Proxy-Free Network Capture & API Mocker
+
+    func refreshNetState() {
+        guard let udid = selectedUDID else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let mocks = SimulatorNetworkManager.shared.listMocks(udid: udid)
+            let logs = SimulatorNetworkManager.shared.logs(udid: udid, limit: 80)
+            let captured = SimulatorNetworkManager.shared.capturedBundles(udid: udid)
+            DispatchQueue.main.async {
+                self?.netMocks = mocks
+                self?.netEvents = logs
+                self?.capturedNetBundles = captured
+            }
+        }
+    }
+
+    func setNetCapture(bundleID: String, enabled: Bool, relaunch: Bool) {
+        guard let udid = selectedUDID, !bundleID.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            do {
+                let msg = try SimulatorNetworkManager.shared.setCapture(udid: udid, bundleID: bundleID, enabled: enabled, relaunch: relaunch)
+                DispatchQueue.main.async {
+                    self?.refreshNetState()
+                    self?.showToast(msg)
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self?.showToast(error.localizedDescription, error: true)
+                }
+            }
+        }
+    }
+
+    func addNetMock(url: String, status: Int, body: String?, latencyMs: Int?, fail: String?) {
+        guard let udid = selectedUDID else { return }
+        do {
+            _ = try SimulatorNetworkManager.shared.addMock(udid: udid, url: url, status: status, body: body, latencyMs: latencyMs, fail: fail)
+            refreshNetState()
+            showToast(String(localized: "네트워크 Mock 규칙 추가됨"))
+        } catch {
+            showToast(error.localizedDescription, error: true)
+        }
+    }
+
+    func clearNetMocks() {
+        guard let udid = selectedUDID else { return }
+        try? SimulatorNetworkManager.shared.clearMocks(udid: udid)
+        refreshNetState()
+        showToast(String(localized: "네트워크 Mock 규칙을 비웠습니다"))
+    }
+
+    // MARK: APFS CoW Saved Device Snapshots & Mach-O Smart Install & Fidelity
+
+    func refreshSavedStates() {
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let list = SimulatorSavedStates.list(includeSizes: false)
+            DispatchQueue.main.async {
+                self?.savedStates = list
+            }
+        }
+    }
+
+    func saveCurrentDeviceState(name: String) {
+        guard let udid = selectedUDID, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        perform(String(localized: "상태 스냅샷 저장")) {
+            let simHub = try SimulatorHub()
+            _ = try SimulatorSavedStates.save(udid: udid, name: name, replace: true, hub: simHub)
+        } completion: { [weak self] in
+            self?.reloadDevices()
+            self?.connect()
+            self?.refreshSavedStates()
+            self?.showToast(String(localized: "APFS CoW 스냅샷 저장 완료: \(name)"))
+        }
+    }
+
+    func restoreSavedState(_ state: SimulatorSavedState) {
+        let targetUDID = selectedUDID ?? state.sourceUDID
+        perform(String(localized: "상태 스냅샷 복원")) {
+            let simHub = try SimulatorHub()
+            _ = try SimulatorSavedStates.restore(name: state.name, targetDeviceNameOrUDID: targetUDID, replace: true, bootAfter: true, hub: simHub)
+        } completion: { [weak self] in
+            self?.reloadDevices()
+            self?.connect()
+            self?.showToast(String(localized: "스냅샷 즉시 복원 완료: \(state.name)"))
+        }
+    }
+
+    func deleteSavedState(_ state: SimulatorSavedState) {
+        try? SimulatorSavedStates.delete(name: state.name)
+        refreshSavedStates()
+    }
+
+    func chooseAndSmartInstallApp() {
+        guard let udid = selectedUDID else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.prompt = String(localized: "빠른 설치")
+        guard panel.runModal() == .OK, let appURL = panel.url else { return }
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            do {
+                let res = try MachOAppCache.installSmart(udid: udid, appURL: appURL, ifChanged: true)
+                DispatchQueue.main.async {
+                    let msg = res.skipped
+                        ? String(localized: "재설치 생략 (Mach-O LC_UUID 동일 · \(String(format: "%.1f", res.elapsedMs))ms)")
+                        : String(localized: "설치 완료 (\(res.fingerprint.bundleID) · \(String(format: "%.0f", res.elapsedMs))ms)")
+                    self?.append(msg)
+                    self?.showToast(msg)
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self?.showToast(error.localizedDescription, error: true)
+                }
+            }
+        }
+    }
+
+    func setDeviceFidelity(_ mode: String) {
+        guard let udid = selectedUDID else { return }
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            if let applied = try? SimulatorDeterministicTools.fidelity(udid: udid, mode: mode) {
+                DispatchQueue.main.async {
+                    self?.currentFidelity = applied
+                    self?.showToast(String(localized: "그래픽 품질 모드: \(applied.uppercased())"))
+                }
+            }
+        }
+    }
 }

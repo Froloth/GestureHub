@@ -30,6 +30,7 @@ cp "$BIN/GestureHub" "$APP/Contents/MacOS/GestureHub"
 cp "$BIN/gesturectl" "$APP/Contents/MacOS/gesturectl"
 cp -R "$ROOT/GestureLab/build/GestureLab.app" "$APP/Contents/Resources/GestureLab.app"
 cp "$ROOT/SimHelper/build/GestureHubSimHelper" "$APP/Contents/Resources/GestureHubSimHelper"
+cp "$ROOT/SimHelper/build/SimNetInterceptor.dylib" "$APP/Contents/Resources/SimNetInterceptor.dylib"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 # SwiftPM 리소스 번들(인스펙터 아이콘 SVG 등). 앱은 Contents/Resources 안에서 찾는다.
 if [[ -d "$BIN/GestureHub_GestureHub.bundle" ]]; then
@@ -57,6 +58,13 @@ codesign --force --sign - --timestamp=none "$APP/Contents/MacOS/gesturectl"
 codesign --force --sign - --timestamp=none "$APP"
 cp "$BIN/gesturectl" "$OUT/gesturectl"
 cp "$ROOT/SimHelper/build/GestureHubSimHelper" "$OUT/GestureHubSimHelper"
+cp "$ROOT/SimHelper/build/SimNetInterceptor.dylib" "$OUT/SimNetInterceptor.dylib"
+if [[ -f "$ROOT/scripts/gesturectl-remote" ]]; then
+  cp "$ROOT/scripts/gesturectl-remote" "$APP/Contents/Resources/gesturectl-remote"
+  chmod +x "$APP/Contents/Resources/gesturectl-remote"
+  cp "$ROOT/scripts/gesturectl-remote" "$OUT/gesturectl-remote"
+  chmod +x "$OUT/gesturectl-remote"
+fi
 
 echo "✓ $APP"
 echo "✓ $OUT/gesturectl"

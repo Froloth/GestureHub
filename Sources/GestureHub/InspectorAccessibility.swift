@@ -89,12 +89,13 @@ private struct AXReadToolbar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Button {
                     ax.refresh(controller: model.controller)
                 } label: {
-                    Label("화면 요소 새로 읽기", systemImage: "arrow.clockwise")
+                    Label("새로 읽기", systemImage: "arrow.clockwise")
                 }
+                .accessibilityLabel(Text("화면 요소 새로 읽기"))
                 .disabled(model.controller == nil || ax.isLoading)
                 .help("앞 앱의 접근성 트리를 다시 읽습니다. 기기를 조작하지 않습니다")
                 Button {
@@ -104,15 +105,24 @@ private struct AXReadToolbar: View {
                 }
                 .disabled(model.controller == nil || ax.isLoading)
                 .help("44×44pt 터치 영역·라벨 누락·잘림·중복 라벨 자동 감사")
-                if ax.isLoading { ProgressView().controlSize(.small) }
+                Button {
+                    model.runVisionOCR()
+                } label: {
+                    Label("OCR", systemImage: "text.viewfinder")
+                }
+                .disabled(model.controller == nil || model.isRunningOCR)
+                .help("Apple Silicon Vision으로 Metal/게임/캔버스 화면 텍스트 추출 및 탭")
+                if ax.isLoading || model.isRunningOCR { ProgressView().controlSize(.small) }
                 Spacer(minLength: 0)
                 Toggle(isOn: $ax.picking) {
-                    Label("화면에서 선택", systemImage: "scope")
+                    Label("선택", systemImage: "scope")
                 }
+                .accessibilityLabel(Text("화면에서 선택"))
                 .toggleStyle(.button)
                 .disabled(ax.inspection == nil)
                 .help("미러를 클릭해 요소를 고릅니다. 터치는 보내지 않습니다. Esc로 끝냅니다")
             }
+            .controlSize(.small)
             if let audit = model.axAuditReport {
                 HStack(spacing: 8) {
                     Label("감사 점수 \(audit.score)/100", systemImage: audit.passed ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
@@ -138,6 +148,50 @@ private struct AXReadToolbar: View {
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.05)))
+            }
+            if let ocr = model.ocrReport {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack {
+                        Label("Vision OCR \(ocr.items.count)개 · \(String(format: "%.1f", ocr.elapsedMs))ms", systemImage: "text.viewfinder")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(theme.accent)
+                        Spacer()
+                        Button {
+                            model.ocrReport = nil
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 9))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if ocr.items.isEmpty {
+                        Text("화면에 인식된 텍스트가 없습니다.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 3) {
+                                ForEach(ocr.items) { item in
+                                    HStack(spacing: 6) {
+                                        Text(item.text)
+                                            .font(.system(size: 11))
+                                            .lineLimit(1)
+                                            .textSelection(.enabled)
+                                        Spacer()
+                                        Button("탭") {
+                                            model.tapOCRItem(item)
+                                        }
+                                        .controlSize(.mini)
+                                    }
+                                }
+                            }
+                        }
+                        .frame(maxHeight: 105)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
                 .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.05)))
             }
             if ax.picking {

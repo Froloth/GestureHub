@@ -190,18 +190,52 @@ func runCoordinationCommand(_ command: String, hub: SimulatorHub, udidOption: St
         return true
 
     case "pool":
-        let sub = args.isEmpty ? "list" : args.removeFirst()
+        let sub = args.isEmpty ? "status" : args.removeFirst()
         switch sub {
         case "list":
             let pool = store.poolDevices()
             if json { printJSON(pool.map { ["udid": $0.udid, "name": $0.name, "createdBy": $0.createdBy] }) }
             else if pool.isEmpty { print("GestureHub가 만든 풀 기기가 없습니다") }
             else { for p in pool { print("\(p.name)\t\(p.udid)\t만든 이: \(p.createdBy)") } }
+        case "status":
+            let st = WarmPoolManager.status(hub: hub, store: store)
+            if json { printJSON(GestureMCPServer.jsonObject(st)) }
+            else if st.devices.isEmpty { print("웜 풀 기기가 없습니다 (`gesturectl pool up 2`로 생성 가능)") }
+            else {
+                print("웜 풀 총 \(st.totalCount)대 · 대기(0% CPU) \(st.idleWarmCount)대 · 임대 중 \(st.leasedCount)대")
+                for d in st.devices {
+                    let badge = d.leasedBy.map { "사용 중(\($0))" } ?? (d.frozen ? "❄️ 0% CPU 대기" : (d.booted ? "실행 중" : "종료됨"))
+                    print("  \(d.name)\t\(d.runtime)\t\(d.udid)\t[\(badge)]")
+                }
+            }
+        case "up":
+            let n = args.first.flatMap(Int.init) ?? 1
+            let q = DeviceQuery(name: name, runtime: runtime, family: family ?? "iPhone")
+            let st = try WarmPoolManager.up(count: n, query: q, owner: owner, hub: hub, store: store)
+            if json { printJSON(GestureMCPServer.jsonObject(st)) }
+            else { print("웜 풀 준비 완료: 총 \(st.totalCount)대 (유휴 \(st.idleWarmCount)대 0% CPU 일시정지)") }
+        case "take":
+            let q = DeviceQuery(name: name, runtime: runtime, family: family)
+            let lease = try WarmPoolManager.take(query: q, owner: owner, ttl: ttl ?? 900, wait: wait ?? 30, hub: hub, store: store)
+            if json { printJSON(leaseJSON(lease, device: device(lease.udid))) }
+            else {
+                print("웜 풀 즉시 할당: \(device(lease.udid)?.name ?? lease.udid) (\(lease.udid))")
+                print("token: \(lease.token)")
+            }
+        case "release":
+            let rel = try WarmPoolManager.release(token: token, udid: udidOption ?? args.first, store: store)
+            if json { printJSON(["released": rel as Any? ?? NSNull()]) }
+            else { print(rel.map { "웜 풀 반환 및 0% CPU 재동결 완료: \($0)" } ?? "반환할 임대가 없습니다") }
+        case "down":
+            let del = takeFlag("--delete") || force
+            let n = try WarmPoolManager.down(deleteDevices: del, hub: hub, store: store)
+            if json { printJSON(["stopped": n, "deleted": del]) }
+            else { print("웜 풀 \(n)대 \(del ? "삭제" : "종료") 완료") }
         case "prune":
             let removed = try DevicePool.prune(hub: hub, store: store)
             if json { printJSON(removed.map { $0.udid }) } else { print("지운 풀 기기 \(removed.count)대") }
         default:
-            throw CLIError(description: "pool 하위 명령: list | prune")
+            throw CLIError(description: "pool 하위 명령: status | list | up | take | release | down | prune")
         }
         return true
 
@@ -216,8 +250,10 @@ func runCoordinationCommand(_ command: String, hub: SimulatorHub, udidOption: St
 func commandNeedsLease(_ command: String, sub: String? = nil) -> Bool {
     switch command {
     case "screenshot", "displays", "list", "devices", "logs", "caps", "budget", "handoff", "webinspector", "physical", "record",
-         "telemetry", "frozen", "pair", "serve", "benchmark":
+         "telemetry", "frozen", "pair", "serve", "benchmark", "ps", "profile", "saved", "app-cache", "compare", "fidelity":
         return false
+    case "ocr":
+        return sub == "tap"
     case "ax":
         return !(sub == nil || sub == "describe" || sub == "wait" || sub == "audit" || sub?.hasPrefix("-") == true)
     default:
