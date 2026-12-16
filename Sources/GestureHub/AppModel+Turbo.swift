@@ -116,6 +116,32 @@ extension AppModel {
         fold3DResetToken = UUID()
     }
 
+    /// 기기 자세·방향·3D 카메라·터치 도구를 한 번에 기본 상태로 되돌린다 (⌘0).
+    func resetDeviceToDefaultState() {
+        if let udid = selectedUDID, isCurrentDeviceFrozen {
+            SimulatorFreezeManager.shared.thawIfNeeded(udid: udid)
+            frozenUDIDs = SimulatorFreezeManager.shared.frozenUDIDs()
+            pollTelemetryAndOrientationInBackground()
+        }
+        clearPins()
+        directFingers = 1
+        pointerMode = .touch
+        ax.picking = false
+        ax.showGuides = false
+        ax.showGrid = false
+        showFrame = true
+        showTouches = true
+        reset3DFoldView()
+
+        if isFoldable, abs((hingePosition ?? 1.0) - 1.0) > 0.02 {
+            setHinge(1.0)
+        }
+        if deviceOrientation != .portrait {
+            restorePortraitIfNeeded()
+        }
+        showToast(String(localized: "기본 상태로 되돌렸습니다"))
+    }
+
     func submit3DTouch(phase: TouchPhase, point: NPoint) {
         guard controller != nil, !isRunning else { return }
         SimulatorFreezeManager.shared.thawIfNeeded(udid: selectedUDID ?? "")

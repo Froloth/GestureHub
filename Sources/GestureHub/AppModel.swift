@@ -1122,6 +1122,28 @@ final class AppModel: ObservableObject {
         run(.orientation(next))
     }
 
+    /// 기기 방향을 기본 세로(.portrait)로 되돌린다.
+    func restorePortraitIfNeeded() {
+        guard let controller, !isRunning else { return }
+        if isFoldable {
+            perform(String(localized: "기기 회전")) { [weak self] in
+                try controller.setOrientation(.portrait)
+                DispatchQueue.main.async { self?.deviceOrientation = .portrait }
+            } completion: { [weak self] in
+                guard let self else { return }
+                self.ax.markStale()
+                self.didRotate(to: .portrait)
+            }
+            return
+        }
+        if deviceOrientation != .portrait {
+            deviceOrientation = .portrait
+            run(.orientation(.portrait))
+        } else {
+            didRotate(to: .portrait)
+        }
+    }
+
     /// 방향을 바꾼 뒤 미러 방향을 맞춘다. 접는 기기는 켜진 화면과 그 화면의 기본 회전을 다시 읽는다.
     private func didRotate(to orientation: DeviceOrientation) {
         deviceOrientation = orientation

@@ -21808,6 +21808,36 @@
         }
       }
     },
+    "기본 상태" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
+          }
+        }
+      }
+    },
+    "기본 상태로 되돌렸습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restored default state"
+          }
+        }
+      }
+    },
+    "기본 상태로 되돌리기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to Default State"
+          }
+        }
+      }
+    },
     "기본 제스처 %lld개로 시나리오를 채웠습니다" : {
       "localizations" : {
         "en" : {
@@ -76898,6 +76928,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hinge angle unavailable"
+          }
+        }
+      }
+    },
+    "힌지(180°)·방향(세로)·3D 시점·터치 도구를 모두 기본 상태로 되돌립니다 (⌘0)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resets hinge (180°), portrait orientation, 3D camera, and touch tools to default (⌘0)"
+          }
+        }
+      }
+    },
+    "힌지·방향·3D 시점·터치 도구를 기본 상태로 되돌립니다 (⌘0)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resets hinge, orientation, 3D camera, and touch tools to default (⌘0)"
           }
         }
       }

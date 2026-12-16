@@ -48,8 +48,9 @@ final class Foldable3DSceneView: SCNView {
 
     private var displayedAngle: Double = 180
     private var targetAngle: Double = 180
-    private var orbitYaw: CGFloat = -0.18
-    private var orbitPitch: CGFloat = 0.08
+    private var orbitYaw: CGFloat = 0.0
+    private var orbitPitch: CGFloat = 0.0
+    private var cameraZoom: CGFloat = 1.0
     private var landscapeTilt = false
     private var lastResetToken = UUID()
     private var lastDragPoint: NSPoint?
@@ -536,8 +537,9 @@ final class Foldable3DSceneView: SCNView {
         }
         if lastResetToken != model.fold3DResetToken {
             lastResetToken = model.fold3DResetToken
-            orbitYaw = deg < 25 ? 0.0 : -0.18
-            orbitPitch = deg < 25 ? 0.04 : 0.08
+            orbitYaw = 0.0
+            orbitPitch = 0.0
+            cameraZoom = 1.0
             landscapeTilt = false
         }
         applyCameraAndPose()
@@ -629,7 +631,7 @@ final class Foldable3DSceneView: SCNView {
             pitchNode.position = SCNVector3(CGFloat(-3.95 * foldRatio), 0, 0)
             pitchNode.eulerAngles = SCNVector3(orbitPitch, 0, landscapeRoll)
             rigNode.eulerAngles = SCNVector3(0, orbitYaw + CGFloat(coverTurn), 0)
-            let dist: CGFloat = CGFloat(32.5 - 5.0 * foldRatio)
+            let dist: CGFloat = CGFloat(32.5 - 5.0 * foldRatio) / cameraZoom
             cameraNode.position = SCNVector3(0, 0, dist)
         } else {
             let halfFold = CGFloat((180.0 - clamped) * .pi / 360.0)
@@ -638,7 +640,7 @@ final class Foldable3DSceneView: SCNView {
             pitchNode.position = SCNVector3Zero
             pitchNode.eulerAngles = SCNVector3(orbitPitch, 0, landscapeRoll)
             rigNode.eulerAngles = SCNVector3(0, orbitYaw, 0)
-            cameraNode.position = SCNVector3(0, 0, 30)
+            cameraNode.position = SCNVector3(0, 0, 30.0 / cameraZoom)
         }
     }
 
@@ -729,6 +731,12 @@ final class Foldable3DSceneView: SCNView {
     override func rightMouseDragged(with event: NSEvent) {
         orbitYaw += event.deltaX * 0.01
         orbitPitch = max(-1.2, min(1.2, orbitPitch + event.deltaY * 0.01))
+        applyCameraAndPose()
+        needsDisplay = true
+    }
+
+    override func magnify(with event: NSEvent) {
+        cameraZoom = max(0.65, min(1.65, cameraZoom * (1.0 + event.magnification)))
         applyCameraAndPose()
         needsDisplay = true
     }
