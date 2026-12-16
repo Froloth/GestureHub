@@ -686,6 +686,9 @@ struct AppCommands: Commands {
                     }
                 }
             }
+            Button("기본 상태로 되돌리기") { model?.resetDeviceToDefaultState() }
+                .keyboardShortcut("0", modifiers: [.command])
+                .disabled(model?.controller == nil)
             Divider()
             Button("스크린샷 저장") { model?.saveScreenshot() }
                 .keyboardShortcut("s", modifiers: [.command])
@@ -1067,6 +1070,10 @@ struct ScreenArea: View {
                             Button("시점 초기화") { model.reset3DFoldView() }
                                 .buttonStyle(.borderless)
                                 .font(.system(size: 11.5, weight: .semibold))
+                            Button("기본 상태") { model.resetDeviceToDefaultState() }
+                                .buttonStyle(.borderless)
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .help("힌지·방향·3D 시점·터치 도구를 기본 상태로 되돌립니다 (⌘0)")
                             Button("2D 정밀 터치") { model.fold3DEnabled = false }
                                 .buttonStyle(.borderless)
                                 .font(.system(size: 11.5, weight: .semibold))
@@ -1399,6 +1406,7 @@ struct DeviceControlBar: View {
                     divider
                     barButton("rotate.left", String(localized: "왼쪽으로 돌리기"), "⌘←") { model.rotateDevice(clockwise: false) }
                     barButton("rotate.right", String(localized: "오른쪽으로 돌리기"), "⌘→") { model.rotateDevice(clockwise: true) }
+                    barButton("arrow.counterclockwise.circle", String(localized: "기본 상태로 되돌리기"), "⌘0") { model.resetDeviceToDefaultState() }
                     barButton("iphone.radiowaves.left.and.right", String(localized: "흔들기"), "⌃⌘Z") { model.run(.shake) }
                     barButton("keyboard", String(localized: "화면 키보드 보이기·숨기기"), "⌘K") { model.toggleSoftwareKeyboard() }
                 }

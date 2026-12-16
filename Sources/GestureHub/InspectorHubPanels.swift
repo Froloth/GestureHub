@@ -192,6 +192,13 @@ struct InspectorContextualHingeCard: View {
                                 .buttonStyle(.bordered)
                                 .controlSize(.mini)
                             }
+                            Button("기본 상태") {
+                                angle = 180
+                                model.resetDeviceToDefaultState()
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.mini)
+                            .help("힌지(180°)·방향(세로)·3D 시점·터치 도구를 모두 기본 상태로 되돌립니다 (⌘0)")
                             Button("듀얼 캡처") {
                                 model.captureDualFoldableScreenshot()
                             }
