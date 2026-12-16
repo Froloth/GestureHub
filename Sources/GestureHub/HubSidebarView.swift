@@ -8,8 +8,11 @@ import SimBridge
 /// 하단 실시간 메모리 합계 상태 막대를 한 곳에 모은다.
 struct HubSidebarView: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject private var themes: ThemeStore
     @ObservedObject private var coordinator = WorkspaceCoordinator.shared
     @Environment(\.theme) private var theme
+    @Environment(\.themeTranslucency) private var translucency
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
 
@@ -199,6 +202,29 @@ struct HubSidebarView: View {
                 }
                 .buttonStyle(.plain)
 
+                Menu {
+                    Picker("사이드바 · 창 뒤 비침", selection: $themes.translucencyChoice) {
+                        ForEach(ThemeStore.TranslucencyChoice.allCases) { choice in
+                            Text(choice.label).tag(choice)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "sparkles.rectangle.stack")
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 16)
+                        Text("투명도 (\(themes.translucencyChoice.label))")
+                            .font(.system(size: 12.5))
+                        Spacer()
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .contentShape(Rectangle())
+                }
+                .menuStyle(.borderlessButton)
+                .buttonStyle(.plain)
+
                 Button {
                     openSettings()
                 } label: {
@@ -243,7 +269,47 @@ struct HubSidebarView: View {
             .padding(.vertical, 8)
         }
         .frame(width: 236)
-        .background(Color(nsColor: .windowBackgroundColor).opacity(0.55))
+        .background {
+            SidebarVibrancyBackground(
+                themeSurface: theme.surface,
+                translucency: reduceTransparency ? 0 : themes.sidebarTranslucency
+            )
+            .ignoresSafeArea()
+        }
+    }
+}
+
+/// 좌측 사이드바 배경: `투명도`가 켜져 있으면 macOS 네이티브 `.sidebar`(`behindWindow`) 블러 재질 위에 테마 표면색을 얹어
+/// 우측 `.inspector` 컬럼 및 중앙 캔버스와 자연스럽게 어우러지게 하고, `끔` 또는 `투명도 줄이기`일 때는 불투명 `theme.surface`로 그린다.
+private struct SidebarVibrancyBackground: View {
+    let themeSurface: Color
+    let translucency: Double
+
+    var body: some View {
+        ZStack {
+            if translucency > 0.001 {
+                SidebarVisualEffectRepresentable()
+                themeSurface.opacity(max(0.18, 0.78 - 0.55 * translucency))
+            } else {
+                themeSurface
+            }
+        }
+    }
+}
+
+private struct SidebarVisualEffectRepresentable: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let v = NSVisualEffectView()
+        v.material = .sidebar
+        v.blendingMode = .behindWindow
+        v.state = .active
+        return v
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        nsView.material = .sidebar
+        nsView.blendingMode = .behindWindow
+        nsView.state = .active
     }
 }
 

@@ -113,6 +113,25 @@ final class ThemeStore: ObservableObject {
         min(1, max(0, translucencyOverride ?? translucencyChoice.value ?? current.translucency ?? 0))
     }
 
+    /// 좌측 허브 사이드바의 창 뒤 비침(0...1).
+    /// 기본 테마(시스템·라이트·다크)에서도 '테마 따르기'일 때 macOS 표준 `.sidebar` 유리 질감(0.45)을 기본 적용해
+    /// 우측 `.inspector` 컬럼과 균형을 맞추고, 사용자가 '끔'을 고르면 완전히 불투명(0)하게 그린다.
+    var sidebarTranslucency: Double {
+        if let translucencyOverride {
+            return min(1, max(0, translucencyOverride))
+        }
+        switch translucencyChoice {
+        case .off:
+            return 0
+        case .subtle:
+            return 0.35
+        case .strong:
+            return 0.7
+        case .theme:
+            return min(1, max(0, current.translucency ?? 0.45))
+        }
+    }
+
     private init() {
         let args = ProcessInfo.processInfo.arguments
         func value(after flag: String) -> String? {
