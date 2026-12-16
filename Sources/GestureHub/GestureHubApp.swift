@@ -1063,6 +1063,7 @@ struct ScreenArea: View {
                             Text("3D 힌지 스테이지 · 화면 클릭: 터치 · 바깥/⌘드래그: 시점 회전")
                                 .font(.system(size: 11.5, weight: .medium))
                                 .foregroundStyle(.secondary)
+                                .lineLimit(1)
                             Button("시점 초기화") { model.reset3DFoldView() }
                                 .buttonStyle(.borderless)
                                 .font(.system(size: 11.5, weight: .semibold))
