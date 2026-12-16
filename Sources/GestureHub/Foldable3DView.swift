@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import SceneKit
 import QuartzCore
+import CoreImage
 import IOSurface
 import GestureKit
 import SimBridge
@@ -29,9 +30,12 @@ final class Foldable3DSceneView: SCNView {
     private weak var attachedSession: GHDeviceSession?
     private var refreshTimer: Timer?
 
+    private var pitchNode = SCNNode()
     private var rigNode = SCNNode()
     private var cameraNode = SCNNode()
     private var animNode: SCNNode?
+    private var innerNode: SCNNode?
+    private var outerNode: SCNNode?
     private var innerMaterial: SCNMaterial?
     private var outerMaterial: SCNMaterial?
     private var innerNodeName = "mQHVkATpIwJRVQx"
@@ -44,8 +48,8 @@ final class Foldable3DSceneView: SCNView {
 
     private var displayedAngle: Double = 180
     private var targetAngle: Double = 180
-    private var orbitYaw: CGFloat = -0.26
-    private var orbitPitch: CGFloat = 0.14
+    private var orbitYaw: CGFloat = -0.18
+    private var orbitPitch: CGFloat = 0.08
     private var landscapeTilt = false
     private var lastResetToken = UUID()
     private var lastDragPoint: NSPoint?
@@ -54,6 +58,15 @@ final class Foldable3DSceneView: SCNView {
 
     private var innerScreenID: UInt32?
     private var outerScreenID: UInt32?
+    private var innerNativeRotation: Int = 270
+    private var outerNativeRotation: Int = 0
+    private var appliedInnerUVRotation: Int?
+    private var appliedOuterUVRotation: Int?
+    private var lastInnerSurfaceID: UInt32 = 0
+    private var lastInnerSeed: UInt32 = 0
+    private var lastOuterSurfaceID: UInt32 = 0
+    private var lastOuterSeed: UInt32 = 0
+    private static let fallbackCIContext = CIContext(options: [.cacheIntermediates: false])
 
     override init(frame: NSRect, options: [String: Any]? = nil) {
         super.init(frame: frame, options: options)
@@ -147,7 +160,8 @@ final class Foldable3DSceneView: SCNView {
         rootScene.rootNode.addChildNode(cameraNode)
         self.pointOfView = cameraNode
 
-        rootScene.rootNode.addChildNode(rigNode)
+        pitchNode.addChildNode(rigNode)
+        rootScene.rootNode.addChildNode(pitchNode)
 
         if let url = Self.locateV68USDZ(), let v68 = try? SCNScene(url: url, options: nil) {
             installV68(v68)
@@ -160,8 +174,11 @@ final class Foldable3DSceneView: SCNView {
     private func installV68(_ loaded: SCNScene) {
         usesV68Model = true
         let container = SCNNode()
+        // 주의: child.clone()을 쓰면 복제된 메시의 SCNSkinner.bones가 원본 루트의 비활성 본 노드를 가리켜
+        // 31-본 힌지 접힘 애니메이션이 작동하지 않는다. 새로 로드한 씬에서 노드를 직접 옮겨 스켈레톤 바인딩을 유지한다.
         for child in loaded.rootNode.childNodes {
-            container.addChildNode(child.clone())
+            child.removeFromParentNode()
+            container.addChildNode(child)
         }
         // V68 기본 자세는 XZ 평면에 누워 있으므로(+Y가 안쪽 화면 법선, -Z가 화면 위쪽) 카메라(+Z) 쪽으로 세운다.
         container.eulerAngles = SCNVector3(CGFloat.pi / 2, 0, 0)
@@ -184,31 +201,169 @@ final class Foldable3DSceneView: SCNView {
         // 원본 USD 스펙의 투명도·클리어코트와 스키닝 이후 법선(.geometry) 미세 오프셋으로 카메라 섬 Z-fighting을 원천 제거한다.
         fixV68USDMaterials(root: container)
 
-        if let innerMesh = container.childNode(withName: innerNodeName, recursively: true),
-           let geo = innerMesh.geometry {
+        if let innerMesh = container.childNode(withName: innerNodeName, recursively: true) {
+            self.innerNode = innerMesh
+            Self.installPlanarScreenUVs(node: innerMesh, isOuterFace: false, nativeRotation: innerNativeRotation)
+            appliedInnerUVRotation = innerNativeRotation
             let mat = SCNMaterial()
             mat.lightingModel = .constant
             mat.diffuse.contents = NSColor(calibratedWhite: 0.04, alpha: 1)
             mat.isDoubleSided = false
             // SCNSkinner 스키닝 이후 법선 방향으로 미세 오프셋해 내부 베젤(qXfwZgSygDFaUxy)과의 깊이 충돌을 막는다.
             mat.shaderModifiers = [.geometry: "_geometry.position.xyz += _geometry.normal * 0.0012;"]
-            geo.materials = [mat]
+            innerMesh.geometry?.materials = [mat]
+            innerMesh.skinner?.baseGeometry?.materials = [mat]
             innerMesh.renderingOrder = 6
             self.innerMaterial = mat
         }
 
-        if let outerMesh = container.childNode(withName: outerNodeName, recursively: true),
-           let geo = outerMesh.geometry {
+        if let outerMesh = container.childNode(withName: outerNodeName, recursively: true) {
+            self.outerNode = outerMesh
+            Self.installPlanarScreenUVs(node: outerMesh, isOuterFace: true, nativeRotation: outerNativeRotation)
+            appliedOuterUVRotation = outerNativeRotation
             let mat = SCNMaterial()
             mat.lightingModel = .constant
             mat.diffuse.contents = NSColor(calibratedWhite: 0.04, alpha: 1)
             mat.isDoubleSided = false
             // 외부 커버 베젤(rosddDJNfQNzYDB)과의 1.6µm 깊이 충돌을 스키닝 이후 법선 오프셋으로 해소한다.
             mat.shaderModifiers = [.geometry: "_geometry.position.xyz += _geometry.normal * 0.0008;"]
-            geo.materials = [mat]
+            outerMesh.geometry?.materials = [mat]
+            outerMesh.skinner?.baseGeometry?.materials = [mat]
             outerMesh.renderingOrder = 6
             self.outerMaterial = mat
         }
+    }
+
+    /// V68.usdz의 화면 메시(mQHVkATpIwJRVQx, zaWsadDZpWAUDAX) 기본 texcoord(st)는 화면 평면 [0..1]×[0..1]이 아니라
+    /// 가장자리 감쇠 마스크용 방사형 UV여서 그대로 텍스처를 입히면 화면이 왜곡된다.
+    /// 기본 자세(XZ 평면) 정점 좌표로부터 정확한 평면 프레임버퍼 UV를 생성해 SCNSkinner와 함께 재결합한다.
+    private static func installPlanarScreenUVs(node: SCNNode, isOuterFace: Bool, nativeRotation: Int) {
+        let baseGeo = node.skinner?.baseGeometry ?? node.geometry
+        guard let baseGeo, let posSrc = baseGeo.sources(for: .vertex).first else { return }
+
+        func readPos(_ i: Int) -> (Float, Float, Float) {
+            let ptr = posSrc.data.withUnsafeBytes { $0.baseAddress! + posSrc.dataOffset + i * posSrc.dataStride }
+            let f = ptr.assumingMemoryBound(to: Float.self)
+            return (f[0], f[1], f[2])
+        }
+
+        var minX: Float = .infinity, maxX: Float = -.infinity
+        var minZ: Float = .infinity, maxZ: Float = -.infinity
+        for i in 0..<posSrc.vectorCount {
+            let p = readPos(i)
+            minX = min(minX, p.0); maxX = max(maxX, p.0)
+            minZ = min(minZ, p.2); maxZ = max(maxZ, p.2)
+        }
+        let spanX = max(1e-5, maxX - minX)
+        let spanZ = max(1e-5, maxZ - minZ)
+
+        var uvArray = [Float](repeating: 0, count: posSrc.vectorCount * 2)
+        let normRot = ((nativeRotation % 360) + 360) % 360
+        for i in 0..<posSrc.vectorCount {
+            let p = readPos(i)
+            // container가 X축 +90° 세워지므로 minZ가 기기 상단(dy=0), maxZ가 기기 하단(dy=1).
+            // 안쪽 화면(+Y 법선)은 minX가 좌측(dx=0), 바깥 커버 화면(-Y 법선, 접혔을 때 정면 회전)은 maxX(힌지 쪽)가 좌측(dx=0).
+            let dy = (p.2 - minZ) / spanZ
+            let dx = isOuterFace ? ((maxX - p.0) / spanX) : ((p.0 - minX) / spanX)
+            let u: Float
+            let v: Float
+            switch normRot {
+            case 270:
+                u = dy
+                v = 1.0 - dx
+            case 90:
+                u = 1.0 - dy
+                v = dx
+            case 180:
+                u = 1.0 - dx
+                v = 1.0 - dy
+            default:
+                u = dx
+                v = dy
+            }
+            uvArray[i * 2] = u
+            uvArray[i * 2 + 1] = v
+        }
+
+        let uvData = uvArray.withUnsafeBufferPointer { Data(buffer: $0) }
+        let newUVSrc = SCNGeometrySource(
+            data: uvData,
+            semantic: .texcoord,
+            vectorCount: posSrc.vectorCount,
+            usesFloatComponents: true,
+            componentsPerVector: 2,
+            bytesPerComponent: MemoryLayout<Float>.size,
+            dataOffset: 0,
+            dataStride: MemoryLayout<Float>.size * 2
+        )
+
+        var sources = baseGeo.sources.filter { $0.semantic != .texcoord }
+        sources.append(newUVSrc)
+        let elements = (0..<baseGeo.elementCount).map { baseGeo.element(at: $0) }
+        let newGeo = SCNGeometry(sources: sources, elements: elements)
+        newGeo.materials = baseGeo.materials
+
+        if let sk = node.skinner {
+            let newSkinner = SCNSkinner(
+                baseGeometry: newGeo,
+                bones: sk.bones,
+                boneInverseBindTransforms: sk.boneInverseBindTransforms,
+                boneWeights: sk.boneWeights,
+                boneIndices: sk.boneIndices
+            )
+            newSkinner.skeleton = sk.skeleton
+            newSkinner.baseGeometryBindTransform = sk.baseGeometryBindTransform
+            node.geometry = newGeo
+            node.skinner = newSkinner
+        } else {
+            node.geometry = newGeo
+        }
+    }
+
+    /// SceneKit의 `SCNMaterialProperty.contents`는 원시 `IOSurfaceRef`를 텍스처로 바인딩하지 못해 검은 화면이 된다.
+    /// 표준 BGRA(`0x42475241`) 공유 메모리는 복사 없이(~0.05ms) `CGDataProvider` 기반 `CGImage`로 감싸 전달하고,
+    /// 압축 포맷 등은 `CIContext`로 폴백한다.
+    private static func fastCGImage(from surf: IOSurfaceRef) -> CGImage? {
+        let pf = IOSurfaceGetPixelFormat(surf)
+        if pf == 0x42475241, IOSurfaceGetPlaneCount(surf) == 0 {
+            IOSurfaceLock(surf, .readOnly, nil)
+            let base = IOSurfaceGetBaseAddress(surf)
+            let w = IOSurfaceGetWidth(surf)
+            let h = IOSurfaceGetHeight(surf)
+            let bpr = IOSurfaceGetBytesPerRow(surf)
+            let retained = Unmanaged.passRetained(surf)
+            if let provider = CGDataProvider(
+                dataInfo: retained.toOpaque(),
+                data: base,
+                size: bpr * h,
+                releaseData: { info, _, _ in
+                    guard let info else { return }
+                    let s = Unmanaged<IOSurfaceRef>.fromOpaque(info).takeRetainedValue()
+                    IOSurfaceUnlock(s, .readOnly, nil)
+                }
+            ),
+            let cs = CGColorSpace(name: CGColorSpace.sRGB),
+            let img = CGImage(
+                width: w,
+                height: h,
+                bitsPerComponent: 8,
+                bitsPerPixel: 32,
+                bytesPerRow: bpr,
+                space: cs,
+                bitmapInfo: CGBitmapInfo.byteOrder32Little.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue)),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent
+            ) {
+                return img
+            } else {
+                retained.release()
+                IOSurfaceUnlock(surf, .readOnly, nil)
+            }
+        }
+        let ci = CIImage(ioSurface: surf)
+        return fallbackCIContext.createCGImage(ci, from: ci.extent)
     }
 
     private func fixV68USDMaterials(root: SCNNode) {
@@ -338,9 +493,21 @@ final class Foldable3DSceneView: SCNView {
         self.fallbackRightPivot = rightPivot
     }
 
+    private func inferredHingeDegrees(for model: AppModel) -> Double {
+        if let pos = model.hingePosition {
+            return max(0, min(180, pos * 180.0))
+        }
+        if let outerID = outerScreenID, attachedSession?.currentScreenID() == outerID {
+            return 0.0
+        }
+        return 180.0
+    }
+
     func configure(model: AppModel) {
         self.model = model
-        let deg = (model.hingePosition ?? 1.0) * 180.0
+        attachedSession = model.controller?.session
+        resolveScreenIDs()
+        let deg = inferredHingeDegrees(for: model)
         displayedAngle = deg
         targetAngle = deg
         lastResetToken = model.fold3DResetToken
@@ -352,36 +519,67 @@ final class Foldable3DSceneView: SCNView {
         self.model = model
         if model.controller?.session !== attachedSession {
             attachedSession = model.controller?.session
+            lastInnerSurfaceID = 0
+            lastInnerSeed = 0
+            lastOuterSurfaceID = 0
+            lastOuterSeed = 0
             resolveScreenIDs()
         }
-        let deg = max(0, min(180, (model.hingePosition ?? 1.0) * 180.0))
+        let deg = inferredHingeDegrees(for: model)
         targetAngle = deg
         if landscapeTilt != model.fold3DLandscapeTilt {
             landscapeTilt = model.fold3DLandscapeTilt
             if landscapeTilt {
-                orbitYaw = -0.32
-                orbitPitch = 0.28
+                orbitYaw = -0.28
+                orbitPitch = 0.22
             }
         }
         if lastResetToken != model.fold3DResetToken {
             lastResetToken = model.fold3DResetToken
-            orbitYaw = deg < 25 ? 0.0 : -0.24
-            orbitPitch = deg < 25 ? 0.0 : 0.12
+            orbitYaw = deg < 25 ? 0.0 : -0.18
+            orbitPitch = deg < 25 ? 0.04 : 0.08
             landscapeTilt = false
         }
         applyCameraAndPose()
-        refreshSurfaces()
+        _ = refreshSurfaces(force: true)
+        needsDisplay = true
     }
 
     private func resolveScreenIDs() {
         guard let displays = attachedSession?.integratedDisplays(), displays.count >= 2 else {
             innerScreenID = attachedSession?.currentScreenID()
             outerScreenID = nil
+            innerNativeRotation = Int(attachedSession?.currentNativeRotation ?? 0)
+            outerNativeRotation = 0
+            syncScreenUVRotationsIfNeeded()
             return
         }
         let sorted = displays.sorted { ($0.pixelSize.width * $0.pixelSize.height) < ($1.pixelSize.width * $1.pixelSize.height) }
         outerScreenID = sorted.first?.screenID
         innerScreenID = sorted.last?.screenID
+        outerNativeRotation = Int(sorted.first?.nativeRotation ?? 0)
+        innerNativeRotation = Int(sorted.last?.nativeRotation ?? 270)
+        syncScreenUVRotationsIfNeeded()
+    }
+
+    private func syncScreenUVRotationsIfNeeded() {
+        guard usesV68Model else { return }
+        if let innerNode, appliedInnerUVRotation != innerNativeRotation {
+            Self.installPlanarScreenUVs(node: innerNode, isOuterFace: false, nativeRotation: innerNativeRotation)
+            if let innerMaterial {
+                innerNode.geometry?.materials = [innerMaterial]
+                innerNode.skinner?.baseGeometry?.materials = [innerMaterial]
+            }
+            appliedInnerUVRotation = innerNativeRotation
+        }
+        if let outerNode, appliedOuterUVRotation != outerNativeRotation {
+            Self.installPlanarScreenUVs(node: outerNode, isOuterFace: true, nativeRotation: outerNativeRotation)
+            if let outerMaterial {
+                outerNode.geometry?.materials = [outerMaterial]
+                outerNode.skinner?.baseGeometry?.materials = [outerMaterial]
+            }
+            appliedOuterUVRotation = outerNativeRotation
+        }
     }
 
     private func startFrameLoop() {
@@ -410,48 +608,77 @@ final class Foldable3DSceneView: SCNView {
             dirty = true
         }
         if model?.isCurrentDeviceFrozen != true {
-            refreshSurfaces()
-            dirty = true
+            if refreshSurfaces(force: false) {
+                dirty = true
+            }
         }
         if dirty { needsDisplay = true }
     }
 
     private func applyCameraAndPose() {
         let clamped = max(0, min(180, displayedAngle))
+        let landscapeRoll: CGFloat = landscapeTilt ? (.pi / 2.0) : 0
         if usesV68Model {
-            // V68 대칭 북 폴드 트랙: t=11.4167 (180° 평면) ~ t=16.4167 (0° 완전히 접힘)
-            let t = 16.4167 - (clamped / 180.0) * 5.0
+            // V68 대칭 북 폴드 트랙: t=11.0 (180° 평면) ~ t=16.0 (0° 완전히 접힘; 16.0을 넘으면 평면으로 되돌아감)
+            let foldRatio = 1.0 - (clamped / 180.0)
+            let t = 11.0 + foldRatio * 5.0
             self.sceneTime = t
-            // 0°에 가까워질수록 바깥(커버) 화면이 정면(+Z)을 향하도록 자연스럽게 회전 보정
-            let coverTurn = (1.0 - clamped / 180.0) * (Double.pi / 2.0)
-            let landscapeRoll: CGFloat = landscapeTilt ? (.pi / 2.0) : 0
-            rigNode.eulerAngles = SCNVector3(orbitPitch, orbitYaw - CGFloat(coverTurn), landscapeRoll)
-            let dist: CGFloat = clamped < 50 ? 27.5 : 32.5
+            // 0°로 접힐수록 우측 커버 화면(zaWsadDZpWAUDAX) 법선이 +X에서 +Z(카메라 정면)를 향하도록 +π/2 회전하고,
+            // 접힌 반쪽 폭의 중심(-3.95)을 스테이지 정중앙에 맞춘다.
+            let coverTurn = foldRatio * (Double.pi / 2.0)
+            pitchNode.position = SCNVector3(CGFloat(-3.95 * foldRatio), 0, 0)
+            pitchNode.eulerAngles = SCNVector3(orbitPitch, 0, landscapeRoll)
+            rigNode.eulerAngles = SCNVector3(0, orbitYaw + CGFloat(coverTurn), 0)
+            let dist: CGFloat = CGFloat(32.5 - 5.0 * foldRatio)
             cameraNode.position = SCNVector3(0, 0, dist)
         } else {
             let halfFold = CGFloat((180.0 - clamped) * .pi / 360.0)
             fallbackLeftPivot?.eulerAngles = SCNVector3(0, halfFold, 0)
             fallbackRightPivot?.eulerAngles = SCNVector3(0, -halfFold, 0)
-            let landscapeRoll: CGFloat = landscapeTilt ? (.pi / 2.0) : 0
-            rigNode.eulerAngles = SCNVector3(orbitPitch, orbitYaw, landscapeRoll)
+            pitchNode.position = SCNVector3Zero
+            pitchNode.eulerAngles = SCNVector3(orbitPitch, 0, landscapeRoll)
+            rigNode.eulerAngles = SCNVector3(0, orbitYaw, 0)
             cameraNode.position = SCNVector3(0, 0, 30)
         }
     }
 
-    private func refreshSurfaces() {
-        guard let session = attachedSession else { return }
-        if let innerID = innerScreenID, let surf = session.copyFramebufferSurface(forScreenID: innerID) {
-            innerMaterial?.diffuse.contents = surf
-            // 안쪽 화면은 가로 장착(nativeRotation 270)인 경우가 많으므로 UV 회전 정합
-            if usesV68Model {
-                innerMaterial?.diffuse.contentsTransform = SCNMatrix4MakeScale(1, 1, 1)
+    @discardableResult
+    private func refreshSurfaces(force: Bool) -> Bool {
+        guard let session = attachedSession else { return false }
+        var updated = false
+
+        let innerSurf: IOSurfaceRef?
+        if let innerID = innerScreenID {
+            innerSurf = session.copyFramebufferSurface(forScreenID: innerID)
+        } else {
+            innerSurf = session.copyFramebufferSurface()
+        }
+        if let surf = innerSurf {
+            let sid = IOSurfaceGetID(surf)
+            let seed = IOSurfaceGetSeed(surf)
+            if force || sid != lastInnerSurfaceID || seed != lastInnerSeed {
+                if let cg = Self.fastCGImage(from: surf) {
+                    innerMaterial?.diffuse.contents = cg
+                    lastInnerSurfaceID = sid
+                    lastInnerSeed = seed
+                    updated = true
+                }
             }
-        } else if let surf = session.copyFramebufferSurface() {
-            innerMaterial?.diffuse.contents = surf
         }
+
         if let outerID = outerScreenID, let surf = session.copyFramebufferSurface(forScreenID: outerID) {
-            outerMaterial?.diffuse.contents = surf
+            let sid = IOSurfaceGetID(surf)
+            let seed = IOSurfaceGetSeed(surf)
+            if force || sid != lastOuterSurfaceID || seed != lastOuterSeed {
+                if let cg = Self.fastCGImage(from: surf) {
+                    outerMaterial?.diffuse.contents = cg
+                    lastOuterSurfaceID = sid
+                    lastOuterSeed = seed
+                    updated = true
+                }
+            }
         }
+        return updated
     }
 
     // MARK: - 3D Orbit & Direct Screen Raycast Touch
@@ -525,11 +752,11 @@ final class Foldable3DSceneView: SCNView {
             let name = h.node.name ?? ""
             if name == innerNodeName {
                 let uv = h.textureCoordinates(withMappingChannel: 0)
-                return (innerScreenID, NPoint(Double(uv.x), Double(1.0 - uv.y)).clamped)
+                return (innerScreenID, NPoint(Double(uv.x), Double(uv.y)).clamped)
             }
             if name == outerNodeName {
                 let uv = h.textureCoordinates(withMappingChannel: 0)
-                return (outerScreenID, NPoint(Double(uv.x), Double(1.0 - uv.y)).clamped)
+                return (outerScreenID, NPoint(Double(uv.x), Double(uv.y)).clamped)
             }
         }
         return nil

@@ -6221,7 +6221,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2D Precision Touch"
+            "value" : "2D Touch"
           }
         }
       }
@@ -6304,7 +6304,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3D Hinge Stage · Click screen to touch · Drag outside or ⌘-drag to orbit"
+            "value" : "3D Stage · Click to touch · ⌘-drag to orbit"
           }
         }
       }
