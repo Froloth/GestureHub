@@ -6,9 +6,9 @@
 
 ### Toca el Simulator como si lo tuvieras en la mano.
 
-Una app para macOS que envía **multitáctil real** al Simulator de Xcode.<br>
-Deslizamientos con tres dedos, pellizcos con cinco, mirada y pellizco en Vision Pro, todo desde el ratón,<br>
-y los mismos gestos automatizados con escenarios, una CLI y MCP.
+Una app para macOS que envía **multitáctil real** al Simulator de Xcode y gestiona tus dispositivos desde un **Simulator Hub unificado**.<br>
+Gestos con 10 dedos, escenario 3D con bisagra del iPhone Duo, congelación instantánea con 0 % de CPU, OCR con Vision en 0,26 s y simulación de red sin proxy,<br>
+además de automatización remota por CLI y MCP v2 desde el navegador, Linux y Windows en un solo lugar.
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · **Español** · [Italiano](README.it.md) · [Português](README.pt.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Svenska](README.sv.md)
 
@@ -19,7 +19,7 @@ y los mismos gestos automatizados con escenarios, una CLI y MCP.
 [![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#agentes-de-ia-y-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#colaboradores)
 
-**[Sitio web](https://froloth.github.io/GestureHub/)** · **[Descargar](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Notas técnicas](ARCHITECTURE.md)** · **[Registro de capacidades](docs/CAPABILITY_LEDGER.md)** · **[Temas](https://github.com/Froloth/gesturehub-themes)**
+**[Sitio web](https://froloth.github.io/GestureHub/es/)** · **[Guía de uso](https://froloth.github.io/GestureHub/es/guide/)** · **[Blog](https://froloth.github.io/GestureHub/es/blog/)** · **[Descargar](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Notas técnicas](ARCHITECTURE.md)** · **[Registro de capacidades](docs/CAPABILITY_LEDGER.md)** · **[Temas](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -46,6 +46,10 @@ GestureHub generaliza la misma vía de entrada que usa Xcode, elimina el límite
 | Pruebas de regresión visual (imágenes de referencia) | - | - | **✓** |
 | CLI · CI (JUnit) | - | ✓ | **✓** |
 | Servidor MCP para agentes de IA (árbol AX, WebInspector, relevo) | - | - | **✓** |
+| Congelación instantánea con 0 % de CPU (&lt;10 ms) · instantáneas APFS CoW · caché de instalación &lt;5 ms | - | - | **✓** |
+| OCR con Vision en 0,26 s · simulación de red `URLSession` sin proxy · perfilador de CPU | - | - | **✓** |
+| Escenario 3D con bisagra del iPhone Duo · Restablecer valores predeterminados (`⌘0`) · Captura dual | en parte | - | **✓** |
+| Web Hub y MCP remotos sin VM en Linux · Windows · navegador | - | - | **✓** |
 | Automatización en iPhone · iPad · Apple Watch físicos | - | ✓ | **✓** (HID · XCTest) |
 | Mirada, pellizco y pellizco a dos manos en Vision Pro | ✓ | en parte | **✓** |
 
@@ -70,11 +74,11 @@ Lee el árbol de accesibilidad del simulador con deltas compactos, acciones sobr
 </td>
 <td width="50%" valign="top">
 
-### 🧪 Pruebas en el mismo lugar
-Los pasos de comprobación de pantalla comparan con imágenes de referencia y guardan una imagen de diferencias. Exporta a código XCUITest, genera JUnit, transmite registros de la app o `--console-pty`, comprueba capacidades, añade fotos y ejecuta monkey tests con semilla.
+### 🧪 Pruebas, diagnóstico y ejecución turbo
+Congelación instantánea con 0 % de CPU (`freeze`), instantáneas APFS Copy-on-Write (`saved`), caché de instalación Mach-O `LC_UUID` `<5 ms` (`app-cache`), toque por texto mediante OCR con Vision en 0,26 s (`ocr tap`), captura de red `URLSession` y simulación de fallos sin proxy (`net`), perfilador de CPU Speedscope (`profile`), auditorías de accesibilidad HIG (`ax audit`), JUnit, exportación a XCUITest y monkey tests con semilla.
 
-### 🥽 Todos los dispositivos, simuladores y físicos
-Botones lateral, de Acción y Control de Cámara en iPhone y iPad, la corona del Watch, el mando del TV, ángulo de bisagra en vivo y rotación del iPhone Duo plegable, mirada y pellizco en Vision Pro, además de control de iPhone, iPad y Apple Watch físicos mediante CoreDevice HID y un runner XCTest cifrado.
+### 🥽 Plegable 3D, Vision Pro, dispositivos físicos y Web Hub
+Escenario 3D con bisagra de 31 huesos para el iPhone Duo (pantallas en vivo sin copia en 0,05 ms, Captura dual, `⌘0` Restablecer valores predeterminados), botones de iPhone/iPad, corona y enlace del Watch, mando del TV, mirada y pellizco en Vision Pro, control físico mediante CoreDevice HID y runner XCTest cifrado, además de un Web Hub integrado (`serve`) y `gesturectl-remote` para Linux, Windows y navegadores.
 
 ### 🤖 MCP v2 listo para agentes y presupuestos
 8 herramientas de dominio MCP v2 multiplexadas por acción (esquema de herramientas un 48 % menor, JSON estructurado + resúmenes compactos, capturas JPEG 1x, `--legacy-tools` para las 41 herramientas originales), presupuestos automáticos de arranque de RAM y disco del host, detección de herramientas externas y relevo cortés entre agentes.
@@ -97,7 +101,7 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. Un
 2. Abre el DMG y arrastra GestureHub a la carpeta Aplicaciones.
 3. Arranca un simulador y abre GestureHub. También puedes arrancar un dispositivo desde el menú de dispositivos de la barra de herramientas.
 
-¿Es tu primera vez con GestureHub? La [guía de uso](https://froloth.github.io/GestureHub/guide/) explica el control directo, los escenarios y cómo conectar `gesturectl` y MCP.
+¿Es tu primera vez con GestureHub? La [guía de uso](https://froloth.github.io/GestureHub/es/guide/) explica el control directo, los escenarios y cómo conectar `gesturectl` y MCP.
 
 > [!NOTE]
 > **Requisitos**: macOS 26 o posterior, un Mac con Apple Silicon, Xcode con runtimes de simulador (probado con Xcode 27.2).
@@ -121,6 +125,7 @@ Usa el ratón o el trackpad sobre la pantalla central y el movimiento llega al s
 | Clic derecho | Fijar un dedo, tocar o mantener pulsado, definir el punto de inicio de un gesto, copiar coordenadas |
 | Teclado | Haz clic en la pantalla y escribe para enviar teclas al dispositivo (incluida la entrada en coreano) |
 | Esc | Quita todos los dedos fijados |
+| **⌘0** | Restablece la rotación, la bisagra, el zoom de la cámara 3D, los dedos fijados y el estado congelado a sus valores predeterminados |
 
 **Vision Pro**: el clic mira y pellizca, ⌥-arrastrar es un pellizco a dos manos, ⌘-arrastrar orbita el punto de vista, ⌘⌥-arrastrar desplaza el punto de vista y el desplazamiento gira la Digital Crown.
 
@@ -133,6 +138,14 @@ gesturectl swipe up --fingers 3                          # deslizar hacia arriba
 gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5 # pellizcar hacia dentro con cinco dedos
 gesturectl ax describe                                   # árbol de accesibilidad (o delta compacto)
 gesturectl ax tap --label "Sign In"                      # tocar por etiqueta / identificador / rol AX
+gesturectl ax audit                                      # auditoría automática de accesibilidad HIG (áreas de 44pt, etiquetas)
+gesturectl ocr tap "Sign In"                             # extracción de texto OCR con Vision en 0,26 s y toque inmediato
+gesturectl freeze && gesturectl thaw                     # congelación instantánea con 0 % de CPU y reanudación en <10 ms
+gesturectl saved save clean-auth                         # instantánea inmediata del simulador con APFS Copy-on-Write
+gesturectl net mock-add "/api/pay" --status 503          # simulación de fallos de URLSession en proceso y sin proxy
+gesturectl profile com.example.App --secs 5 --out p.json # perfilador de muestreo de CPU compatible con Speedscope
+gesturectl serve --port 8080 --lan                       # Web Hub en vivo + enlaces para compartir + /api/mcp remoto
+scripts/gesturectl-remote --url http://mac:8080 list     # puente remoto de CLI y MCP en Linux, Windows y WSL
 gesturectl logs com.example.App --seconds 5              # transmitir registros unificados de la app
 gesturectl webinspector list                             # destinos WKWebView sin Safari (sim y USB)
 gesturectl budget --json                                 # presupuesto de arranque del host y titulares
@@ -185,15 +198,17 @@ swift test                       # pruebas unitarias
 
 | Carpeta | Qué hace |
 | --- | --- |
-| `Sources/GestureHub` | La app de macOS (SwiftUI) |
+| `Sources/GestureHub` | App nativa Simulator Hub de 3 columnas para macOS 26 (SwiftUI · escenario plegable 3D en SceneKit) |
 | `Sources/gesturectl` | Herramienta de línea de comandos y servidor MCP v2 / legacy |
-| `Sources/GestureKit` | Motor de gestos, árbol AX, presupuestos/relevo, WebInspector, preparación de SensorReplay, puente de dispositivos físicos, servidor MCP |
-| `Sources/SimBridge` | Capa en Objective-C para CoreSimulator, SimulatorKit y AccessibilityPlatformTranslation |
+| `scripts/gesturectl-remote` | Puente remoto de CLI y HTTP `/api/mcp` sin dependencias para Linux, Windows (`.cmd`) y WSL |
+| `Sources/GestureKit` | Motor de gestos, congelación con 0 % de CPU, OCR con Vision, simulación de red sin proxy, perfilador, instantáneas APFS, Web Hub, árbol AX, presupuestos/relevo, WebInspector, puente de dispositivos físicos, servidor MCP |
+| `Sources/SimBridge` | Capa en Objective-C para CoreSimulator, SimulatorKit, AccessibilityPlatformTranslation y Vision |
+| `Packages/ViewInspector` | Inspector 3D en Metal de jerarquía de vistas sin TCC para apps de simulador firmadas para depuración |
 | `Packages/SensorReplay` | Paquete Swift independiente con licencia MIT para consumir líneas temporales de sensores preparadas dentro de apps iOS/watchOS |
 | `PhysicalRunner/` | Runner XCTest cifrado (AES-256-GCM) y firmado por el usuario para iPhone, iPad y Apple Watch físicos |
 | `skills/gesturehub/` | Skill de agente y documentación concisa de referencia para flujos MCP v2 |
 | `GestureLab/` | App de pruebas para iOS que se instala en el simulador para verificar |
-| `docs/` | Sitio web (GitHub Pages) |
+| `site/` · `docs/` | Sitio web, guía de uso y blog de ingeniería en 16 idiomas (GitHub Pages) |
 
 ## Conviene saber
 

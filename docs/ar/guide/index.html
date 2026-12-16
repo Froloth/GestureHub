@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>دليل الاستخدام - GestureHub</title>
-  <meta name="description" content="دليل استخدام GestureHub. يشرح بالترتيب التثبيت والتشغيل الأول، والتحكم المباشر بأصابع متعددة، وأزرار الجهاز والأجهزة القابلة للطي، وتسجيل السيناريوهات واختبارها، وأوامر gesturectl وربط MCP، وحل المشكلات.">
+  <meta name="description" content="دليل استخدام GestureHub 2.1. يشرح مركز المحاكيات الموحّد، والتحكم المباشر بعشرة أصابع، ومنصة المفصّل ثلاثية الأبعاد لـ iPhone Duo، وتجميد CPU عند 0% واللقطات الفورية، وVision OCR، ومحاكاة الشبكة دون وكيل، ومركز الويب عن بُعد لأنظمة Linux وWindows وأتمتة MCP v2.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -56,6 +56,7 @@
       <a href="../#features">الميزات</a>
       <a href="../#automation">الأتمتة</a>
       <a href="./" aria-current="page">دليل الاستخدام</a>
+      <a href="../blog/">المدونة</a>
       <a href="../#faq">الأسئلة الشائعة</a>
     </nav>
     <div class="nav-cta">
@@ -91,9 +92,9 @@
     <header class="guide-hero">
       <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> دليل الاستخدام</p>
       <h1>دليل استخدام GestureHub</h1>
-      <p class="lead">يرشدك بالترتيب من التثبيت إلى التحكم بأصابع متعددة، والأجهزة القابلة للطي، واختبار السيناريوهات، والأتمتة عبر <code>gesturectl</code> وMCP. ويمكنك قراءة الأجزاء التي تحتاجها فقط.</p>
+      <p class="lead">يرشدك خطوة بخطوة بدءًا من التثبيت وحتى مركز المحاكيات الموحّد، والتحكم بعدة أصابع، ومنصة المفصّل ثلاثية الأبعاد لـ iPhone Duo، وتجميد CPU عند 0%، وVision OCR ومحاكاة الشبكة، ومركز الويب عن بُعد لأنظمة Linux وWindows وأتمتة MCP v2.</p>
       <ul class="hero-meta" aria-label="نطاق هذا الدليل">
-        <li>وفق GestureHub 1.0.4</li>
+        <li>استنادًا إلى GestureHub 2.1.0</li>
         <li>macOS 26 أو أحدث · Apple Silicon</li>
         <li>مجاني · GPL-3.0</li>
       </ul>
@@ -107,13 +108,14 @@
           <li><a href="#start">بدء الاستخدام</a></li>
           <li><a href="#touch">التحكم في الشاشة</a></li>
           <li><a href="#keyboard">إدخال النص</a></li>
-          <li><a href="#device">الأزرار والتدوير وقائمة الجهاز</a></li>
-          <li><a href="#foldable">الأجهزة القابلة للطي (iPhone Duo)</a></li>
+          <li><a href="#device">الأزرار والتدوير والحالة الافتراضية</a></li>
+          <li><a href="#foldable">الأجهزة القابلة للطي (iPhone Duo · 3D)</a></li>
           <li><a href="#scenario">تسجيل السيناريوهات وتشغيلها</a></li>
-          <li><a href="#testing">الاختبار</a></li>
+          <li><a href="#testing">الاختبارات وتدقيق إمكانية الوصول</a></li>
           <li><a href="#shortcuts">اختصارات لوحة المفاتيح</a></li>
           <li><a href="#cli">أوامر gesturectl</a></li>
           <li><a href="#mcp">ربط وكلاء الذكاء الاصطناعي عبر MCP</a></li>
+          <li><a href="#remote">مركز الويب وLinux · Windows</a></li>
           <li><a href="#selftest">الاختبار الذاتي (GestureLab)</a></li>
           <li><a href="#settings">الإعدادات والسمات</a></li>
           <li><a href="#trouble">حل المشكلات</a></li>
@@ -146,11 +148,11 @@
 
         <h3 id="first-run">التشغيل الأول واختيار الجهاز</h3>
         <p>إذا لم يكن هناك محاكٍ قيد التشغيل، تظهر في الوسط عبارة <span class="ui">اختر المحاكي المراد التحكم فيه</span>. للاتصال، اضغط <span class="ui">فتح</span> للجهاز العامل، أو <span class="ui">تشغيل</span> لأجهزة iPhone وiPad المتوقفة.</p>
-        <p>بعد ذلك، بدّل الأجهزة من <strong>قائمة الأجهزة</strong> في يسار شريط الأدوات، وهو المكان نفسه الذي تختار منه هدف التشغيل في Xcode.</p>
+        <p>بعد ذلك يمكنك تبديل الأجهزة مباشرةً من <strong>الشريط الجانبي الموحّد لمركز المحاكيات</strong> على اليسار <span class="nw">(<kbd class="kbd">⌃⌘S</kbd>)</span> أو من <strong>قائمة الأجهزة</strong> في شريط الأدوات، وفتح عدة أجهزة في نوافذ مستقلة <span class="nw">(<kbd class="kbd">⌘N</kbd>, <kbd class="kbd">⌥⌘N</kbd>)</span> وترتيبها جنبًا إلى جنب <span class="nw">(<kbd class="kbd">⌥⌘T</kbd>)</span>.</p>
         <ul>
           <li><span class="ui">قيد التشغيل</span>: الأجهزة العاملة. يتصل بها فور اختيارها.</li>
           <li><span class="ui">تشغيل وفتح</span>: يعرض الأجهزة المتوقفة حسب الفئة (iPhone وiPad وApple Watch وApple TV وApple Vision). عند اختيار أحدها يشغّله ويتصل به.</li>
-          <li>يمكنك للجهاز الحالي اختيار <span class="ui">تثبيت GestureLab وتشغيله</span>، و<span class="ui">منع استخدام الوكلاء (جهاز محمي)</span>، و<span class="ui">إيقاف تشغيل الجهاز</span>.</li>
+          <li>نفّذ بنقرة واحدة على الجهاز الحالي: <span class="ui">تثبيت GestureLab وتشغيله</span>، و<span class="ui">منع استخدام الوكلاء (جهاز محمي)</span>، و<span class="ui">تجميد CPU عند 0% وإيقاظه</span>، و<span class="ui">إعادة التشغيل وإيقاف الجهاز</span>.</li>
           <li><span class="ui">تحديث القائمة</span><span class="nw">(<kbd class="kbd">⌘R</kbd>)</span>. تتحدّث القائمة تلقائيًا عند إنشاء محاكٍ جديد أو تشغيله.</li>
         </ul>
 
@@ -164,18 +166,18 @@
         <h3 id="layout">مكونات الشاشة</h3>
         <figure>
           <picture>
-            <source media="(prefers-color-scheme: light)" srcset="../assets/screens/hero-light.jpg">
+            <source media="(prefers-color-scheme: light)" srcset="../../assets/screens/hero-light.jpg">
             <img src="../../assets/screens/hero-dark.jpg" width="1600" height="1091" loading="lazy" alt="النافذة الرئيسية لـ GestureHub. شاشة iPhone في الوسط، وشريط الأدوات على اليسار، وشريط التلميحات في الأعلى، وشريط التحكم بأزرار الجهاز في الأسفل، والمراقب لضبط الإيماءات على اليمين.">
           </picture>
           <figcaption>تتوسط شاشة الجهاز النافذة، ويحيط بها شريط الأدوات وشريط التلميحات وشريط التحكم والمراقب.</figcaption>
         </figure>
         <ul>
-          <li><strong>شريط الأدوات الأيسر</strong>: يعرض الأدوات الثلاث، وعدد الأصابع التي تلمس عند السحب، وعدد الأصابع المثبّتة.</li>
-          <li><strong>شريط التلميحات العلوي</strong>: يخبرك بما سيحدث مع مفاتيح التعديل التي تضغطها الآن. لا حاجة إلى الحفظ، تعلّم وأنت تجرّب.</li>
+          <li><strong>الشريط الجانبي الأيسر لمركز المحاكيات</strong>: يجمع إجمالي استهلاك ذاكرة RAM وCPU اللحظي لجميع المحاكيات، ومرشّح البحث، وأزرار التشغيل والتجميد وإعادة التشغيل والإيقاف لكل جهاز في مكان واحد. اطوِه أو افتحه بـ <kbd class="kbd">⌃⌘S</kbd>.</li>
+          <li><strong>لوحة الأدوات العائمة وشريط التلميحات</strong>: اختر من شريط الأدوات العائم على يسار اللوحة إحدى الأدوات الثلاث وعدد الأصابع، وتحقّق من وظيفة مفاتيح التعديل المضغوطة حاليًا عبر شريط التلميحات العلوي.</li>
           <li><strong>الإحداثيات أعلى اليمين</strong>: تعرض موضع المؤشر بالنقاط (pt)، وعند الوقوف فوق حافة تبيّن أي حافة هي.</li>
-          <li><strong>شريط التحكم السفلي</strong>: أزرار الجهاز مثل الشاشة الرئيسية والقفل ومستوى الصوت والتدوير.</li>
-          <li><strong>المراقب على اليمين</strong>: مقسّم إلى علامات التبويب <span class="ui">الإيماءة</span> و<span class="ui">السيناريو</span> و<span class="ui">الاختبار</span> و<span class="ui">الجهاز</span>. بدّل بينها بـ <kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd>، وأظهره أو أخفه بـ <kbd class="kbd">⌥⌘I</kbd>.</li>
-          <li><strong>يمين شريط الأدوات</strong>: أزرار التسجيل، وإطار الجهاز<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>، وإظهار الأصابع<span class="nw">(<kbd class="kbd">⇧⌘T</kbd>)</span>، والمراقب.</li>
+          <li><strong>شريط التحكم العائم الملاصق للإطار</strong>: يلتصق بالجانب الأيمن للجهاز في مجموعتين ليوفّر أزرار الشاشة الرئيسية والقفل ومستوى الصوت والتدوير والعودة إلى الحالة الافتراضية <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> وتسجيل فيديو الشاشة ولقطة الشاشة.</li>
+          <li><strong>المفتّش الأيمن ذو 5 علامات تبويب</strong>: تحت الترويسة العلوية للقياسات اللحظية والتجميد واللقطات ومركز الويب، ينقسم إلى 5 علامات تبويب: <span class="ui">الإيماءات</span> و<span class="ui">السيناريو</span> و<span class="ui">الاختبار</span> و<span class="ui">الجهاز</span> و<span class="ui">إمكانية الوصول</span>. بدّل بينها بـ <kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘5</kbd> وأظهره أو أخفِه بـ <kbd class="kbd">⌥⌘I</kbd>.</li>
+          <li><strong>أيقونة شريط القوائم والنوافذ المتعددة</strong>: تابع لحظيًا من أيقونة شريط القوائم جلسات الوكلاء النشطة وحالة الحجز وطابور FIFO وطلبات التسليم، وتحكّم في نوافذ المحاكي المتعددة.</li>
         </ul>
         <p>يمكنك مراجعة ملخص طريقة التحكم في أي وقت من <span class="ui">مساعدة › طريقة استخدام GestureHub</span><span class="nw">(<kbd class="kbd">⌘/</kbd>)</span>.</p>
       </section>
@@ -266,12 +268,12 @@
         <p>إذا لم ترد إرسال ضغطات المفاتيح إلى الجهاز، فأوقف <span class="ui">الإعدادات › عام › إرسال إدخال لوحة مفاتيح Mac إلى الجهاز بعد النقر على الشاشة</span>.</p>
       </section>
 
-      <!-- 4. 버튼·회전·기기 메뉴 -->
+      <!-- 4. 버튼·회전·기본 상태·기기 메뉴 -->
       <section id="device" aria-labelledby="device-title">
-        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>الأزرار والتدوير وقائمة الجهاز</h2>
-        <p class="section-intro">يمكنك ضغط أزرار الجهاز من شريط التحكم السفلي، أو إطار الجهاز، أو علامة التبويب «الجهاز» في المراقب، أو قائمة <span class="ui">الجهاز</span> في شريط القوائم.</p>
+        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>الأزرار والتدوير والحالة الافتراضية وقائمة الجهاز</h2>
+        <p class="section-intro">يمكنك ضغط أزرار الجهاز من شريط التحكم العائم أو إطار الجهاز أو علامة تبويب الجهاز في المفتّش أو قائمة <span class="ui">الجهاز</span> في شريط القوائم.</p>
 
-        <h3 id="control-bar">شريط التحكم السفلي (iPhone وiPad)</h3>
+        <h3 id="control-bar">شريط التحكم العائم (iPhone · iPad)</h3>
         <div class="table-wrap" role="region" aria-label="أزرار شريط التحكم" tabindex="0">
           <table>
             <thead><tr><th scope="col">الزر</th><th scope="col">الاختصار</th></tr></thead>
@@ -280,6 +282,7 @@
               <tr><th scope="row">القفل</th><td><kbd class="kbd">⌘L</kbd></td></tr>
               <tr><th scope="row">خفض الصوت · رفع الصوت</th><td><kbd class="kbd">⇧⌘↓</kbd> · <kbd class="kbd">⇧⌘↑</kbd></td></tr>
               <tr><th scope="row">تدوير لليسار · تدوير لليمين</th><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td></tr>
+              <tr><th scope="row">العودة إلى الحالة الافتراضية</th><td><kbd class="kbd">⌘0</kbd></td></tr>
               <tr><th scope="row">هز</th><td><kbd class="kbd">⌃⌘Z</kbd></td></tr>
               <tr><th scope="row">إظهار/إخفاء لوحة المفاتيح على الشاشة</th><td><kbd class="kbd">⌘K</kbd></td></tr>
               <tr><th scope="row">حفظ لقطة الشاشة مباشرةً (سطح المكتب)</th><td><kbd class="kbd">⌘S</kbd></td></tr>
@@ -287,9 +290,12 @@
             </tbody>
           </table>
         </div>
-        <p>عند تفعيل إطار الجهاز<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span> يمكنك النقر مباشرةً على الأزرار في جانب الإطار. النقر يضغط زر الصوت أو الطاقة أو الإجراءات، والضغط المستمر يصبح ضغطًا مطوّلًا. لنسخ لقطة الشاشة إلى الحافظة بدلًا من ملف، اختر <span class="ui">الجهاز › نسخ لقطة الشاشة</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>.</p>
+        <p>عند إظهار إطار الجهاز <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span> يمكنك النقر مباشرةً على الأزرار الجانبية للإطار. النقرة الواحدة تضغط أزرار الصوت أو الطاقة أو الإجراءات، والاستمرار بالضغط ينفّذ ضغطة مطوّلة. ولنسخ لقطة الشاشة إلى الحافظة بدل حفظها كملف، اختر <span class="ui">الجهاز › نسخ لقطة الشاشة</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>. كما يسجّل زر التسجيل في شريط التحكم شاشة المحاكي مباشرةً كملف فيديو MP4 (HEVC).</p>
 
-        <h3 id="device-tab">علامة التبويب «الجهاز» في المراقب</h3>
+        <h3 id="reset-default">العودة إلى الحالة الافتراضية (⌘0)</h3>
+        <p>بعد تدوير الجهاز في عدة اتجاهات أو تكبير زاوية العرض ثلاثية الأبعاد وتدويرها أو طيّ المفصّل وتثبيت الأصابع، اضغط زر <span class="ui">الحالة الافتراضية</span> في شريط التحكم العائم أو <kbd class="kbd">⌘0</kbd> (<span class="ui">الجهاز › العودة إلى الحالة الافتراضية</span>) للرجوع فورًا إلى الوضع الأولي. يقوم ذلك دفعة واحدة بإيقاظ المحاكي المجمّد، والعودة إلى الوضع العمودي، وفتح الجهاز القابل للطي على 180°، وإعادة ضبط زاوية كاميرا 3D والتكبير، وتحرير الأصابع المثبّتة.</p>
+
+        <h3 id="device-tab">علامة تبويب «الجهاز» في المفتّش وأدوات وقت التشغيل</h3>
         <figure>
           <img src="../../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="علامة التبويب «الجهاز» في المراقب مفتوحة بسمة Catppuccin Latte. تظهر مربعات أزرار الجهاز ومربعات الشاشة الرئيسية وإيماءات النظام.">
           <figcaption>علامة التبويب «الجهاز». تظهر الأزرار وإيماءات النظام المناسبة لفئة الجهاز كمربعات.</figcaption>
@@ -297,9 +303,10 @@
         <ul>
           <li><span class="ui">أزرار الجهاز</span>: الشاشة الرئيسية، والقفل (الطاقة)، والزر الجانبي، وSiri، ومستوى الصوت، وApple Pay. وفي iPhone يظهر أيضًا زر الإجراءات والتحكم في الكاميرا. عند تفعيل <span class="ui">ضغط مطوّل</span> يُضغط الزر لمدة 1.5 ثانية، فيمكنك التحقق من حركات مثل Siri أو قائمة إيقاف التشغيل.</li>
           <li><span class="ui">الشاشة الرئيسية وإيماءات النظام</span>: يرسل بضغطة واحدة الانتقال إلى الشاشة الرئيسية، ومبدّل التطبيقات، ومركز الإشعارات، ومركز التحكم، والرجوع.</li>
-          <li><span class="ui">الشاشة والبيئة</span>: اتجاه الجهاز، والمظهر (فاتح وداكن)، وحجم النص، وزيادة التباين، والهز.</li>
+          <li><span class="ui">الشاشة والبيئة والمصادقة الحيوية</span>: تحكّم من مكان واحد في اتجاه الجهاز، ونمط المظهر (فاتح/داكن)، وحجم النص، وزيادة التباين، والاهتزاز، وتثبيت شريط الحالة على 9:41، وتسجيل وتطابق وعدم تطابق Face ID / Touch ID، وإقران Apple Watch.</li>
+          <li><span class="ui">التجميد واللقطات ومحلّل الأداء ومحاكاة الشبكة</span>: شغّل مباشرةً التجميد الفوري لـ CPU عند 0% والإيقاظ، وحفظ واستعادة لقطات الحالة الفورية بـ APFS، ومراقب العمليات الداخلية ومحلّل CPU لـ Speedscope، ومحاكاة استجابات وأعطال HTTP بلا وكيل، وروابط مشاركة مركز الويب المدمج.</li>
           <li><span class="ui">URL والروابط العميقة</span>: يفتح على الجهاز عناوين مثل <code>https://…</code> أو <code>myapp://…</code>.</li>
-          <li><span class="ui">السجل</span>: تتراكم فيه كل الأوامر المرسلة حتى الآن ونتائجها.</li>
+          <li><span class="ui">فحص الواجهات ثلاثي الأبعاد</span>: يعرض <span class="ui">الجهاز › فحص الواجهات 3D…</span> <span class="nw">(<kbd class="kbd">⇧⌥⌘I</kbd>)</span> التسلسل الهرمي لـ UIKit ورسم SwiftUI لتطبيقات المحاكي الموقّعة للتصحيح كمشهد Metal ثلاثي الأبعاد دون أذونات TCC في macOS، مع إمكانية تجربة قيمتَي <code>alpha</code> و<code>hidden</code> واستعادتهما بأمان.</li>
         </ul>
 
         <h3 id="rotation">التدوير</h3>
@@ -310,8 +317,8 @@
         <ul>
           <li>الشاشة الرئيسية، والقفل، ورفع الصوت وخفضه، والهز</li>
           <li>إظهار/إخفاء لوحة المفاتيح على الشاشة، والكتابة بلوحة مفاتيح Mac أو بلوحة المفاتيح على الشاشة، ولغة الإدخال</li>
-          <li>تدوير لليسار، وتدوير لليمين، والطي (للأجهزة القابلة للطي فقط)</li>
-          <li>حفظ لقطة الشاشة (حفظ مباشر)، وحفظ باسم…، ونسخ لقطة الشاشة</li>
+          <li>التدوير لليسار، التدوير لليمين، الطيّ (للأجهزة القابلة للطي)، العودة إلى الحالة الافتراضية <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span></li>
+          <li>حفظ لقطة الشاشة (حفظ فوري)، حفظ باسم…، نسخ لقطة الشاشة، فحص الواجهات 3D… <span class="nw">(<kbd class="kbd">⇧⌥⌘I</kbd>)</span></li>
           <li>تثبيت GestureLab وتشغيله، وإضافة جهاز…، وتحديث قائمة الأجهزة</li>
         </ul>
 
@@ -336,8 +343,8 @@
 
       <!-- 5. 접는 기기 -->
       <section id="foldable" aria-labelledby="foldable-title">
-        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>الأجهزة القابلة للطي (iPhone Duo)</h2>
-        <p class="section-intro">عند فتح جهاز قابل للطي بشاشتين مثل iPhone Duo، يظهر زر الطي في بداية شريط التحكم. وعندما تحرّك المفصّل، يعثر GestureHub على الشاشة النشطة ويعرضها.</p>
+        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>الأجهزة القابلة للطي (iPhone Duo · منصة المفصّل 3D)</h2>
+        <p class="section-intro">عند فتح جهاز قابل للطي بشاشتين مثل iPhone Duo، تظهر أزرار وضعيات الطيّ مع <strong>منصة المفصّل ثلاثية الأبعاد</strong> في الشريط العلوي والمفتّش. ومع تحريك المفصّل يحدّد GestureHub الشاشة النشطة ويعرضها لحظيًا في الوضعين ثنائي وثلاثي الأبعاد.</p>
 
         <h3 id="fold-buttons">زر الطي في شريط التحكم</h3>
         <div class="table-wrap" role="region" aria-label="حالات الطي" tabindex="0">
@@ -352,9 +359,17 @@
         </div>
         <p>يظهر زر الحالة الحالية بلون التمييز. والحركات نفسها موجودة في قائمة <span class="ui">الجهاز › الطي</span>، ولا تظهر هذه القائمة إلا عند فتح جهاز قابل للطي.</p>
 
+        <h3 id="fold-3d-stage">منصة المفصّل ثلاثية الأبعاد والالتقاط المزدوج</h3>
+        <p>عند تفعيل إطار الجهاز أو تشغيل <span class="ui">مفصّل 3D</span> من بطاقة المفصّل في المفتّش، تُسقَط مخازن إطارات Retina الداخلية والخارجية لحظيًا بنقل صفري خلال 0.05ms على مجسّم عتادي مرن ثلاثي الأبعاد بشاشة OLED مدعوم بـ 31 عظمة.</p>
+        <ul>
+          <li><strong>اللمس المباشر على شاشة 3D وتدوير زاوية الرؤية</strong>: عند النقر أو السحب فوق الشاشة النشطة في المجسّم ثلاثي الأبعاد، يحسب تتبّع الأشعة ثلاثي الأبعاد إحداثيات اللمس بدقة ويرسلها. واسحب في الفراغ خارج الشاشة أو اسحب مع <kbd class="kbd">⌥</kbd> لتدوير مدار الكاميرا، واستخدم القرص بإصبعين أو التمرير على لوحة التعقب للتكبير والتصغير.</li>
+          <li><strong>إعادة ضبط زاوية الرؤية والحالة الافتراضية</strong>: يعيد زر <span class="ui">إعادة ضبط الرؤية</span> في شريط 3D السفلي زاوية الكاميرا والتكبير فقط، بينما يعيد <span class="ui">الحالة الافتراضية</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> ضبط فتح المفصّل على 180° والاتجاه العمودي وزاوية الكاميرا معًا.</li>
+          <li><strong>الالتقاط المزدوج</strong>: يدمج شاشة الغلاف الخارجية والشاشة الرئيسية الداخلية جنبًا إلى جنب في صورة واحدة عالية الدقة ويحفظها.</li>
+        </ul>
+
         <h3 id="hinge-angle">ضبط زاوية المفصّل</h3>
         <p>اضغط زر الزاوية بجوار زر الطي (مثل <span class="ui">180°</span>) لفتح نافذة <span class="ui">زاوية المفصّل</span> المنبثقة. حرّك شريط التمرير من 0° إلى 180° بخطوات 5°، وعند الإفلات يتحرك المفصّل إلى تلك الزاوية. وعند الطي إلى أقل من 100° تعمل الشاشة الخارجية.</p>
-        <p>يمكنك أيضًا تغيير الحالة والزاوية من قسم <span class="ui">الطي</span> أعلى علامة التبويب <span class="ui">الجهاز</span> في المراقب، والتحقق مما إذا كانت <span class="ui">الشاشة النشطة</span> هي الخارجية أم الداخلية.</p>
+        <p>من بطاقة <span class="ui">المفصّل</span> أعلى المفتّش يمكنك أيضًا التحكم مباشرةً في الوضعية ومنزلق الزاوية والعرض ثلاثي الأبعاد والالتقاط المزدوج والعودة إلى الحالة الافتراضية، ومعرفة ما إذا كانت <span class="ui">الشاشة النشطة</span> حاليًا هي الخارجية أم الداخلية.</p>
 
         <h3 id="lit-display">عرض يتبع الشاشة النشطة</h3>
         <p>عند تحريك المفصّل، تنطفئ إحدى الشاشتين الخارجية والداخلية في الجهاز وتعمل الأخرى. ينتظر GestureHub انتهاء حركة الانتقال، ثم ينقل الانعكاس وهدف الإدخال إلى الشاشة النشطة، ويعيد تدويرها وفق اتجاهها الافتراضي. ويمكنك إرسال النقر والسحب والإيماءات متعددة الأصابع إلى الشاشة الخارجية في وضع الإغلاق تمامًا كالشاشة الداخلية في وضع الفتح. وحتى إذا غيّر وكيل أو سطر الأوامر المفصّل، يتحقق كل ثانيتين من الشاشة النشطة ويتبعها.</p>
@@ -366,7 +381,7 @@
         <ul>
           <li>السيناريو: اختر مغلق أو مفتوح جزئيًا أو مفتوح من <span class="ui">إضافة خطوة › المفصّل</span>. يظهر في الأجهزة القابلة للطي فقط.</li>
           <li>سطر الأوامر: يقبل <code>gesturectl hinge closed</code> و<code>book</code> و<code>open</code>، أو رقمًا بين 0 و1، أو زاوية مثل <code>90deg</code>.</li>
-          <li>MCP: مرّر إلى أداة <code>device_control</code> القيمة <code>control: "hinge"</code> مع <code>posture</code> أو <code>value</code>.</li>
+          <li>MCP: مرّر إلى أداة <code>input</code> مع <code>action: "control"</code> القيمة <code>control: "hinge"</code> مع <code>posture</code> أو <code>value</code>.</li>
         </ul>
         <div class="terminal" role="group" aria-label="أمثلة أوامر الأجهزة القابلة للطي">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
@@ -422,10 +437,10 @@
         </ul>
       </section>
 
-      <!-- 7. 테스트 -->
+      <!-- 7. 테스트와 접근성 감사 -->
       <section id="testing" aria-labelledby="testing-title">
-        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>الاختبار</h2>
-        <p class="section-intro">من علامة التبويب <span class="ui">الاختبار</span><span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span> في المراقب، شغّل السيناريوهات كاختبارات، وصدّرها كرمز XCUITest، وشغّل اختبار Monkey.</p>
+        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>الاختبارات وتدقيق إمكانية الوصول</h2>
+        <p class="section-intro">شغّل سيناريوهات الانحدار المرئي واختبار Monkey من علامة تبويب <span class="ui">الاختبار</span> في المفتّش <span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span>، ونفّذ فحص شجرة AX وتدقيق إمكانية الوصول وفق Apple HIG لحظيًا من علامة تبويب <span class="ui">إمكانية الوصول</span> <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>.</p>
         <figure>
           <img src="../../assets/screens/test.jpg" width="1600" height="1091" loading="lazy" alt="علامة التبويب «الاختبار». تحتوي بالترتيب على أقسام اختبار السيناريو، وتصدير XCUITest، واختبار Monkey، والتحقق من الإيماءات في GestureLab.">
           <figcaption>علامة التبويب «الاختبار». من الأعلى: اختبار السيناريو، وتصدير XCUITest، واختبار Monkey، والتحقق من الإيماءات في GestureLab.</figcaption>
@@ -448,6 +463,9 @@
 
         <h3 id="monkey">اختبار Monkey</h3>
         <p>يرسل إيماءات عشوائية مثل النقر والتمرير السريع والقرص بأصابع متعددة ويراقب ما إذا كان التطبيق يتعطل. حدّد معرّف حزمة التطبيق، وعدد الإيماءات (10~1000)، والبذرة، ثم اضغط <span class="ui">بدء اختبار Monkey</span>. التشغيل بالبذرة نفسها يعيد التسلسل نفسه. وإذا تعطّل التطبيق، يمكنك فتح <span class="ui">سجل الأعطال</span> وتحميل الإيماءات حتى تلك اللحظة مباشرةً كـ <span class="ui">سيناريو إعادة الإنتاج</span>.</p>
+
+        <h3 id="ax-audit-tab">مفتّش إمكانية الوصول (AX) وتدقيق HIG التلقائي (⌥⌘5)</h3>
+        <p>تقرأ علامة تبويب <span class="ui">إمكانية الوصول</span> في المفتّش <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span> والأمر <code>gesturectl ax audit</code> شجرة عناصر إمكانية الوصول للشاشة الحالية وتعرض مربعات التحديد فوق الشاشة. انقر على أي عنصر لإرسال نقرة أو زيادة/إنقاص مباشرةً، أو افحص تلقائيًا مناطق اللمس الأقل من الحد الأدنى 44×44pt والتسميات المفقودة أو المكررة والاقتطاع خارج الشاشة للحصول على درجة جودة من 0 إلى 100 مع إرشادات الإصلاح.</p>
       </section>
 
       <!-- 8. 키보드 단축키 -->
@@ -483,9 +501,11 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">التبديل بين الكتابة بلوحة مفاتيح Mac · الكتابة بلوحة المفاتيح على الشاشة</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">تدوير لليسار · تدوير لليمين</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">مغلق · مفتوح جزئيًا · مفتوح (الأجهزة القابلة للطي)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">العودة إلى الحالة الافتراضية (إعادة ضبط التدوير والمفصّل وزاوية 3D والأصابع المثبّتة والتجميد)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">حفظ لقطة الشاشة مباشرةً (في موقع حفظ لقطات الشاشة في macOS، وافتراضيًا سطح المكتب)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">حفظ لقطة الشاشة باسم</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">نسخ لقطة الشاشة</td></tr>
+              <tr><td><kbd class="kbd">⇧⌥⌘I</kbd></td><td class="wrap">فتح نافذة فحص الواجهات ثلاثي الأبعاد (للتطبيقات الموقّعة للتصحيح)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘N</kbd></td><td class="wrap">إضافة جهاز</td></tr>
               <tr><td><kbd class="kbd">⌘R</kbd></td><td class="wrap">تحديث قائمة الأجهزة</td></tr>
             </tbody>
@@ -497,8 +517,11 @@
             <caption>العرض والنوافذ</caption>
             <thead><tr><th scope="col">الاختصار</th><th scope="col">الإجراء</th></tr></thead>
             <tbody>
+              <tr><td><kbd class="kbd">⌃⌘S</kbd></td><td class="wrap">إظهار أو إخفاء الشريط الجانبي لمركز المحاكيات</td></tr>
               <tr><td><kbd class="kbd">⌥⌘I</kbd></td><td class="wrap">إظهار/إخفاء المراقب</td></tr>
-              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd></td><td class="wrap">علامات تبويب المراقب: الإيماءة · السيناريو · الاختبار · الجهاز</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘5</kbd></td><td class="wrap">علامات تبويب المفتّش: الإيماءات · السيناريو · الاختبار · الجهاز · إمكانية الوصول</td></tr>
+              <tr><td><kbd class="kbd">⌘N</kbd> · <kbd class="kbd">⌥⌘N</kbd></td><td class="wrap">نافذة محاكٍ جديدة · فتح جميع الأجهزة قيد التشغيل</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘T</kbd></td><td class="wrap">ترتيب نوافذ المحاكيات المفتوحة جنبًا إلى جنب</td></tr>
               <tr><td><kbd class="kbd">⇧⌘F</kbd></td><td class="wrap">إظهار إطار الجهاز</td></tr>
               <tr><td><kbd class="kbd">⇧⌘T</kbd></td><td class="wrap">إظهار مواضع الأصابع</td></tr>
               <tr><td><kbd class="kbd">⌘,</kbd></td><td class="wrap">الإعدادات</td></tr>
@@ -562,6 +585,43 @@
 <span class="p">$</span> gesturectl screenshot screen.png</code></pre>
         </div>
 
+        <h3 id="cli-turbo">بيئة التشغيل السريعة · Vision OCR · محاكاة الشبكة بلا وكيل · محلّل الأداء · اللقطات</h3>
+        <p>يتضمّن GestureHub 2.1 أوامر وقت تشغيل فائقة السرعة لإدارة دورة حياة المحاكي وتحليل الأداء واختبار أعطال الشبكة.</p>
+        <div class="terminal" role="group" aria-label="أمثلة على أوامر وقت التشغيل السريعة">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># تجميد فوري لـ CPU عند 0% (إيقاظ &lt;10ms) مع القياسات اللحظية واختبار الأداء</span>
+<span class="p">$</span> gesturectl freeze
+<span class="p">$</span> gesturectl thaw
+<span class="p">$</span> gesturectl telemetry --json
+<span class="p">$</span> gesturectl benchmark --samples 5 --freeze-test
+
+<span class="c"># استخراج نصوص الشاشة والنقر الفوري بـ Vision OCR في 0.26 ثانية · تدقيق HIG</span>
+<span class="p">$</span> gesturectl ocr
+<span class="p">$</span> gesturectl ocr tap "متابعة"
+<span class="p">$</span> gesturectl ax audit --json
+
+<span class="c"># التقاط شبكة URLSession داخل العملية ومحاكاة الأعطال بلا وكيل أو شهادات</span>
+<span class="p">$</span> gesturectl net capture com.example.App on --relaunch
+<span class="p">$</span> gesturectl net mock-add "/api/checkout" --status 503 --latency 500
+<span class="p">$</span> gesturectl net mock-add "/api/feed" --fail offline
+<span class="p">$</span> gesturectl net log --app com.example.App
+
+<span class="c"># شجرة العمليات الداخلية ومحلّل عينات CPU المتوافق مع Speedscope</span>
+<span class="p">$</span> gesturectl ps --sort cpu
+<span class="p">$</span> gesturectl profile com.example.App --secs 5 --format speedscope --out trace.json
+
+<span class="c"># لقطة حالة فورية بـ APFS Copy-on-Write · ذاكرة تثبيت فائقة السرعة بـ Mach-O LC_UUID</span>
+<span class="p">$</span> gesturectl saved save clean-auth --replace
+<span class="p">$</span> gesturectl saved restore clean-auth --boot
+<span class="p">$</span> gesturectl app-cache install Build/MyApp.app --if-changed
+
+<span class="c"># المصادقة الحيوية · إقران Apple Watch · ضبط البيئة دفعة واحدة · مقارنة البكسلات</span>
+<span class="p">$</span> gesturectl biometric match --kind face
+<span class="p">$</span> gesturectl pair list
+<span class="p">$</span> gesturectl env --appearance dark --language ko-KR --timezone Asia/Seoul
+<span class="p">$</span> gesturectl compare --baseline home.png --diff diff.png</code></pre>
+        </div>
+
         <h3 id="cli-tests">السيناريوهات وCI</h3>
         <div class="terminal" role="group" aria-label="أمثلة أوامر السيناريوهات">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
@@ -589,13 +649,14 @@
 <pre tabindex="0"><code><span class="p">$</span> gesturectl runtimes --available
 <span class="p">$</span> gesturectl runtime install ios
 <span class="p">$</span> gesturectl devicetypes --family iPhone
-<span class="p">$</span> gesturectl create "هاتف الاختبار" "iPhone 18 Pro" "iOS 27.2" --boot
+<span class="p">$</span> gesturectl create "هاتف اختبار" "iPhone 18 Pro" "iOS 27.2" --boot
 <span class="p">$</span> gesturectl ax describe
 <span class="p">$</span> gesturectl ax tap --label "Sign In"
 <span class="p">$</span> gesturectl logs com.example.App --seconds 5
 <span class="p">$</span> gesturectl caps --json
 <span class="p">$</span> gesturectl photos photo1.jpg photo2.jpg
 <span class="p">$</span> gesturectl budget --json
+<span class="p">$</span> gesturectl sessions --json
 <span class="p">$</span> gesturectl webinspector list
 <span class="p">$</span> gesturectl sensor-replay com.example.App timeline.json
 <span class="p">$</span> gesturectl physical list</code></pre>
@@ -637,7 +698,7 @@
 
         <h3 id="mcp-tools">أدوات نطاق MCP v2 الـ 8</h3>
         <dl class="defs">
-          <dt><code>device</code></dt><dd>قائمة الأجهزة والاستئجار والإرجاع والحالة، وميزانية إقلاع المضيف (<code>budget</code>)، والتسليم التعاوني (<code>handoff_request</code> · <code>handoff_decline</code> · <code>handoff_release</code> · <code>notices</code>)، واستعلام الشاشات والقدرات (<code>displays</code> · <code>caps</code>)</dd>
+          <dt><code>device</code></dt><dd>قائمة الأجهزة واستئجارها وإعادتها وحالتها، والجلسات النشطة وطابور FIFO (<code>sessions</code>)، وميزانية إقلاع المضيف (<code>budget</code>)، والتسليم التعاوني (<code>handoff_request</code> · <code>handoff_decline</code> · <code>handoff_release</code> · <code>notices</code>)، واستعلام الشاشات والقدرات (<code>displays</code> · <code>caps</code>)</dd>
           <dt><code>gesture</code></dt><dd>اللمس واللمس المتعدد (<code>tap</code> · <code>long_press</code> · <code>drag</code> · <code>swipe</code> · <code>pinch</code> · <code>rotate</code> · <code>edge_swipe</code> · <code>touch</code>)، والنقر على هدف AX (<code>target</code>)، ونظرة Vision Pro وقرصتها ونقطة الرؤية</dd>
           <dt><code>input</code></dt><dd>أزرار الجهاز، والتحكم في الجهاز (زاوية مفصّل iPhone Duo الفورية، وDigital Crown في Watch، وجهاز تحكم TV)، والنص ولغة لوحة المفاتيح، وتدوير الجهاز</dd>
           <dt><code>inspect</code></dt><dd>لقطات شاشة JPEG بمقياس 1x (مع خيار أدلة مرقّمة وشبكة)، وشجرة AX وفروقاتها (<code>describe</code>)، وانتظار العناصر وإجراءاتها (<code>wait</code> · <code>ax_action</code>)، وسجلات التطبيق ووحدة التحكم (<code>logs</code>)</dd>
@@ -668,9 +729,43 @@
         </div>
       </section>
 
-      <!-- 11. 자체 시험 -->
+      <!-- 11. 웹 허브와 Linux·Windows 원격 제어 -->
+      <section id="remote" aria-labelledby="remote-title">
+        <h2 id="remote-title"><span class="num" aria-hidden="true">11</span>مركز الويب والتحكم عن بُعد من Linux وWindows</h2>
+        <p class="section-intro">يعمل محاكي iOS على macOS، لكن باستخدام <strong>مركز الويب</strong> المدمج في GestureHub (<code>GestureWebHub</code>) وأداة <code>gesturectl-remote</code> يمكنك مشاهدة المحاكي والتحكم فيه لحظيًا من Linux وWindows وWSL وحاويات Docker ومتصفحات الأجهزة اللوحية دون آلة افتراضية.</p>
+
+        <h3 id="web-hub-start">تفعيل مركز الويب وروابط المشاركة المؤقتة</h3>
+        <p>فعّل مفتاح <span class="ui">مركز الويب</span> أعلى المفتّش أو شغّل <code>gesturectl serve</code> في الطرفية. الإعداد الافتراضي هو العنوان المحلي (<code>127.0.0.1:8080</code>)، وللاتصال من أجهزة أخرى على الشبكة نفسها حدّد <code>--lan</code> ورمز وصول. كما يمكنك إصدار روابط مشاركة للقراءة فقط أو للتحكم المباشر تنتهي صلاحيتها بعد 30 دقيقة.</p>
+        <div class="terminal" role="group" aria-label="مثال على تشغيل مركز الويب">
+          <div class="term-bar"><i></i><i></i><i></i><span>مضيف Mac</span></div>
+<pre tabindex="0"><code><span class="c"># تشغيل مركز الويب عبر الشبكة المحلية (بث المتصفح + REST API + /api/mcp)</span>
+<span class="p">$</span> gesturectl serve start --port 8080 --lan --token my-team-secret
+
+<span class="c"># إصدار رابط مشاركة للتحكم بمحاكي محدد ينتهي بعد 30 دقيقة</span>
+<span class="p">$</span> gesturectl serve link --control --ttl 30m</code></pre>
+        </div>
+
+        <h3 id="remote-cli">استخدام CLI وMCP على Linux وWindows</h3>
+        <p>انسخ <code>scripts/gesturectl-remote</code> من المستودع (يعتمد على المكتبة القياسية لـ Python 3.9 فقط دون أي حزم خارجية) والملف المخصّص لـ Windows ‏<code>scripts/gesturectl-remote.cmd</code> لتتحكم في المحاكي من طرفية Linux وWindows تمامًا مثل <code>gesturectl</code> المحلي، وتوصل خادم MCP عبر stdio مباشرةً بوكلاء الذكاء الاصطناعي عن بُعد باستخدام <code>gesturectl-remote mcp</code>.</p>
+        <div class="terminal" role="group" aria-label="أمثلة أوامر التحكم عن بُعد لنظامي Linux وWindows">
+          <div class="term-bar"><i></i><i></i><i></i><span>Linux · Windows · WSL</span></div>
+<pre tabindex="0"><code><span class="p">$</span> export GESTUREHUB_URL="http://mac-studio.local:8080"
+<span class="p">$</span> export GESTUREHUB_TOKEN="my-team-secret"
+
+<span class="c"># قائمة الأجهزة · اللمس المتعدد · النقر عبر Vision OCR · محاكاة الشبكة بلا وكيل</span>
+<span class="p">$</span> gesturectl-remote list
+<span class="p">$</span> gesturectl-remote tap 0.5 0.5 --fingers 2
+<span class="p">$</span> gesturectl-remote ocr tap "Sign In"
+<span class="p">$</span> gesturectl-remote net mock-add "/api/orders" --status 503
+
+<span class="c"># ربط MCP v2 عن بُعد مع Claude Code وCodex العاملين على Linux/Windows</span>
+<span class="p">$</span> gesturectl-remote --owner linux-agent mcp</code></pre>
+        </div>
+      </section>
+
+      <!-- 12. 자체 시험 -->
       <section id="selftest" aria-labelledby="selftest-title">
-        <h2 id="selftest-title"><span class="num" aria-hidden="true">11</span>الاختبار الذاتي (GestureLab)</h2>
+        <h2 id="selftest-title"><span class="num" aria-hidden="true">12</span>الاختبار الذاتي (GestureLab)</h2>
         <p class="section-intro">GestureLab تطبيق iOS للتحقق مضمّن في GestureHub. يرسل إيماءات قياسية ويتحقق مما إذا كانت أدوات التعرّف في UIKit داخل التطبيق قد تعرّفت عليها كما هو متوقع. استخدمه للتأكد من أن اللمس المتعدد يصل بشكل صحيح مع Xcode وبيئة التشغيل الحاليين.</p>
         <h3 id="selftest-app">من التطبيق</h3>
         <ol class="step-list">
@@ -694,21 +789,21 @@
         <p>يُطبع <code>PASS</code> أو <code>FAIL</code> لكل عنصر، وإذا فشل عنصر واحد فقط ينتهي الأمر برمز الخروج 1.</p>
       </section>
 
-      <!-- 12. 설정과 테마 -->
+      <!-- 13. 설정과 테마 -->
       <section id="settings" aria-labelledby="settings-title">
-        <h2 id="settings-title"><span class="num" aria-hidden="true">12</span>الإعدادات والسمات</h2>
+        <h2 id="settings-title"><span class="num" aria-hidden="true">13</span>الإعدادات والسمات</h2>
         <p class="section-intro">افتح الإعدادات بـ <kbd class="kbd">⌘,</kbd>. وفيها علامات التبويب <span class="ui">عام</span> و<span class="ui">السمة</span> و<span class="ui">متقدم</span>.</p>
         <dl class="defs">
-          <dt>عام</dt><dd>إظهار إطار الجهاز، وإظهار الأصابع الملامسة وآثارها، وتدوير الشاشة المنعكسة تلقائيًا وفق اتجاه التطبيق، والمسافة بين الأصابع المتعددة، وإيماءات النظام من الحافة، وإرسال إدخال لوحة مفاتيح Mac</dd>
-          <dt>السمات</dt><dd>النظام والفاتح والداكن، و12 نظام ألوان من أدوات التطوير (Catppuccin وDracula وGitHub وGruvbox وNord وOne Dark وSolarized وTokyo Night). عند تشغيل الشفافية يظهر سطح المكتب عبر اللوحة خلف الجهاز. وإذا كان خيار «تقليل الشفافية» في تسهيلات الاستخدام مفعّلًا، تُرسم النافذة معتمة.</dd>
+          <dt>عام</dt><dd>لغة التطبيق (16 لغة)، فتح نافذة المحاكي تلقائيًا عند استئجاره من وكيل، إظهار إطار الجهاز، عرض الأصابع الملامسة ومساراتها، التدوير التلقائي للعرض وفق اتجاه التطبيق، المسافة بين الأصابع المتعددة، إيماءات حافة النظام، تمرير كتابة لوحة مفاتيح Mac</dd>
+          <dt>السمات والشفافية</dt><dd>سمة النظام والفاتحة والداكنة مع 12 نظام ألوان لأدوات المطوّرين (Catppuccin وDracula وGitHub وGruvbox وNord وOne Dark وSolarized وTokyo Night). ومن <span class="ui">عرض › الشفافية</span> وإعدادات السمات يمكنك اختيار شفافية خلفية النافذة للشريط الجانبي الأيسر (اتباع النظام أو تشغيل أو إيقاف) وشفافية اللوحة خلف الجهاز كلًا على حدة.</dd>
           <dt>متقدم</dt><dd>دليل Xcode Developer المستخدم حاليًا، وموقع إطارات الأجهزة، وموقع <code>gesturectl</code></dd>
         </dl>
         <p>بدّل السمات بسرعة من <span class="ui">عرض › السمة</span>. ومن <span class="ui">استعراض السمات</span> نزّل إلى التطبيق سمات المستودع العام <a href="https://github.com/Froloth/gesturehub-themes">gesturehub-themes</a>، أو استورد ملف <code>.ghtheme</code> بسحبه إلى نافذة الإعدادات أو فتحه من Finder.</p>
       </section>
 
-      <!-- 13. 문제 해결 -->
+      <!-- 14. 문제 해결 -->
       <section id="trouble" aria-labelledby="trouble-title">
-        <h2 id="trouble-title"><span class="num" aria-hidden="true">13</span>حل المشكلات</h2>
+        <h2 id="trouble-title"><span class="num" aria-hidden="true">14</span>استكشاف الأخطاء وإصلاحها</h2>
 
         <h3 id="t-connect">تظهر رسالة «تعذّر الاتصال بـ CoreSimulator»</h3>
         <p>هذا يعني أن Xcode لم يُعثر عليه. يبحث GestureHub بالترتيب في متغير البيئة <code>DEVELOPER_DIR</code>، ثم في Xcode الذي يشير إليه <code>xcode-select -p</code>، وإن لم يجد أيًّا منهما يستخدم <code>/Applications/Xcode.app</code>. إذا كانت Command Line Tools وحدها هي المحددة، فاختر Xcode. وتحقّق من المسار الحالي في <span class="ui">الإعدادات › متقدم</span>.</p>
@@ -724,6 +819,7 @@
         <h3 id="t-blocked">لا تستجيب الشاشة للنقر</h3>
         <ul>
           <li>إذا ظهر أعلى الشاشة «<span class="ui">يستخدمه [الاسم]</span>»، فهذا يعني أن وكيلًا قد حجز الجهاز. انتظر حتى ينتهي أو اضغط <span class="ui">تولّي</span>.</li>
+          <li>إذا كان المحاكي في حالة تجميد CPU عند 0%، فأيقظه فورًا عبر زر <span class="ui">إيقاظ</span> أعلى المفتّش أو <kbd class="kbd">⌘0</kbd> أو الأمر <code>gesturectl thaw</code>.</li>
           <li>أثناء تشغيل إيماءة أو سيناريو يُمنع التحكم المباشر. أوقفه بـ <kbd class="kbd">⌘.</kbd>.</li>
           <li>أداة <span class="ui">وضع الأصابع</span> لا ترسل لمسًا. بدّل إلى أداة <span class="ui">اللمس المباشر</span>.</li>
         </ul>
@@ -754,9 +850,9 @@
         <p>يعتمد GestureHub على أطر عمل خاصة في Xcode. عند حدوث تغيير كبير في Xcode قد تتوقف بعض الميزات، وعندها يخبرك التطبيق بما لا يعمل. وقد تم التحقق من صيغة رسائل ثلاثة أصابع أو أكثر على بيئة تشغيل iOS 27.0. وإذا استمرت المشكلة، فأبلغنا في <a href="https://github.com/Froloth/GestureHub/issues">GitHub Issues</a> مع ذكر إصدار Xcode وبيئة التشغيل ونوع الجهاز.</p>
       </section>
 
-      <!-- 14. 개인정보·라이선스 -->
+      <!-- 15. 개인정보·라이선스 -->
       <section id="privacy" aria-labelledby="privacy-title">
-        <h2 id="privacy-title"><span class="num" aria-hidden="true">14</span>الخصوصية والترخيص ونبذة عن المؤسسة</h2>
+        <h2 id="privacy-title"><span class="num" aria-hidden="true">15</span>الخصوصية والترخيص وعن المؤسسة</h2>
         <h3 id="about-froloth">عن Froloth</h3>
         <p><a href="https://github.com/Froloth">Froloth</a> هي مؤسسة مفتوحة المصدر أسّسها مطوّرا iOS شغوفان. نهتم بعمق ببناء ومشاركة بيئات وأدوات تطوير أفضل، ونعمل بنشاط على استكشاف وتطوير المنصات المعتمدة على الوكلاء وسير عمل الأتمتة.</p>
         <h3 id="privacy-data">الخصوصية</h3>
@@ -785,6 +881,7 @@
       <p>Froloth · GPL-3.0 (SensorReplay SDK: MIT) · إن Apple وXcode وiPhone وVision Pro علامات تجارية لشركة Apple Inc. ولا يرتبط GestureHub بشركة Apple.</p>
       <nav aria-label="روابط التذييل">
         <a href="../">الرئيسية</a>
+        <a href="../blog/">المدونة</a>
         <a href="https://github.com/Froloth">Froloth</a>
         <a href="https://github.com/Froloth/GestureHub">GitHub</a>
         <a href="https://github.com/Froloth/GestureHub/issues">المشكلات</a>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blogg - GestureHub teknik &amp; versionsnyheter</title>
+  <meta name="description" content="GestureHubs teknikblogg och versionsnyheter. Behandlar samlad simulatorhubb, frysning med 0 % CPU, vikbar 3D-scen för V68, Vision OCR på 0,26 s, proxylös nätverksmockning, fjärrwebbhubb för Linux och Windows samt MCP v2-arkitektur.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
+  <meta property="og:title" content="GestureHubs teknikblogg">
+  <meta property="og:description" content="Tekniska artiklar och versionshistorik bakom GestureHub 2.1, bortom iOS-simulatorns gränser.">
+  <meta property="og:image" content="https://froloth.github.io/GestureHub/assets/og.jpg">
+  <meta property="og:type" content="blog">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://froloth.github.io/GestureHub/sv/blog/">
+  <meta property="og:url" content="https://froloth.github.io/GestureHub/sv/blog/">
+  <meta property="og:site_name" content="GestureHub">
+  <meta property="og:locale" content="sv_SE">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Blog", "name": "GestureHubs teknikblogg", "url": "https://froloth.github.io/GestureHub/sv/blog/", "description": "Versionsnyheter för GestureHub och tekniska anteckningar om multitouch i iOS-simulatorn, vikbar 3D, körmiljö med 0 % CPU och MCP v2.", "inLanguage": "sv", "publisher": {"@type": "Organization", "name": "Froloth", "url": "https://github.com/Froloth"}}</script>
+  <link rel="icon" href="../../assets/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="../../assets/icon-256.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../../styles.css?v=a9532896">
+  <link rel="stylesheet" href="../../guide/guide.css?v=fb263f51">
+  <link rel="alternate" hreflang="en" href="https://froloth.github.io/GestureHub/blog/">
+  <link rel="alternate" hreflang="ko" href="https://froloth.github.io/GestureHub/ko/blog/">
+  <link rel="alternate" hreflang="ja" href="https://froloth.github.io/GestureHub/ja/blog/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://froloth.github.io/GestureHub/zh-hans/blog/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://froloth.github.io/GestureHub/zh-hant/blog/">
+  <link rel="alternate" hreflang="ar" href="https://froloth.github.io/GestureHub/ar/blog/">
+  <link rel="alternate" hreflang="de" href="https://froloth.github.io/GestureHub/de/blog/">
+  <link rel="alternate" hreflang="fr" href="https://froloth.github.io/GestureHub/fr/blog/">
+  <link rel="alternate" hreflang="es" href="https://froloth.github.io/GestureHub/es/blog/">
+  <link rel="alternate" hreflang="it" href="https://froloth.github.io/GestureHub/it/blog/">
+  <link rel="alternate" hreflang="pt" href="https://froloth.github.io/GestureHub/pt/blog/">
+  <link rel="alternate" hreflang="nl" href="https://froloth.github.io/GestureHub/nl/blog/">
+  <link rel="alternate" hreflang="pl" href="https://froloth.github.io/GestureHub/pl/blog/">
+  <link rel="alternate" hreflang="ru" href="https://froloth.github.io/GestureHub/ru/blog/">
+  <link rel="alternate" hreflang="uk" href="https://froloth.github.io/GestureHub/uk/blog/">
+  <link rel="alternate" hreflang="sv" href="https://froloth.github.io/GestureHub/sv/blog/">
+  <link rel="alternate" hreflang="x-default" href="https://froloth.github.io/GestureHub/blog/">
+</head>
+<body class="guide-page">
+  <a class="skip-link" href="#content">Hoppa till innehållet</a>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="../" aria-label="Till GestureHubs startsida">
+      <img src="../../assets/icon-64.png" alt="" width="28" height="28">
+      <span>GestureHub</span>
+    </a>
+    <nav class="links" aria-label="Huvudmeny">
+      <a href="../">Hem</a>
+      <a href="../#features">Funktioner</a>
+      <a href="../#automation">Automatisering</a>
+      <a href="../guide/">Användarhandbok</a>
+      <a href="./" aria-current="page">Blogg</a>
+      <a href="../#faq">Vanliga frågor</a>
+    </nav>
+    <div class="nav-cta">
+      <details class="lang-menu">
+        <summary aria-label="Språk: Svenska"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm0 0c2.4 2.5 3.6 5.6 3.6 9.25S14.4 18.75 12 21.25M12 2.75C9.6 5.25 8.4 8.35 8.4 12s1.2 6.75 3.6 9.25M3.2 9h17.6M3.2 15h17.6"/></svg><span>Svenska</span></summary>
+        <ul>
+          <li><a href="../../blog/" hreflang="en" lang="en">English</a></li>
+          <li><a href="../../ko/blog/" hreflang="ko" lang="ko">한국어</a></li>
+          <li><a href="../../ja/blog/" hreflang="ja" lang="ja">日本語</a></li>
+          <li><a href="../../zh-hans/blog/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+          <li><a href="../../zh-hant/blog/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a></li>
+          <li><a href="../../ar/blog/" hreflang="ar" lang="ar">العربية</a></li>
+          <li><a href="../../de/blog/" hreflang="de" lang="de">Deutsch</a></li>
+          <li><a href="../../fr/blog/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="../../es/blog/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="../../it/blog/" hreflang="it" lang="it">Italiano</a></li>
+          <li><a href="../../pt/blog/" hreflang="pt" lang="pt">Português</a></li>
+          <li><a href="../../nl/blog/" hreflang="nl" lang="nl">Nederlands</a></li>
+          <li><a href="../../pl/blog/" hreflang="pl" lang="pl">Polski</a></li>
+          <li><a href="../../ru/blog/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../../uk/blog/" hreflang="uk" lang="uk">Українська</a></li>
+          <li><a href="../../sv/blog/" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li>
+        </ul>
+      </details>
+      <a class="icon-link" href="https://github.com/Froloth/GestureHub" aria-label="GitHub-arkiv">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+      <a class="btn btn-small" href="../#download">Hämta</a>
+    </div>
+  </header>
+
+  <main id="top" class="guide-shell">
+    <header class="guide-hero">
+      <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> Blogg</p>
+      <h1>Teknik- &amp; versionsblogg</h1>
+      <p class="lead">Här dokumenterar vi lösningar på kärn- och grafikproblem i simulatorn, vår arkitektur för flera agenter och versionsnyheter för större utgåvor av GestureHub.</p>
+      <ul class="hero-meta" aria-label="Bloggämnen">
+        <li>Versionsnyheter</li>
+        <li>CoreSimulator · SceneKit · Vision</li>
+        <li>MCP v2 &amp; plattformsoberoende automatisering</li>
+      </ul>
+    </header>
+
+    <details class="toc" id="toc" open>
+      <summary>Artiklar <span class="toc-current" aria-hidden="true"></span></summary>
+      <nav aria-label="Innehåll">
+        <p class="toc-title">Artiklar</p>
+        <ol>
+          <li><a href="#release-2-1">Versionsnyheter för GestureHub 2.1</a></li>
+          <li><a href="#foldable-3d">Vikbar 3D-scen och zero-copy-skärm</a></li>
+          <li><a href="#turbo-pro">OCR på 0,26 s och proxylös nätmockning</a></li>
+          <li><a href="#foundation-1-0">Inmatning med 10 finger och MCP v2-design</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <article class="doc" id="content" tabindex="-1">
+
+      <!-- 글 1: GestureHub 2.1 릴리스 노트 -->
+      <section id="release-2-1" aria-labelledby="release-2-1-title">
+        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.1 - Samlad simulatorhubb, frysning med 0 % CPU och fjärrstyrning från Linux och Windows</h2>
+        <p class="section-intro">GestureHub har tagit steget från ett hjälpverktyg som skickar beröringar till en <strong>samlad simulatorhubb</strong> där flera simulatorer, AI-agenter och distanskollegor arbetar blixtsnabbt i en gemensam arbetsyta.</p>
+
+        <h3 id="hub-ui">Inbyggd tredelad Liquid Glass-hubb och återställning till standardläge (⌘0)</h3>
+        <p>När du utvecklar med flera simulatorer igång är det ofta krångligast att hålla reda på hur mycket minne varje enhet drar, vem som använder vilken enhet och att ordna alla fönster. GestureHub 2.1 inför en tredelad arbetsyta byggd med inbyggda <code>NavigationSplitView</code> i macOS 26.</p>
+        <ul>
+          <li><strong>Vänster sidofält för simulatorhubben</strong>: visar total minnes- och CPU-användning i realtid för startade och avstängda enheter, med sökning samt start, frysning, omstart och avstängning med ett klick. Fönstergenomskinlighet för sidofältet och transparens för arbetsytan i mitten ställs in oberoende av varandra.</li>
+          <li><strong>Tvådelad flytande styrpanel vid ramen och inspektör med 5 flikar</strong>: den flytande styrpanelen tätt intill enhetens högra sida minskar blickförflyttningen, och inspektören har fått en ny flik för <strong>Tillgänglighet (AX)</strong> i realtid <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>.</li>
+          <li><strong>Återställ till standardläge (<kbd class="kbd">⌘0</kbd>)</strong>: liggande rotation, vikt gångjärnsvinkel, inzoomad 3D-kameravy, fästa finger och frysta processer nollställs direkt till ett rent standardläge med en enda knapp.</li>
+        </ul>
+
+        <h3 id="zero-cpu-freeze">Omedelbar frysning till 0.0% CPU, APFS-ögonblicksbilder och 5 ms binärcache</h3>
+        <p>Bara fem startade simulatorer räcker för att bakgrundsdemoner ständigt ska förbruka värddatorns CPU och batteri. Stänger du däremot av dem varje gång tar nästa uppstart tiotals sekunder.</p>
+        <div class="mini-grid">
+          <div>
+            <h4>0.0% CPU-frysning (&lt;10 ms)</h4>
+            <p>Skickar atomärt <code>SIGSTOP</code>/<code>SIGCONT</code> till simulatorns processträd <code>launchd_sim</code> så att enheten ligger kvar i minnet med 0.0% CPU-användning och vaknar direkt på under 10 ms.</p>
+          </div>
+          <div>
+            <h4>Omedelbara APFS CoW-ögonblicksbilder</h4>
+            <p><code>gesturectl saved save</code> använder APFS Copy-on-Write-kloning för att omedelbart spara och återställa färdiga inloggnings- och introduktionslägen på flera gigabyte utan extra kopiering på disken.</p>
+          </div>
+          <div>
+            <h4>Mach-O LC_UUID-cache</h4>
+            <p><code>gesturectl app-cache</code> jämför <code>LC_UUID</code>-fingeravtryck för <code>.app</code>-paketet och dynamiska ramverk på under 5 ms och installerar bara om binärer som faktiskt har ändrats.</p>
+          </div>
+        </div>
+
+        <h3 id="cross-platform-web">Direkt från Linux · Windows · webbläsare utan virtuella maskiner</h3>
+        <p>Backendutvecklare, QA-ingenjörer samt CI-jobb och AI-agenter som körs i Linux-containrar saknar ofta en Mac eller möjlighet att öppna ett lokalt GUI. Nu räcker det att köra <code>gesturectl serve --lan</code> på en Mac-värd för att starta den inbyggda <strong>webbhubben</strong> (<code>GestureWebHub</code>).</p>
+        <ul>
+          <li>Styr multitouch, gångjärnsvinkel, hårdvaruknappar och textinmatning i realtid medan du ser en zero-copy JPEG-ström i valfri webbläsare på dator eller surfplatta.</li>
+          <li>Skapa delningslänkar för skrivskyddad visning eller styrning som går ut automatiskt efter 30 minuter med ett enda kommando och skicka till kollegor.</li>
+          <li>Skriptet <code>scripts/gesturectl-remote</code> (POSIX och Windows <code>.cmd</code>) kräver inga externa paket och tillhandahåller både fjärr-CLI-kommandon och en stdio-brygga över HTTP <code>/api/mcp</code>, så att samma automatiseringsflöden körs i Linux och Windows.</li>
+        </ul>
+      </section>
+
+      <!-- 글 2: V68 3D 폴더블 스테이지 -->
+      <section id="foldable-3d" aria-labelledby="foldable-3d-title">
+        <h2 id="foldable-3d-title"><span class="num" aria-hidden="true">Grafik</span>Vikbar 3D-scen för iPhone Duo - skelett med 31 ben och zero-copy-skärm på 0,05 ms</h2>
+        <p class="section-intro">Användarupplevelsen på en vikbar enhet går inte att utvärdera fullt ut med två platta rektanglar. Här är tre grafikutmaningar vi löste för att placera två levande Retina-skärmar på en riktig 3D-modell som viks och fälls ut mellan 0° och 180°.</p>
+
+        <h3 id="shader-zfight">Z-fighting på 1,1 mikrometer och återställda safirlinser</h3>
+        <p>Den vikbara 3D-modellen (<code>V68.usdz</code>) i Xcodes enhetsramar är byggd för en anpassad materialgraf i RealityKit. Öppnas den rakt av i SceneKit uppstår rutigt flimmer (Z-fighting) runt den bakre kameraön och linsskydden blir ogenomskinligt grå.</p>
+        <p>Genom att dissekera binärgeometrin och texturkanalerna hittade vi orsaken: bakglaset och kameraöns överläggsmesh låg bara <strong>1.1 µm</strong> från varandra i normalriktningen, och alfamasken låg i en <strong>ensam R-kanal</strong> i stället för PNG-filens A-kanal. GestureHub mappar R-kanalen till egenskapen <code>transparency</code> med läget <code>.rgbZero</code> för mjuk kantavtoning, lägger fysikaliskt baserad safirbrytning och reflektion (<code>fresnelExponent</code>, <code>writesToDepthBuffer = false</code>) på linserna och applicerar en geometrishadermodifierare med mikroförskjutning längs vertexnormalen direkt efter skinning, vilket helt eliminerar Z-fighting vid alla zoomnivåer.</p>
+
+        <h3 id="planar-uv-skinner">Plan UV-rekonstruktion med bevarad SCNSkinner och bildbuffertomslag på 0,047 ms</h3>
+        <p>Den andra utmaningen gällde skärmmesharna. I ursprungliga USDZ hade den inre och yttre skärmmeshen radiella vinjett-UV-koordinater i stället för plana <code>[0..1]×[0..1]</code>-UV för skärmtexturer, och SceneKits <code>SCNMaterialProperty.contents</code> ignorerade tyst en rå <code>IOSurfaceRef</code> och ritade en svart skärm. Dessutom bröt kloning med <code>.clone()</code> kopplingen i <code>SCNSkinner</code> till gångjärnets 31 ben så att skärmen slutade vikas.</p>
+        <ol class="step-list">
+          <li><strong>Plan UV-rekonstruktion med bevarade benvikter</strong>: vi genererar en ny normaliserad plan UV-källa ur skärmmeshens omslutande box och kombinerar den med befintliga hörn, normaler, index och <code>SCNSkinner</code> (<code>baseGeometry</code>, <code>bones</code>, <code>boneInverseBindTransforms</code>, <code>boneWeights</code>, <code>boneIndices</code>), samtidigt som rotens barnnoder flyttas direkt utan kloning så att vikningsanimeringen för den flexibla OLED-skärmen med 31 ben bevaras fullt ut.</li>
+          <li><strong>Zero-copy CGImage-omslag på 0,047 ms</strong>: vi skapar en <code>CGDataProvider</code>-baserad <code>CGImage</code> som enbart refererar basadressen i simulatorns bildbuffert <code>IOSurface</code> och uppdaterar materialet endast när <code>IOSurfaceGetSeed</code> ändras, vilket projicerar Retina-buffertar på över 6 MB till 3D-skärmen utan bytekopiering på <strong>0,047 ms</strong> per bildruta.</li>
+          <li><strong>Exakt mappning av vikningsspåret</strong>: bokvikningsintervallet <code>t = 11.0...16.0</code> i det inbyggda animationsklippet mappas exakt till gångjärnsvinkeln 0°-180°, och rotationspunkten justeras automatiskt så att den yttre täckskärmen hamnar exakt centrerad framifrån vid full vikning till 0°.</li>
+        </ol>
+      </section>
+
+      <!-- 글 3: Vision OCR & 무프록시 네트워크 모킹 -->
+      <section id="turbo-pro" aria-labelledby="turbo-pro-title">
+        <h2 id="turbo-pro-title"><span class="num" aria-hidden="true">Prestanda · diagnostik</span>105 gånger snabbare Vision OCR på 0,26 s och proxylös processintern nätverksmockning</h2>
+        <p class="section-intro">Om automatiseringsverktyg är långsamma eller kräver krånglig certifikathantering slutar det med att utvecklare testar för hand. Så här slipade vi bort flaskhalsar i körmiljön för att ge omedelbara svar i ett enda CLI-anrop.</p>
+
+        <h3 id="vision-ane">Undvika kall ANE-kompilering i kortlivade CLI-processer</h3>
+        <p>På skärmar som inte exponerar något tillgänglighetsträd (AX), exempelvis spel, Metal-renderare och canvasdiagram, är pixelbaserad OCR oumbärlig. Men när <code>VNRecognizeTextRequest</code> i Apple Vision anropades med standardinställningar från en kortlivad CLI-process utlöstes varje gång en grafkompilering för Apple Neural Engine (ANE) som frös körningen i omkring <strong>27,4 sekunder</strong>.</p>
+        <p>Eftersom grafkompileringen vid engångsanrop kostar över hundra gånger mer än tidsvinsten vid inferens låste vi beräkningsvägen till Apple Silicons högpresterande CPU och GPU och skickade in zero-copy-bildbufferten direkt. Därmed klaras fullständig textextraktion för flerspråkiga Retina-skärmar och koordinatberäkning av på <strong>0,26 sekunder</strong> (105 gånger snabbare), så att en enda rad som <code>gesturectl ocr tap "Betala"</code> trycker på synlig text omedelbart.</p>
+
+        <h3 id="proxy-free-net">URLSession-interceptor utan MITM-certifikat eller proxy</h3>
+        <p>Att starta en extern HTTP-proxy och installera rotcertifikat i varje simulator för att testa nätverksfel eller en 503-vy är omständligt och stoppas lätt av certifikatpinning. GestureHub 2.1 injicerar ett lättviktigt körmiljöbibliotek (<code>SimNetInterceptor.dylib</code>) när simulatorappen startar och fångar upp anrop direkt i lagret <code>URLSessionConfiguration</code>.</p>
+        <div class="terminal" role="group" aria-label="Exempel på proxylös nätverksmockning">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Aktivera proxylös nätverksfångst med omstart av appen</span>
+<span class="p">$</span> gesturectl net capture com.example.Shop on --relaunch
+
+<span class="c"># Injicera 503-svar och 400 ms latens i betal-API:t samt offlinebrott i flödes-API:t</span>
+<span class="p">$</span> gesturectl net mock-add "/v1/checkout" --status 503 --body '{"error":"maintenance"}' --latency 400
+<span class="p">$</span> gesturectl net mock-add "/v1/feed" --fail offline
+
+<span class="c"># Granska fångade anrop och svar och rensa sedan mockreglerna</span>
+<span class="p">$</span> gesturectl net log --app com.example.Shop
+<span class="p">$</span> gesturectl net mock-clear</code></pre>
+        </div>
+        <p>Varken proxyserver, certifikatinstallation eller ändringar i appens källkod behövs. Med samma filosofi samplar <code>gesturectl profile</code> processer inuti simulatorn och exporterar flamegraph-JSON som kan öppnas direkt i <code>speedscope.app</code> i webbläsaren, medan <code>Packages/ViewInspector</code> säkert inspekterar felsökningsappars 3D-vyhierarki utan att begära en enda TCC-behörighet för hjälpmedel eller skärminspelning i macOS.</p>
+      </section>
+
+      <!-- 글 4: 1.0 아키텍처 기반 -->
+      <section id="foundation-1-0" aria-labelledby="foundation-1-0-title">
+        <h2 id="foundation-1-0-title"><span class="num" aria-hidden="true">Arkitektur</span>Bortom tvåfingersgränsen till MCP v2 och fysiska enheter - grunddesignen i GestureHub</h2>
+        <p class="section-intro">Alla funktioner i GestureHub vilar på två pelare: en generalisering av simulatorns inmatningsprotokoll och en samarbetsarkitektur för flera agenter.</p>
+
+        <h3 id="indigohid">Generaliserade IndigoHID-meddelanden för N finger och rumslig inmatning i Vision Pro</h3>
+        <p>Både Xcodes simulatorfönster och koordinatgester i XCUITest är bundna till inmatningsfunktioner för två finger. Vi analyserade den äldre HID-vägen i SimulatorKit byte för byte och kartlade dess generaliserade struktur där ett sidhuvud på <code>0x20</code> byte följs av <code>N + 1</code> poster om <code>0xA0</code> byte (en sammanfattande handpost plus en nyttolast per finger). Med den regeln byggde vi samtidiga tryck med upp till 10 finger och systemgester från skärmkanten, och i Apple Vision Pro-simulatorn implementerade vi blick, tvåhandsnyp och huvudrotation med en enda mus via meddelandena <code>PalomaCollection</code> och <code>PalomaPose</code>.</p>
+
+        <h3 id="mcp-v2-design">MCP v2 med 46 % mindre schema, startbudget för värden och samarbetsinriktad överlämning</h3>
+        <p>Om dussintals finfördelade verktyg exponeras rakt av för en AI-agent slösas kontexttoken i varje steg. GestureHub MCP v2 samlar 41 funktioner i 8 domänverktyg (<code>device</code>, <code>gesture</code>, <code>input</code>, <code>inspect</code>, <code>app</code>, <code>library</code>, <code>webinspector</code>, <code>physical</code>) och minskar nyttolasten för <code>tools/list</code> med <strong>46.2%</strong>, medan deltasvaret <code>describe: true</code> som bara returnerar ändrade rader för tillgänglighet (AX) direkt efter en åtgärd minimerar behovet av skärmbildsrundor.</p>
+        <p>För att flera agenter inte ska tömma Macens minne genom att starta simulatorer samtidigt har vi dessutom förenat ett starttak baserat på värdens RAM och diskutrymme (med en permanent reserverad plats för Xcode Previews), FIFO-kö, samarbetsinriktad överlämning utan tvångsövertagande (<code>handoff_request</code>), en Safarifri <code>WKWebView</code>-inspektör med maskering av hemligheter, det fristående MIT-licensierade <code>SensorReplay</code> SDK:t och en krypterad XCTest-körare för fysiska enheter med UUID-godkännande per session i en sammanhållen säkerhetsmodell.</p>
+
+        <div class="callout">
+          <p><span class="callout-title">Fördjupning</span>Detaljerade bytelayouter för protokollen och uppmätta resultat per körmiljö finns alltid i GitHub-arkivet i <a href="https://github.com/Froloth/GestureHub/blob/main/ARCHITECTURE.md">ARCHITECTURE.md</a> och <a href="https://github.com/Froloth/GestureHub/blob/main/docs/CAPABILITY_LEDGER.md">funktionsregistret (CAPABILITY_LEDGER.md)</a>.</p>
+        </div>
+        <a class="back-top" href="#top">Till början</a>
+      </section>
+
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="brand">
+        <img src="../../assets/icon-64.png" alt="" width="24" height="24">
+        <span>GestureHub</span>
+      </div>
+      <p>Froloth · GPL-3.0 (SensorReplay SDK: MIT) · Apple, Xcode, iPhone och Vision Pro är varumärken som tillhör Apple Inc. GestureHub har ingen koppling till Apple.</p>
+      <nav aria-label="Sidfotslänkar">
+        <a href="../">Hem</a>
+        <a href="../guide/">Användarhandbok</a>
+        <a href="https://github.com/Froloth">Froloth</a>
+        <a href="https://github.com/Froloth/GestureHub">GitHub</a>
+        <a href="https://github.com/Froloth/GestureHub/issues">Ärenden</a>
+        <a href="https://github.com/Froloth/gesturehub-themes">Teman</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../../guide/guide.js?v=76517ee9" defer></script>
+</body>
+</html>

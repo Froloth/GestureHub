@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>博客 - GestureHub 工程与版本发布日志</title>
+  <meta name="description" content="GestureHub 工程博客与发布日志。深入探讨统一模拟器中心、0% CPU 冻结、V68 3D 折叠屏舞台、0.26 秒 Vision OCR、免代理网络模拟、Linux 与 Windows 远程 Web 中心及 MCP v2 架构。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
+  <meta property="og:title" content="GestureHub 工程博客">
+  <meta property="og:description" content="突破 iOS 模拟器限制的 GestureHub 2.1 技术笔记与版本发布记录。">
+  <meta property="og:image" content="https://froloth.github.io/GestureHub/assets/og.jpg">
+  <meta property="og:type" content="blog">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://froloth.github.io/GestureHub/zh-hans/blog/">
+  <meta property="og:url" content="https://froloth.github.io/GestureHub/zh-hans/blog/">
+  <meta property="og:site_name" content="GestureHub">
+  <meta property="og:locale" content="zh_CN">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Blog", "name": "GestureHub 工程博客", "url": "https://froloth.github.io/GestureHub/zh-hans/blog/", "description": "GestureHub 版本发布日志与 iOS 模拟器多点触控、3D 折叠屏、0% CPU 运行时及 MCP v2 工程记录。", "inLanguage": "zh-Hans", "publisher": {"@type": "Organization", "name": "Froloth", "url": "https://github.com/Froloth"}}</script>
+  <link rel="icon" href="../../assets/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="../../assets/icon-256.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../../styles.css?v=a9532896">
+  <link rel="stylesheet" href="../../guide/guide.css?v=fb263f51">
+  <link rel="alternate" hreflang="en" href="https://froloth.github.io/GestureHub/blog/">
+  <link rel="alternate" hreflang="ko" href="https://froloth.github.io/GestureHub/ko/blog/">
+  <link rel="alternate" hreflang="ja" href="https://froloth.github.io/GestureHub/ja/blog/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://froloth.github.io/GestureHub/zh-hans/blog/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://froloth.github.io/GestureHub/zh-hant/blog/">
+  <link rel="alternate" hreflang="ar" href="https://froloth.github.io/GestureHub/ar/blog/">
+  <link rel="alternate" hreflang="de" href="https://froloth.github.io/GestureHub/de/blog/">
+  <link rel="alternate" hreflang="fr" href="https://froloth.github.io/GestureHub/fr/blog/">
+  <link rel="alternate" hreflang="es" href="https://froloth.github.io/GestureHub/es/blog/">
+  <link rel="alternate" hreflang="it" href="https://froloth.github.io/GestureHub/it/blog/">
+  <link rel="alternate" hreflang="pt" href="https://froloth.github.io/GestureHub/pt/blog/">
+  <link rel="alternate" hreflang="nl" href="https://froloth.github.io/GestureHub/nl/blog/">
+  <link rel="alternate" hreflang="pl" href="https://froloth.github.io/GestureHub/pl/blog/">
+  <link rel="alternate" hreflang="ru" href="https://froloth.github.io/GestureHub/ru/blog/">
+  <link rel="alternate" hreflang="uk" href="https://froloth.github.io/GestureHub/uk/blog/">
+  <link rel="alternate" hreflang="sv" href="https://froloth.github.io/GestureHub/sv/blog/">
+  <link rel="alternate" hreflang="x-default" href="https://froloth.github.io/GestureHub/blog/">
+</head>
+<body class="guide-page">
+  <a class="skip-link" href="#content">跳到正文</a>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="../" aria-label="返回 GestureHub 首页">
+      <img src="../../assets/icon-64.png" alt="" width="28" height="28">
+      <span>GestureHub</span>
+    </a>
+    <nav class="links" aria-label="主菜单">
+      <a href="../">首页</a>
+      <a href="../#features">功能</a>
+      <a href="../#automation">自动化</a>
+      <a href="../guide/">使用手册</a>
+      <a href="./" aria-current="page">博客</a>
+      <a href="../#faq">常见问题</a>
+    </nav>
+    <div class="nav-cta">
+      <details class="lang-menu">
+        <summary aria-label="语言: 简体中文"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm0 0c2.4 2.5 3.6 5.6 3.6 9.25S14.4 18.75 12 21.25M12 2.75C9.6 5.25 8.4 8.35 8.4 12s1.2 6.75 3.6 9.25M3.2 9h17.6M3.2 15h17.6"/></svg><span>简体中文</span></summary>
+        <ul>
+          <li><a href="../../blog/" hreflang="en" lang="en">English</a></li>
+          <li><a href="../../ko/blog/" hreflang="ko" lang="ko">한국어</a></li>
+          <li><a href="../../ja/blog/" hreflang="ja" lang="ja">日本語</a></li>
+          <li><a href="../../zh-hans/blog/" hreflang="zh-Hans" lang="zh-Hans" aria-current="true">简体中文</a></li>
+          <li><a href="../../zh-hant/blog/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a></li>
+          <li><a href="../../ar/blog/" hreflang="ar" lang="ar">العربية</a></li>
+          <li><a href="../../de/blog/" hreflang="de" lang="de">Deutsch</a></li>
+          <li><a href="../../fr/blog/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="../../es/blog/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="../../it/blog/" hreflang="it" lang="it">Italiano</a></li>
+          <li><a href="../../pt/blog/" hreflang="pt" lang="pt">Português</a></li>
+          <li><a href="../../nl/blog/" hreflang="nl" lang="nl">Nederlands</a></li>
+          <li><a href="../../pl/blog/" hreflang="pl" lang="pl">Polski</a></li>
+          <li><a href="../../ru/blog/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../../uk/blog/" hreflang="uk" lang="uk">Українська</a></li>
+          <li><a href="../../sv/blog/" hreflang="sv" lang="sv">Svenska</a></li>
+        </ul>
+      </details>
+      <a class="icon-link" href="https://github.com/Froloth/GestureHub" aria-label="GitHub 仓库">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+      <a class="btn btn-small" href="../#download">下载</a>
+    </div>
+  </header>
+
+  <main id="top" class="guide-shell">
+    <header class="guide-hero">
+      <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> 博客</p>
+      <h1>工程与发布博客</h1>
+      <p class="lead">记录构建 GestureHub 过程中攻克的模拟器内核与图形学难题、多智能体架构设计，以及主要版本的发布日志。</p>
+      <ul class="hero-meta" aria-label="博客主题">
+        <li>发布日志</li>
+        <li>CoreSimulator · SceneKit · Vision</li>
+        <li>MCP v2 &amp; 跨平台自动化</li>
+      </ul>
+    </header>
+
+    <details class="toc" id="toc" open>
+      <summary>文章列表 <span class="toc-current" aria-hidden="true"></span></summary>
+      <nav aria-label="目录">
+        <p class="toc-title">文章列表</p>
+        <ol>
+          <li><a href="#release-2-1">GestureHub 2.1 发布日志</a></li>
+          <li><a href="#foldable-3d">3D 折叠屏舞台与零拷贝画面</a></li>
+          <li><a href="#turbo-pro">0.26 秒 OCR 与免代理网络模拟</a></li>
+          <li><a href="#foundation-1-0">10 指输入与 MCP v2 设计</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <article class="doc" id="content" tabindex="-1">
+
+      <!-- 글 1: GestureHub 2.1 릴리스 노트 -->
+      <section id="release-2-1" aria-labelledby="release-2-1-title">
+        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.1 - 统一模拟器中心、0% CPU 冻结与 Linux · Windows 远程控制</h2>
+        <p class="section-intro">它已不再只是代发触控事件的辅助小工具，而是蜕变为让多台模拟器、AI 智能体与远程团队成员在同一工作空间中高速协同的<strong>统一模拟器中心</strong>。</p>
+
+        <h3 id="hub-ui">原生三栏 Liquid Glass 中心与恢复默认状态（⌘0）</h3>
+        <p>同时开启多台模拟器开发时，最繁琐的事情莫过于搞清每台设备占用了多少内存、当前由谁租用，以及整理满屏窗口。GestureHub 2.1 引入了基于 macOS 26 原生 <code>NavigationSplitView</code> 的三栏工作区。</p>
+        <ul>
+          <li><strong>左侧模拟器中心侧边栏</strong>：展示已启动与已关机设备的实时内存和 CPU 总计，支持搜索及一键启动、冻结、重启与关机。左侧边栏的窗口背景透视与中央画布透明度可独立设置。</li>
+          <li><strong>贴边双组悬浮操控坞与五标签页检查器</strong>：紧贴设备右侧的悬浮操控坞减少了视线移动，并在检查器中新增了实时<strong>辅助功能（AX）</strong>标签页<span class="nw">（<kbd class="kbd">⌥⌘5</kbd>）</span>。</li>
+          <li><strong>恢复默认状态（<kbd class="kbd">⌘0</kbd>）</strong>：无论是横屏旋转、折叠铰链角度、放大的 3D 相机视角、固定在屏幕上的手指，还是被冻结的进程，只需点按一个按钮即可立即还原到干净的初始状态。</li>
+        </ul>
+
+        <h3 id="zero-cpu-freeze">CPU 0.0% 即时冻结、APFS 快照与 5ms 二进制缓存</h3>
+        <p>哪怕只是开着五台已启动的模拟器，后台守护进程也会不断消耗主机 CPU 与电池电量；可若是每次都关机，下次启动又要耗费数十秒。</p>
+        <div class="mini-grid">
+          <div>
+            <h4>0.0% CPU 冻结（&lt;10ms）</h4>
+            <p>向模拟器的 <code>launchd_sim</code> 进程树原子化发送 <code>SIGSTOP</code>/<code>SIGCONT</code>，在常驻内存的同时将 CPU 占用率锁定为 0.0%，并在 10ms 内瞬间唤醒。</p>
+          </div>
+          <div>
+            <h4>APFS CoW 即时快照</h4>
+            <p><code>gesturectl saved save</code> 利用 APFS 写时复制克隆技术，无需额外拷贝磁盘数据，即可瞬间保存和还原数 GB 大小的已登录或已完成引导状态。</p>
+          </div>
+          <div>
+            <h4>Mach-O LC_UUID 缓存</h4>
+            <p><code>gesturectl app-cache</code> 在 5ms 内比对 <code>.app</code> 包与动态框架的 <code>LC_UUID</code> 指纹，仅在二进制文件真正发生变化时才重新安装。</p>
+          </div>
+        </div>
+
+        <h3 id="cross-platform-web">无需虚拟机，直接从 Linux · Windows · 浏览器访问</h3>
+        <p>后端工程师、QA 工程师，或运行在 Linux 容器中的 CI 与 AI 智能体，往往没有 Mac 或无法打开本地图形界面。现在只需在 Mac 主机上运行 <code>gesturectl serve --lan</code>，内置的 <strong>Web 中心</strong>（<code>GestureWebHub</code>）便会立即就绪。</p>
+        <ul>
+          <li>在任何桌面或平板网页浏览器中观看零拷贝 JPEG 实时画面流，同时操控多点触控、铰链角度、硬件按钮与文字输入。</li>
+          <li>一行命令即可签发 30 分钟后自动过期的只读或可操控分享链接，轻松发给同事。</li>
+          <li>零第三方包依赖的 <code>scripts/gesturectl-remote</code>（提供 POSIX 与 Windows <code>.cmd</code>）同时支持远程 CLI 命令与 HTTP <code>/api/mcp</code> stdio 桥接，让 Linux 和 Windows 直接运行完全相同的自动化流水线。</li>
+        </ul>
+      </section>
+
+      <!-- 글 2: V68 3D 폴더블 스테이지 -->
+      <section id="foldable-3d" aria-labelledby="foldable-3d-title">
+        <h2 id="foldable-3d-title"><span class="num" aria-hidden="true">图形学</span>iPhone Duo 3D 折叠屏舞台 - 31 骨骼蒙皮与 0.05ms 零拷贝画面</h2>
+        <p class="section-intro">仅凭两个平面矩形无法完整检验折叠屏的用户体验。下面介绍为了将两块实时跳动的 Retina 屏幕贴合到可在 0° 至 180° 间开合的真实 3D 硬件模型上，我们攻克的三项图形学难题。</p>
+
+        <h3 id="shader-zfight">1.1 微米深度冲突（Z-fighting）与多层蓝宝石镜头还原</h3>
+        <p>Xcode 设备外观资源中随附的折叠屏 3D 模型（<code>V68.usdz</code>）是为 RealityKit 专属自定义材质图制作的，直接在 SceneKit 中打开时，后置相机岛周围会出现棋盘格闪烁（Z-fighting），镜头盖也会变成不透明的灰色。</p>
+        <p>拆解二进制几何体与纹理通道后，我们找到了根源：后盖玻璃与相机台面叠加网格沿法线方向仅相距 <strong>1.1 µm</strong>，且透明遮罩并未放在 PNG 的 A 通道，而是存放在<strong>单通道 R 通道</strong>中。GestureHub 将 R 通道映射至 <code>transparency</code> 属性的 <code>.rgbZero</code> 模式以恢复柔和的边缘衰减，为多层镜头玻璃赋予基于物理的蓝宝石折射与反射（<code>fresnelExponent</code>、<code>writesToDepthBuffer = false</code>），并通过在蒙皮后沿顶点法线施加微米级偏移的几何着色器修饰器，在任何缩放倍率下彻底消除了 Z-fighting。</p>
+
+        <h3 id="planar-uv-skinner">保留 SCNSkinner 的平面 UV 重建与 0.047ms 帧缓冲封装</h3>
+        <p>第二道难题出在屏幕网格上。原始 USDZ 的内外显示屏网格携带的是径向暗角遮罩 UV，而非用于屏幕纹理的 <code>[0..1]×[0..1]</code> 平面 UV；同时 SceneKit 的 <code>SCNMaterialProperty.contents</code> 会静默忽略直接传入的原始 <code>IOSurfaceRef</code> 并渲染成黑屏。更棘手的是，一旦调用 <code>.clone()</code> 复制节点，引用 31 根铰链骨骼的 <code>SCNSkinner</code> 绑定就会断裂，导致屏幕无法折叠。</p>
+        <ol class="step-list">
+          <li><strong>保留骨骼权重的平面 UV 重建</strong>：根据显示屏网格包围盒重新生成归一化平面 UV 数据源，同时将原有顶点、法线、索引与 <code>SCNSkinner</code>（<code>baseGeometry</code>、<code>bones</code>、<code>boneInverseBindTransforms</code>、<code>boneWeights</code>、<code>boneIndices</code>）原样重组，并在不克隆的情况下直接迁移根子节点，完整保留了 31 骨骼柔性 OLED 的折叠动画。</li>
+          <li><strong>0.047ms 零拷贝 CGImage 封装器</strong>：构建仅引用模拟器帧缓冲区 <code>IOSurface</code> 基地址的 <code>CGDataProvider</code> 型 <code>CGImage</code>，且仅在 <code>IOSurfaceGetSeed</code> 变化时更新材质，无需拷贝任何字节，每帧仅需 <strong>0.047ms</strong> 即可将逾 6MB 的 Retina 缓冲区投射到 3D 屏幕上。</li>
+          <li><strong>精准折叠轨道映射</strong>：将内置动画片段中 <code>t = 11.0...16.0</code> 的书本折叠区间精确映射到 0° 至 180° 铰链角度，并自动补偿旋转枢轴，使设备完全闭合至 0° 时外侧封面屏恰好居中朝前。</li>
+        </ol>
+      </section>
+
+      <!-- 글 3: Vision OCR & 무프록시 네트워크 모킹 -->
+      <section id="turbo-pro" aria-labelledby="turbo-pro-title">
+        <h2 id="turbo-pro-title"><span class="num" aria-hidden="true">性能与诊断</span>提速 105 倍的 0.26 秒 Vision OCR 与免代理进程内网络模拟</h2>
+        <p class="section-intro">如果自动化工具响应迟缓或要求繁琐的证书配置，开发者终究会退回手动测试。以下是我们削平运行时瓶颈、让单次 CLI 调用即刻返回结果的过程。</p>
+
+        <h3 id="vision-ane">在短生命周期 CLI 进程中规避 ANE 冷编译</h3>
+        <p>在游戏、Metal 渲染器和画布图表这类不提供辅助功能（AX）树的界面中，基于像素的 OCR 必不可少。然而在单次运行的 CLI 进程中以默认配置调用 Apple Vision 框架的 <code>VNRecognizeTextRequest</code> 时，每次启动都会触发 Apple 神经网络引擎（ANE）计算图编译，导致卡顿约 <strong>27.4 秒</strong>。</p>
+        <p>鉴于单次调用中计算图编译开销比推理收益高出百倍以上，我们将计算设备固定到 Apple 芯片的高性能 CPU/GPU 路径，并直接传入零拷贝帧缓冲图像。改进后，多语种混排 Retina 全屏文字提取与坐标计算仅需 <strong>0.26 秒</strong>（提速 105 倍），一行 <code>gesturectl ocr tap "立即支付"</code> 即可瞬间轻点屏幕上的可见文字。</p>
+
+        <h3 id="proxy-free-net">无需 MITM 证书、无需代理的 URLSession 拦截器</h3>
+        <p>只为验证网络报错或 503 故障页面，就要启动外部 HTTP 代理并往每台模拟器安装根证书，不仅繁琐，还极易被证书锁定（Certificate Pinning）拦截。GestureHub 2.1 在模拟器 App 进程启动时注入轻量级运行时库（<code>SimNetInterceptor.dylib</code>），直接在 <code>URLSessionConfiguration</code> 层拦截请求。</p>
+        <div class="terminal" role="group" aria-label="免代理网络模拟示例">
+          <div class="term-bar"><i></i><i></i><i></i><span>终端</span></div>
+<pre tabindex="0"><code><span class="c"># 重启 App 并同时开启免代理网络捕获</span>
+<span class="p">$</span> gesturectl net capture com.example.Shop on --relaunch
+
+<span class="c"># 向结算 API 注入 503 响应与 400ms 延迟，向信息流 API 注入离线断网</span>
+<span class="p">$</span> gesturectl net mock-add "/v1/checkout" --status 503 --body '{"error":"maintenance"}' --latency 400
+<span class="p">$</span> gesturectl net mock-add "/v1/feed" --fail offline
+
+<span class="c"># 查看捕获的请求与响应后清除模拟规则</span>
+<span class="p">$</span> gesturectl net log --app com.example.Shop
+<span class="p">$</span> gesturectl net mock-clear</code></pre>
+        </div>
+        <p>无需代理服务器，无需安装证书，也无需修改 App 源码。秉持同样的理念，<code>gesturectl profile</code> 会对模拟器内部进程采样并导出可直接在浏览器 <code>speedscope.app</code> 中打开的火焰图 JSON；而 <code>Packages/ViewInspector</code> 无需申请任何 macOS 辅助功能或屏幕录制（TCC）权限，即可安全检查调试版 App 的 3D 视图层级。</p>
+      </section>
+
+      <!-- 글 4: 1.0 아키텍처 기반 -->
+      <section id="foundation-1-0" aria-labelledby="foundation-1-0-title">
+        <h2 id="foundation-1-0-title"><span class="num" aria-hidden="true">架构</span>突破双指限制，直达 MCP v2 与真机 - GestureHub 的底层设计</h2>
+        <p class="section-intro">GestureHub 的全部功能建立在两大支柱之上：模拟器输入协议的通用化，以及多智能体协作安全设计。</p>
+
+        <h3 id="indigohid">IndigoHID N 指消息通用化与 Vision Pro 空间输入</h3>
+        <p>Xcode 的模拟器窗口和 XCUITest 坐标手势都受限于双指输入函数。我们逐字节剖析了 SimulatorKit 的传统 HID 路径，揭示出其通用结构：<code>0x20</code> 字节头部之后紧跟 1 条整手记录与 <code>N + 1</code> 条每指 <code>0xA0</code> 字节负载。依据这一规律，我们直接组装出最多 10 指同时触控与系统边缘手势，并在 Apple Vision Pro 模拟器中通过 <code>PalomaCollection</code> 与 <code>PalomaPose</code> 消息，仅用一只鼠标实现了注视、双手捏合与头部环绕移动。</p>
+
+        <h3 id="mcp-v2-design">模式体积缩减 46% 的 MCP v2、主机启动预算与协作交接</h3>
+        <p>若将数十个细碎工具原样暴露给 AI 智能体，每一轮对话都会浪费大量上下文令牌。GestureHub MCP v2 将 41 项功能整合为 8 个域工具（<code>device</code>、<code>gesture</code>、<code>input</code>、<code>inspect</code>、<code>app</code>、<code>library</code>、<code>webinspector</code>、<code>physical</code>），使 <code>tools/list</code> 负载缩减了 <strong>46.2%</strong>，并通过在操作后仅返回变动辅助功能（AX）行的 <code>describe: true</code> 增量响应，最大限度减少了截屏往返。</p>
+        <p>此外，为防止多个智能体同时启动模拟器耗尽 Mac 内存，我们将基于主机 RAM 与磁盘的启动上限（常驻保留 1 个 Xcode Previews 槽位）、FIFO 等待队列、无强制抢占的协作交接（<code>handoff_request</code>）、无需 Safari 且自动脱敏密钥的 <code>WKWebView</code> 检查器、独立 MIT 许可的 <code>SensorReplay</code> SDK，以及按会话显式允许 UUID 的真机加密 XCTest 运行器统一到了同一套安全模型之中。</p>
+
+        <div class="callout">
+          <p><span class="callout-title">深入了解</span>详细的协议字节布局与各运行时实测数据，可随时在 GitHub 仓库的 <a href="https://github.com/Froloth/GestureHub/blob/main/ARCHITECTURE.md">ARCHITECTURE.md</a> 与 <a href="https://github.com/Froloth/GestureHub/blob/main/docs/CAPABILITY_LEDGER.md">能力台账（CAPABILITY_LEDGER.md）</a> 中查阅。</p>
+        </div>
+        <a class="back-top" href="#top">回到顶部</a>
+      </section>
+
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="brand">
+        <img src="../../assets/icon-64.png" alt="" width="24" height="24">
+        <span>GestureHub</span>
+      </div>
+      <p>Froloth · GPL-3.0 (SensorReplay SDK: MIT) · Apple、Xcode、iPhone、Vision Pro 是 Apple Inc. 的商标。GestureHub 与 Apple 无关。</p>
+      <nav aria-label="页脚链接">
+        <a href="../">首页</a>
+        <a href="../guide/">使用手册</a>
+        <a href="https://github.com/Froloth">Froloth</a>
+        <a href="https://github.com/Froloth/GestureHub">GitHub</a>
+        <a href="https://github.com/Froloth/GestureHub/issues">Issue</a>
+        <a href="https://github.com/Froloth/gesturehub-themes">主题</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../../guide/guide.js?v=76517ee9" defer></script>
+</body>
+</html>

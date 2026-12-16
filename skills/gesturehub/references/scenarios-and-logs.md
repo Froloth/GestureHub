@@ -59,3 +59,18 @@ Operating commands need a lease; without `--lease` (or `GESTUREHUB_LEASE`) the C
 | `update_catalog` | Fetch the remote device catalog |
 
 Prefer reusing a booted device over creating one; check `device` `budget` first.
+
+## Turbo runtime, network mocking, profiler, snapshots & Web Hub (CLI)
+
+| Command | Does |
+| --- | --- |
+| `gesturectl freeze` / `thaw` / `frozen [--json]` | Instant 0.0% CPU `SIGSTOP` pause and `<10 ms` wake |
+| `gesturectl telemetry [--json]` / `ps [--sort cpu]` | Fleet RAM/CPU telemetry and guest `launchd_sim` process tree |
+| `gesturectl profile <bundle_or_pid> [--secs 5] [--format speedscope] [--out trace.json]` | CPU sampling profiler exporting `speedscope.app` / Gecko JSON |
+| `gesturectl net capture <bundle> <on\|off> [--relaunch]` | Proxy-free in-process `URLSession` HTTP/HTTPS capture (no MITM cert) |
+| `gesturectl net mock-add <url> [--status 503] [--body STR] [--latency ms] [--fail offline\|timeout\|dns\|reset\|tls]` | Deterministic API & network failure mocking; inspect with `net log`, clear with `net mock-clear` |
+| `gesturectl saved save <name> [--replace]` / `restore <name> [--boot]` | Instant APFS Copy-on-Write simulator state snapshots |
+| `gesturectl app-cache install <App.app> --if-changed` | `<5 ms` Mach-O `LC_UUID` check; skips reinstall when binary slices are unchanged |
+| `gesturectl env [--appearance dark] [--language ko-KR] [--timezone Asia/Seoul]` | Batch deterministic test environment configuration |
+| `gesturectl compare --baseline base.png [--diff diff.png] [--json]` | Zero-copy pixel regression diff |
+| `gesturectl serve [start\|status\|link] [--port 8080] [--lan] [--control] [--ttl 30m]` | Live browser Web Hub, expiring share links and HTTP `/api/mcp` for `scripts/gesturectl-remote` on Linux/Windows |

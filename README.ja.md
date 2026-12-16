@@ -6,9 +6,9 @@
 
 ### シミュレーターを、手に持っているかのように触る。
 
-Xcode Simulator に **本物のマルチタッチ** を送る macOS アプリです。<br>
-3 本指スワイプ、5 本指ピンチ、Vision Pro の視線とピンチまで、すべてマウスで操作でき、<br>
-同じジェスチャーをシナリオ、CLI、MCP で自動化できます。
+Xcode Simulator に **本物のマルチタッチ** を送り、**統合シミュレーターハブ** から全デバイスを管理する macOS アプリです。<br>
+10 本指ジェスチャー、iPhone Duo 3D ヒンジステージ、CPU 0% の瞬時フリーズ、0.26 秒の Vision OCR、プロキシ不要のネットワークモックに加え、<br>
+ブラウザや Linux · Windows からのリモート CLI & MCP v2 自動化まで 1 つにまとめています。
 
 [English](README.md) · [한국어](README.ko.md) · **日本語** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Svenska](README.sv.md)
 
@@ -19,7 +19,7 @@ Xcode Simulator に **本物のマルチタッチ** を送る macOS アプリで
 [![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ai-エージェントと-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#コントリビューター)
 
-**[Web サイト](https://froloth.github.io/GestureHub/)** · **[ダウンロード](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[技術ノート](ARCHITECTURE.md)** · **[機能一覧表](docs/CAPABILITY_LEDGER.md)** · **[テーマ](https://github.com/Froloth/gesturehub-themes)**
+**[Web サイト](https://froloth.github.io/GestureHub/ja/)** · **[ユーザーガイド](https://froloth.github.io/GestureHub/ja/guide/)** · **[ブログ](https://froloth.github.io/GestureHub/ja/blog/)** · **[ダウンロード](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[技術ノート](ARCHITECTURE.md)** · **[機能一覧表](docs/CAPABILITY_LEDGER.md)** · **[テーマ](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -46,6 +46,10 @@ GestureHub は Xcode と同じ入力経路を汎用化して指の本数の制�
 | ビジュアルリグレッションテスト (基準画像) | - | - | **✓** |
 | CLI · CI (JUnit) | - | ✓ | **✓** |
 | AI エージェント向け MCP サーバー (AX ツリー、WebInspector、ハンドオフ) | - | - | **✓** |
+| CPU 0% の瞬時フリーズ (&lt;10 ms) · APFS CoW スナップショット · &lt;5 ms インストールキャッシュ | - | - | **✓** |
+| 0.26 秒の Vision OCR · プロキシ不要の `URLSession` ネットワークモック · CPU プロファイラー | - | - | **✓** |
+| iPhone Duo 3D ヒンジステージ · デフォルトに戻す (`⌘0`) · 両面キャプチャ | 一部 | - | **✓** |
+| VM 不要の Linux · Windows · ブラウザ向けリモート Web Hub &amp; MCP | - | - | **✓** |
 | 実機 iPhone · iPad · Apple Watch の自動化 | - | ✓ | **✓** (HID · XCTest) |
 | Vision Pro の視線、ピンチ、両手ピンチ | ✓ | 一部 | **✓** |
 
@@ -70,11 +74,11 @@ GestureHub は Xcode と同じ入力経路を汎用化して指の本数の制�
 </td>
 <td width="50%" valign="top">
 
-### 🧪 テストも同じ場所で
-画面チェックのステップは基準画像と比較し、差分画像を残します。XCUITest コードへの書き出し、JUnit の出力、アプリログや `--console-pty` のストリーミング、機能の照会、写真アプリの追加、シード指定のモンキーテストまで対応しています。
+### 🧪 テスト、診断、高速ランタイム
+CPU 0% の瞬時フリーズ (`freeze`)、APFS Copy-on-Write スナップショット (`saved`)、`<5 ms` の Mach-O `LC_UUID` インストールキャッシュ (`app-cache`)、0.26 秒の Vision OCR テキスト指定タップ (`ocr tap`)、プロキシ不要の `URLSession` ネットワークキャプチャ・障害モック (`net`)、Speedscope CPU プロファイラー (`profile`)、HIG アクセシビリティ自動監査 (`ax audit`)、JUnit、XCUITest 書き出し、シード指定のモンキーテストに対応しています。
 
-### 🥽 シミュレーターも実機も、すべてのデバイス
-iPhone と iPad のサイドボタン、アクションボタン、カメラコントロール、Watch のクラウン、TV のリモコン、折りたたみ iPhone Duo のリアルタイムなヒンジ角度と回転、Vision Pro の視線・ピンチに加え、CoreDevice HID と暗号化 XCTest ランナー経由での実機 iPhone、iPad、Apple Watch 制御に対応しています。
+### 🥽 3D 折りたたみ、Vision Pro、実機、Web Hub
+31 ボーン構成の iPhone Duo 3D ヒンジステージ (0.05 ms ゼロコピーライブ画面、両面キャプチャ、`⌘0` デフォルトに戻す)、iPhone / iPad ボタン、Watch のクラウンとペアリング、TV リモコン、Vision Pro の視線・ピンチ、実機向け CoreDevice HID と暗号化 XCTest ランナーに加え、内蔵 Web Hub (`serve`) と `gesturectl-remote` で Linux、Windows、ブラウザからも操作できます。
 
 ### 🤖 エージェント向け MCP v2 とリソース予算
 8 個のアクション多重化 MCP v2 ドメインツール (ツールスキーマ 48% 削減、構造化 JSON + 1 行サマリー、1 倍 JPEG スクリーンショット、従来の 41 ツール互換の `--legacy-tools`)、ホストの RAM・ディスクに基づく自動起動予算、外部ツール検知、協調的なエージェントハンドオフを備えています。
@@ -97,7 +101,7 @@ Dracula、Nord、Tokyo Night、Catppuccin、Gruvbox、Solarized、One Dark、Git
 2. DMG を開き、GestureHub をアプリケーションフォルダにドラッグします。
 3. シミュレーターを起動してから GestureHub を開きます。ツールバーのデバイスメニューからデバイスを起動することもできます。
 
-GestureHub を初めて使う方は、[ユーザーガイド](https://froloth.github.io/GestureHub/guide/) で直接操作、シナリオ、`gesturectl` と MCP の接続方法を順に確認できます。
+GestureHub を初めて使う方は、[ユーザーガイド](https://froloth.github.io/GestureHub/ja/guide/) で直接操作、シナリオ、`gesturectl` と MCP の接続方法を順に確認できます。
 
 > [!NOTE]
 > **動作要件**: macOS 26 以降、Apple Silicon 搭載 Mac、シミュレーターランタイムを含む Xcode (Xcode 27.2 で動作確認済み)。
@@ -121,6 +125,7 @@ GestureHub を初めて使う方は、[ユーザーガイド](https://froloth.gi
 | 右クリック | 指の固定、タップや長押し、ジェスチャーの開始点の設定、座標のコピー |
 | キーボード | 画面をクリックしてから入力すると、キーがデバイスに送られる (韓国語入力にも対応) |
 | Esc | 固定した指をすべて解除 |
+| **⌘0** | 回転、ヒンジ、3D カメラのズーム、固定した指、フリーズ状態をデフォルトに戻す |
 
 **Vision Pro**: クリックで注視してピンチ、⌥ ドラッグで両手ピンチ、⌘ ドラッグで視点を周回、⌘⌥ ドラッグで視点を移動、スクロールで Digital Crown を回します。
 
@@ -133,6 +138,14 @@ gesturectl swipe up --fingers 3                          # 3 本指で上にス�
 gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5 # 5 本指でピンチイン
 gesturectl ax describe                                   # アクセシビリティ (AX) ツリー (またはコンパクトな差分)
 gesturectl ax tap --label "Sign In"                      # AX ラベル / 識別子 / ロールでタップ
+gesturectl ax audit                                      # HIG アクセシビリティ自動監査 (44pt ターゲット、ラベル欠落)
+gesturectl ocr tap "Sign In"                             # 0.26 秒の Vision OCR テキスト抽出と即時タップ
+gesturectl freeze && gesturectl thaw                     # CPU 0% の瞬時フリーズと <10 ms 復帰
+gesturectl saved save clean-auth                         # APFS Copy-on-Write による瞬時シミュレータースナップショット
+gesturectl net mock-add "/api/pay" --status 503          # プロキシ不要のインプロセス URLSession 障害モック
+gesturectl profile com.example.App --secs 5 --out p.json # Speedscope 互換の CPU サンプリングプロファイラー
+gesturectl serve --port 8080 --lan                       # ライブ Web Hub + 共有リンク + リモート /api/mcp
+scripts/gesturectl-remote --url http://mac:8080 list     # Linux、Windows、WSL からのリモート CLI & MCP ブリッジ
 gesturectl logs com.example.App --seconds 5              # アプリの統合ログをストリーミング
 gesturectl webinspector list                             # Safari 不要の WKWebView 対象 (シミュレーター・USB)
 gesturectl budget --json                                 # ホストのシミュレーター起動予算と所有者一覧
@@ -185,15 +198,17 @@ swift test                       # ユニットテスト
 
 | フォルダ | 役割 |
 | --- | --- |
-| `Sources/GestureHub` | macOS アプリ (SwiftUI) |
+| `Sources/GestureHub` | macOS 26 ネイティブの 3 カラム Simulator Hub アプリ (SwiftUI · SceneKit 3D 折りたたみステージ) |
 | `Sources/gesturectl` | コマンドラインツールと MCP v2 / レガシーサーバー |
-| `Sources/GestureKit` | ジェスチャーエンジン、AX ツリー、予算・ハンドオフ、WebInspector、SensorReplay ステージング、実機ブリッジ、MCP サーバー |
-| `Sources/SimBridge` | CoreSimulator、SimulatorKit、AccessibilityPlatformTranslation 用の Objective-C レイヤー |
+| `scripts/gesturectl-remote` | Linux、Windows (`.cmd`)、WSL 用の依存ゼロのリモート CLI & HTTP `/api/mcp` ブリッジ |
+| `Sources/GestureKit` | ジェスチャーエンジン、CPU 0% フリーズ、Vision OCR、プロキシ不要ネットモック、プロファイラー、APFS スナップショット、Web Hub、AX ツリー、予算・ハンドオフ、WebInspector、実機ブリッジ、MCP サーバー |
+| `Sources/SimBridge` | CoreSimulator、SimulatorKit、AccessibilityPlatformTranslation、Vision 用の Objective-C レイヤー |
+| `Packages/ViewInspector` | デバッグ署名済みシミュレーターアプリ向けの TCC 不要 Metal 3D ビュー階層インスペクター |
 | `Packages/SensorReplay` | iOS / watchOS アプリ内でステージング済みセンサータイムラインを利用できる独立した MIT ライセンスの Swift パッケージ |
 | `PhysicalRunner/` | 実機 iPhone、iPad、Apple Watch 用のユーザー署名済み・暗号化 (AES-256-GCM) XCTest ランナー |
 | `skills/gesturehub/` | MCP v2 ワークフロー用のエージェントスキルと簡潔なリファレンス文書 |
 | `GestureLab/` | 検証用にシミュレーターへインストールする iOS テストアプリ |
-| `docs/` | Web サイト (GitHub Pages) |
+| `site/` · `docs/` | 16 言語対応の Web サイト、ユーザーガイド、エンジニアリングブログ (GitHub Pages) |
 
 ## 知っておくと良いこと
 

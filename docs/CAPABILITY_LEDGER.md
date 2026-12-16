@@ -113,6 +113,21 @@ Details: `docs/VIEW_INSPECTOR.md`. The helper pins Xcode 27.2 (27B48) and the iO
 | Fixed in #23: non-external lambda counted as a second resident export (every post-capture edit refused); `alpha` Float32 readback made edits `outcomeUncertain` | same | Fixed | simulator run + unit | GH #23 |
 | macOS TCC grants | host | none requested during the live run (front PID from in-guest Simulator AX; LLDB attaches only to a `get-task-allow` Simulator process) | simulator run | GH #23 |
 
+## Turbo runtime, 3D foldable stage and cross-platform Web Hub (v2.1)
+
+| Capability | OS / Xcode / Runtime | Status | Evidence | Source |
+| --- | --- | --- | --- | --- |
+| 0.0% CPU instant freeze & thaw (`SimulatorFreezeManager`, `gesturectl freeze` / `thaw` / `frozen`): atomic `SIGSTOP` / `SIGCONT` across `launchd_sim` tree, `<10 ms` wake, automatic thaw on shutdown and `⌘0` reset | host / iOS 27.2 (24B114, 24B91016s) | Delivered | simulator run + unit | PR #33, PR #34, PR #39 |
+| Apple Silicon Vision OCR (`gesturectl ocr`, `ocr tap <text>`): CPU/GPU-pinned `VNRecognizeTextRequest` avoids 27.4 s ANE cold graph compile in one-shot CLI calls; full Retina frame OCR in `0.26 s` | host / iOS 27.2 | Delivered (measured: 0.26 s) | simulator run + unit | PR #34 |
+| Proxy-free in-process `URLSession` network capture & HTTP/failure mocking (`SimNetInterceptor.dylib`, `gesturectl net capture|log|mock-add|mock-list|mock-clear`): status codes (`503`), artificial latency, `offline`/`timeout`/`dns`/`reset`/`tls`/`refused` without MITM certificates | host / iOS 27.2 | Delivered | simulator run + unit | PR #34 |
+| Simulator process tree (`gesturectl ps`) & CPU sampling profiler (`gesturectl profile --format speedscope|gecko|text`) | host / iOS 27.2 | Delivered | simulator run + unit | PR #34 |
+| APFS Copy-on-Write instant simulator snapshots (`gesturectl saved save|restore|list|delete`) & Mach-O `LC_UUID` slice fingerprint install cache (`gesturectl app-cache`, `<5 ms` skip when unchanged) | host / APFS | Delivered | simulator run + unit | PR #34 |
+| Automated HIG Accessibility Audit (`gesturectl ax audit`, Inspector `접근성` tab `⌥⌘5`): 44×44 pt hit targets, missing/duplicate labels, screen clipping, 0-100 score | host / iOS 27.2 | Delivered | simulator run + unit | PR #33 |
+| Biometrics (`gesturectl biometric`), Apple Watch pairing (`gesturectl pair`) & hand gestures (`watch-gesture`), batch environment (`env`), graphics fidelity (`fidelity`), pointer/trackpad, pixel diff (`compare`) | host / iOS 27.2, watchOS 27.2 | Delivered | simulator run + unit | PR #33, PR #34 |
+| Cross-platform Web Hub (`GestureWebHub`, `gesturectl serve`), 30m expiring view/control share links, HTTP `/api/mcp`, and dependency-free `scripts/gesturectl-remote` (`.cmd`) for Linux, Windows, WSL, Docker and browsers | host + Python 3.9+ client | Delivered | live HTTP/MCP bridge run + unit | PR #33, PR #34 |
+| iPhone Duo 3D Hinge Stage (`Foldable3DView`, `V68.usdz`): 31-bone `SCNSkinner` preservation with planar `[0..1]×[0..1]` display UV reconstruction, `0.047 ms` zero-copy `CGDataProvider` `IOSurface` `CGImage` projection + `IOSurfaceGetSeed` dirty tracking, `t = 11.0...16.0` book-fold track (`0°-180°`), `.rgbZero` R-channel camera plateau & sapphire lenses without Z-fighting, trackpad pinch zoom, Dual Cover+Inner capture, and `⌘0` Reset to Default State | host / iOS 27.2 Duo (24B91016s) | Delivered | simulator run + unit | PR #35, PR #36, PR #38, PR #39 |
+| Native macOS 26 `NavigationSplitView` 3-column Hub UI, independent sidebar/canvas behind-window translucency, `GHResolveDeveloperDir` non-reentrant symlink lookup, 100% 16-language UI string parity (`1163/1163` in `en`) | host | Delivered | live app run + 210 Swift tests | PR #36, PR #37 |
+
 ## Non-goals
 
 | Capability | Status | Reason |

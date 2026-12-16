@@ -10,16 +10,16 @@ metadata:
 MCP server: `gesturectl mcp` (8 tools: `device`, `gesture`, `input`, `inspect`, `app`, `library`, `webinspector`,
 `physical`; each takes `action`). `gesturectl mcp --legacy-tools` serves the old 41 tools for clients that need them.
 `gesturectl mcp` and interactive `gesturectl` commands silently auto-launch `GestureHub.app --menubar` for menu-bar visibility and multi-simulator window management (pass `--no-app` or set `GESTUREHUB_NO_AUTO_LAUNCH=1` to suppress).
-The same features exist as `gesturectl` commands (`gesturectl --help`, `gesturectl sessions`, `gesturectl queue`).
+The same features exist as `gesturectl` commands (`gesturectl --help`, `gesturectl sessions`, `gesturectl queue`), plus high-speed runtime CLI commands (`freeze`/`thaw`, `ocr` & `ocr tap`, `ax audit`, `net` capture/mocking, `ps`, `profile`, `saved` APFS snapshots, `app-cache`, `biometric`, `pair`, `serve`) and `scripts/gesturectl-remote` (`.cmd`) for Linux/Windows remote CLI & HTTP `/api/mcp` stdio bridging.
 
 **Read ONLY the one reference for your task:**
 
 | Task | Tool / action | Read |
 | --- | --- | --- |
 | Get a simulator, share it, check sessions/queues/host capacity | `device` list, acquire, release, sessions, budget, handoff_* | this file |
-| Tap, swipe, pinch, buttons, text, hinge, crown, Vision Pro | `gesture`, `input` | [gestures-and-ax](references/gestures-and-ax.md) |
+| Tap, swipe, pinch, buttons, text, hinge, crown, Vision Pro, Vision OCR (`ocr tap`), HIG AX audit (`ax audit`) | `gesture`, `input`, `gesturectl ocr`, `gesturectl ax audit` | [gestures-and-ax](references/gestures-and-ax.md) |
 | Read the screen as an AX tree, wait for or press elements | `inspect` describe, wait, ax_action | [gestures-and-ax](references/gestures-and-ax.md) |
-| Launch apps, settings, scenarios, logs, photos | `app`, `inspect` logs | [scenarios-and-logs](references/scenarios-and-logs.md) |
+| Launch apps, settings, scenarios, logs, photos, 0%-CPU freeze, proxy-free network mocks, CPU profiler, APFS snapshots, Web Hub | `app`, `inspect` logs, `gesturectl freeze`/`net`/`profile`/`saved`/`serve` | [scenarios-and-logs](references/scenarios-and-logs.md) |
 | Runtimes, device types, new devices | `library` | [scenarios-and-logs](references/scenarios-and-logs.md) |
 | Web view DOM, JS, console, network, cookies | `webinspector` | [webinspector-and-sensors](references/webinspector-and-sensors.md) |
 | Sensor replay fixtures (motion, location…) in a test app | `app` sensor_replay, `physical` sensor_replay | [webinspector-and-sensors](references/webinspector-and-sensors.md) |
