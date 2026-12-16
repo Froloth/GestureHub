@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>사용 설명서 - GestureHub</title>
-  <meta name="description" content="GestureHub 사용 설명서. 설치와 첫 실행, 여러 손가락 직접 조작, 하드웨어 버튼과 접는 기기, 시나리오 녹화와 테스트, gesturectl 명령과 MCP 연결, 문제 해결까지 차례로 안내합니다.">
+  <meta name="description" content="GestureHub 2.1 사용 설명서. 통합 시뮬레이터 허브, 10손가락 직접 조작, iPhone Duo 3D 힌지 스테이지, 0% CPU 프리즈와 스냅샷, Vision OCR, 프록시 없는 네트워크 모킹, Linux·Windows 원격 웹 허브와 MCP v2 자동화까지 안내합니다.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -56,6 +56,7 @@
       <a href="../#features">기능</a>
       <a href="../#automation">자동화</a>
       <a href="./" aria-current="page">사용 설명서</a>
+      <a href="../blog/">블로그</a>
       <a href="../#faq">자주 묻는 질문</a>
     </nav>
     <div class="nav-cta">
@@ -91,9 +92,9 @@
     <header class="guide-hero">
       <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> 사용 설명서</p>
       <h1>GestureHub 사용 설명서</h1>
-      <p class="lead">설치부터 여러 손가락 조작, 접는 기기, 시나리오 테스트, <code>gesturectl</code>과 MCP 자동화까지 차례로 안내합니다. 필요한 부분만 골라 읽어도 됩니다.</p>
+      <p class="lead">설치부터 통합 시뮬레이터 허브, 여러 손가락 조작, iPhone Duo 3D 힌지 스테이지, 0% CPU 프리즈, Vision OCR·네트워크 모킹, Linux·Windows 원격 웹 허브와 MCP v2 자동화까지 차례로 안내합니다.</p>
       <ul class="hero-meta" aria-label="이 설명서의 기준">
-        <li>GestureHub 1.0.4 기준</li>
+        <li>GestureHub 2.1.0 기준</li>
         <li>macOS 26 이상 · Apple Silicon</li>
         <li>무료 · GPL-3.0</li>
       </ul>
@@ -107,13 +108,14 @@
           <li><a href="#start">시작하기</a></li>
           <li><a href="#touch">화면 조작</a></li>
           <li><a href="#keyboard">글자 입력</a></li>
-          <li><a href="#device">버튼·회전·기기 메뉴</a></li>
-          <li><a href="#foldable">접는 기기(iPhone Duo)</a></li>
+          <li><a href="#device">버튼·회전·기본 상태</a></li>
+          <li><a href="#foldable">접는 기기(iPhone Duo · 3D)</a></li>
           <li><a href="#scenario">시나리오 녹화·재생</a></li>
-          <li><a href="#testing">테스트</a></li>
+          <li><a href="#testing">테스트와 접근성 감사</a></li>
           <li><a href="#shortcuts">키보드 단축키</a></li>
           <li><a href="#cli">gesturectl 명령</a></li>
           <li><a href="#mcp">MCP로 AI 에이전트 연결</a></li>
+          <li><a href="#remote">웹 허브와 Linux·Windows</a></li>
           <li><a href="#selftest">자체 시험(GestureLab)</a></li>
           <li><a href="#settings">설정과 테마</a></li>
           <li><a href="#trouble">문제 해결</a></li>
@@ -146,11 +148,11 @@
 
         <h3 id="first-run">첫 실행과 기기 고르기</h3>
         <p>켜진 시뮬레이터가 없으면 가운데에 <span class="ui">조작할 시뮬레이터를 고르세요</span>가 보입니다. 켜져 있는 기기는 <span class="ui">열기</span>, 꺼진 iPhone·iPad는 <span class="ui">부팅</span>을 누르면 연결됩니다.</p>
-        <p>그 뒤로는 툴바 왼쪽의 <strong>기기 메뉴</strong>에서 기기를 바꿉니다. Xcode에서 실행 대상을 고르는 자리와 같습니다.</p>
+        <p>그 뒤로는 왼쪽 <strong>통합 시뮬레이터 허브 사이드바</strong><span class="nw">(<kbd class="kbd">⌃⌘S</kbd>)</span>나 툴바의 <strong>기기 메뉴</strong>에서 기기를 바로 바꾸고, 여러 대를 각각 독립된 창<span class="nw">(<kbd class="kbd">⌘N</kbd>, <kbd class="kbd">⌥⌘N</kbd>)</span>으로 띄워 나란히 정렬<span class="nw">(<kbd class="kbd">⌥⌘T</kbd>)</span>할 수 있습니다.</p>
         <ul>
           <li><span class="ui">실행 중</span>: 켜져 있는 기기. 고르면 바로 연결합니다.</li>
           <li><span class="ui">부팅해서 열기</span>: 꺼진 기기를 기기군(iPhone, iPad, Apple Watch, Apple TV, Apple Vision)별로 보여 줍니다. 고르면 켜고 연결합니다.</li>
-          <li>지금 기기에 대해 <span class="ui">GestureLab 설치·실행</span>, <span class="ui">에이전트 사용 금지(보호 기기)</span>, <span class="ui">기기 종료</span>를 할 수 있습니다.</li>
+          <li>지금 기기에 대해 <span class="ui">GestureLab 설치·실행</span>, <span class="ui">에이전트 사용 금지(보호 기기)</span>, <span class="ui">CPU 0% 프리즈·깨우기</span>, <span class="ui">재시작·기기 종료</span>를 원클릭으로 실행합니다.</li>
           <li><span class="ui">목록 새로고침</span><span class="nw">(<kbd class="kbd">⌘R</kbd>)</span>. 시뮬레이터를 새로 만들거나 켜면 목록은 저절로 바뀝니다.</li>
         </ul>
 
@@ -164,18 +166,18 @@
         <h3 id="layout">화면 구성</h3>
         <figure>
           <picture>
-            <source media="(prefers-color-scheme: light)" srcset="../assets/screens/hero-light.jpg">
+            <source media="(prefers-color-scheme: light)" srcset="../../assets/screens/hero-light.jpg">
             <img src="../../assets/screens/hero-dark.jpg" width="1600" height="1091" loading="lazy" alt="GestureHub 메인 창. 가운데에 iPhone 화면, 왼쪽에 도구 막대, 위에 안내줄, 아래에 하드웨어 버튼 조작 바, 오른쪽에 제스처를 설정하는 인스펙터가 있습니다.">
           </picture>
           <figcaption>가운데 기기 화면을 중심으로 도구 막대, 안내줄, 조작 바, 인스펙터가 둘러쌉니다.</figcaption>
         </figure>
         <ul>
-          <li><strong>왼쪽 도구 막대</strong>: 도구 세 가지와 드래그할 때 닿는 손가락 수, 고정한 손가락 수를 보여 줍니다.</li>
-          <li><strong>위쪽 안내줄</strong>: 지금 누른 조합키로 무엇이 일어날지 알려 줍니다. 외우지 않아도 눌러 보며 익힐 수 있습니다.</li>
+          <li><strong>왼쪽 시뮬레이터 허브 사이드바</strong>: 전체 시뮬레이터의 실시간 RAM·CPU 합계, 검색 필터, 기기별 부팅·프리즈·재시작·종료 단추를 한곳에 모았습니다. <kbd class="kbd">⌃⌘S</kbd>로 접거나 펼칩니다.</li>
+          <li><strong>플로팅 도구 팔레트와 안내줄</strong>: 캔버스 왼쪽의 플로팅 도구 막대에서 도구 세 가지와 손가락 수를 고르고, 위쪽 안내줄에서 지금 누른 조합키 동작을 확인합니다.</li>
           <li><strong>오른쪽 위 좌표</strong>: 커서 위치를 포인트(pt)로 보여 주고, 가장자리 위에서는 어느 가장자리인지 표시합니다.</li>
-          <li><strong>아래 조작 바</strong>: 홈, 잠금, 볼륨, 회전 같은 기기 버튼입니다.</li>
-          <li><strong>오른쪽 인스펙터</strong>: <span class="ui">제스처</span>, <span class="ui">시나리오</span>, <span class="ui">테스트</span>, <span class="ui">기기</span> 탭으로 나뉩니다. <kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd>로 탭을 바꾸고 <kbd class="kbd">⌥⌘I</kbd>로 보이거나 가립니다.</li>
-          <li><strong>툴바 오른쪽</strong>: 녹화, 기기 프레임<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, 손가락 표시<span class="nw">(<kbd class="kbd">⇧⌘T</kbd>)</span>, 인스펙터 단추가 있습니다.</li>
+          <li><strong>베젤 밀착형 플로팅 조작 독</strong>: 기기 오른쪽 옆에 2단 그룹으로 붙어 홈, 잠금, 볼륨, 회전, 기본 상태 복귀<span class="nw">(<kbd class="kbd">⌘0</kbd>)</span>, 화면 비디오 녹화, 스크린샷 단추를 제공합니다.</li>
+          <li><strong>오른쪽 5탭 인스펙터</strong>: 상단 실시간 텔레메트리·프리즈·스냅샷·웹 허브 헤더 아래 <span class="ui">제스처</span>, <span class="ui">시나리오</span>, <span class="ui">테스트</span>, <span class="ui">기기</span>, <span class="ui">접근성</span> 5개 탭으로 나뉩니다. <kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘5</kbd>로 탭을 바꾸고 <kbd class="kbd">⌥⌘I</kbd>로 보이거나 가립니다.</li>
+          <li><strong>메뉴바 상주와 멀티 창</strong>: 메뉴바 아이콘에서 활성 에이전트 세션, 점유 상태, FIFO 대기열, 핸드오프 요청을 실시간으로 확인하고 여러 시뮬레이터 창을 제어합니다.</li>
         </ul>
         <p>조작 방법 요약은 언제든 <span class="ui">도움말 › GestureHub 조작 방법</span><span class="nw">(<kbd class="kbd">⌘/</kbd>)</span>에서 다시 볼 수 있습니다.</p>
       </section>
@@ -266,12 +268,12 @@
         <p>키 입력을 기기로 보내고 싶지 않다면 <span class="ui">설정 › 일반 › 화면을 클릭한 뒤 맥 키보드 입력을 기기로 보내기</span>를 끕니다.</p>
       </section>
 
-      <!-- 4. 버튼·회전·기기 메뉴 -->
+      <!-- 4. 버튼·회전·기본 상태·기기 메뉴 -->
       <section id="device" aria-labelledby="device-title">
-        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>버튼·회전·기기 메뉴</h2>
-        <p class="section-intro">하드웨어 버튼은 아래 조작 바, 기기 프레임, 인스펙터 기기 탭, 메뉴 막대의 <span class="ui">기기</span> 메뉴 어디서든 누를 수 있습니다.</p>
+        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>버튼·회전·기본 상태·기기 메뉴</h2>
+        <p class="section-intro">하드웨어 버튼은 플로팅 조작 독, 기기 프레임, 인스펙터 기기 탭, 메뉴 막대의 <span class="ui">기기</span> 메뉴 어디서든 누를 수 있습니다.</p>
 
-        <h3 id="control-bar">아래 조작 바(iPhone·iPad)</h3>
+        <h3 id="control-bar">플로팅 조작 독(iPhone·iPad)</h3>
         <div class="table-wrap" role="region" aria-label="조작 바 단추" tabindex="0">
           <table>
             <thead><tr><th scope="col">단추</th><th scope="col">단축키</th></tr></thead>
@@ -280,6 +282,7 @@
               <tr><th scope="row">잠금</th><td><kbd class="kbd">⌘L</kbd></td></tr>
               <tr><th scope="row">볼륨 낮추기 · 높이기</th><td><kbd class="kbd">⇧⌘↓</kbd> · <kbd class="kbd">⇧⌘↑</kbd></td></tr>
               <tr><th scope="row">왼쪽으로 · 오른쪽으로 돌리기</th><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td></tr>
+              <tr><th scope="row">기본 상태로 되돌리기</th><td><kbd class="kbd">⌘0</kbd></td></tr>
               <tr><th scope="row">흔들기</th><td><kbd class="kbd">⌃⌘Z</kbd></td></tr>
               <tr><th scope="row">화면 키보드 보이기·숨기기</th><td><kbd class="kbd">⌘K</kbd></td></tr>
               <tr><th scope="row">스크린샷 바로 저장(데스크톱)</th><td><kbd class="kbd">⌘S</kbd></td></tr>
@@ -287,9 +290,12 @@
             </tbody>
           </table>
         </div>
-        <p>기기 프레임을 켜 두면<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span> 프레임 옆면의 버튼을 직접 클릭할 수 있습니다. 클릭하면 볼륨·전원·동작 버튼이 눌리고, 누르고 있으면 길게 누르기가 됩니다. 스크린샷을 파일 대신 클립보드로 받으려면 <span class="ui">기기 › 스크린샷 복사</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>를 고릅니다.</p>
+        <p>기기 프레임을 켜 두면<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span> 프레임 옆면의 버튼을 직접 클릭할 수 있습니다. 클릭하면 볼륨·전원·동작 버튼이 눌리고, 누르고 있으면 길게 누르기가 됩니다. 스크린샷을 파일 대신 클립보드로 받으려면 <span class="ui">기기 › 스크린샷 복사</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>를 고릅니다. 조작 독의 녹화 단추를 누르면 시뮬레이터 화면을 MP4(HEVC) 비디오로 바로 녹화합니다.</p>
 
-        <h3 id="device-tab">인스펙터 기기 탭</h3>
+        <h3 id="reset-default">기본 상태로 되돌리기(⌘0)</h3>
+        <p>기기를 여러 방향으로 돌리거나, 3D 시점을 확대·회전하거나, 힌지를 접고 손가락을 고정해 둔 뒤 처음 상태로 즉시 돌아가고 싶을 때는 플로팅 조작 독의 <span class="ui">기본 상태</span> 단추나 <kbd class="kbd">⌘0</kbd>(<span class="ui">기기 › 기본 상태로 되돌리기</span>)를 누릅니다. 프리즈된 시뮬레이터 깨우기, 세로 방향 복귀, 접는 기기 180° 펼침, 3D 카메라 시점·줌 초기화, 고정 손가락 해제까지 한 번에 처리됩니다.</p>
+
+        <h3 id="device-tab">인스펙터 기기 탭과 런타임 도구</h3>
         <figure>
           <img src="../../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="Catppuccin Latte 테마에서 인스펙터 기기 탭을 연 모습. 하드웨어 버튼 타일과 홈·시스템 제스처 타일이 보입니다.">
           <figcaption>기기 탭. 기기군에 맞는 버튼과 시스템 제스처가 타일로 나옵니다.</figcaption>
@@ -297,9 +303,10 @@
         <ul>
           <li><span class="ui">하드웨어 버튼</span>: 홈, 잠금(전원), 측면, Siri, 볼륨, Apple Pay. iPhone에서는 동작 버튼과 카메라 제어도 나옵니다. <span class="ui">길게 누르기</span>를 켜면 버튼을 1.5초 동안 눌러 Siri나 전원 메뉴 같은 동작을 확인할 수 있습니다.</li>
           <li><span class="ui">홈·시스템 제스처</span>: 홈으로, 앱 전환기, 알림 센터, 제어 센터, 뒤로 가기를 한 번에 보냅니다.</li>
-          <li><span class="ui">화면·환경</span>: 기기 방향, 화면 모드(라이트·다크), 글자 크기, 대비 높이기, 흔들기.</li>
+          <li><span class="ui">화면·환경·생체인증</span>: 기기 방향, 화면 모드(라이트·다크), 글자 크기, 대비 높이기, 흔들기, 상태바 9:41 고정, Face ID / Touch ID 등록·일치·불일치, Apple Watch 페어링을 한자리에서 다룹니다.</li>
+          <li><span class="ui">프리즈·스냅샷·프로파일러·네트워크 모킹</span>: CPU 0% 즉시 프리즈·깨우기, APFS 즉시 상태 스냅샷 저장·복원, 내부 프로세스 모니터와 Speedscope CPU 프로파일러, 프록시 없는 HTTP 응답·장애 모킹, 내장 웹 허브 공유 링크를 바로 실행합니다.</li>
           <li><span class="ui">URL·딥링크</span>: <code>https://…</code>나 <code>myapp://…</code> 주소를 기기에서 엽니다.</li>
-          <li><span class="ui">기록</span>: 지금까지 보낸 조작과 결과가 쌓입니다.</li>
+          <li><span class="ui">3D 뷰 검사</span>: <span class="ui">기기 › 3D 뷰 검사…</span><span class="nw">(<kbd class="kbd">⇧⌥⌘I</kbd>)</span>는 디버그 서명된 시뮬레이터 앱의 UIKit 계층과 SwiftUI 그래프를 macOS TCC 권한 없이 Metal 3D 장면으로 펼쳐 보고 <code>alpha</code>·<code>hidden</code> 값을 안전하게 시험·복원합니다.</li>
         </ul>
 
         <h3 id="rotation">회전</h3>
@@ -310,8 +317,8 @@
         <ul>
           <li>홈, 잠금, 볼륨 높이기·낮추기, 흔들기</li>
           <li>화면 키보드 보이기·숨기기, Mac 키보드로 입력·화면 키보드로 입력, 입력 언어</li>
-          <li>왼쪽으로 돌리기, 오른쪽으로 돌리기, 접기(접는 기기에서만)</li>
-          <li>스크린샷 저장(바로 저장), 다른 이름으로 저장…, 스크린샷 복사</li>
+          <li>왼쪽으로 돌리기, 오른쪽으로 돌리기, 접기(접는 기기), 기본 상태로 되돌리기<span class="nw">(<kbd class="kbd">⌘0</kbd>)</span></li>
+          <li>스크린샷 저장(바로 저장), 다른 이름으로 저장…, 스크린샷 복사, 3D 뷰 검사…<span class="nw">(<kbd class="kbd">⇧⌥⌘I</kbd>)</span></li>
           <li>GestureLab 설치·실행, 기기 추가…, 기기 목록 새로고침</li>
         </ul>
 
@@ -336,8 +343,8 @@
 
       <!-- 5. 접는 기기 -->
       <section id="foldable" aria-labelledby="foldable-title">
-        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>접는 기기(iPhone Duo)</h2>
-        <p class="section-intro">iPhone Duo처럼 화면이 두 개인 접는 기기를 열면 조작 바 맨 앞에 접기 단추가 생깁니다. 힌지를 움직이면 GestureHub가 켜진 화면을 찾아 그 화면을 보여 줍니다.</p>
+        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>접는 기기(iPhone Duo · 3D 힌지 스테이지)</h2>
+        <p class="section-intro">iPhone Duo처럼 화면이 두 개인 접는 기기를 열면 상단과 인스펙터에 접기 자세 단추와 <strong>3D 힌지 스테이지</strong>가 함께 제공됩니다. 힌지를 움직이면 GestureHub가 켜진 화면을 찾아 2D와 3D 양쪽에서 실시간으로 보여 줍니다.</p>
 
         <h3 id="fold-buttons">조작 바의 접기 단추</h3>
         <div class="table-wrap" role="region" aria-label="접기 상태" tabindex="0">
@@ -352,9 +359,17 @@
         </div>
         <p>지금 상태의 단추는 강조색으로 표시됩니다. 같은 동작이 <span class="ui">기기 › 접기</span> 메뉴에도 있습니다. 이 메뉴는 접는 기기를 열었을 때만 나타납니다.</p>
 
+        <h3 id="fold-3d-stage">3D 힌지 스테이지와 듀얼 캡처</h3>
+        <p>기기 프레임을 켜거나 인스펙터 힌지 카드에서 <span class="ui">3D 힌지</span>를 켜면, 31개 골격으로 구동되는 유연 OLED 하드웨어 3D 모델 위에 안쪽·바깥쪽 Retina 프레임버퍼가 0.05ms 제로카피로 실시간 매핑됩니다.</p>
+        <ul>
+          <li><strong>3D 화면 직접 터치와 시점 회전</strong>: 3D 모델의 켜진 디스플레이 위를 클릭·드래그하면 3D 레이캐스트로 정확한 터치 좌표를 계산해 전달합니다. 화면 바깥 여백을 드래그하거나 <kbd class="kbd">⌥</kbd> 드래그하면 카메라 궤도를 회전하고, 트랙패드 두 손가락 핀치나 스크롤로 확대·축소합니다.</li>
+          <li><strong>시점 초기화와 기본 상태</strong>: 하단 3D 바의 <span class="ui">시점 초기화</span>는 카메라 각도와 줌만 되돌리고, <span class="ui">기본 상태</span><span class="nw">(<kbd class="kbd">⌘0</kbd>)</span>는 힌지 180° 펼침·세로 방향·카메라 시점을 한꺼번에 초기화합니다.</li>
+          <li><strong>듀얼 캡처</strong>: 바깥 커버 화면과 안쪽 메인 화면을 나란히 한 장의 고해상도 이미지로 묶어 저장합니다.</li>
+        </ul>
+
         <h3 id="hinge-angle">힌지 각도 맞추기</h3>
         <p>접기 단추 옆의 각도 단추(예: <span class="ui">180°</span>)를 누르면 <span class="ui">힌지 각도</span> 팝오버가 열립니다. 0°부터 180°까지 5° 단위로 슬라이더를 움직이고, 손을 놓으면 그 각도로 힌지가 움직입니다. 100° 아래로 접으면 바깥 화면이 켜집니다.</p>
-        <p>인스펙터 <span class="ui">기기</span> 탭 맨 위의 <span class="ui">접기</span> 구역에서도 상태와 각도를 바꿀 수 있고, 지금 <span class="ui">켜진 화면</span>이 바깥 화면인지 안쪽 화면인지 확인할 수 있습니다.</p>
+        <p>인스펙터 맨 위의 <span class="ui">힌지</span> 카드에서도 자세, 각도 슬라이더, 3D 보기, 듀얼 캡처, 기본 상태 복귀를 바로 조작할 수 있고 지금 <span class="ui">켜진 화면</span>이 바깥 화면인지 안쪽 화면인지 확인할 수 있습니다.</p>
 
         <h3 id="lit-display">켜진 화면을 따라 바뀌는 화면</h3>
         <p>힌지를 움직이면 기기 안에서는 바깥 화면과 안쪽 화면 중 하나가 꺼지고 다른 하나가 켜집니다. GestureHub는 전환 애니메이션이 끝나기를 기다렸다가 켜진 화면으로 미러링과 입력 대상을 옮기고, 그 화면의 기본 방향에 맞게 다시 돌립니다. 닫힌 상태의 바깥 화면도 펼친 상태의 안쪽 화면과 똑같이 탭, 끌기, 여러 손가락 제스처를 보낼 수 있습니다. 에이전트나 명령줄이 힌지를 바꿔도 2초마다 켜진 화면을 확인해 따라갑니다.</p>
@@ -366,7 +381,7 @@
         <ul>
           <li>시나리오: <span class="ui">단계 추가 › 힌지</span>에서 닫힘·반쯤 펼침·펼침을 고릅니다. 접는 기기에서만 나옵니다.</li>
           <li>명령줄: <code>gesturectl hinge closed</code>, <code>book</code>, <code>open</code>, 0~1 사이 숫자, <code>90deg</code> 같은 각도를 받습니다.</li>
-          <li>MCP: <code>device_control</code> 도구에 <code>control: "hinge"</code>와 <code>posture</code> 또는 <code>value</code>를 줍니다.</li>
+          <li>MCP: <code>input</code> 도구의 <code>action: "control"</code>에 <code>control: "hinge"</code>와 <code>posture</code> 또는 <code>value</code>를 줍니다.</li>
         </ul>
         <div class="terminal" role="group" aria-label="접는 기기 명령 예시">
           <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
@@ -422,10 +437,10 @@
         </ul>
       </section>
 
-      <!-- 7. 테스트 -->
+      <!-- 7. 테스트와 접근성 감사 -->
       <section id="testing" aria-labelledby="testing-title">
-        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>테스트</h2>
-        <p class="section-intro">인스펙터 <span class="ui">테스트</span> 탭<span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span>에서 시나리오를 테스트로 실행하고, XCUITest 코드로 내보내고, 몽키 테스트를 돌립니다.</p>
+        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>테스트와 접근성 감사</h2>
+        <p class="section-intro">인스펙터 <span class="ui">테스트</span> 탭<span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span>에서 시각 회귀 시나리오와 몽키 테스트를 돌리고, <span class="ui">접근성</span> 탭<span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>에서 AX 트리와 Apple HIG 접근성 감사를 실시간으로 수행합니다.</p>
         <figure>
           <img src="../../assets/screens/test.jpg" width="1600" height="1091" loading="lazy" alt="테스트 탭. 시나리오 테스트, XCUITest 내보내기, 몽키 테스트, GestureLab 제스처 검증 구역이 차례로 있습니다.">
           <figcaption>테스트 탭. 위에서부터 시나리오 테스트, XCUITest 내보내기, 몽키 테스트, GestureLab 제스처 검증입니다.</figcaption>
@@ -448,6 +463,9 @@
 
         <h3 id="monkey">몽키 테스트</h3>
         <p>탭, 스와이프, 여러 손가락 핀치 같은 제스처를 무작위로 보내며 앱이 죽는지 지켜봅니다. 앱 번들 ID, 제스처 수(10~1000번), 시드를 정하고 <span class="ui">몽키 테스트 시작</span>을 누릅니다. 같은 시드로 돌리면 같은 순서가 다시 나옵니다. 앱이 죽으면 <span class="ui">크래시 로그</span>를 열고, 그때까지의 제스처를 <span class="ui">재현 시나리오</span>로 바로 불러올 수 있습니다.</p>
+
+        <h3 id="ax-audit-tab">접근성(AX) 인스펙터와 자동 HIG 감사(⌥⌘5)</h3>
+        <p>인스펙터의 <span class="ui">접근성</span> 탭<span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>과 <code>gesturectl ax audit</code>는 현재 화면의 접근성 요소 트리를 읽고 화면 위에 선택 상자를 겹쳐 보여 줍니다. 요소를 클릭해 바로 탭·증감 동작을 보내거나, 44×44pt 최소 터치 영역 미달, 접근성 라벨 누락, 중복 라벨, 화면 밖 잘림을 자동 검사해 0~100점 품질 점수와 수정 가이드를 리포트합니다.</p>
       </section>
 
       <!-- 8. 키보드 단축키 -->
@@ -483,9 +501,11 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Mac 키보드로 입력 · 화면 키보드로 입력 전환</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">왼쪽으로 · 오른쪽으로 돌리기</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">닫힘 · 반쯤 펼침 · 펼침(접는 기기)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">기본 상태로 되돌리기(회전·힌지·3D 시점·고정 손가락·프리즈 초기화)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">스크린샷 바로 저장(macOS 스크린샷 저장 위치, 기본 데스크톱)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">스크린샷 다른 이름으로 저장</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">스크린샷 복사</td></tr>
+              <tr><td><kbd class="kbd">⇧⌥⌘I</kbd></td><td class="wrap">3D 뷰 검사 창 열기(디버그 서명된 앱)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘N</kbd></td><td class="wrap">기기 추가</td></tr>
               <tr><td><kbd class="kbd">⌘R</kbd></td><td class="wrap">기기 목록 새로고침</td></tr>
             </tbody>
@@ -497,8 +517,11 @@
             <caption>보기와 창</caption>
             <thead><tr><th scope="col">단축키</th><th scope="col">동작</th></tr></thead>
             <tbody>
+              <tr><td><kbd class="kbd">⌃⌘S</kbd></td><td class="wrap">시뮬레이터 허브 사이드바 보기·가리기</td></tr>
               <tr><td><kbd class="kbd">⌥⌘I</kbd></td><td class="wrap">인스펙터 보기·가리기</td></tr>
-              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd></td><td class="wrap">인스펙터 제스처 · 시나리오 · 테스트 · 기기 탭</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘5</kbd></td><td class="wrap">인스펙터 제스처 · 시나리오 · 테스트 · 기기 · 접근성 탭</td></tr>
+              <tr><td><kbd class="kbd">⌘N</kbd> · <kbd class="kbd">⌥⌘N</kbd></td><td class="wrap">새 시뮬레이터 창 · 부팅된 기기 모두 열기</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘T</kbd></td><td class="wrap">열린 시뮬레이터 창 나란히 정렬</td></tr>
               <tr><td><kbd class="kbd">⇧⌘F</kbd></td><td class="wrap">기기 프레임 보기</td></tr>
               <tr><td><kbd class="kbd">⇧⌘T</kbd></td><td class="wrap">손가락 위치 표시</td></tr>
               <tr><td><kbd class="kbd">⌘,</kbd></td><td class="wrap">설정</td></tr>
@@ -562,6 +585,43 @@
 <span class="p">$</span> gesturectl screenshot screen.png</code></pre>
         </div>
 
+        <h3 id="cli-turbo">고속 런타임 · Vision OCR · 무프록시 네트워크 모킹 · 프로파일러 · 스냅샷</h3>
+        <p>GestureHub 2.1은 시뮬레이터 수명주기와 성능 분석, 네트워크 장애 테스트를 위한 고속 런타임 명령을 내장하고 있습니다.</p>
+        <div class="terminal" role="group" aria-label="고속 런타임 명령 예시">
+          <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
+<pre tabindex="0"><code><span class="c"># CPU 0% 즉시 프리즈(&lt;10ms 깨우기) 및 실시간 텔레메트리·벤치마크</span>
+<span class="p">$</span> gesturectl freeze
+<span class="p">$</span> gesturectl thaw
+<span class="p">$</span> gesturectl telemetry --json
+<span class="p">$</span> gesturectl benchmark --samples 5 --freeze-test
+
+<span class="c"># 0.26초 Vision OCR 화면 텍스트 추출·즉시 탭 · HIG 접근성 감사</span>
+<span class="p">$</span> gesturectl ocr
+<span class="p">$</span> gesturectl ocr tap "계속하기"
+<span class="p">$</span> gesturectl ax audit --json
+
+<span class="c"># 프록시·인증서 없는 인프로세스 URLSession 네트워크 캡처와 장애 모킹</span>
+<span class="p">$</span> gesturectl net capture com.example.App on --relaunch
+<span class="p">$</span> gesturectl net mock-add "/api/checkout" --status 503 --latency 500
+<span class="p">$</span> gesturectl net mock-add "/api/feed" --fail offline
+<span class="p">$</span> gesturectl net log --app com.example.App
+
+<span class="c"># 내부 프로세스 트리와 Speedscope 호환 CPU 샘플링 프로파일러</span>
+<span class="p">$</span> gesturectl ps --sort cpu
+<span class="p">$</span> gesturectl profile com.example.App --secs 5 --format speedscope --out trace.json
+
+<span class="c"># APFS Copy-on-Write 즉시 상태 스냅샷 · Mach-O LC_UUID 초고속 설치 캐시</span>
+<span class="p">$</span> gesturectl saved save clean-auth --replace
+<span class="p">$</span> gesturectl saved restore clean-auth --boot
+<span class="p">$</span> gesturectl app-cache install Build/MyApp.app --if-changed
+
+<span class="c"># 생체인증 · Apple Watch 페어링 · 환경 일괄 설정 · 픽셀 비교</span>
+<span class="p">$</span> gesturectl biometric match --kind face
+<span class="p">$</span> gesturectl pair list
+<span class="p">$</span> gesturectl env --appearance dark --language ko-KR --timezone Asia/Seoul
+<span class="p">$</span> gesturectl compare --baseline home.png --diff diff.png</code></pre>
+        </div>
+
         <h3 id="cli-tests">시나리오와 CI</h3>
         <div class="terminal" role="group" aria-label="시나리오 명령 예시">
           <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
@@ -596,6 +656,7 @@
 <span class="p">$</span> gesturectl caps --json
 <span class="p">$</span> gesturectl photos photo1.jpg photo2.jpg
 <span class="p">$</span> gesturectl budget --json
+<span class="p">$</span> gesturectl sessions --json
 <span class="p">$</span> gesturectl webinspector list
 <span class="p">$</span> gesturectl sensor-replay com.example.App timeline.json
 <span class="p">$</span> gesturectl physical list</code></pre>
@@ -637,7 +698,7 @@
 
         <h3 id="mcp-tools">MCP v2 도메인 도구 8개</h3>
         <dl class="defs">
-          <dt><code>device</code></dt><dd>기기 목록·임대·반납·상태, 호스트 부팅 예산(<code>budget</code>), 협력 핸드오프(<code>handoff_request</code>·<code>handoff_decline</code>·<code>handoff_release</code>·<code>notices</code>), 화면·기능 조회(<code>displays</code>·<code>caps</code>)</dd>
+          <dt><code>device</code></dt><dd>기기 목록·임대·반납·상태, 활성 세션·FIFO 대기열(<code>sessions</code>), 호스트 부팅 예산(<code>budget</code>), 협력 핸드오프(<code>handoff_request</code>·<code>handoff_decline</code>·<code>handoff_release</code>·<code>notices</code>), 화면·기능 조회(<code>displays</code>·<code>caps</code>)</dd>
           <dt><code>gesture</code></dt><dd>터치·멀티터치(<code>tap</code>·<code>long_press</code>·<code>drag</code>·<code>swipe</code>·<code>pinch</code>·<code>rotate</code>·<code>edge_swipe</code>·<code>touch</code>), AX 대상 탭(<code>target</code>), Vision Pro 시선·핀치·시점</dd>
           <dt><code>input</code></dt><dd>하드웨어 버튼, 기기 제어(iPhone Duo 실시간 힌지 각도, Watch 크라운, TV 리모컨), 텍스트·키보드 언어, 기기 회전</dd>
           <dt><code>inspect</code></dt><dd>1배 JPEG 스크린샷(번호 안내선·격자 선택), AX 트리·변경분(<code>describe</code>), 요소 대기·동작(<code>wait</code>·<code>ax_action</code>), 앱 로그·콘솔(<code>logs</code>)</dd>
@@ -668,9 +729,43 @@
         </div>
       </section>
 
-      <!-- 11. 자체 시험 -->
+      <!-- 11. 웹 허브와 Linux·Windows 원격 제어 -->
+      <section id="remote" aria-labelledby="remote-title">
+        <h2 id="remote-title"><span class="num" aria-hidden="true">11</span>웹 허브와 Linux·Windows 원격 제어</h2>
+        <p class="section-intro">iOS 시뮬레이터는 macOS 위에서 실행되지만, GestureHub의 내장 <strong>웹 허브</strong>(<code>GestureWebHub</code>)와 <code>gesturectl-remote</code>를 쓰면 가상머신 없이 Linux, Windows, WSL, Docker 컨테이너, 태블릿 브라우저에서도 시뮬레이터를 실시간으로 보고 조작할 수 있습니다.</p>
+
+        <h3 id="web-hub-start">웹 허브 켜기와 만료형 공유 링크</h3>
+        <p>인스펙터 상단의 <span class="ui">웹 허브</span> 스위치를 켜거나 터미널에서 <code>gesturectl serve</code>를 실행합니다. 기본값은 로컬 루프백(<code>127.0.0.1:8080</code>)이며, 같은 네트워크의 다른 기기에서 접속하려면 <code>--lan</code>과 토큰을 지정합니다. 읽기 전용 또는 직접 조작 가능한 30분 만료형 공유 링크도 즉시 발급합니다.</p>
+        <div class="terminal" role="group" aria-label="웹 허브 실행 예시">
+          <div class="term-bar"><i></i><i></i><i></i><span>Mac 호스트</span></div>
+<pre tabindex="0"><code><span class="c"># LAN 웹 허브 시작(브라우저 스트리밍 + REST API + /api/mcp)</span>
+<span class="p">$</span> gesturectl serve start --port 8080 --lan --token my-team-secret
+
+<span class="c"># 특정 시뮬레이터에 대한 30분 만료형 조작 공유 링크 발급</span>
+<span class="p">$</span> gesturectl serve link --control --ttl 30m</code></pre>
+        </div>
+
+        <h3 id="remote-cli">Linux · Windows에서 CLI와 MCP 쓰기</h3>
+        <p>저장소의 <code>scripts/gesturectl-remote</code>(Python 3.9 표준 라이브러리만 사용, 외부 패키지 불필요)와 Windows용 래퍼 <code>scripts/gesturectl-remote.cmd</code>를 복사하면 Linux·Windows 터미널에서도 로컬 <code>gesturectl</code>처럼 시뮬레이터를 다루고, <code>gesturectl-remote mcp</code>로 원격 AI 에이전트에게 stdio MCP 서버를 그대로 연결해 줄 수 있습니다.</p>
+        <div class="terminal" role="group" aria-label="Linux 및 Windows 원격 명령 예시">
+          <div class="term-bar"><i></i><i></i><i></i><span>Linux · Windows · WSL</span></div>
+<pre tabindex="0"><code><span class="p">$</span> export GESTUREHUB_URL="http://mac-studio.local:8080"
+<span class="p">$</span> export GESTUREHUB_TOKEN="my-team-secret"
+
+<span class="c"># 기기 목록 · 멀티터치 · Vision OCR 탭 · 프록시 없는 네트워크 모킹</span>
+<span class="p">$</span> gesturectl-remote list
+<span class="p">$</span> gesturectl-remote tap 0.5 0.5 --fingers 2
+<span class="p">$</span> gesturectl-remote ocr tap "Sign In"
+<span class="p">$</span> gesturectl-remote net mock-add "/api/orders" --status 503
+
+<span class="c"># Linux/Windows에서 실행 중인 Claude Code · Codex에 원격 MCP v2 연결</span>
+<span class="p">$</span> gesturectl-remote --owner linux-agent mcp</code></pre>
+        </div>
+      </section>
+
+      <!-- 12. 자체 시험 -->
       <section id="selftest" aria-labelledby="selftest-title">
-        <h2 id="selftest-title"><span class="num" aria-hidden="true">11</span>자체 시험(GestureLab)</h2>
+        <h2 id="selftest-title"><span class="num" aria-hidden="true">12</span>자체 시험(GestureLab)</h2>
         <p class="section-intro">GestureLab은 GestureHub 안에 들어 있는 검증용 iOS 앱입니다. 표준 제스처를 보내고, 앱의 UIKit 인식기가 기대대로 인식했는지 판정합니다. 지금 쓰는 Xcode와 런타임에서 멀티터치가 제대로 들어가는지 확인할 때 씁니다.</p>
         <h3 id="selftest-app">앱에서</h3>
         <ol class="step-list">
@@ -694,21 +789,21 @@
         <p>항목마다 <code>PASS</code> 또는 <code>FAIL</code>이 찍히고, 하나라도 실패하면 종료 코드 1로 끝납니다.</p>
       </section>
 
-      <!-- 12. 설정과 테마 -->
+      <!-- 13. 설정과 테마 -->
       <section id="settings" aria-labelledby="settings-title">
-        <h2 id="settings-title"><span class="num" aria-hidden="true">12</span>설정과 테마</h2>
+        <h2 id="settings-title"><span class="num" aria-hidden="true">13</span>설정과 테마</h2>
         <p class="section-intro">설정은 <kbd class="kbd">⌘,</kbd>로 엽니다. <span class="ui">일반</span>, <span class="ui">테마</span>, <span class="ui">고급</span> 탭이 있습니다.</p>
         <dl class="defs">
-          <dt>일반</dt><dd>기기 프레임 보기, 닿은 손가락 표시와 꼬리, 앱 방향에 맞춰 미러 자동 회전, 여러 손가락 간격, 가장자리 시스템 제스처, Mac 키보드 입력 전달</dd>
-          <dt>테마</dt><dd>시스템·라이트·다크와 개발 도구 색 조합 12종(Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). 투명도를 켜면 기기 뒤 캔버스로 바탕화면이 비칩니다. 손쉬운 사용의 “투명도 줄이기”가 켜져 있으면 불투명하게 그립니다.</dd>
+          <dt>일반</dt><dd>앱 언어(16개 언어), 에이전트 임대 시 시뮬레이터 창 자동 열기, 기기 프레임 보기, 닿은 손가락 표시와 꼬리, 앱 방향에 맞춰 미러 자동 회전, 여러 손가락 간격, 가장자리 시스템 제스처, Mac 키보드 입력 전달</dd>
+          <dt>테마와 투명도</dt><dd>시스템·라이트·다크와 개발 도구 색 조합 12종(Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). <span class="ui">보기 › 투명도</span>와 테마 설정에서 좌측 사이드바의 창 뒤 비침(시스템 설정 따르기·켜기·끄기)과 기기 뒤 캔버스 투명도를 따로 고를 수 있습니다.</dd>
           <dt>고급</dt><dd>지금 쓰는 Xcode Developer 디렉터리, 기기 프레임 위치, <code>gesturectl</code> 위치</dd>
         </dl>
         <p>테마는 <span class="ui">보기 › 테마</span>에서 빠르게 바꿉니다. <span class="ui">테마 둘러보기</span>에서 공개 저장소 <a href="https://github.com/Froloth/gesturehub-themes">gesturehub-themes</a>의 테마를 앱 안으로 받고, <code>.ghtheme</code> 파일을 설정 창에 끌어 놓거나 Finder에서 열어 가져올 수도 있습니다.</p>
       </section>
 
-      <!-- 13. 문제 해결 -->
+      <!-- 14. 문제 해결 -->
       <section id="trouble" aria-labelledby="trouble-title">
-        <h2 id="trouble-title"><span class="num" aria-hidden="true">13</span>문제 해결</h2>
+        <h2 id="trouble-title"><span class="num" aria-hidden="true">14</span>문제 해결</h2>
 
         <h3 id="t-connect">“CoreSimulator에 연결하지 못했습니다”가 뜹니다</h3>
         <p>Xcode를 찾지 못한 경우입니다. GestureHub는 환경 변수 <code>DEVELOPER_DIR</code>, <code>xcode-select -p</code>가 가리키는 Xcode 순으로 찾고, 둘 다 없으면 <code>/Applications/Xcode.app</code>을 씁니다. Command Line Tools만 선택되어 있다면 Xcode를 고르세요. 지금 쓰는 경로는 <span class="ui">설정 › 고급</span>에서 확인합니다.</p>
@@ -724,6 +819,7 @@
         <h3 id="t-blocked">화면을 눌러도 반응이 없습니다</h3>
         <ul>
           <li>화면 위에 “<span class="ui">이름 사용 중</span>”이 보이면 에이전트가 기기를 빌린 상태입니다. 끝나기를 기다리거나 <span class="ui">가져오기</span>를 누르세요.</li>
+          <li>시뮬레이터가 CPU 0% 프리즈 상태라면 인스펙터 상단의 <span class="ui">깨우기</span>나 <kbd class="kbd">⌘0</kbd>, 또는 <code>gesturectl thaw</code>로 즉시 깨우세요.</li>
           <li>제스처나 시나리오가 실행 중이면 직접 조작이 막힙니다. <kbd class="kbd">⌘.</kbd>으로 멈춥니다.</li>
           <li><span class="ui">손가락 배치</span> 도구에서는 터치를 보내지 않습니다. <span class="ui">직접 터치</span> 도구로 바꾸세요.</li>
         </ul>
@@ -754,9 +850,9 @@
         <p>GestureHub는 Xcode의 비공개 프레임워크를 씁니다. Xcode가 크게 바뀌면 일부 기능이 멈출 수 있고, 그때는 무엇이 안 되는지 알려 줍니다. 3손가락 이상 메시지 형식은 iOS 27.0 런타임에서 검증했습니다. 문제가 계속되면 <a href="https://github.com/Froloth/GestureHub/issues">GitHub 이슈</a>에 Xcode 버전, 런타임, 기기 종류와 함께 알려 주세요.</p>
       </section>
 
-      <!-- 14. 개인정보·라이선스 -->
+      <!-- 15. 개인정보·라이선스 -->
       <section id="privacy" aria-labelledby="privacy-title">
-        <h2 id="privacy-title"><span class="num" aria-hidden="true">14</span>개인정보·라이선스·조직 소개</h2>
+        <h2 id="privacy-title"><span class="num" aria-hidden="true">15</span>개인정보·라이선스·조직 소개</h2>
         <h3 id="about-froloth">Froloth 소개</h3>
         <p><a href="https://github.com/Froloth">Froloth</a>는 열정 넘치는 iOS 개발자 두 명이 함께 만드는 오픈소스 조직입니다. 더 나은 개발 환경과 도구를 고민하고 만들어 나누는 데 깊은 관심을 두고 있으며, AI 에이전트 기반 플랫폼과 자동화 워크플로를 탐구하고 개발하는 일에도 적극적으로 힘쓰고 있습니다.</p>
         <h3 id="privacy-data">개인정보</h3>
@@ -785,6 +881,7 @@
       <p>Froloth · GPL-3.0 (SensorReplay SDK: MIT) · Apple, Xcode, iPhone, Vision Pro는 Apple Inc.의 상표입니다. GestureHub는 Apple과 관련이 없습니다.</p>
       <nav aria-label="바닥 링크">
         <a href="../">홈</a>
+        <a href="../blog/">블로그</a>
         <a href="https://github.com/Froloth">Froloth</a>
         <a href="https://github.com/Froloth/GestureHub">GitHub</a>
         <a href="https://github.com/Froloth/GestureHub/issues">이슈</a>

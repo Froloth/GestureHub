@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guia de uso - GestureHub</title>
-  <meta name="description" content="Guia de uso do GestureHub. Instalação e primeira execução, controle direto com vários dedos, botões físicos e aparelhos dobráveis, gravação de cenários e testes, comandos do gesturectl e conexão MCP, e solução de problemas, passo a passo.">
+  <meta name="description" content="Guia de uso do GestureHub 2.1. Abrange o Hub Unificado de Simuladores, controle direto com 10 dedos, palco 3D de dobradiça do iPhone Duo, congelamento a 0% de CPU e snapshots, Vision OCR, mocking de rede sem proxy, Web Hub remoto para Linux e Windows e automação MCP v2.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -56,6 +56,7 @@
       <a href="../#features">Recursos</a>
       <a href="../#automation">Automação</a>
       <a href="./" aria-current="page">Guia de uso</a>
+      <a href="../blog/">Blog</a>
       <a href="../#faq">Perguntas frequentes</a>
     </nav>
     <div class="nav-cta">
@@ -91,9 +92,9 @@
     <header class="guide-hero">
       <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> Guia de uso</p>
       <h1>Guia de uso do GestureHub</h1>
-      <p class="lead">Um passo a passo da instalação ao controle com vários dedos, aparelhos dobráveis, testes com cenários e automação com <code>gesturectl</code> e MCP. Leia só as partes de que precisar.</p>
+      <p class="lead">Um passo a passo da instalação ao Hub Unificado de Simuladores, controle com vários dedos, palco 3D de dobradiça do iPhone Duo, congelamento a 0% de CPU, Vision OCR e mocking de rede, Web Hub remoto para Linux e Windows e automação MCP v2.</p>
       <ul class="hero-meta" aria-label="Versão de referência deste guia">
-        <li>Baseado no GestureHub 1.0.4</li>
+        <li>Baseado no GestureHub 2.1.0</li>
         <li>macOS 26 ou posterior · Apple Silicon</li>
         <li>Grátis · GPL-3.0</li>
       </ul>
@@ -107,13 +108,14 @@
           <li><a href="#start">Primeiros passos</a></li>
           <li><a href="#touch">Controle da tela</a></li>
           <li><a href="#keyboard">Digitação</a></li>
-          <li><a href="#device">Botões, rotação e menu Dispositivo</a></li>
-          <li><a href="#foldable">Aparelhos dobráveis (iPhone Duo)</a></li>
+          <li><a href="#device">Botões, rotação e estado padrão</a></li>
+          <li><a href="#foldable">Dobráveis (iPhone Duo · 3D)</a></li>
           <li><a href="#scenario">Gravar e executar cenários</a></li>
-          <li><a href="#testing">Testes</a></li>
+          <li><a href="#testing">Testes e auditoria de acessibilidade</a></li>
           <li><a href="#shortcuts">Atalhos de teclado</a></li>
           <li><a href="#cli">Comandos do gesturectl</a></li>
           <li><a href="#mcp">Conectar agentes de IA com MCP</a></li>
+          <li><a href="#remote">Web Hub e Linux · Windows</a></li>
           <li><a href="#selftest">Autoteste (GestureLab)</a></li>
           <li><a href="#settings">Ajustes e temas</a></li>
           <li><a href="#trouble">Solução de problemas</a></li>
@@ -146,11 +148,11 @@
 
         <h3 id="first-run">Primeira execução e escolha do dispositivo</h3>
         <p>Se nenhum simulador estiver ligado, aparece no centro <span class="ui">Escolha o simulador a controlar</span>. Clique em <span class="ui">Abrir</span> em um dispositivo ligado ou em <span class="ui">Iniciar</span> em um iPhone ou iPad desligado para conectar.</p>
-        <p>Depois disso, troque de dispositivo no <strong>menu de dispositivos</strong>, à esquerda da barra de ferramentas superior. É o mesmo lugar onde você escolhe o destino de execução no Xcode.</p>
+        <p>Depois disso, troque de aparelho na hora pela <strong>barra lateral do Hub Unificado de Simuladores</strong> à esquerda <span class="nw">(<kbd class="kbd">⌃⌘S</kbd>)</span> ou pelo <strong>menu de dispositivos</strong> na barra de ferramentas, abra vários simuladores em janelas independentes <span class="nw">(<kbd class="kbd">⌘N</kbd>, <kbd class="kbd">⌥⌘N</kbd>)</span> e organize-os lado a lado <span class="nw">(<kbd class="kbd">⌥⌘T</kbd>)</span>.</p>
         <ul>
           <li><span class="ui">Em execução</span>: dispositivos ligados. Ao escolher um, ele conecta na hora.</li>
           <li><span class="ui">Iniciar e Abrir</span>: mostra os dispositivos desligados por família (iPhone, iPad, Apple Watch, Apple TV, Apple Vision). Ao escolher um, ele é iniciado e conectado.</li>
-          <li>Para o dispositivo atual, você pode usar <span class="ui">Instalar e Abrir o GestureLab</span>, <span class="ui">Bloquear Agentes (Dispositivo Protegido)</span> e <span class="ui">Desligar Dispositivo</span>.</li>
+          <li>Para o dispositivo atual, execute com um clique <span class="ui">Instalar e Abrir o GestureLab</span>, <span class="ui">Bloquear Agentes (Dispositivo Protegido)</span>, <span class="ui">Congelar a 0% de CPU / Descongelar</span> e <span class="ui">Reiniciar / Desligar Dispositivo</span>.</li>
           <li><span class="ui">Atualizar Lista</span><span class="nw">(<kbd class="kbd">⌘R</kbd>)</span>. A lista muda sozinha quando você cria ou inicia um simulador.</li>
         </ul>
 
@@ -164,18 +166,18 @@
         <h3 id="layout">A janela</h3>
         <figure>
           <picture>
-            <source media="(prefers-color-scheme: light)" srcset="../assets/screens/hero-light.jpg">
+            <source media="(prefers-color-scheme: light)" srcset="../../assets/screens/hero-light.jpg">
             <img src="../../assets/screens/hero-dark.jpg" width="1600" height="1091" loading="lazy" alt="Janela principal do GestureHub. Tela de iPhone no centro, barra de ferramentas à esquerda, barra de dicas no topo, barra de controles de botões físicos embaixo e, à direita, o Inspetor para configurar gestos.">
           </picture>
           <figcaption>A tela do dispositivo fica no centro, cercada pela barra de ferramentas, a barra de dicas, a barra de controles e o Inspetor.</figcaption>
         </figure>
         <ul>
-          <li><strong>Barra de ferramentas à esquerda</strong>: mostra as três ferramentas, quantos dedos tocam ao arrastar e quantos dedos estão fixados.</li>
-          <li><strong>Barra de dicas no topo</strong>: mostra o que as teclas modificadoras pressionadas vão fazer. Não precisa decorar, você aprende experimentando.</li>
+          <li><strong>Barra lateral esquerda do Hub de Simuladores</strong>: reúne o total de RAM e CPU em tempo real de todos os simuladores, filtro de busca e botões por aparelho para iniciar, congelar, reiniciar e desligar. Recolha ou expanda com <kbd class="kbd">⌃⌘S</kbd>.</li>
+          <li><strong>Paleta de ferramentas flutuante e barra de dicas</strong>: escolha as três ferramentas e o número de dedos na barra flutuante à esquerda do canvas, e confira na barra de dicas superior a ação das teclas modificadoras pressionadas.</li>
           <li><strong>Coordenadas no canto superior direito</strong>: mostram a posição do cursor em pontos (pt) e, sobre uma borda, indicam qual é.</li>
-          <li><strong>Barra de controles embaixo</strong>: botões do dispositivo como Início, bloqueio, volume e rotação.</li>
-          <li><strong>Inspetor à direita</strong>: tem as abas <span class="ui">Gestos</span>, <span class="ui">Cenário</span>, <span class="ui">Teste</span> e <span class="ui">Dispositivo</span>. Troque de aba com <kbd class="kbd">⌥⌘1</kbd>-<kbd class="kbd">⌥⌘4</kbd> e mostre ou oculte com <kbd class="kbd">⌥⌘I</kbd>.</li>
-          <li><strong>Lado direito da barra de ferramentas superior</strong>: botões de gravar, moldura do dispositivo<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, mostrar dedos<span class="nw">(<kbd class="kbd">⇧⌘T</kbd>)</span> e Inspetor.</li>
+          <li><strong>Dock flutuante colado à borda</strong>: posicionado em dois grupos ao lado direito do dispositivo, traz botões de Início, bloqueio, volume, rotação, retorno ao Estado Padrão <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span>, gravação de vídeo da tela e captura de tela.</li>
+          <li><strong>Inspetor de 5 abas à direita</strong>: abaixo do cabeçalho superior com telemetria em tempo real, congelamento, snapshots e Web Hub, divide-se nas 5 abas <span class="ui">Gestos</span>, <span class="ui">Cenário</span>, <span class="ui">Teste</span>, <span class="ui">Dispositivo</span> e <span class="ui">Acessibilidade</span>. Alterne com <kbd class="kbd">⌥⌘1</kbd>-<kbd class="kbd">⌥⌘5</kbd> e mostre ou oculte com <kbd class="kbd">⌥⌘I</kbd>.</li>
+          <li><strong>Ícone na barra de menus e múltiplas janelas</strong>: acompanhe em tempo real sessões ativas de agentes, reservas, fila FIFO e pedidos de handoff direto na barra de menus, além de controlar várias janelas de simulador.</li>
         </ul>
         <p>Você pode rever o resumo dos controles a qualquer momento em <span class="ui">Ajuda › Como Usar o GestureHub</span><span class="nw">(<kbd class="kbd">⌘/</kbd>)</span>.</p>
       </section>
@@ -266,12 +268,12 @@
         <p>Se não quiser que as teclas vão para o dispositivo, desative <span class="ui">Ajustes › Geral › Após clicar na tela, enviar o teclado do Mac ao dispositivo</span>.</p>
       </section>
 
-      <!-- 4. 버튼·회전·기기 메뉴 -->
+      <!-- 4. 버튼·회전·기본 상태·기기 메뉴 -->
       <section id="device" aria-labelledby="device-title">
-        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>Botões, rotação e menu Dispositivo</h2>
-        <p class="section-intro">Os botões físicos podem ser pressionados na barra de controles embaixo, na moldura do dispositivo, na aba Dispositivo do Inspetor ou no menu <span class="ui">Dispositivo</span> da barra de menus.</p>
+        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>Botões, rotação, estado padrão e menu Dispositivo</h2>
+        <p class="section-intro">Os botões físicos podem ser acionados pelo dock de controle flutuante, pela moldura do dispositivo, pela aba Dispositivo do Inspetor ou pelo menu <span class="ui">Dispositivo</span> na barra de menus.</p>
 
-        <h3 id="control-bar">Barra de controles embaixo (iPhone e iPad)</h3>
+        <h3 id="control-bar">Dock de controle flutuante (iPhone · iPad)</h3>
         <div class="table-wrap" role="region" aria-label="Botões da barra de controles" tabindex="0">
           <table>
             <thead><tr><th scope="col">Botão</th><th scope="col">Atalho</th></tr></thead>
@@ -280,6 +282,7 @@
               <tr><th scope="row">Bloquear</th><td><kbd class="kbd">⌘L</kbd></td></tr>
               <tr><th scope="row">Diminuir · aumentar volume</th><td><kbd class="kbd">⇧⌘↓</kbd> · <kbd class="kbd">⇧⌘↑</kbd></td></tr>
               <tr><th scope="row">Girar para a esquerda · para a direita</th><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td></tr>
+              <tr><th scope="row">Voltar ao Estado Padrão</th><td><kbd class="kbd">⌘0</kbd></td></tr>
               <tr><th scope="row">Agitar</th><td><kbd class="kbd">⌃⌘Z</kbd></td></tr>
               <tr><th scope="row">Mostrar/ocultar teclado virtual</th><td><kbd class="kbd">⌘K</kbd></td></tr>
               <tr><th scope="row">Salvar captura de tela direto (Mesa)</th><td><kbd class="kbd">⌘S</kbd></td></tr>
@@ -287,9 +290,12 @@
             </tbody>
           </table>
         </div>
-        <p>Com a moldura do dispositivo ativada<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, você pode clicar direto nos botões da lateral da moldura. Um clique pressiona os botões de volume, energia ou ação, e manter o clique faz um pressionamento longo. Para copiar a captura para a Área de Transferência em vez de salvar em arquivo, escolha <span class="ui">Dispositivo › Copiar Captura de Tela</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>.</p>
+        <p>Com a moldura do dispositivo ativada <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, você pode clicar diretamente nos botões laterais da moldura. Um clique pressiona volume, energia ou o Botão de Ação; manter pressionado faz um toque longo. Para copiar a captura de tela para a área de transferência em vez de salvar em arquivo, escolha <span class="ui">Dispositivo › Copiar Captura de Tela</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>. O botão de gravação no dock grava a tela do simulador direto em vídeo MP4 (HEVC).</p>
 
-        <h3 id="device-tab">Aba Dispositivo do Inspetor</h3>
+        <h3 id="reset-default">Voltar ao Estado Padrão (⌘0)</h3>
+        <p>Depois de girar o aparelho, ampliar ou orbitar a câmera 3D, dobrar a dobradiça ou fixar dedos, clique no botão <span class="ui">Estado Padrão</span> no dock flutuante ou pressione <kbd class="kbd">⌘0</kbd> (<span class="ui">Dispositivo › Voltar ao Estado Padrão</span>) para restaurar tudo na hora. Isso descongela o simulador se estiver congelado, volta à orientação retrato, abre dobráveis a 180°, redefine o ângulo e o zoom da câmera 3D e solta os dedos fixados de uma só vez.</p>
+
+        <h3 id="device-tab">Aba Dispositivo do Inspetor e ferramentas de runtime</h3>
         <figure>
           <img src="../../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="Aba Dispositivo do Inspetor aberta no tema Catppuccin Latte. Aparecem os blocos de botões físicos e de Início e gestos do sistema.">
           <figcaption>Aba Dispositivo. Os botões e gestos do sistema de cada família aparecem como blocos.</figcaption>
@@ -297,9 +303,10 @@
         <ul>
           <li><span class="ui">Botões físicos</span>: Início, bloqueio (energia), lateral, Siri, volume e Apple Pay. No iPhone também aparecem o Botão de Ação e o Controle da Câmera. Ative <span class="ui">Manter pressionado</span> para pressionar o botão por 1,5 segundo e conferir ações como a Siri ou o menu de desligar.</li>
           <li><span class="ui">Início e gestos do sistema</span>: envia de uma vez ir para Início, o seletor de apps, a Central de Notificações, a Central de Controle e voltar.</li>
-          <li><span class="ui">Tela e ambiente</span>: orientação do dispositivo, aparência (clara ou escura), tamanho do texto, aumentar contraste e agitar.</li>
+          <li><span class="ui">Tela, ambiente e biometria</span>: reúne orientação, aparência (claro e escuro), tamanho do texto, aumento de contraste, agitar, barra de status fixa em 9:41, cadastro, aprovação e falha de Face ID / Touch ID e pareamento com Apple Watch.</li>
+          <li><span class="ui">Congelamento, snapshots, profiler e mocking de rede</span>: acione na hora congelamento e retomada a 0% de CPU, gravação e restauração instantânea de snapshots APFS, monitor de processos internos e profiler de CPU Speedscope, mocking de respostas e falhas HTTP sem proxy e links compartilháveis do Web Hub integrado.</li>
           <li><span class="ui">URL e deep links</span>: abre no dispositivo endereços como <code>https://…</code> ou <code>myapp://…</code>.</li>
-          <li><span class="ui">Histórico</span>: reúne as ações enviadas até agora e os resultados.</li>
+          <li><span class="ui">Inspeção de Views 3D</span>: <span class="ui">Dispositivo › Inspecionar Views em 3D…</span> <span class="nw">(<kbd class="kbd">⇧⌥⌘I</kbd>)</span> abre a hierarquia UIKit e o grafo SwiftUI de apps de simulador assinados para depuração em uma cena Metal 3D sem exigir permissões TCC do macOS, permitindo testar e restaurar valores de <code>alpha</code> e <code>hidden</code> com segurança.</li>
         </ul>
 
         <h3 id="rotation">Rotação</h3>
@@ -310,8 +317,8 @@
         <ul>
           <li>Início, bloquear, aumentar e diminuir volume, agitar</li>
           <li>Mostrar/ocultar teclado virtual, digitar com o teclado do Mac ou com o teclado virtual, idioma de entrada</li>
-          <li>Girar para a esquerda, girar para a direita, dobra (só em aparelhos dobráveis)</li>
-          <li>Salvar captura de tela (direto), salvar como…, copiar captura de tela</li>
+          <li>Girar à Esquerda, Girar à Direita, Dobrar (aparelhos dobráveis), Voltar ao Estado Padrão <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span></li>
+          <li>Salvar Captura de Tela (salvamento rápido), Salvar Como…, Copiar Captura de Tela, Inspecionar Views em 3D… <span class="nw">(<kbd class="kbd">⇧⌥⌘I</kbd>)</span></li>
           <li>Instalar e abrir o GestureLab, adicionar dispositivo…, atualizar lista de dispositivos</li>
         </ul>
 
@@ -336,8 +343,8 @@
 
       <!-- 5. 접는 기기 -->
       <section id="foldable" aria-labelledby="foldable-title">
-        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>Aparelhos dobráveis (iPhone Duo)</h2>
-        <p class="section-intro">Ao abrir um aparelho dobrável com duas telas, como o iPhone Duo, aparece um botão de dobra no começo da barra de controles. Quando você mexe a dobradiça, o GestureHub detecta qual tela está ligada e mostra essa tela.</p>
+        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>Aparelhos dobráveis (iPhone Duo · Palco 3D de dobradiça)</h2>
+        <p class="section-intro">Ao abrir um aparelho dobrável de duas telas como o iPhone Duo, aparecem no topo e no Inspetor os botões de postura de dobra junto com o <strong>palco 3D de dobradiça</strong>. Conforme você move a dobradiça, o GestureHub identifica a tela ativa e a exibe em tempo real tanto em 2D quanto em 3D.</p>
 
         <h3 id="fold-buttons">Botão de dobra da barra de controles</h3>
         <div class="table-wrap" role="region" aria-label="Estados de dobra" tabindex="0">
@@ -352,9 +359,17 @@
         </div>
         <p>O botão do estado atual fica destacado. As mesmas ações estão no menu <span class="ui">Dispositivo › Dobra</span>, que só aparece com um aparelho dobrável aberto.</p>
 
+        <h3 id="fold-3d-stage">Palco 3D de dobradiça e captura dupla</h3>
+        <p>Ao ativar a moldura do dispositivo ou ligar <span class="ui">Dobradiça 3D</span> no cartão de dobradiça do Inspetor, os framebuffers Retina interno e externo são mapeados em tempo real via zero-copy em 0,05ms sobre o modelo 3D de hardware OLED flexível articulado por 31 ossos.</p>
+        <ul>
+          <li><strong>Toque direto na tela 3D e rotação de câmera</strong>: clicar e arrastar sobre o display ativo do modelo 3D calcula coordenadas exatas de toque por raycast 3D. Arrastar a área fora da tela ou usar <kbd class="kbd">⌥</kbd> + arrastar gira a órbita da câmera, enquanto o movimento de pinça ou rolagem com dois dedos no trackpad amplia e reduz.</li>
+          <li><strong>Redefinir câmera e Estado Padrão</strong>: na barra 3D inferior, <span class="ui">Redefinir Câmera</span> restaura apenas o ângulo e o zoom da câmera, enquanto <span class="ui">Estado Padrão</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> redefine de uma vez a abertura de 180° da dobradiça, a orientação retrato e a câmera.</li>
+          <li><strong>Captura dupla</strong>: combina a tela externa da capa e a tela interna principal lado a lado em uma única imagem de alta resolução.</li>
+        </ul>
+
         <h3 id="hinge-angle">Ajustar o ângulo da dobradiça</h3>
         <p>Clique no botão de ângulo ao lado do botão de dobra (por exemplo, <span class="ui">180°</span>) para abrir o popover <span class="ui">Ângulo da dobradiça</span>. Mova o controle deslizante de 0° a 180° em passos de 5° e, ao soltar, a dobradiça vai para esse ângulo. Abaixo de 100°, a tela externa liga.</p>
-        <p>Na seção <span class="ui">Dobra</span>, no topo da aba <span class="ui">Dispositivo</span> do Inspetor, você também pode mudar o estado e o ângulo, e ver em <span class="ui">Tela ativa</span> se a tela ligada é a externa ou a interna.</p>
+        <p>No cartão <span class="ui">Dobradiça</span> no topo do Inspetor, você também controla postura, controle deslizante de ângulo, visualização 3D, captura dupla e retorno ao estado padrão, além de ver se a <span class="ui">Tela ativa</span> no momento é a externa ou a interna.</p>
 
         <h3 id="lit-display">A visualização acompanha a tela ativa</h3>
         <p>Quando a dobradiça se move, dentro do dispositivo uma das telas, a externa ou a interna, desliga e a outra liga. O GestureHub espera a animação de transição terminar, leva o espelhamento e o destino da entrada para a tela ligada e a gira conforme a orientação natural dela. A tela externa no estado fechado aceita toques, arrastos e gestos com vários dedos igual à tela interna aberta. Mesmo que um agente ou a linha de comando mude a dobradiça, o app confere a cada 2 segundos qual tela está ligada e a acompanha.</p>
@@ -366,7 +381,7 @@
         <ul>
           <li>Cenários: em <span class="ui">Adicionar Etapa › Dobradiça</span>, escolha fechado, meio aberto ou aberto. Só aparece em aparelhos dobráveis.</li>
           <li>Linha de comando: <code>gesturectl hinge closed</code>, <code>book</code>, <code>open</code>, um número entre 0 e 1 ou um ângulo como <code>90deg</code>.</li>
-          <li>MCP: passe para a ferramenta <code>device_control</code> <code>control: "hinge"</code> e <code>posture</code> ou <code>value</code>.</li>
+          <li>MCP: passe <code>control: "hinge"</code> e <code>posture</code> ou <code>value</code> para <code>action: "control"</code> da ferramenta <code>input</code>.</li>
         </ul>
         <div class="terminal" role="group" aria-label="Exemplos de comandos para dobráveis">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
@@ -422,10 +437,10 @@
         </ul>
       </section>
 
-      <!-- 7. 테스트 -->
+      <!-- 7. 테스트와 접근성 감사 -->
       <section id="testing" aria-labelledby="testing-title">
-        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>Testes</h2>
-        <p class="section-intro">Na aba <span class="ui">Teste</span> do Inspetor<span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span>, você executa cenários como testes, exporta como código XCUITest e roda testes monkey.</p>
+        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>Testes e auditoria de acessibilidade</h2>
+        <p class="section-intro">Execute cenários de regressão visual e testes monkey na aba <span class="ui">Teste</span> do Inspetor <span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span>, e inspecione em tempo real a árvore AX e a auditoria de acessibilidade das Apple HIG na aba <span class="ui">Acessibilidade</span> <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>.</p>
         <figure>
           <img src="../../assets/screens/test.jpg" width="1600" height="1091" loading="lazy" alt="Aba Teste, com as seções Teste de cenário, Exportar para XCUITest, Teste monkey e Verificação de gestos do GestureLab, nessa ordem.">
           <figcaption>Aba Teste. De cima para baixo: teste de cenário, exportar para XCUITest, teste monkey e verificação de gestos do GestureLab.</figcaption>
@@ -448,6 +463,9 @@
 
         <h3 id="monkey">Testes monkey</h3>
         <p>Envia gestos aleatórios, como toques, deslizes e pinças com vários dedos, e observa se o app trava. Defina o ID do pacote do app, o número de gestos (de 10 a 1000) e a semente, e clique em <span class="ui">Iniciar Teste Monkey</span>. Com a mesma semente, a mesma sequência se repete. Se o app travar, abra o <span class="ui">Registro de falhas</span> e carregue na hora os gestos até aquele ponto como <span class="ui">Cenário de reprodução</span>.</p>
+
+        <h3 id="ax-audit-tab">Inspetor de Acessibilidade (AX) e auditoria automática HIG (⌥⌘5)</h3>
+        <p>A aba <span class="ui">Acessibilidade</span> do Inspetor <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span> e o comando <code>gesturectl ax audit</code> leem a árvore de elementos de acessibilidade da tela atual e sobrepõem caixas de seleção sobre o visor. Clique em um elemento para enviar ações de toque ou incremento/decremento na hora, ou verifique automaticamente áreas de toque menores que o mínimo de 44×44pt, rótulos ausentes, rótulos duplicados e cortes fora da tela, gerando uma nota de qualidade de 0 a 100 com guia de correção.</p>
       </section>
 
       <!-- 8. 키보드 단축키 -->
@@ -483,9 +501,11 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Alternar entre teclado do Mac e teclado virtual</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Girar para a esquerda · para a direita</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Fechado · meio aberto · aberto (dobráveis)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Voltar ao Estado Padrão (redefine rotação, dobradiça, câmera 3D, dedos fixados e congelamento)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Salvar captura de tela direto (no local de capturas do macOS, por padrão a Mesa)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Salvar captura de tela como</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Copiar captura de tela</td></tr>
+              <tr><td><kbd class="kbd">⇧⌥⌘I</kbd></td><td class="wrap">Abrir janela de Inspeção de Views 3D (apps assinados para depuração)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘N</kbd></td><td class="wrap">Adicionar dispositivo</td></tr>
               <tr><td><kbd class="kbd">⌘R</kbd></td><td class="wrap">Atualizar lista de dispositivos</td></tr>
             </tbody>
@@ -497,8 +517,11 @@
             <caption>Visualização e janelas</caption>
             <thead><tr><th scope="col">Atalho</th><th scope="col">Ação</th></tr></thead>
             <tbody>
+              <tr><td><kbd class="kbd">⌃⌘S</kbd></td><td class="wrap">Mostrar ou ocultar barra lateral do Hub de Simuladores</td></tr>
               <tr><td><kbd class="kbd">⌥⌘I</kbd></td><td class="wrap">Mostrar ou ocultar o Inspetor</td></tr>
-              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd></td><td class="wrap">Abas Gestos · Cenário · Teste · Dispositivo do Inspetor</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘5</kbd></td><td class="wrap">Abas Gestos · Cenário · Teste · Dispositivo · Acessibilidade do Inspetor</td></tr>
+              <tr><td><kbd class="kbd">⌘N</kbd> · <kbd class="kbd">⌥⌘N</kbd></td><td class="wrap">Nova janela de simulador · Abrir todos os aparelhos iniciados</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘T</kbd></td><td class="wrap">Organizar janelas abertas de simulador lado a lado</td></tr>
               <tr><td><kbd class="kbd">⇧⌘F</kbd></td><td class="wrap">Mostrar moldura do dispositivo</td></tr>
               <tr><td><kbd class="kbd">⇧⌘T</kbd></td><td class="wrap">Mostrar posição dos dedos</td></tr>
               <tr><td><kbd class="kbd">⌘,</kbd></td><td class="wrap">Ajustes</td></tr>
@@ -562,6 +585,43 @@
 <span class="p">$</span> gesturectl screenshot screen.png</code></pre>
         </div>
 
+        <h3 id="cli-turbo">Runtime de alta velocidade · Vision OCR · Mocking de rede sem proxy · Profiler · Snapshots</h3>
+        <p>O GestureHub 2.1 traz comandos integrados de runtime de alta velocidade para ciclo de vida do simulador, análise de desempenho e testes de falhas de rede.</p>
+        <div class="terminal" role="group" aria-label="Exemplos de comandos de runtime de alta velocidade">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Congelamento instantâneo a 0% de CPU (&lt;10ms p/ acordar), telemetria e benchmark</span>
+<span class="p">$</span> gesturectl freeze
+<span class="p">$</span> gesturectl thaw
+<span class="p">$</span> gesturectl telemetry --json
+<span class="p">$</span> gesturectl benchmark --samples 5 --freeze-test
+
+<span class="c"># Extração de texto e toque imediato via Vision OCR em 0,26s · Auditoria AX HIG</span>
+<span class="p">$</span> gesturectl ocr
+<span class="p">$</span> gesturectl ocr tap "Continuar"
+<span class="p">$</span> gesturectl ax audit --json
+
+<span class="c"># Captura de rede URLSession in-process e mocking de falhas sem proxy nem certificados</span>
+<span class="p">$</span> gesturectl net capture com.example.App on --relaunch
+<span class="p">$</span> gesturectl net mock-add "/api/checkout" --status 503 --latency 500
+<span class="p">$</span> gesturectl net mock-add "/api/feed" --fail offline
+<span class="p">$</span> gesturectl net log --app com.example.App
+
+<span class="c"># Árvore interna de processos e profiler de amostragem de CPU compatível com Speedscope</span>
+<span class="p">$</span> gesturectl ps --sort cpu
+<span class="p">$</span> gesturectl profile com.example.App --secs 5 --format speedscope --out trace.json
+
+<span class="c"># Snapshots instantâneos APFS Copy-on-Write · Cache ultrarrápido Mach-O LC_UUID</span>
+<span class="p">$</span> gesturectl saved save clean-auth --replace
+<span class="p">$</span> gesturectl saved restore clean-auth --boot
+<span class="p">$</span> gesturectl app-cache install Build/MyApp.app --if-changed
+
+<span class="c"># Biometria · Pareamento Apple Watch · Configuração de ambiente · Comparação de pixels</span>
+<span class="p">$</span> gesturectl biometric match --kind face
+<span class="p">$</span> gesturectl pair list
+<span class="p">$</span> gesturectl env --appearance dark --language ko-KR --timezone Asia/Seoul
+<span class="p">$</span> gesturectl compare --baseline home.png --diff diff.png</code></pre>
+        </div>
+
         <h3 id="cli-tests">Cenários e CI</h3>
         <div class="terminal" role="group" aria-label="Exemplos de comandos de cenários">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
@@ -589,13 +649,14 @@
 <pre tabindex="0"><code><span class="p">$</span> gesturectl runtimes --available
 <span class="p">$</span> gesturectl runtime install ios
 <span class="p">$</span> gesturectl devicetypes --family iPhone
-<span class="p">$</span> gesturectl create "Celular de teste" "iPhone 18 Pro" "iOS 27.2" --boot
+<span class="p">$</span> gesturectl create "Telefone de Teste" "iPhone 18 Pro" "iOS 27.2" --boot
 <span class="p">$</span> gesturectl ax describe
 <span class="p">$</span> gesturectl ax tap --label "Sign In"
 <span class="p">$</span> gesturectl logs com.example.App --seconds 5
 <span class="p">$</span> gesturectl caps --json
 <span class="p">$</span> gesturectl photos photo1.jpg photo2.jpg
 <span class="p">$</span> gesturectl budget --json
+<span class="p">$</span> gesturectl sessions --json
 <span class="p">$</span> gesturectl webinspector list
 <span class="p">$</span> gesturectl sensor-replay com.example.App timeline.json
 <span class="p">$</span> gesturectl physical list</code></pre>
@@ -637,7 +698,7 @@
 
         <h3 id="mcp-tools">8 ferramentas de domínio do MCP v2</h3>
         <dl class="defs">
-          <dt><code>device</code></dt><dd>Listagem, concessão, devolução e estado de dispositivos, orçamento de inicialização do host (<code>budget</code>), handoff cooperativo (<code>handoff_request</code> · <code>handoff_decline</code> · <code>handoff_release</code> · <code>notices</code>) e consulta de telas e capacidades (<code>displays</code> · <code>caps</code>)</dd>
+          <dt><code>device</code></dt><dd>Lista, reserva, devolução e estado de aparelhos, sessões ativas e fila FIFO (<code>sessions</code>), orçamento de inicialização do host (<code>budget</code>), handoff cooperativo (<code>handoff_request</code> · <code>handoff_decline</code> · <code>handoff_release</code> · <code>notices</code>) e consulta de telas e recursos (<code>displays</code> · <code>caps</code>)</dd>
           <dt><code>gesture</code></dt><dd>Toque e multitoque (<code>tap</code> · <code>long_press</code> · <code>drag</code> · <code>swipe</code> · <code>pinch</code> · <code>rotate</code> · <code>edge_swipe</code> · <code>touch</code>), toque em alvo AX (<code>target</code>), olhar, pinça e ponto de vista no Vision Pro</dd>
           <dt><code>input</code></dt><dd>Botões físicos, controle do dispositivo (ângulo de dobradiça em tempo real no iPhone Duo, coroa do Watch, controle remoto da TV), texto e idioma do teclado, rotação</dd>
           <dt><code>inspect</code></dt><dd>Capturas JPEG 1x (com guias numeradas e grade opcionais), árvore AX e deltas (<code>describe</code>), espera e ações em elementos (<code>wait</code> · <code>ax_action</code>), logs e console do app (<code>logs</code>)</dd>
@@ -668,9 +729,43 @@
         </div>
       </section>
 
-      <!-- 11. 자체 시험 -->
+      <!-- 11. 웹 허브와 Linux·Windows 원격 제어 -->
+      <section id="remote" aria-labelledby="remote-title">
+        <h2 id="remote-title"><span class="num" aria-hidden="true">11</span>Web Hub e controle remoto no Linux · Windows</h2>
+        <p class="section-intro">O simulador de iOS roda sobre o macOS, mas com o <strong>Web Hub</strong> integrado do GestureHub (<code>GestureWebHub</code>) e o <code>gesturectl-remote</code> você visualiza e controla o simulador em tempo real no Linux, Windows, WSL, contêineres Docker e navegadores de tablet sem precisar de máquina virtual.</p>
+
+        <h3 id="web-hub-start">Ativar o Web Hub e links compartilháveis com expiração</h3>
+        <p>Ative a chave <span class="ui">Web Hub</span> no topo do Inspetor ou execute <code>gesturectl serve</code> no terminal. Por padrão, ele escuta em loopback local (<code>127.0.0.1:8080</code>); para permitir acesso de outros aparelhos na mesma rede, passe <code>--lan</code> e um token. Você também pode emitir na hora links compartilháveis somente leitura ou com permissão de controle que expiram em 30 minutos.</p>
+        <div class="terminal" role="group" aria-label="Exemplo de execução do Web Hub">
+          <div class="term-bar"><i></i><i></i><i></i><span>Host Mac</span></div>
+<pre tabindex="0"><code><span class="c"># Iniciar Web Hub na LAN (streaming no navegador + API REST + /api/mcp)</span>
+<span class="p">$</span> gesturectl serve start --port 8080 --lan --token my-team-secret
+
+<span class="c"># Emitir link compartilhável de controle com expiração de 30 minutos para um simulador</span>
+<span class="p">$</span> gesturectl serve link --control --ttl 30m</code></pre>
+        </div>
+
+        <h3 id="remote-cli">Usando CLI e MCP no Linux · Windows</h3>
+        <p>Copie <code>scripts/gesturectl-remote</code> do repositório (usa apenas a biblioteca padrão do Python 3.9, sem pacotes externos) e o wrapper para Windows <code>scripts/gesturectl-remote.cmd</code> para operar o simulador nos terminais Linux e Windows exatamente como o <code>gesturectl</code> local, além de conectar um servidor MCP stdio a agentes de IA remotos com <code>gesturectl-remote mcp</code>.</p>
+        <div class="terminal" role="group" aria-label="Exemplos de comandos remotos no Linux e Windows">
+          <div class="term-bar"><i></i><i></i><i></i><span>Linux · Windows · WSL</span></div>
+<pre tabindex="0"><code><span class="p">$</span> export GESTUREHUB_URL="http://mac-studio.local:8080"
+<span class="p">$</span> export GESTUREHUB_TOKEN="my-team-secret"
+
+<span class="c"># Lista de aparelhos · Multitoque · Toque Vision OCR · Mocking de rede sem proxy</span>
+<span class="p">$</span> gesturectl-remote list
+<span class="p">$</span> gesturectl-remote tap 0.5 0.5 --fingers 2
+<span class="p">$</span> gesturectl-remote ocr tap "Sign In"
+<span class="p">$</span> gesturectl-remote net mock-add "/api/orders" --status 503
+
+<span class="c"># Conectar MCP v2 remoto ao Claude Code · Codex rodando no Linux/Windows</span>
+<span class="p">$</span> gesturectl-remote --owner linux-agent mcp</code></pre>
+        </div>
+      </section>
+
+      <!-- 12. 자체 시험 -->
       <section id="selftest" aria-labelledby="selftest-title">
-        <h2 id="selftest-title"><span class="num" aria-hidden="true">11</span>Autoteste (GestureLab)</h2>
+        <h2 id="selftest-title"><span class="num" aria-hidden="true">12</span>Autoteste (GestureLab)</h2>
         <p class="section-intro">O GestureLab é um app de iOS de verificação incluído no GestureHub. Ele envia gestos padrão e avalia se os reconhecedores do UIKit do app os reconhecem como esperado. Use para conferir se o multitoque chega direito com a sua versão do Xcode e o seu runtime.</p>
         <h3 id="selftest-app">No app</h3>
         <ol class="step-list">
@@ -694,21 +789,21 @@
         <p>Cada item mostra <code>PASS</code> ou <code>FAIL</code>, e se algum falhar o comando termina com código de saída 1.</p>
       </section>
 
-      <!-- 12. 설정과 테마 -->
+      <!-- 13. 설정과 테마 -->
       <section id="settings" aria-labelledby="settings-title">
-        <h2 id="settings-title"><span class="num" aria-hidden="true">12</span>Ajustes e temas</h2>
+        <h2 id="settings-title"><span class="num" aria-hidden="true">13</span>Ajustes e temas</h2>
         <p class="section-intro">Abra os ajustes com <kbd class="kbd">⌘,</kbd>. Há as abas <span class="ui">Geral</span>, <span class="ui">Tema</span> e <span class="ui">Avançado</span>.</p>
         <dl class="defs">
-          <dt>Geral</dt><dd>Mostrar moldura do dispositivo, mostrar dedos em contato e o rastro, girar automaticamente conforme o app, espaçamento entre dedos, gestos do sistema nas bordas, enviar o teclado do Mac</dd>
-          <dt>Temas</dt><dd>Sistema, claro, escuro e 12 combinações de cores de ferramentas de desenvolvimento (Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). Com a translucidez ativada, a mesa aparece pelo fundo atrás do dispositivo. Se “Reduzir transparência” estiver ativado em Acessibilidade, o fundo fica opaco.</dd>
+          <dt>Geral</dt><dd>Idioma do app (16 idiomas), abrir automaticamente a janela do simulador quando reservado por um agente, mostrar moldura do dispositivo, indicadores e rastros de dedos em contato, girar automaticamente o espelho conforme a orientação do app, espaçamento entre vários dedos, gestos de borda do sistema e encaminhamento do teclado do Mac</dd>
+          <dt>Temas e transparência</dt><dd>Sistema, Claro, Escuro e 12 combinações de cores de ferramentas de desenvolvimento (Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). Em <span class="ui">Visualizar › Translucidez</span> e nos ajustes de tema, você escolhe separadamente a translucidez atrás da janela da barra lateral esquerda (seguir sistema, ativar ou desativar) e a transparência do canvas atrás do dispositivo.</dd>
           <dt>Avançado</dt><dd>Diretório Developer do Xcode em uso, local das molduras de dispositivo, local do <code>gesturectl</code></dd>
         </dl>
         <p>Troque de tema rapidamente em <span class="ui">Visualizar › Tema</span>. Em <span class="ui">Explorar Temas</span>, você baixa no app temas do repositório público <a href="https://github.com/Froloth/gesturehub-themes">gesturehub-themes</a>, e também pode importar um arquivo <code>.ghtheme</code> arrastando para a janela de ajustes ou abrindo pelo Finder.</p>
       </section>
 
-      <!-- 13. 문제 해결 -->
+      <!-- 14. 문제 해결 -->
       <section id="trouble" aria-labelledby="trouble-title">
-        <h2 id="trouble-title"><span class="num" aria-hidden="true">13</span>Solução de problemas</h2>
+        <h2 id="trouble-title"><span class="num" aria-hidden="true">14</span>Solução de problemas</h2>
 
         <h3 id="t-connect">Aparece “Não foi possível conectar ao CoreSimulator”</h3>
         <p>O Xcode não foi encontrado. O GestureHub procura nesta ordem: a variável de ambiente <code>DEVELOPER_DIR</code> e o Xcode indicado por <code>xcode-select -p</code>; se nenhum existir, usa <code>/Applications/Xcode.app</code>. Se só as Command Line Tools estiverem selecionadas, escolha o Xcode. Confira o caminho em uso em <span class="ui">Ajustes › Avançado</span>.</p>
@@ -724,6 +819,7 @@
         <h3 id="t-blocked">A tela não responde aos cliques</h3>
         <ul>
           <li>Se aparecer “<span class="ui">Em uso por …</span>” na tela, um agente reservou o dispositivo. Espere terminar ou clique em <span class="ui">Retomar</span>.</li>
+          <li>Se o simulador estiver congelado a 0% de CPU, acorde-o na hora clicando em <span class="ui">Descongelar</span> no topo do Inspetor, pressionando <kbd class="kbd">⌘0</kbd> ou executando <code>gesturectl thaw</code>.</li>
           <li>Enquanto um gesto ou cenário está em execução, o controle direto fica bloqueado. Pare com <kbd class="kbd">⌘.</kbd>.</li>
           <li>A ferramenta <span class="ui">Posicionar dedos</span> não envia toques. Mude para a ferramenta <span class="ui">Toque direto</span>.</li>
         </ul>
@@ -754,9 +850,9 @@
         <p>O GestureHub usa frameworks privados do Xcode. Se o Xcode mudar muito, alguns recursos podem parar e, nesse caso, o app avisa o que não funciona. O formato de mensagens para 3 ou mais dedos foi verificado com o runtime do iOS 27.0. Se o problema continuar, conte para a gente nas <a href="https://github.com/Froloth/GestureHub/issues">Issues do GitHub</a>, informando a versão do Xcode, o runtime e o tipo de dispositivo.</p>
       </section>
 
-      <!-- 14. 개인정보·라이선스 -->
+      <!-- 15. 개인정보·라이선스 -->
       <section id="privacy" aria-labelledby="privacy-title">
-        <h2 id="privacy-title"><span class="num" aria-hidden="true">14</span>Privacidade, licença e sobre a Froloth</h2>
+        <h2 id="privacy-title"><span class="num" aria-hidden="true">15</span>Privacidade, licença e sobre a organização</h2>
         <h3 id="about-froloth">Sobre a Froloth</h3>
         <p><a href="https://github.com/Froloth">Froloth</a> é uma organização de código aberto criada por dois desenvolvedores iOS apaixonados. Dedicamo-nos a criar e compartilhar melhores ambientes e ferramentas de desenvolvimento, e atuamos ativamente na exploração e desenvolvimento de plataformas baseadas em agentes de IA e fluxos de automação.</p>
         <h3 id="privacy-data">Privacidade</h3>
@@ -785,6 +881,7 @@
       <p>Froloth · GPL-3.0 (SensorReplay SDK: MIT) · Apple, Xcode, iPhone e Vision Pro são marcas comerciais da Apple Inc. O GestureHub não tem vínculo com a Apple.</p>
       <nav aria-label="Links do rodapé">
         <a href="../">Início</a>
+        <a href="../blog/">Blog</a>
         <a href="https://github.com/Froloth">Froloth</a>
         <a href="https://github.com/Froloth/GestureHub">GitHub</a>
         <a href="https://github.com/Froloth/GestureHub/issues">Issues</a>

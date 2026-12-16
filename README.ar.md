@@ -8,9 +8,9 @@
 
 ### المس المحاكي كأنه بين يديك.
 
-تطبيق لنظام macOS يرسل **لمسًا متعددًا حقيقيًا** إلى Xcode Simulator.<br>
-سحب بثلاثة أصابع، وقرص بخمسة أصابع، ونظرة Vision Pro وقرصته، كل ذلك من الفأرة،<br>
-والإيماءات نفسها يمكن أتمتتها عبر السيناريوهات وسطر الأوامر و MCP.
+تطبيق لنظام macOS يرسل **لمسًا متعددًا حقيقيًا** إلى Xcode Simulator ويدير أجهزتك من **مركز محاكيات موحّد**.<br>
+إيماءات بـ 10 أصابع، ومسرح مفصّل iPhone Duo ثلاثي الأبعاد، وتجميد فوري باستهلاك 0% من المعالج، وتعرّف ضوئي Vision OCR خلال 0.26 ثانية، ومحاكاة شبكة دون وكيل،<br>
+بالإضافة إلى أتمتة CLI و MCP v2 عن بُعد عبر المتصفح و Linux · Windows في مكان واحد.
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · **العربية** · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Svenska](README.sv.md)
 
@@ -21,7 +21,7 @@
 [![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#وكلاء-الذكاء-الاصطناعي-و-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#المساهمون)
 
-**[الموقع](https://froloth.github.io/GestureHub/)** · **[التنزيل](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[ملاحظات تقنية](ARCHITECTURE.md)** · **[سجل القدرات](docs/CAPABILITY_LEDGER.md)** · **[السمات](https://github.com/Froloth/gesturehub-themes)**
+**[الموقع](https://froloth.github.io/GestureHub/ar/)** · **[دليل المستخدم](https://froloth.github.io/GestureHub/ar/guide/)** · **[المدونة](https://froloth.github.io/GestureHub/ar/blog/)** · **[التنزيل](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[ملاحظات تقنية](ARCHITECTURE.md)** · **[سجل القدرات](docs/CAPABILITY_LEDGER.md)** · **[السمات](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -48,6 +48,10 @@
 | اختبارات الانحدار المرئي (صور مرجعية) | - | - | **✓** |
 | CLI · CI (JUnit) | - | ✓ | **✓** |
 | خادم MCP لوكلاء الذكاء الاصطناعي (شجرة AX، WebInspector، التسليم) | - | - | **✓** |
+| تجميد فوري باستهلاك 0% من المعالج (&lt;10 مللي ثانية) · لقطات APFS CoW · ذاكرة تثبيت مؤقتة (&lt;5 مللي ثانية) | - | - | **✓** |
+| تعرّف ضوئي Vision OCR خلال 0.26 ثانية · محاكاة شبكة `URLSession` دون وكيل · محلل أداء المعالج | - | - | **✓** |
+| مسرح مفصّل iPhone Duo ثلاثي الأبعاد · إعادة الضبط للوضع الافتراضي (`⌘0`) · التقاط مزدوج للشاشات | جزئيًا | - | **✓** |
+| Web Hub و MCP عن بُعد عبر المتصفح و Linux · Windows دون آلة افتراضية | - | - | **✓** |
 | أتمتة أجهزة iPhone · iPad · Apple Watch الفعلية | - | ✓ | **✓** (HID · XCTest) |
 | نظرة Vision Pro والقرص والقرص باليدين | ✓ | جزئيًا | **✓** |
 
@@ -72,11 +76,11 @@
 </td>
 <td width="50%" valign="top">
 
-### 🧪 الاختبار في المكان نفسه
-تقارن خطوات فحص الشاشة النتيجة بصور مرجعية وتحتفظ بصورة للفروق. يمكنك التصدير إلى كود XCUITest، وكتابة تقارير JUnit، وبث سجلات التطبيقات أو `--console-pty`، وفحص القدرات، وإضافة الصور، وتشغيل اختبارات monkey ببذرة محددة.
+### 🧪 الاختبار والتشخيص وبيئة التشغيل الفائقة
+تجميد فوري باستهلاك 0% من المعالج (`freeze`)، ولقطات APFS بنظام النسخ عند الكتابة (`saved`)، وذاكرة تثبيت Mach-O `LC_UUID` مؤقتة في أقل من 5 مللي ثانية (`app-cache`)، ونقر بالنص عبر Vision OCR خلال 0.26 ثانية (`ocr tap`)، والتقاط الشبكة ومحاكاة أعطال `URLSession` دون وكيل (`net`)، ومحلل أداء المعالج المتوافق مع Speedscope (`profile`)، وتدقيق إمكانية الوصول وفق HIG (`ax audit`)، وتقارير JUnit، والتصدير إلى XCUITest، واختبارات monkey ببذرة محددة.
 
-### 🥽 كل جهاز، محاكيًا كان أم فعليًا
-الزر الجانبي وزر الإجراء وزر التحكم بالكاميرا على iPhone و iPad، وتاج الساعة، وجهاز تحكم التلفاز، وزاوية مفصّل iPhone Duo القابل للطي وتدويره، ونظرة Vision Pro وقرصته، بالإضافة إلى التحكم في أجهزة iPhone وiPad وApple Watch الفعلية عبر CoreDevice HID ومشغّل XCTest مشفّر.
+### 🥽 الأجهزة القابلة للطي ثلاثية الأبعاد و Vision Pro والأجهزة الفعلية و Web Hub
+مسرح مفصّل iPhone Duo ثلاثي الأبعاد بـ 31 عظمة (شاشات حية دون نسخ خلال 0.05 مللي ثانية، والتقاط مزدوج، وإعادة الضبط للوضع الافتراضي `⌘0`)، وأزرار iPhone و iPad، وتاج الساعة واقترانها، وجهاز تحكم التلفاز، ونظرة Vision Pro وقرصته، والتحكم في الأجهزة الفعلية عبر CoreDevice HID ومشغّل XCTest مشفّر، بالإضافة إلى Web Hub مدمج (`serve`) وأداة `gesturectl-remote` لأنظمة Linux و Windows والمتصفحات.
 
 ### 🤖 MCP v2 جاهز للوكلاء والميزانيات
 8 أدوات نطاق MCP v2 متعدّدة الإجراءات (مخطط أدوات أصغر بنسبة 48%، وبيانات JSON منظّمة مع ملخصات مختصرة، ولقطات شاشة JPEG بمقياس 1x، و`--legacy-tools` للأدوات الـ 41 الأصلية)، مع ميزانيات تلقائية لذاكرة RAM والقرص عند الإقلاع، واكتشاف الأدوات الخارجية، والتسليم التعاوني المهذّب بين الوكلاء.
@@ -99,7 +103,7 @@ Dracula و Nord و Tokyo Night و Catppuccin و Gruvbox و Solarized و One Dark
 2. افتح ملف DMG واسحب GestureHub إلى مجلد التطبيقات.
 3. شغّل محاكيًا ثم افتح GestureHub. يمكنك أيضًا تشغيل جهاز من قائمة الأجهزة في شريط الأدوات.
 
-جديد على GestureHub؟ يشرح [دليل المستخدم](https://froloth.github.io/GestureHub/guide/) خطوة بخطوة التحكم المباشر والسيناريوهات وربط `gesturectl` و MCP.
+جديد على GestureHub؟ يشرح [دليل المستخدم](https://froloth.github.io/GestureHub/ar/guide/) خطوة بخطوة التحكم المباشر والسيناريوهات وربط `gesturectl` و MCP.
 
 > [!NOTE]
 > **المتطلبات**: macOS 26 أو أحدث، وجهاز Mac بمعالج Apple Silicon، و Xcode مع بيئات تشغيل المحاكي (تم الاختبار على Xcode 27.2).
@@ -123,6 +127,7 @@ Dracula و Nord و Tokyo Night و Catppuccin و Gruvbox و Solarized و One Dark
 | النقر بالزر الأيمن | تثبيت إصبع، أو نقر أو ضغط مطوّل، أو تحديد نقطة بداية الإيماءة، أو نسخ الإحداثيات |
 | لوحة المفاتيح | انقر على الشاشة ثم اكتب لإرسال المفاتيح إلى الجهاز (يشمل ذلك الإدخال بالكورية) |
 | Esc | يزيل كل الأصابع المثبّتة |
+| **⌘0** | يعيد التدوير والمفصّل وتكبير الكاميرا ثلاثية الأبعاد والأصابع المثبّتة وحالة التجميد إلى الإعدادات الافتراضية |
 
 **Vision Pro**: النقر ينظر ويقرص، والسحب مع ⌥ قرص باليدين، والسحب مع ⌘ يدور حول زاوية الرؤية، والسحب مع ⌘⌥ ينقل زاوية الرؤية، والتمرير يدير Digital Crown.
 
@@ -137,6 +142,14 @@ gesturectl swipe up --fingers 3                          # سحب لأعلى ب�
 gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5 # قرص للداخل بخمسة أصابع
 gesturectl ax describe                                   # شجرة إمكانية الوصول (أو فروقات مضغوطة)
 gesturectl ax tap --label "Sign In"                      # النقر حسب تسمية أو معرّف أو دور AX
+gesturectl ax audit                                      # تدقيق تلقائي لإمكانية الوصول وفق HIG (أهداف 44pt والتسميات)
+gesturectl ocr tap "Sign In"                             # استخراج النص عبر Vision OCR خلال 0.26 ثانية والنقر الفوري
+gesturectl freeze && gesturectl thaw                     # تجميد فوري باستهلاك 0% من المعالج وإيقاظ في أقل من 10 مللي ثانية
+gesturectl saved save clean-auth                         # لقطة فورية للمحاكي بتقنية APFS Copy-on-Write
+gesturectl net mock-add "/api/pay" --status 503          # محاكاة أعطال شبكة URLSession داخل العملية دون وكيل
+gesturectl profile com.example.App --secs 5 --out p.json # محلل عينات المعالج متوافق مع Speedscope
+gesturectl serve --port 8080 --lan                       # Web Hub مباشر + روابط مشاركة + /api/mcp عن بُعد
+scripts/gesturectl-remote --url http://mac:8080 list     # جسر CLI و MCP عن بُعد على Linux و Windows و WSL
 gesturectl logs com.example.App --seconds 5              # بث سجلات التطبيق الموحّدة
 gesturectl webinspector list                             # أهداف WKWebView دون Safari (محاكي وUSB)
 gesturectl budget --json                                 # ميزانية إقلاع محاكيات المضيف والمالكون
@@ -199,15 +212,17 @@ swift test                       # اختبارات الوحدات
 
 | المجلد | وظيفته |
 | --- | --- |
-| `Sources/GestureHub` | تطبيق macOS (SwiftUI) |
+| `Sources/GestureHub` | تطبيق مركز محاكيات أصيل بثلاثة أعمدة لنظام macOS 26 (SwiftUI · مسرح SceneKit ثلاثي الأبعاد للأجهزة القابلة للطي) |
 | `Sources/gesturectl` | أداة سطر الأوامر وخادم MCP v2 / القديم |
-| `Sources/GestureKit` | محرك الإيماءات، وشجرة AX، والميزانيات/التسليم، وWebInspector، وتجهيز SensorReplay، وجسر الأجهزة الفعلية، وخادم MCP |
-| `Sources/SimBridge` | طبقة Objective-C لأطر CoreSimulator و SimulatorKit و AccessibilityPlatformTranslation |
+| `scripts/gesturectl-remote` | جسر CLI عن بُعد و HTTP `/api/mcp` بلا تبعيات لأنظمة Linux و Windows (`.cmd`) و WSL |
+| `Sources/GestureKit` | محرك الإيماءات، والتجميد بـ 0% معالج، و Vision OCR، ومحاكاة الشبكة دون وكيل، ومحلل الأداء، ولقطات APFS، و Web Hub، وشجرة AX، والميزانيات/التسليم، و WebInspector، وجسر الأجهزة الفعلية، وخادم MCP |
+| `Sources/SimBridge` | طبقة Objective-C لأطر CoreSimulator و SimulatorKit و AccessibilityPlatformTranslation و Vision |
+| `Packages/ViewInspector` | مفتش تسلسل الواجهات ثلاثي الأبعاد عبر Metal دون صلاحيات TCC لتطبيقات المحاكي الموقّعة للتصحيح |
 | `Packages/SensorReplay` | حزمة Swift مستقلة بترخيص MIT لاستهلاك الخطوط الزمنية المجهّزة للمستشعرات داخل تطبيقات iOS/watchOS |
 | `PhysicalRunner/` | مشغّل XCTest موقّع من المستخدم ومشفّر (AES-256-GCM) لأجهزة iPhone و iPad و Apple Watch الفعلية |
 | `skills/gesturehub/` | مهارة الوكلاء ووثائق مرجعية موجزة لسير عمل MCP v2 |
 | `GestureLab/` | تطبيق اختبار iOS يُثبَّت في المحاكي للتحقق |
-| `docs/` | الموقع (GitHub Pages) |
+| `site/` · `docs/` | الموقع ودليل المستخدم والمدونة الهندسية بـ 16 لغة (GitHub Pages) |
 
 ## معلومات مفيدة
 

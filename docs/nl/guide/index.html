@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Handleiding - GestureHub</title>
-  <meta name="description" content="De handleiding van GestureHub. Stap voor stap van installatie en eerste start, directe bediening met meerdere vingers, hardwareknoppen en vouwbare apparaten, scenario&#x27;s opnemen en testen, gesturectl-opdrachten en MCP-koppeling tot probleemoplossing.">
+  <meta name="description" content="Handleiding voor GestureHub 2.1. Behandelt de geïntegreerde simulatorhub, directe bediening met 10 vingers, het iPhone Duo 3D-scharnierpodium, 0% CPU-freeze en snapshots, Vision OCR, netwerkmocking zonder proxy, de externe Web Hub voor Linux en Windows en MCP v2-automatisering.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -56,6 +56,7 @@
       <a href="../#features">Functies</a>
       <a href="../#automation">Automatisering</a>
       <a href="./" aria-current="page">Handleiding</a>
+      <a href="../blog/">Blog</a>
       <a href="../#faq">Veelgestelde vragen</a>
     </nav>
     <div class="nav-cta">
@@ -91,9 +92,9 @@
     <header class="guide-hero">
       <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> Handleiding</p>
       <h1>Handleiding GestureHub</h1>
-      <p class="lead">Van installatie via bediening met meerdere vingers, vouwbare apparaten en scenariotests tot automatisering met <code>gesturectl</code> en MCP, stap voor stap. Je kunt ook alleen de delen lezen die je nodig hebt.</p>
+      <p class="lead">Stap voor stap van installatie tot de geïntegreerde simulatorhub, bediening met meerdere vingers, het iPhone Duo 3D-scharnierpodium, 0% CPU-freeze, Vision OCR en netwerkmocking, de externe Web Hub voor Linux en Windows en MCP v2-automatisering.</p>
       <ul class="hero-meta" aria-label="Uitgangspunt van deze handleiding">
-        <li>Gebaseerd op GestureHub 1.0.4</li>
+        <li>Gebaseerd op GestureHub 2.1.0</li>
         <li>macOS 26 of nieuwer · Apple Silicon</li>
         <li>Gratis · GPL-3.0</li>
       </ul>
@@ -107,13 +108,14 @@
           <li><a href="#start">Aan de slag</a></li>
           <li><a href="#touch">Het scherm bedienen</a></li>
           <li><a href="#keyboard">Tekst invoeren</a></li>
-          <li><a href="#device">Knoppen, draaien en apparaatmenu</a></li>
-          <li><a href="#foldable">Vouwbare apparaten (iPhone Duo)</a></li>
+          <li><a href="#device">Knoppen, draaien en standaardstaat</a></li>
+          <li><a href="#foldable">Vouwbaar (iPhone Duo · 3D)</a></li>
           <li><a href="#scenario">Scenario's opnemen en afspelen</a></li>
-          <li><a href="#testing">Testen</a></li>
+          <li><a href="#testing">Testen en toegankelijkheidsaudit</a></li>
           <li><a href="#shortcuts">Toetscombinaties</a></li>
           <li><a href="#cli">gesturectl-opdrachten</a></li>
           <li><a href="#mcp">AI-agents koppelen via MCP</a></li>
+          <li><a href="#remote">Web Hub en Linux · Windows</a></li>
           <li><a href="#selftest">Zelftest (GestureLab)</a></li>
           <li><a href="#settings">Instellingen en thema's</a></li>
           <li><a href="#trouble">Probleemoplossing</a></li>
@@ -146,11 +148,11 @@
 
         <h3 id="first-run">Eerste start en een apparaat kiezen</h3>
         <p>Draait er geen simulator, dan zie je in het midden <span class="ui">Kies de simulator die je wilt bedienen</span>. Klik bij een actief apparaat op <span class="ui">Open</span> en bij een uitgeschakelde iPhone of iPad op <span class="ui">Start op</span> om verbinding te maken.</p>
-        <p>Daarna wissel je van apparaat via het <strong>apparaatmenu</strong> links in de knoppenbalk. Het zit op dezelfde plek als de keuze van het uitvoerdoel in Xcode.</p>
+        <p>Daarna wissel je direct van apparaat via de <strong>zijbalk van de geïntegreerde simulatorhub</strong> links <span class="nw">(<kbd class="kbd">⌃⌘S</kbd>)</span> of het <strong>apparaatmenu</strong> in de knoppenbalk, open je meerdere apparaten in losse vensters <span class="nw">(<kbd class="kbd">⌘N</kbd>, <kbd class="kbd">⌥⌘N</kbd>)</span> en zet je ze naast elkaar <span class="nw">(<kbd class="kbd">⌥⌘T</kbd>)</span>.</p>
         <ul>
           <li><span class="ui">Actief</span>: apparaten die aan staan. Kies er een om meteen verbinding te maken.</li>
           <li><span class="ui">Start op en open</span>: toont uitgeschakelde apparaten per apparaatfamilie (iPhone, iPad, Apple Watch, Apple TV, Apple Vision). Kies er een om het op te starten en te verbinden.</li>
-          <li>Voor het huidige apparaat kun je <span class="ui">Installeer en start GestureLab</span>, <span class="ui">Blokkeer voor agents (beschermd apparaat)</span> en <span class="ui">Zet apparaat uit</span> kiezen.</li>
+          <li>Voer voor het huidige apparaat met één klik <span class="ui">Installeer en start GestureLab</span>, <span class="ui">Blokkeer voor agents (beschermd apparaat)</span>, <span class="ui">0% CPU-freeze / Wek</span> en <span class="ui">Herstart / Zet apparaat uit</span> uit.</li>
           <li><span class="ui">Ververs lijst</span> <span class="nw">(<kbd class="kbd">⌘R</kbd>)</span>. Maak of start je een simulator, dan wordt de lijst vanzelf bijgewerkt.</li>
         </ul>
 
@@ -164,18 +166,18 @@
         <h3 id="layout">Indeling van het scherm</h3>
         <figure>
           <picture>
-            <source media="(prefers-color-scheme: light)" srcset="../assets/screens/hero-light.jpg">
+            <source media="(prefers-color-scheme: light)" srcset="../../assets/screens/hero-light.jpg">
             <img src="../../assets/screens/hero-dark.jpg" width="1600" height="1091" loading="lazy" alt="Hoofdvenster van GestureHub. In het midden het iPhone-scherm, links de gereedschapsbalk, bovenaan de hintbalk, onderaan de bedieningsbalk voor hardwareknoppen, rechts de inspector waarin je gebaren instelt.">
           </picture>
           <figcaption>Rond het apparaatscherm in het midden zitten de gereedschapsbalk, de hintbalk, de bedieningsbalk en de inspector.</figcaption>
         </figure>
         <ul>
-          <li><strong>Gereedschapsbalk links</strong>: toont de drie gereedschappen, het aantal vingers bij slepen en het aantal vastgezette vingers.</li>
-          <li><strong>Hintbalk bovenaan</strong>: laat zien wat er gebeurt met de speciale toetsen die je indrukt. Je leert het al doende, zonder iets uit je hoofd te leren.</li>
+          <li><strong>Zijbalk van de simulatorhub links</strong>: bundelt het totale live RAM- en CPU-gebruik van alle simulators, een zoekfilter en knoppen per apparaat om op te starten, te bevriezen, te herstarten en uit te zetten. Klap in of uit met <kbd class="kbd">⌃⌘S</kbd>.</li>
+          <li><strong>Zwevend gereedschapspalet en hintbalk</strong>: kies in de zwevende balk links op het canvas een van de drie gereedschappen en het aantal vingers, en bekijk in de hintbalk bovenaan wat de ingedrukte speciale toetsen doen.</li>
           <li><strong>Coördinaten rechtsboven</strong>: tonen de positie van de aanwijzer in punten (pt), en boven een rand welke rand het is.</li>
-          <li><strong>Bedieningsbalk onderaan</strong>: apparaatknoppen zoals Home, vergrendelen, volume en draaien.</li>
-          <li><strong>Inspector rechts</strong>: verdeeld in de tabbladen <span class="ui">Gebaren</span>, <span class="ui">Scenario</span>, <span class="ui">Test</span> en <span class="ui">Apparaat</span>. Wissel van tabblad met <kbd class="kbd">⌥⌘1</kbd> tot <kbd class="kbd">⌥⌘4</kbd> en toon of verberg de inspector met <kbd class="kbd">⌥⌘I</kbd>.</li>
-          <li><strong>Rechts in de knoppenbalk</strong>: knoppen voor opnemen, apparaatframe <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, vingers tonen <span class="nw">(<kbd class="kbd">⇧⌘T</kbd>)</span> en de inspector.</li>
+          <li><strong>Zwevend bedieningsdock langs de rand</strong>: sluit rechts naast het apparaat in twee groepen aan met knoppen voor Home, vergrendelen, volume, draaien, herstel naar de standaardstaat <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span>, schermvideo-opname en screenshots.</li>
+          <li><strong>Inspector met 5 tabbladen rechts</strong>: onder de koptekst met live telemetrie, freeze, snapshots en Web Hub verdeeld in de 5 tabbladen <span class="ui">Gebaren</span>, <span class="ui">Scenario</span>, <span class="ui">Test</span>, <span class="ui">Apparaat</span> en <span class="ui">Toegankelijkheid</span>. Wissel met <kbd class="kbd">⌥⌘1</kbd> tot <kbd class="kbd">⌥⌘5</kbd> en toon of verberg met <kbd class="kbd">⌥⌘I</kbd>.</li>
+          <li><strong>Menubalkicoon en meerdere vensters</strong>: controleer vanuit de menubalk live actieve agentsessies, reserveringen, de FIFO-wachtrij en handoff-verzoeken, en bedien meerdere simulatorvensters.</li>
         </ul>
         <p>Een overzicht van de bediening vind je altijd terug via <span class="ui">Help › GestureHub bedienen</span> <span class="nw">(<kbd class="kbd">⌘/</kbd>)</span>.</p>
       </section>
@@ -266,12 +268,12 @@
         <p>Wil je geen toetsaanslagen naar het apparaat sturen, schakel dan <span class="ui">Instellingen › Algemeen › Na klik op scherm Mac-toetsenbordinvoer naar apparaat sturen</span> uit.</p>
       </section>
 
-      <!-- 4. 버튼·회전·기기 메뉴 -->
+      <!-- 4. 버튼·회전·기본 상태·기기 메뉴 -->
       <section id="device" aria-labelledby="device-title">
-        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>Knoppen, draaien en apparaatmenu</h2>
-        <p class="section-intro">Hardwareknoppen druk je in via de bedieningsbalk onderaan, het apparaatframe, het tabblad Apparaat in de inspector of het menu <span class="ui">Apparaat</span> in de menubalk.</p>
+        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>Knoppen, draaien, standaardstaat en apparaatmenu</h2>
+        <p class="section-intro">Hardwareknoppen druk je overal in: via het zwevende bedieningsdock, het apparaatframe, het tabblad Apparaat in de inspector of het menu <span class="ui">Apparaat</span> in de menubalk.</p>
 
-        <h3 id="control-bar">Bedieningsbalk onderaan (iPhone en iPad)</h3>
+        <h3 id="control-bar">Zwevend bedieningsdock (iPhone · iPad)</h3>
         <div class="table-wrap" role="region" aria-label="Knoppen in de bedieningsbalk" tabindex="0">
           <table>
             <thead><tr><th scope="col">Knop</th><th scope="col">Toetscombinatie</th></tr></thead>
@@ -280,6 +282,7 @@
               <tr><th scope="row">Vergrendel</th><td><kbd class="kbd">⌘L</kbd></td></tr>
               <tr><th scope="row">Volume omlaag · omhoog</th><td><kbd class="kbd">⇧⌘↓</kbd> · <kbd class="kbd">⇧⌘↑</kbd></td></tr>
               <tr><th scope="row">Draai naar links · rechts</th><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td></tr>
+              <tr><th scope="row">Herstel standaardstaat</th><td><kbd class="kbd">⌘0</kbd></td></tr>
               <tr><th scope="row">Schudden</th><td><kbd class="kbd">⌃⌘Z</kbd></td></tr>
               <tr><th scope="row">Toon/verberg schermtoetsenbord</th><td><kbd class="kbd">⌘K</kbd></td></tr>
               <tr><th scope="row">Screenshot direct bewaren (bureaublad)</th><td><kbd class="kbd">⌘S</kbd></td></tr>
@@ -287,9 +290,12 @@
             </tbody>
           </table>
         </div>
-        <p>Staat het apparaatframe aan <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, dan kun je direct op de knoppen aan de zijkant van het frame klikken. Een klik drukt op de volume-, aan/uit- of actieknop, ingedrukt houden is lang drukken. Wil je een screenshot op het klembord in plaats van in een bestand, kies dan <span class="ui">Apparaat › Kopieer screenshot</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>.</p>
+        <p>Staat het apparaatframe aan <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, dan kun je rechtstreeks op de knoppen aan de zijkant van het frame klikken. Eén klik drukt op volume, aan/uit of de actieknop; ingedrukt houden is lang drukken. Wil je een screenshot op het klembord in plaats van als bestand, kies dan <span class="ui">Apparaat › Kopieer schermafbeelding</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>. Met de opnameknop in het bedieningsdock neem je het simulatorscherm direct op als MP4-video (HEVC).</p>
 
-        <h3 id="device-tab">Tabblad Apparaat in de inspector</h3>
+        <h3 id="reset-default">Herstel standaardstaat (⌘0)</h3>
+        <p>Heb je het apparaat gedraaid, het 3D-gezichtspunt ingezoomd of geroteerd, het scharnier gevouwen en vingers vastgezet, en wil je meteen terug naar de begintoestand? Klik dan op <span class="ui">Standaardstaat</span> in het zwevende bedieningsdock of druk op <kbd class="kbd">⌘0</kbd> (<span class="ui">Apparaat › Herstel standaardstaat</span>). Een bevroren simulator wekken, terugkeren naar staande weergave, een vouwbaar apparaat tot 180° openen, de 3D-camerahoek en -zoom resetten en vastgezette vingers loslaten gebeuren allemaal in één keer.</p>
+
+        <h3 id="device-tab">Tabblad Apparaat in de inspector en runtimetools</h3>
         <figure>
           <img src="../../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="Het tabblad Apparaat van de inspector in het thema Catppuccin Latte. Je ziet tegels voor hardwareknoppen en voor Home- en systeemgebaren.">
           <figcaption>Tabblad Apparaat. Knoppen en systeemgebaren voor de apparaatfamilie verschijnen als tegels.</figcaption>
@@ -297,9 +303,10 @@
         <ul>
           <li><span class="ui">Hardwareknoppen</span>: Home, vergrendelen (aan/uit), zijkant, Siri, volume, Apple Pay. Op iPhone komen daar de actieknop en Camerabediening bij. Zet je <span class="ui">Lang drukken</span> aan, dan wordt een knop 1,5 seconde ingedrukt, zodat je bijvoorbeeld Siri of het uitschakelmenu kunt controleren.</li>
           <li><span class="ui">Home- en systeemgebaren</span>: naar beginscherm, appkiezer, Berichtgevingscentrum, Bedieningspaneel en terug, met één klik.</li>
-          <li><span class="ui">Scherm en omgeving</span>: stand van het apparaat, weergavemodus (licht/donker), tekstgrootte, verhoogd contrast, schudden.</li>
+          <li><span class="ui">Scherm, omgeving en biometrie</span>: bedien apparaatrichting, weergavemodus (licht en donker), tekstgrootte, verhoogd contrast, schudden, vaste statusbalk op 9:41, Face ID / Touch ID registreren, overeenkomen of afwijzen en Apple Watch-koppeling op één plek.</li>
+          <li><span class="ui">Freeze, snapshots, profiler en netwerkmocking</span>: voer direct 0% CPU-freeze en wekken uit, bewaar en herstel directe APFS-statussnapshots, gebruik de interne procesmonitor en Speedscope-CPU-profiler, mock HTTP-antwoorden en storingen zonder proxy en maak deellinks voor de ingebouwde Web Hub.</li>
           <li><span class="ui">URL/deeplink</span>: opent adressen zoals <code>https://…</code> of <code>myapp://…</code> op het apparaat.</li>
-          <li><span class="ui">Logboek</span>: houdt bij welke handelingen je hebt verstuurd en wat het resultaat was.</li>
+          <li><span class="ui">3D-weergave-inspectie</span>: <span class="ui">Apparaat › Inspecteer 3D-weergaven…</span> <span class="nw">(<kbd class="kbd">⇧⌥⌘I</kbd>)</span> vouwt de UIKit-hiërarchie en SwiftUI-grafiek van voor debug ondertekende simulatorapps zonder macOS TCC-rechten open als een Metal 3D-scène, waarin je <code>alpha</code> en <code>hidden</code> veilig kunt testen en herstellen.</li>
         </ul>
 
         <h3 id="rotation">Draaien</h3>
@@ -310,8 +317,8 @@
         <ul>
           <li>Home, Vergrendel, Volume omhoog/omlaag, Schudden</li>
           <li>Toon/verberg schermtoetsenbord, Typ met Mac-toetsenbord/Typ met schermtoetsenbord, Invoertaal</li>
-          <li>Draai naar links, Draai naar rechts, Vouwen (alleen bij vouwbare apparaten)</li>
-          <li>Bewaar screenshot (direct), Bewaar als…, Kopieer screenshot</li>
+          <li>Draai linksom, Draai rechtsom, Vouw (vouwbare apparaten), Herstel standaardstaat <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span></li>
+          <li>Bewaar schermafbeelding (direct opslaan), Bewaar als…, Kopieer schermafbeelding, Inspecteer 3D-weergaven… <span class="nw">(<kbd class="kbd">⇧⌥⌘I</kbd>)</span></li>
           <li>Installeer en start GestureLab, Voeg apparaat toe…, Ververs apparaatlijst</li>
         </ul>
 
@@ -336,8 +343,8 @@
 
       <!-- 5. 접는 기기 -->
       <section id="foldable" aria-labelledby="foldable-title">
-        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>Vouwbare apparaten (iPhone Duo)</h2>
-        <p class="section-intro">Open je een vouwbaar apparaat met twee schermen, zoals de iPhone Duo, dan verschijnen vooraan in de bedieningsbalk vouwknoppen. Beweeg je het scharnier, dan zoekt GestureHub het actieve scherm en toont dat.</p>
+        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>Vouwbare apparaten (iPhone Duo · 3D-scharnierpodium)</h2>
+        <p class="section-intro">Open je een vouwbaar apparaat met twee schermen zoals de iPhone Duo, dan verschijnen bovenaan en in de inspector knoppen voor de vouwhouding samen met het <strong>3D-scharnierpodium</strong>. Zodra je het scharnier beweegt, vindt GestureHub het actieve scherm en toont het live in zowel 2D als 3D.</p>
 
         <h3 id="fold-buttons">Vouwknoppen in de bedieningsbalk</h3>
         <div class="table-wrap" role="region" aria-label="Vouwstanden" tabindex="0">
@@ -352,9 +359,17 @@
         </div>
         <p>De knop van de huidige stand heeft de accentkleur. Dezelfde handelingen staan in het menu <span class="ui">Apparaat › Vouwen</span>. Dat menu verschijnt alleen als je een vouwbaar apparaat hebt geopend.</p>
 
+        <h3 id="fold-3d-stage">3D-scharnierpodium en dubbele opname</h3>
+        <p>Zet je het apparaatframe aan of schakel je <span class="ui">3D-scharnier</span> in op de scharnierkaart van de inspector, dan worden de binnenste en buitenste Retina-framebuffers met 0,05 ms zero-copy live op het door 31 botten aangestuurde flexibele OLED-3D-model geprojecteerd.</p>
+        <ul>
+          <li><strong>Direct aanraken op het 3D-scherm en camerabaan draaien</strong>: klik en sleep op het actieve display van het 3D-model om via 3D-raycasting exacte aanraakcoördinaten door te sturen. Sleep buiten het scherm of gebruik <kbd class="kbd">⌥</kbd>-slepen om de camera te laten cirkelen, en knijp of scroll met twee vingers op het trackpad om in en uit te zoomen.</li>
+          <li><strong>Reset gezichtspunt en Standaardstaat</strong>: in de onderste 3D-balk zet <span class="ui">Reset gezichtspunt</span> alleen de camerahoek en zoom terug, terwijl <span class="ui">Standaardstaat</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> tegelijk het scharnier op 180° openvouwt, de staande richting herstelt en de camera reset.</li>
+          <li><strong>Dubbele opname</strong>: slaat het buitenste coverscherm en het binnenste hoofdscherm naast elkaar op in één afbeelding met hoge resolutie.</li>
+        </ul>
+
         <h3 id="hinge-angle">De scharnierhoek instellen</h3>
         <p>Klik op de hoekknop naast de vouwknoppen (bijvoorbeeld <span class="ui">180°</span>) om de popover <span class="ui">Scharnierhoek</span> te openen. Verschuif de schuifregelaar in stappen van 5° tussen 0° en 180°. Laat je los, dan beweegt het scharnier naar die hoek. Onder 100° gaat het buitenscherm aan.</p>
-        <p>Ook in het gedeelte <span class="ui">Vouwen</span> bovenaan het tabblad <span class="ui">Apparaat</span> van de inspector kun je stand en hoek wijzigen en bij <span class="ui">Actief scherm</span> zien of het buitenscherm of het binnenscherm aan staat.</p>
+        <p>Ook op de kaart <span class="ui">Scharnier</span> helemaal bovenaan in de inspector regel je direct de houding, de hoekschuifregelaar, de 3D-weergave, dubbele opname en terugkeer naar de standaardstaat, en zie je of het huidige <span class="ui">Actieve scherm</span> het buiten- of binnenscherm is.</p>
 
         <h3 id="lit-display">Het beeld volgt het actieve scherm</h3>
         <p>Beweeg je het scharnier, dan gaat in het apparaat het ene scherm uit en het andere aan. GestureHub wacht tot de overgangsanimatie klaar is, verplaatst dan de spiegeling en het invoerdoel naar het actieve scherm en draait het beeld naar de standaardstand van dat scherm. Op het buitenscherm in dichtgevouwen stand kun je net als op het binnenscherm in opengevouwen stand tikken, slepen en gebaren met meerdere vingers versturen. Verandert een agent of de opdrachtregel het scharnier, dan controleert GestureHub elke 2 seconden welk scherm actief is en volgt het.</p>
@@ -366,7 +381,7 @@
         <ul>
           <li>Scenario: kies Dichtgevouwen, Half open of Opengevouwen via <span class="ui">Voeg stap toe › Scharnier</span>. Alleen beschikbaar bij vouwbare apparaten.</li>
           <li>Opdrachtregel: <code>gesturectl hinge closed</code>, <code>book</code>, <code>open</code>, een getal tussen 0 en 1 of een hoek zoals <code>90deg</code>.</li>
-          <li>MCP: geef de tool <code>device_control</code> de waarde <code>control: "hinge"</code> en daarbij <code>posture</code> of <code>value</code>.</li>
+          <li>MCP: geef bij <code>action: "control"</code> van de tool <code>input</code> de waarden <code>control: "hinge"</code> en <code>posture</code> of <code>value</code> mee.</li>
         </ul>
         <div class="terminal" role="group" aria-label="Voorbeeldopdrachten voor vouwbare apparaten">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
@@ -422,10 +437,10 @@
         </ul>
       </section>
 
-      <!-- 7. 테스트 -->
+      <!-- 7. 테스트와 접근성 감사 -->
       <section id="testing" aria-labelledby="testing-title">
-        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>Testen</h2>
-        <p class="section-intro">In het tabblad <span class="ui">Test</span> <span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span> van de inspector voer je scenario's uit als test, exporteer je ze als XCUITest-code en draai je monkeytests.</p>
+        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>Testen en toegankelijkheidsaudit</h2>
+        <p class="section-intro">Draai visuele regressiescenario's en monkeytests op het tabblad <span class="ui">Test</span> van de inspector <span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span>, en voer live AX-structuurinspecties en Apple HIG-toegankelijkheidsaudits uit op het tabblad <span class="ui">Toegankelijkheid</span> <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>.</p>
         <figure>
           <img src="../../assets/screens/test.jpg" width="1600" height="1091" loading="lazy" alt="Tabblad Test. Na elkaar de gedeelten scenariotest, XCUITest exporteren, monkeytest en GestureLab-gebarenvalidatie.">
           <figcaption>Tabblad Test. Van boven naar beneden: scenariotest, XCUITest exporteren, monkeytest en GestureLab-gebarenvalidatie.</figcaption>
@@ -448,6 +463,9 @@
 
         <h3 id="monkey">Monkeytest</h3>
         <p>Verstuurt willekeurige gebaren zoals tikken, vegen en knijpen met meerdere vingers en kijkt of de app crasht. Stel de bundel-ID, het aantal gebaren (10 tot 1000) en de seed in en klik op <span class="ui">Start monkeytest</span>. Met dezelfde seed krijg je dezelfde volgorde. Crasht de app, dan open je de <span class="ui">Crashlog</span> en laad je de gebaren tot dat moment direct als <span class="ui">Reproductiescenario</span>.</p>
+
+        <h3 id="ax-audit-tab">Toegankelijkheidsinspector (AX) en automatische HIG-audit (⌥⌘5)</h3>
+        <p>Het tabblad <span class="ui">Toegankelijkheid</span> in de inspector <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span> en <code>gesturectl ax audit</code> lezen de boom met toegankelijkheidselementen van het huidige scherm uit en leggen selectiekaders over het beeld. Klik op een element om direct tik- of verhoog/verlaag-acties te sturen, of controleer automatisch op aanraakgebieden kleiner dan het minimum van 44×44pt, ontbrekende toegankelijkheidslabels, dubbele labels en afsnijding buiten het scherm, met een kwaliteitsscore van 0 tot 100 en hersteladvies.</p>
       </section>
 
       <!-- 8. 키보드 단축키 -->
@@ -483,9 +501,11 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Wisselen tussen typen met Mac-toetsenbord en schermtoetsenbord</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Draai naar links · rechts</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Dichtgevouwen · Half open · Opengevouwen (vouwbare apparaten)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Herstel standaardstaat (reset rotatie, scharnier, 3D-camera, vastgezette vingers en freeze)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Screenshot direct bewaren (bewaarlocatie voor screenshots van macOS, standaard het bureaublad)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Bewaar screenshot als</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Kopieer screenshot</td></tr>
+              <tr><td><kbd class="kbd">⇧⌥⌘I</kbd></td><td class="wrap">Open venster voor 3D-weergave-inspectie (voor debug ondertekende apps)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘N</kbd></td><td class="wrap">Voeg apparaat toe</td></tr>
               <tr><td><kbd class="kbd">⌘R</kbd></td><td class="wrap">Ververs apparaatlijst</td></tr>
             </tbody>
@@ -497,8 +517,11 @@
             <caption>Weergave en venster</caption>
             <thead><tr><th scope="col">Toetscombinatie</th><th scope="col">Handeling</th></tr></thead>
             <tbody>
+              <tr><td><kbd class="kbd">⌃⌘S</kbd></td><td class="wrap">Toon of verberg zijbalk van de simulatorhub</td></tr>
               <tr><td><kbd class="kbd">⌥⌘I</kbd></td><td class="wrap">Toon/verberg inspector</td></tr>
-              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd></td><td class="wrap">Inspector-tabbladen Gebaren · Scenario · Test · Apparaat</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘5</kbd></td><td class="wrap">Inspectortabbladen Gebaren · Scenario · Test · Apparaat · Toegankelijkheid</td></tr>
+              <tr><td><kbd class="kbd">⌘N</kbd> · <kbd class="kbd">⌥⌘N</kbd></td><td class="wrap">Nieuw simulatorvenster · Open alle opgestarte apparaten</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘T</kbd></td><td class="wrap">Zet geopende simulatorvensters naast elkaar</td></tr>
               <tr><td><kbd class="kbd">⇧⌘F</kbd></td><td class="wrap">Toon apparaatframe</td></tr>
               <tr><td><kbd class="kbd">⇧⌘T</kbd></td><td class="wrap">Toon vingerposities</td></tr>
               <tr><td><kbd class="kbd">⌘,</kbd></td><td class="wrap">Instellingen</td></tr>
@@ -562,6 +585,43 @@
 <span class="p">$</span> gesturectl screenshot screen.png</code></pre>
         </div>
 
+        <h3 id="cli-turbo">Snelle runtime · Vision OCR · Netwerkmocking zonder proxy · Profiler · Snapshots</h3>
+        <p>GestureHub 2.1 heeft ingebouwde snelle runtime-opdrachten voor simulatorlevenscyclus, prestatieanalyse en testen van netwerkstoringen.</p>
+        <div class="terminal" role="group" aria-label="Voorbeelden van snelle runtime-opdrachten">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Directe 0% CPU-freeze (&lt;10ms wekken), live telemetrie en benchmark</span>
+<span class="p">$</span> gesturectl freeze
+<span class="p">$</span> gesturectl thaw
+<span class="p">$</span> gesturectl telemetry --json
+<span class="p">$</span> gesturectl benchmark --samples 5 --freeze-test
+
+<span class="c"># Schermtekst uitlezen en direct tikken met Vision OCR in 0,26 s · HIG AX-audit</span>
+<span class="p">$</span> gesturectl ocr
+<span class="p">$</span> gesturectl ocr tap "Doorgaan"
+<span class="p">$</span> gesturectl ax audit --json
+
+<span class="c"># In-process URLSession-netwerkopname en storingsmocking zonder proxy of certificaat</span>
+<span class="p">$</span> gesturectl net capture com.example.App on --relaunch
+<span class="p">$</span> gesturectl net mock-add "/api/checkout" --status 503 --latency 500
+<span class="p">$</span> gesturectl net mock-add "/api/feed" --fail offline
+<span class="p">$</span> gesturectl net log --app com.example.App
+
+<span class="c"># Interne processtructuur en Speedscope-compatibele CPU-samplingprofiler</span>
+<span class="p">$</span> gesturectl ps --sort cpu
+<span class="p">$</span> gesturectl profile com.example.App --secs 5 --format speedscope --out trace.json
+
+<span class="c"># Directe APFS Copy-on-Write-statussnapshots · Ultrasnelle Mach-O LC_UUID-cache</span>
+<span class="p">$</span> gesturectl saved save clean-auth --replace
+<span class="p">$</span> gesturectl saved restore clean-auth --boot
+<span class="p">$</span> gesturectl app-cache install Build/MyApp.app --if-changed
+
+<span class="c"># Biometrie · Apple Watch-koppeling · Omgeving instellen · Pixelvergelijking</span>
+<span class="p">$</span> gesturectl biometric match --kind face
+<span class="p">$</span> gesturectl pair list
+<span class="p">$</span> gesturectl env --appearance dark --language ko-KR --timezone Asia/Seoul
+<span class="p">$</span> gesturectl compare --baseline home.png --diff diff.png</code></pre>
+        </div>
+
         <h3 id="cli-tests">Scenario's en CI</h3>
         <div class="terminal" role="group" aria-label="Voorbeelden van scenario-opdrachten">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
@@ -596,6 +656,7 @@
 <span class="p">$</span> gesturectl caps --json
 <span class="p">$</span> gesturectl photos photo1.jpg photo2.jpg
 <span class="p">$</span> gesturectl budget --json
+<span class="p">$</span> gesturectl sessions --json
 <span class="p">$</span> gesturectl webinspector list
 <span class="p">$</span> gesturectl sensor-replay com.example.App timeline.json
 <span class="p">$</span> gesturectl physical list</code></pre>
@@ -637,7 +698,7 @@
 
         <h3 id="mcp-tools">De 8 domeintools van MCP v2</h3>
         <dl class="defs">
-          <dt><code>device</code></dt><dd>Apparaten tonen, reserveren, teruggeven en status bekijken, opstartbudget van de host (<code>budget</code>), coöperatieve overdracht (<code>handoff_request</code> · <code>handoff_decline</code> · <code>handoff_release</code> · <code>notices</code>), schermen en mogelijkheden opvragen (<code>displays</code> · <code>caps</code>)</dd>
+          <dt><code>device</code></dt><dd>Apparaatlijst, reserveren, vrijgeven en status, actieve sessies en FIFO-wachtrij (<code>sessions</code>), opstartbudget van de host (<code>budget</code>), coöperatieve handoff (<code>handoff_request</code> · <code>handoff_decline</code> · <code>handoff_release</code> · <code>notices</code>) en schermen en mogelijkheden opvragen (<code>displays</code> · <code>caps</code>)</dd>
           <dt><code>gesture</code></dt><dd>Aanraking en multitouch (<code>tap</code> · <code>long_press</code> · <code>drag</code> · <code>swipe</code> · <code>pinch</code> · <code>rotate</code> · <code>edge_swipe</code> · <code>touch</code>), tikken op AX-doel (<code>target</code>), Vision Pro-blik, -knijp en -gezichtspunt</dd>
           <dt><code>input</code></dt><dd>Hardwareknoppen, apparaatbediening (live scharnierhoek van iPhone Duo, Watch Crown, tv-afstandsbediening), tekst en toetsenbordtaal, schermrotatie</dd>
           <dt><code>inspect</code></dt><dd>1x JPEG-screenshots (optioneel met genummerde hulplijnen en raster), AX-structuur en delta's (<code>describe</code>), wachten op elementen en acties (<code>wait</code> · <code>ax_action</code>), applogs en console (<code>logs</code>)</dd>
@@ -668,9 +729,43 @@
         </div>
       </section>
 
-      <!-- 11. 자체 시험 -->
+      <!-- 11. 웹 허브와 Linux·Windows 원격 제어 -->
+      <section id="remote" aria-labelledby="remote-title">
+        <h2 id="remote-title"><span class="num" aria-hidden="true">11</span>Web Hub en bediening op afstand vanaf Linux · Windows</h2>
+        <p class="section-intro">De iOS-simulator draait op macOS, maar met de ingebouwde <strong>Web Hub</strong> van GestureHub (<code>GestureWebHub</code>) en <code>gesturectl-remote</code> bekijk en bedien je de simulator zonder virtuele machine ook live vanuit Linux, Windows, WSL, Docker-containers en tabletbrowsers.</p>
+
+        <h3 id="web-hub-start">Web Hub aanzetten en tijdelijke deellinks maken</h3>
+        <p>Zet bovenaan in de inspector de schakelaar <span class="ui">Web Hub</span> aan of voer <code>gesturectl serve</code> uit in Terminal. Standaard luistert hij op lokale loopback (<code>127.0.0.1:8080</code>); geef <code>--lan</code> en een token mee voor toegang vanaf andere apparaten op hetzelfde netwerk. Je maakt ook direct alleen-lezen of interactieve deellinks aan die na 30 minuten verlopen.</p>
+        <div class="terminal" role="group" aria-label="Voorbeeld voor starten van de Web Hub">
+          <div class="term-bar"><i></i><i></i><i></i><span>Mac-host</span></div>
+<pre tabindex="0"><code><span class="c"># LAN Web Hub starten (browserstreaming + REST API + /api/mcp)</span>
+<span class="p">$</span> gesturectl serve start --port 8080 --lan --token my-team-secret
+
+<span class="c"># Interactieve deellink met verloop na 30 minuten voor een simulator uitgeven</span>
+<span class="p">$</span> gesturectl serve link --control --ttl 30m</code></pre>
+        </div>
+
+        <h3 id="remote-cli">CLI en MCP gebruiken op Linux · Windows</h3>
+        <p>Kopieer <code>scripts/gesturectl-remote</code> uit de repository (gebruikt alleen de standaardbibliotheek van Python 3.9, geen externe pakketten nodig) en de Windows-wrapper <code>scripts/gesturectl-remote.cmd</code> om de simulator in Linux- en Windows-terminals net zo te bedienen als met een lokale <code>gesturectl</code>, en koppel met <code>gesturectl-remote mcp</code> een stdio MCP-server rechtstreeks aan externe AI-agents.</p>
+        <div class="terminal" role="group" aria-label="Voorbeelden van externe opdrachten op Linux en Windows">
+          <div class="term-bar"><i></i><i></i><i></i><span>Linux · Windows · WSL</span></div>
+<pre tabindex="0"><code><span class="p">$</span> export GESTUREHUB_URL="http://mac-studio.local:8080"
+<span class="p">$</span> export GESTUREHUB_TOKEN="my-team-secret"
+
+<span class="c"># Apparaatlijst · Multitouch · Vision OCR-tik · Netwerkmocking zonder proxy</span>
+<span class="p">$</span> gesturectl-remote list
+<span class="p">$</span> gesturectl-remote tap 0.5 0.5 --fingers 2
+<span class="p">$</span> gesturectl-remote ocr tap "Sign In"
+<span class="p">$</span> gesturectl-remote net mock-add "/api/orders" --status 503
+
+<span class="c"># Externe MCP v2 koppelen aan Claude Code · Codex op Linux/Windows</span>
+<span class="p">$</span> gesturectl-remote --owner linux-agent mcp</code></pre>
+        </div>
+      </section>
+
+      <!-- 12. 자체 시험 -->
       <section id="selftest" aria-labelledby="selftest-title">
-        <h2 id="selftest-title"><span class="num" aria-hidden="true">11</span>Zelftest (GestureLab)</h2>
+        <h2 id="selftest-title"><span class="num" aria-hidden="true">12</span>Zelftest (GestureLab)</h2>
         <p class="section-intro">GestureLab is een iOS-testapp die in GestureHub zit. Het verstuurt standaardgebaren en controleert of de UIKit-herkenners van de app ze herkennen zoals verwacht. Gebruik het om te controleren of multitouch goed aankomt met je huidige Xcode en runtime.</p>
         <h3 id="selftest-app">In de app</h3>
         <ol class="step-list">
@@ -694,21 +789,21 @@
         <p>Elk onderdeel krijgt <code>PASS</code> of <code>FAIL</code>, en mislukt er ook maar één, dan eindigt de opdracht met exitcode 1.</p>
       </section>
 
-      <!-- 12. 설정과 테마 -->
+      <!-- 13. 설정과 테마 -->
       <section id="settings" aria-labelledby="settings-title">
-        <h2 id="settings-title"><span class="num" aria-hidden="true">12</span>Instellingen en thema's</h2>
+        <h2 id="settings-title"><span class="num" aria-hidden="true">13</span>Instellingen en thema's</h2>
         <p class="section-intro">Open Instellingen met <kbd class="kbd">⌘,</kbd>. Er zijn de tabbladen <span class="ui">Algemeen</span>, <span class="ui">Thema</span> en <span class="ui">Geavanceerd</span>.</p>
         <dl class="defs">
-          <dt>Algemeen</dt><dd>Apparaatframe tonen, vingers en hun spoor tonen, spiegeling automatisch meedraaien met app-stand, afstand tussen vingers, randgebaren van het systeem, Mac-toetsenbordinvoer doorsturen</dd>
-          <dt>Thema's</dt><dd>Systeem, licht, donker en 12 kleurenschema's uit ontwikkeltools (Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). Met transparantie aan schemert het bureaublad door het canvas achter het apparaat. Staat ‘Verminder transparantie’ aan in Toegankelijkheid, dan wordt alles ondoorzichtig weergegeven.</dd>
+          <dt>Algemeen</dt><dd>Apptaal (16 talen), simulatorvenster automatisch openen bij reservering door een agent, apparaatframe tonen, weergave en spoor van rakende vingers, spiegelweergave automatisch meedraaien met apporiëntatie, afstand tussen meerdere vingers, systeemgebaren vanaf de rand en Mac-toetsenbordinvoer doorsturen</dd>
+          <dt>Thema's en transparantie</dt><dd>Systeem, Licht, Donker en 12 kleurenschema's uit ontwikkeltools (Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). Via <span class="ui">Weergave › Transparantie</span> en de thema-instellingen kies je los van elkaar de vensterdoorkijk van de linkerzijbalk (systeem volgen, aan of uit) en de transparantie van het canvas achter het apparaat.</dd>
           <dt>Geavanceerd</dt><dd>De huidige Developer-map van Xcode, de locatie van apparaatframes en de locatie van <code>gesturectl</code></dd>
         </dl>
         <p>Wissel snel van thema via <span class="ui">Weergave › Thema</span>. Met <span class="ui">Blader door thema's</span> haal je thema's uit de openbare repository <a href="https://github.com/Froloth/gesturehub-themes">gesturehub-themes</a> in de app. Je kunt ook een <code>.ghtheme</code>-bestand naar het instellingenvenster slepen of in de Finder openen om het te importeren.</p>
       </section>
 
-      <!-- 13. 문제 해결 -->
+      <!-- 14. 문제 해결 -->
       <section id="trouble" aria-labelledby="trouble-title">
-        <h2 id="trouble-title"><span class="num" aria-hidden="true">13</span>Probleemoplossing</h2>
+        <h2 id="trouble-title"><span class="num" aria-hidden="true">14</span>Probleemoplossing</h2>
 
         <h3 id="t-connect">Je ziet ‘Kan geen verbinding maken met CoreSimulator’</h3>
         <p>Xcode is niet gevonden. GestureHub zoekt eerst via de omgevingsvariabele <code>DEVELOPER_DIR</code>, dan in de Xcode waarnaar <code>xcode-select -p</code> verwijst, en als beide ontbreken gebruikt het <code>/Applications/Xcode.app</code>. Is alleen Command Line Tools geselecteerd, kies dan Xcode. Het pad dat nu wordt gebruikt, zie je via <span class="ui">Instellingen › Geavanceerd</span>.</p>
@@ -724,6 +819,7 @@
         <h3 id="t-blocked">Het scherm reageert niet als ik klik</h3>
         <ul>
           <li>Zie je bovenaan het scherm ‘<span class="ui">In gebruik door naam</span>’, dan heeft een agent het apparaat gereserveerd. Wacht tot hij klaar is of klik op <span class="ui">Overnemen</span>.</li>
+          <li>Staat de simulator in een 0% CPU-freeze, wek hem dan direct met <span class="ui">Wek</span> bovenaan in de inspector, met <kbd class="kbd">⌘0</kbd> of via <code>gesturectl thaw</code>.</li>
           <li>Loopt er een gebaar of scenario, dan is directe bediening geblokkeerd. Stop het met <kbd class="kbd">⌘.</kbd>.</li>
           <li>Het gereedschap <span class="ui">Vingers plaatsen</span> verstuurt geen aanrakingen. Wissel naar het gereedschap <span class="ui">Directe aanraking</span>.</li>
         </ul>
@@ -754,9 +850,9 @@
         <p>GestureHub gebruikt privéframeworks van Xcode. Bij grote wijzigingen in Xcode kunnen sommige functies stoppen, en dan laat de app zien wat niet werkt. Het berichtformaat voor drie of meer vingers is getest met de runtime iOS 27.0. Blijft het probleem bestaan, meld het dan via een <a href="https://github.com/Froloth/GestureHub/issues">GitHub-issue</a> met de versie van Xcode, de runtime en het apparaattype.</p>
       </section>
 
-      <!-- 14. 개인정보·라이선스 -->
+      <!-- 15. 개인정보·라이선스 -->
       <section id="privacy" aria-labelledby="privacy-title">
-        <h2 id="privacy-title"><span class="num" aria-hidden="true">14</span>Privacy, licentie en over Froloth</h2>
+        <h2 id="privacy-title"><span class="num" aria-hidden="true">15</span>Privacy, licentie en over de organisatie</h2>
         <h3 id="about-froloth">Over Froloth</h3>
         <p><a href="https://github.com/Froloth">Froloth</a> is een opensource-organisatie opgericht door twee gedreven iOS-ontwikkelaars. We vinden het belangrijk om betere ontwikkelomgevingen en tools te bouwen en te delen, en we verkennen en ontwikkelen actief platforms en automatiseringsworkflows op basis van AI-agents.</p>
         <h3 id="privacy-data">Privacy</h3>
@@ -785,6 +881,7 @@
       <p>Froloth · GPL-3.0 (SensorReplay SDK: MIT) · Apple, Xcode, iPhone en Vision Pro zijn handelsmerken van Apple Inc. GestureHub is niet verbonden aan Apple.</p>
       <nav aria-label="Voettekstlinks">
         <a href="../">Home</a>
+        <a href="../blog/">Blog</a>
         <a href="https://github.com/Froloth">Froloth</a>
         <a href="https://github.com/Froloth/GestureHub">GitHub</a>
         <a href="https://github.com/Froloth/GestureHub/issues">Issues</a>

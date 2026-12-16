@@ -7,10 +7,12 @@ OS·Xcode·런타임별로 무엇이 확인됐고 무엇이 아직인지는 [기
 
 | 구성 | 위치 | 하는 일 |
 | --- | --- | --- |
-| **GestureHub.app** | `Sources/GestureHub` | 메뉴바 상주(`--menubar`), 멀티 시뮬레이터 창·정렬(`WorkspaceCoordinator`), 화면 미러, 여러 손가락 직접 조작, 제스처, 시나리오, 테스트, 기기 조작 |
-| **gesturectl** | `Sources/gesturectl` | 같은 엔진을 쓰는 명령줄 도구(스크립트·CI·에이전트용) |
-| **GestureKit** | `Sources/GestureKit` | 제스처 계획, 실행기, 시나리오, 화면 비교, JUnit, XCUITest 내보내기, 몽키 테스트 |
-| **SimBridge** | `Sources/SimBridge` | CoreSimulator·SimulatorKit 비공개 API를 실행 중에 불러오는 ObjC 계층 |
+| **GestureHub.app** | `Sources/GestureHub` | macOS 26 네이티브 3단 시뮬레이터 허브(`NavigationSplitView`: 허브 사이드바 + 플로팅 조작 독 + 5탭 인스펙터), 메뉴바 상주(`--menubar`), 멀티 시뮬레이터 창·정렬(`WorkspaceCoordinator`), iPhone Duo 3D 힌지 스테이지(`Foldable3DView`), 기본 상태 복귀(`⌘0`), 여러 손가락 직접 조작, 시나리오·테스트·접근성 감사 |
+| **gesturectl** | `Sources/gesturectl` | 같은 엔진을 쓰는 명령줄 도구 및 MCP v2 서버(제스처·AX·OCR·프리즈·네트워크 모킹·프로파일러·스냅샷·웹 허브) |
+| **gesturectl-remote** | `scripts/gesturectl-remote`, `.cmd` | 외부 의존성 없는 Python 3.9+ 크로스플랫폼 원격 CLI 및 HTTP `/api/mcp` stdio 브리지(Linux·Windows·WSL·Docker 지원) |
+| **GestureKit** | `Sources/GestureKit` | 제스처 계획·실행기, 시나리오·시각 회귀, 0% CPU 프리즈·풀, Vision OCR, 인프로세스 네트워크 모킹, 프로파일러, APFS 스냅샷, 내장 웹 허브, MCP 서버 |
+| **SimBridge** | `Sources/SimBridge` | CoreSimulator·SimulatorKit·AccessibilityPlatformTranslation·Vision OCR을 실행 중에 연결하는 ObjC 계층 |
+| **ViewInspector** | `Packages/ViewInspector` | macOS TCC 권한 없이 디버그 서명 시뮬레이터 앱의 UIKit·SwiftUI 계층을 Metal 3D로 검사·편집·복원(`GestureHub.app` 전용, `⇧⌥⌘I`) |
 | **GestureLab** | `GestureLab/` | 시뮬레이터에 설치하는 검증용 iOS 앱(터치·인식된 제스처를 기록) |
 | **SensorReplay** | `Packages/SensorReplay` | 시험 앱에 넣는 독립 MIT SDK. 루트 패키지와 GestureKit은 링크·import하지 않음 |
 | **PhysicalRunner** | `PhysicalRunner/` | 실기기 XCTest 러너 소스와 `prepare.py`(팀·번들 접두사는 인자로만 받음) |
@@ -19,6 +21,9 @@ GestureKit 안의 주요 모듈:
 
 | 모듈 | 파일 | 하는 일 |
 | --- | --- | --- |
+| SimulatorTurbo | `SimulatorTurbo.swift` | `SimulatorFreezeManager`(`SIGSTOP`/`SIGCONT` 기반 CPU 0.0% 즉시 프리즈 및 `<10ms` 깨우기), 실시간 메모리·CPU·프로세스 텔레메트리, 생체인증(`biometric`), Apple Watch 페어링(`pair`)·손 제스처, 환경 일괄 설정(`env`), 그래픽 품질(`fidelity`), iPad/visionOS 포인터·트랙패드, HIG 접근성 감사(`ax audit`) |
+| SimulatorTurboPro | `SimulatorTurboPro.swift`, `SimBridgeVision.m` | Apple Silicon CPU/GPU 고정 0.26초 Vision OCR(`ocr`, `ocr tap`), 프록시 없는 인프로세스 `URLSession` 네트워크 캡처·응답/장애 모킹(`SimNetInterceptor.dylib`, `net`), 내부 프로세스 트리(`ps`) 및 Speedscope/Gecko CPU 샘플링 프로파일러(`profile`), APFS Copy-on-Write 즉시 상태 스냅샷(`saved`), Mach-O `LC_UUID` `<5ms` 바이너리 지문 설치 캐시(`app-cache`) |
+| GestureWebHub | `GestureWebHub.swift` | 내장 라이브 웹 허브(`gesturectl serve`), 제로카피 JPEG 브라우저 스트리밍과 멀티터치·힌지·키보드 원격 조작, 30분 만료형 읽기·조작 공유 링크, 원격 REST `/api/v1/exec` 및 HTTP `/api/mcp` JSON-RPC 엔드포인트 |
 | SimBridgeAX | `Sources/SimBridge/SimBridgeAX.*`, `SimulatorAccessibility.swift` | AccessibilityPlatformTranslation을 `dlopen`해 앞 앱의 AX 트리 읽기, 클라이언트별 변경분, `axWait`·`axTap`·`axPerform`, 번호 안내선. 보호 값·보안 입력란은 숨김(fail-closed). main 스레드에서 부르지 않음 |
 | SimulatorBudget | `SimulatorBudget.swift` | RAM·디스크로 정한 부팅 천장(Previews 한 칸 예약), `budget.json`, 다른 도구 점유 단서(임대·`ps`·claim 파일), 유휴 종료 |
 | AgentCollaboration | `AgentCollaboration.swift` | `AgentIdentity`(Claude Code·Codex·Antigravity·Paseo·Orca), `handoffs.json`의 요청·거절·넘김·알림. 강제로 빼앗지 않음 |
@@ -37,7 +42,7 @@ GestureKit 안의 주요 모듈:
 | 기기 | 화면 조작 | 기기 조작 | 보내는 방법 |
 |---|---|---|---|
 | iPhone·iPad | 손가락 N개 터치, 시스템 엣지 제스처 | 홈·잠금·측면·Siri·볼륨·Apple Pay, 동작 버튼(0x0B/0x2D), 카메라 제어(0xFF00/0x66), 방향, 흔들기 | Indigo 터치(대상 0x32), 버튼·HID(0x33) |
-| iPhone Duo(접는 기기) | 펼친 상태(안쪽 화면) 터치 | 힌지 0~180°(닫힘·반쯤 펼침·펼침), 켜진 화면 자동 전환 | 시뮬레이터 안 도우미 `GestureHubSimHelper`가 SpringBoard `SBSDisplayToolService` 호출 |
+| iPhone Duo(접는 기기) | 안쪽·바깥쪽 화면 멀티터치 및 31-본 3D 스테이지 직접 레이캐스트 터치·트랙패드 핀치 줌 | 힌지 0~180°(닫힘·반쯤 펼침·펼침), 켜진 화면 자동 전환, 양면 듀얼 캡처, 기본 상태 복귀(`⌘0`) | 시뮬레이터 안 도우미 `GestureHubSimHelper`가 SpringBoard `SBSDisplayToolService` 호출 + `hinge-slider-control` XPC 센서 동기화; 3D 모델(`V68.usdz`)은 `SCNSkinner` 보존 평면 UV와 `0.047ms` 제로카피 `CGDataProvider` `IOSurface` 투사로 렌더링 |
 | Apple Watch | 터치 | 디지털 크라운 회전·누르기, 사이드 버튼(0x0C/0x95), Ultra 동작 버튼(0xFF01/0x200) | `IndigoHIDMessageForDigitalCrownEvent`, HID(0x33) |
 | Apple TV | (터치 없음) | Siri Remote 방향·선택·뒤로·재생/일시정지·TV(홈) | 키보드 usage(Return 0x28, 화살표, Esc 0x29, Space 0x2C), 버튼 대상 0x15 |
 | Apple Vision Pro | 클릭 = 보고 집기, 드래그 = 집어서 끌기, ⌥ 드래그 = 양손 핀치(확대·회전), ⌘ 드래그 = 시점 궤도 회전, ⌘⌥ 드래그 = 시점 이동 | 디지털 크라운 회전(몰입)·누르기(홈), 시점 이동·회전·처음으로, 끌기 방식(창 따라가기/스크롤) | 시선·손은 `PalomaCollection`(대상 302), 시점은 `PalomaPose`(대상 300). Xcode의 VisionDeviceKitExtension과 같은 0xC0바이트 메시지를 직접 만든다. 크라운은 `IndigoHIDMessageForDigitalDialEvent`(대상 0xC8). CLI `vision tap/drag/zoom/hover/camera` |
@@ -175,8 +180,14 @@ $G export-xctest lab.json --bundle com.example.App --out LabUITests.swift
 $G monkey --app com.example.App --count 200 --seed 42 --out repro.json
 ```
 
-앞으로 더 넣을 만한 것: 화면 요소(접근성 라벨) 기준으로 탭하기, 실행 중 화면 녹화(`simctl io recordVideo`)를 결과에 붙이기,
-네트워크 상태 바꾸기, 실패 시 앱 로그 함께 저장.
+## 고속 런타임 · 3D 폴더블 스테이지 · 원격 웹 허브 (v2.1)
+
+1. **CPU 0.0% 즉시 프리즈(`SimulatorFreezeManager`)**: 부팅된 시뮬레이터의 `launchd_sim` 하위 프로세스 트리에 `SIGSTOP`/`SIGCONT`를 원자적으로 보내 메모리에 상주한 채 백그라운드 CPU 소모를 0.0%로 동결하고 10ms 안에 즉시 재개합니다. 종료 시나 조작 명령·기본 상태 복귀(`⌘0`) 실행 전에 자동으로 깨워 교착을 방지합니다.
+2. **0.26초 Vision OCR(`SimBridgeVision.m`)**: 단발 CLI 프로세스에서 `VNRecognizeTextRequest` 기본 설정을 쓰면 Apple Neural Engine 그래프 컴파일로 약 27.4초가 소요됩니다. 연산 경로를 CPU/GPU로 고정하고 제로카피 프레임버퍼 이미지를 직접 전달해 Retina 전체 화면 한글·영문 텍스트 추출과 탭 좌표 계산을 **0.26초**(105배 단축)에 수행합니다.
+3. **프록시 없는 인프로세스 네트워크 모킹(`SimNetInterceptor.dylib`)**: 외부 MITM 프록시나 루트 인증서 설치 없이 앱 실행 시 경량 인터셉터 dylib를 주입해 `URLSessionConfiguration`의 `protocolClasses` 앞에서 HTTP/HTTPS 요청·응답을 기록(`net log`)하고 상태 코드(503 등), 지연 시간(`--latency`), 네트워크 단절(`offline`·`timeout`·`dns`·`reset`·`tls`·`refused`)을 결정론적으로 시뮬레이션합니다.
+4. **APFS CoW 스냅샷과 Mach-O `LC_UUID` 설치 캐시**: `saved`는 APFS Copy-on-Write(`cp -cR`)로 수 GB짜리 시뮬레이터 데이터 볼륨을 추가 블록 복사 없이 즉시 복제·복원합니다. `app-cache`는 `.app` 실행 파일과 프레임워크의 Mach-O `LC_UUID` 명령을 5ms 안에 읽어 변경되지 않은 재설치를 건너뜁니다.
+5. **iPhone Duo 3D 폴더블 스테이지(`Foldable3DView.swift`)**: RealityKit용으로 제작된 `V68.usdz`를 SceneKit에서 결점 없이 렌더링하기 위해 (a) 단일 R 채널 마스크를 `.rgbZero` 투명도로 복원하고 다중 사파이어 렌즈 굴절과 포스트 스키닝 법선 오프셋으로 1.1 µm 카메라 섬 Z-파이팅을 제거했으며, (b) `SCNSkinner`의 31개 뼈대 가중치를 보존한 채 방사형 마스크 UV를 정규화 평면 `[0..1]×[0..1]` UV로 재구성하고 노드를 `.clone()` 없이 직접 이동했으며, (c) `SCNMaterialProperty`가 원시 `IOSurfaceRef`를 무시하는 문제를 `0.047ms` 제로카피 `CGDataProvider` `CGImage` 래퍼와 `IOSurfaceGetSeed` 변경 감지로 해결하고 `t = 11.0...16.0` 북 폴드 애니메이션 트랙을 0°~180° 힌지에 매핑했습니다.
+6. **가상머신 없는 크로스플랫폼 웹 허브(`GestureWebHub` + `gesturectl-remote`)**: `gesturectl serve`가 내장 HTTP 서버에서 실시간 스트리밍 UI, 30분 만료형 읽기·조작 공유 토큰, REST `/api/v1/exec`, 원격 JSON-RPC `/api/mcp`를 함께 제공합니다. Linux·Windows·WSL·Docker 환경에서는 Python 표준 라이브러리만 쓰는 `scripts/gesturectl-remote`(Windows `.cmd` 포함)로 원격 시뮬레이터 조작과 stdio MCP 브리지를 그대로 실행합니다.
 
 ## 한계와 주의
 

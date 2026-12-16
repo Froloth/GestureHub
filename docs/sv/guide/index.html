@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Användarhandbok - GestureHub</title>
-  <meta name="description" content="Användarhandbok för GestureHub. Steg för steg genom installation och första start, direkt styrning med flera finger, hårdvaruknappar och vikbara enheter, inspelning och testning av scenarier, gesturectl-kommandon och MCP-anslutning samt felsökning.">
+  <meta name="description" content="Användarhandbok för GestureHub 2.1. Går igenom samlad simulatorhubb, direkt styrning med 10 finger, 3D-gångjärnsscen för iPhone Duo, frysning med 0 % CPU och ögonblicksbilder, Vision OCR, proxylös nätverksmockning, fjärrwebbhubb för Linux och Windows samt automatisering med MCP v2.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -56,6 +56,7 @@
       <a href="../#features">Funktioner</a>
       <a href="../#automation">Automatisering</a>
       <a href="./" aria-current="page">Användarhandbok</a>
+      <a href="../blog/">Blogg</a>
       <a href="../#faq">Vanliga frågor</a>
     </nav>
     <div class="nav-cta">
@@ -91,9 +92,9 @@
     <header class="guide-hero">
       <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> Användarhandbok</p>
       <h1>Användarhandbok för GestureHub</h1>
-      <p class="lead">Steg för steg från installation till styrning med flera finger, vikbara enheter, scenariotester och automatisering med <code>gesturectl</code> och MCP. Du kan också läsa bara de delar du behöver.</p>
+      <p class="lead">Steg för steg från installation till samlad simulatorhubb, styrning med flera finger, 3D-gångjärnsscen för iPhone Duo, frysning med 0 % CPU, Vision OCR och nätverksmockning, fjärrwebbhubb för Linux och Windows samt automatisering med MCP v2.</p>
       <ul class="hero-meta" aria-label="Vad handboken gäller">
-        <li>Gäller GestureHub 1.0.4</li>
+        <li>Gäller GestureHub 2.1.0</li>
         <li>macOS 26 eller senare · Apple Silicon</li>
         <li>Gratis · GPL-3.0</li>
       </ul>
@@ -107,13 +108,14 @@
           <li><a href="#start">Kom igång</a></li>
           <li><a href="#touch">Styra skärmen</a></li>
           <li><a href="#keyboard">Skriva text</a></li>
-          <li><a href="#device">Knappar, rotation och enhetsmeny</a></li>
-          <li><a href="#foldable">Vikbara enheter (iPhone Duo)</a></li>
+          <li><a href="#device">Knappar · rotation · standardläge</a></li>
+          <li><a href="#foldable">Vikbara enheter (iPhone Duo · 3D)</a></li>
           <li><a href="#scenario">Spela in och spela upp scenarier</a></li>
-          <li><a href="#testing">Testning</a></li>
+          <li><a href="#testing">Tester och tillgänglighetsgranskning</a></li>
           <li><a href="#shortcuts">Kortkommandon</a></li>
           <li><a href="#cli">gesturectl-kommandon</a></li>
           <li><a href="#mcp">Anslut AI-agenter med MCP</a></li>
+          <li><a href="#remote">Webbhubb och Linux · Windows</a></li>
           <li><a href="#selftest">Självtest (GestureLab)</a></li>
           <li><a href="#settings">Inställningar och teman</a></li>
           <li><a href="#trouble">Felsökning</a></li>
@@ -146,11 +148,11 @@
 
         <h3 id="first-run">Första start och val av enhet</h3>
         <p>Om ingen simulator är igång visas <span class="ui">Välj en simulator att styra</span> i mitten. Klicka på <span class="ui">Öppna</span> för en enhet som är igång eller på <span class="ui">Starta</span> för en avstängd iPhone eller iPad, så ansluts den.</p>
-        <p>Därefter byter du enhet i <strong>enhetsmenyn</strong> till vänster i fönstrets verktygsfält. Den sitter på samma ställe som valet av körmål i Xcode.</p>
+        <p>Därefter kan du byta enhet direkt i det vänstra <strong>sidofältet för den samlade simulatorhubben</strong> <span class="nw">(<kbd class="kbd">⌃⌘S</kbd>)</span> eller i <strong>enhetsmenyn</strong> i verktygsfältet, samt öppna flera enheter i separata fönster <span class="nw">(<kbd class="kbd">⌘N</kbd>, <kbd class="kbd">⌥⌘N</kbd>)</span> och ordna dem sida vid sida <span class="nw">(<kbd class="kbd">⌥⌘T</kbd>)</span>.</p>
         <ul>
           <li><span class="ui">Körs</span>: enheter som är igång. Välj en för att ansluta direkt.</li>
           <li><span class="ui">Starta och öppna</span>: avstängda enheter, grupperade per enhetsfamilj (iPhone, iPad, Apple Watch, Apple TV, Apple Vision). Välj en för att starta och ansluta.</li>
-          <li>För den aktuella enheten kan du välja <span class="ui">Installera och kör GestureLab</span>, <span class="ui">Spärra för agenter (skyddad enhet)</span> och <span class="ui">Stäng av enheten</span>.</li>
+          <li>Utför <span class="ui">Installera och starta GestureLab</span>, <span class="ui">Blockera agenter (skyddad enhet)</span>, <span class="ui">Frys 0 % CPU / väck</span> och <span class="ui">Starta om / stäng av enhet</span> för den aktuella enheten med ett klick.</li>
           <li><span class="ui">Uppdatera listan</span><span class="nw">(<kbd class="kbd">⌘R</kbd>)</span>. Listan uppdateras av sig själv när du skapar eller startar en simulator.</li>
         </ul>
 
@@ -164,18 +166,18 @@
         <h3 id="layout">Fönstrets delar</h3>
         <figure>
           <picture>
-            <source media="(prefers-color-scheme: light)" srcset="../assets/screens/hero-light.jpg">
+            <source media="(prefers-color-scheme: light)" srcset="../../assets/screens/hero-light.jpg">
             <img src="../../assets/screens/hero-dark.jpg" width="1600" height="1091" loading="lazy" alt="GestureHubs huvudfönster. En iPhone-skärm i mitten, verktygsfältet till vänster, tipsraden överst, kontrollfältet med hårdvaruknappar längst ned och inspektören till höger där gester ställs in.">
           </picture>
           <figcaption>Enhetsskärmen i mitten omges av verktygsfältet, tipsraden, kontrollfältet och inspektören.</figcaption>
         </figure>
         <ul>
-          <li><strong>Verktygsfältet till vänster</strong>: visar de tre verktygen, antalet finger som rör skärmen när du drar och antalet fästa finger.</li>
-          <li><strong>Tipsraden överst</strong>: visar vad tangenterna du håller ned gör. Du behöver inte memorera något, du lär dig genom att prova.</li>
+          <li><strong>Vänster sidofält för simulatorhubben</strong>: samlar total RAM- och CPU-användning i realtid för alla simulatorer, sökfilter samt knappar för start, frysning, omstart och avstängning per enhet. Visa eller dölj med <kbd class="kbd">⌃⌘S</kbd>.</li>
+          <li><strong>Flytande verktygspalett och tipsrad</strong>: välj mellan tre verktyg och antal finger i den flytande verktygsraden till vänster på arbetsytan, och se vad aktuella modifieringstangenter gör i tipsraden högst upp.</li>
           <li><strong>Koordinater uppe till höger</strong>: visar markörens position i punkter (pt) och, över en kant, vilken kant det är.</li>
-          <li><strong>Kontrollfältet längst ned</strong>: enhetsknappar som hem, lås, volym och rotation.</li>
-          <li><strong>Inspektören till höger</strong>: uppdelad i flikarna <span class="ui">Gest</span>, <span class="ui">Scenario</span>, <span class="ui">Test</span> och <span class="ui">Enhet</span>. Byt flik med <kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd> och visa eller dölj den med <kbd class="kbd">⌥⌘I</kbd>.</li>
-          <li><strong>Fönstrets verktygsfält, höger del</strong>: knappar för inspelning, enhetsram<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, fingervisning<span class="nw">(<kbd class="kbd">⇧⌘T</kbd>)</span> och inspektören.</li>
+          <li><strong>Flytande styrpanel vid ramen</strong>: sitter tätt intill enhetens högra sida i två grupper med knappar för Hem, lås, volym, rotation, återställning till standardläge <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span>, videoinspelning av skärmen och skärmbild.</li>
+          <li><strong>Höger inspektör med 5 flikar</strong>: under sidhuvudet med realtidstelemetri, frysning, ögonblicksbilder och webbhubb finns 5 flikar: <span class="ui">Gester</span>, <span class="ui">Scenario</span>, <span class="ui">Tester</span>, <span class="ui">Enhet</span> och <span class="ui">Tillgänglighet</span>. Byt flik med <kbd class="kbd">⌥⌘1</kbd>-<kbd class="kbd">⌥⌘5</kbd> och visa eller dölj med <kbd class="kbd">⌥⌘I</kbd>.</li>
+          <li><strong>Menyradsikon och flera fönster</strong>: se aktiva agentsessioner, lånestatus, FIFO-kö och överlämningsförfrågningar i realtid från menyradsikonen och styr flera simulatorfönster.</li>
         </ul>
         <p>En sammanfattning av reglagen finns alltid under <span class="ui">Hjälp › Så använder du GestureHub</span><span class="nw">(<kbd class="kbd">⌘/</kbd>)</span>.</p>
       </section>
@@ -266,12 +268,12 @@
         <p>Om du inte vill skicka tangenttryck till enheten avmarkerar du <span class="ui">Inställningar › Allmänt › Skicka inmatning från Macens tangentbord till enheten efter klick på skärmen</span>.</p>
       </section>
 
-      <!-- 4. 버튼·회전·기기 메뉴 -->
+      <!-- 4. 버튼·회전·기본 상태·기기 메뉴 -->
       <section id="device" aria-labelledby="device-title">
-        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>Knappar, rotation och enhetsmeny</h2>
-        <p class="section-intro">Hårdvaruknapparna kan du trycka på i kontrollfältet, på enhetsramen, på fliken Enhet i inspektören eller i menyn <span class="ui">Enhet</span> i menyraden.</p>
+        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>Knappar · rotation · standardläge · menyn Enhet</h2>
+        <p class="section-intro">Hårdvaruknappar kan tryckas ned från den flytande styrpanelen, direkt på enhetsramen, på fliken Enhet i inspektören eller via menyn <span class="ui">Enhet</span> i menyraden.</p>
 
-        <h3 id="control-bar">Kontrollfältet längst ned (iPhone och iPad)</h3>
+        <h3 id="control-bar">Flytande styrpanel (iPhone · iPad)</h3>
         <div class="table-wrap" role="region" aria-label="Knappar i kontrollfältet" tabindex="0">
           <table>
             <thead><tr><th scope="col">Knapp</th><th scope="col">Kortkommando</th></tr></thead>
@@ -280,6 +282,7 @@
               <tr><th scope="row">Lås</th><td><kbd class="kbd">⌘L</kbd></td></tr>
               <tr><th scope="row">Sänk volymen · Höj volymen</th><td><kbd class="kbd">⇧⌘↓</kbd> · <kbd class="kbd">⇧⌘↑</kbd></td></tr>
               <tr><th scope="row">Rotera åt vänster · Rotera åt höger</th><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td></tr>
+              <tr><th scope="row">Återställ till standardläge</th><td><kbd class="kbd">⌘0</kbd></td></tr>
               <tr><th scope="row">Skaka</th><td><kbd class="kbd">⌃⌘Z</kbd></td></tr>
               <tr><th scope="row">Visa/dölj skärmtangentbordet</th><td><kbd class="kbd">⌘K</kbd></td></tr>
               <tr><th scope="row">Spara skärmbild direkt (skrivbordet)</th><td><kbd class="kbd">⌘S</kbd></td></tr>
@@ -287,9 +290,12 @@
             </tbody>
           </table>
         </div>
-        <p>Med enhetsramen på<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span> kan du klicka direkt på knapparna på ramens sidor. Ett klick trycker på volym-, ström- eller åtgärdsknappen, och håller du ned blir det ett långt tryck. Vill du ha skärmbilden i urklipp i stället för som fil väljer du <span class="ui">Enhet › Kopiera skärmbild</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>.</p>
+        <p>När enhetsramen är aktiverad <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span> kan du klicka direkt på knapparna längs ramens sidor. Ett klick trycker på volym-, ström- eller åtgärdsknappen, och håller du ned blir det ett långt tryck. Välj <span class="ui">Enhet › Kopiera skärmbild</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span> om du vill kopiera skärmbilden till urklipp i stället för att spara en fil. Inspelningsknappen på styrpanelen spelar direkt in simulatorskärmen som MP4-video (HEVC).</p>
 
-        <h3 id="device-tab">Fliken Enhet i inspektören</h3>
+        <h3 id="reset-default">Återställ till standardläge (⌘0)</h3>
+        <p>När du har roterat enheten, zoomat eller vridit 3D-vyn, vikt gångjärnet och fäst finger på skärmen och vill återgå direkt till utgångsläget klickar du på <span class="ui">Standardläge</span> i den flytande styrpanelen eller trycker <kbd class="kbd">⌘0</kbd> (<span class="ui">Enhet › Återställ till standardläge</span>). Det väcker en fryst simulator, återställer stående läge, fäller ut vikbara enheter till 180°, nollställer 3D-kamerans vinkel och zoom samt släpper alla fästa finger på en gång.</p>
+
+        <h3 id="device-tab">Fliken Enhet i inspektören och körmiljöverktyg</h3>
         <figure>
           <img src="../../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="Fliken Enhet öppen i inspektören i temat Catppuccin Latte. Rutor för hårdvaruknappar samt hem och systemgester syns.">
           <figcaption>Fliken Enhet. Knappar och systemgester för enhetsfamiljen visas som rutor.</figcaption>
@@ -297,9 +303,10 @@
         <ul>
           <li><span class="ui">Hårdvaruknappar</span>: hem, lås (ström), sida, Siri, volym och Apple Pay. På iPhone finns även åtgärdsknappen och Kamerareglage. Slå på <span class="ui">Långt tryck</span> så hålls knappen ned i 1,5 sekunder, så att du kan testa till exempel Siri eller strömmenyn.</li>
           <li><span class="ui">Hem och systemgester</span>: skicka Till hemskärmen, appväxlaren, Notiscenter, Kontrollcenter och Tillbaka med ett klick.</li>
-          <li><span class="ui">Skärm och miljö</span>: enhetens riktning, utseende (ljust eller mörkt), textstorlek, Öka kontrast och skaka.</li>
+          <li><span class="ui">Skärm · miljö · biometri</span>: hantera enhetsriktning, utseende (ljust och mörkt), textstorlek, ökad kontrast, skakning, låst statusfält på 9:41, registrering samt träff eller miss för Face ID / Touch ID och parkoppling med Apple Watch på ett ställe.</li>
+          <li><span class="ui">Frysning · ögonblicksbilder · profilerare · nätverksmockning</span>: kör omedelbar frysning med 0 % CPU och väckning, spara och återställ APFS-ögonblicksbilder, öppna intern processövervakare och Speedscope CPU-profilerare, mocka HTTP-svar och nätverksfel utan proxy samt skapa delningslänkar för den inbyggda webbhubben.</li>
           <li><span class="ui">URL och djuplänk</span>: öppna adresser som <code>https://…</code> eller <code>myapp://…</code> på enheten.</li>
-          <li><span class="ui">Historik</span>: här samlas allt du har skickat och resultaten.</li>
+          <li><span class="ui">3D-vyinspektion</span>: <span class="ui">Enhet › 3D-vyinspektion…</span> <span class="nw">(<kbd class="kbd">⇧⌥⌘I</kbd>)</span> vecklar ut UIKit-hierarkin och SwiftUI-grafen för felsökningssignerade simulatorappar som en Metal 3D-scen utan macOS TCC-behörigheter och låter dig säkert prova och återställa värden för <code>alpha</code> och <code>hidden</code>.</li>
         </ul>
 
         <h3 id="rotation">Rotation</h3>
@@ -310,8 +317,8 @@
         <ul>
           <li>Hem, Lås, Höj volymen, Sänk volymen, Skaka</li>
           <li>Visa/dölj skärmtangentbordet, Skriv med Macens tangentbord, Skriv med skärmtangentbordet, Inmatningsspråk</li>
-          <li>Rotera åt vänster, Rotera åt höger, Vikning (bara på vikbara enheter)</li>
-          <li>Spara skärmbild (direkt), Spara som…, Kopiera skärmbild</li>
+          <li>Rotera åt vänster, Rotera åt höger, Vik (vikbara enheter), Återställ till standardläge <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span></li>
+          <li>Spara skärmbild (snabbspara), Spara som…, Kopiera skärmbild, 3D-vyinspektion… <span class="nw">(<kbd class="kbd">⇧⌥⌘I</kbd>)</span></li>
           <li>Installera och kör GestureLab, Lägg till enhet…, Uppdatera enhetslistan</li>
         </ul>
 
@@ -336,8 +343,8 @@
 
       <!-- 5. 접는 기기 -->
       <section id="foldable" aria-labelledby="foldable-title">
-        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>Vikbara enheter (iPhone Duo)</h2>
-        <p class="section-intro">Öppnar du en vikbar enhet med två skärmar, som iPhone Duo, dyker vikningsknappar upp först i kontrollfältet. När gångjärnet rör sig letar GestureHub upp den aktiva skärmen och visar den.</p>
+        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>Vikbara enheter (iPhone Duo · 3D-gångjärnsscen)</h2>
+        <p class="section-intro">När du öppnar en vikbar enhet med dubbla skärmar som iPhone Duo visas knappar för viklägen och en <strong>3D-gångjärnsscen</strong> högst upp och i inspektören. När du rör gångjärnet hittar GestureHub den aktiva skärmen och visar den i realtid i både 2D och 3D.</p>
 
         <h3 id="fold-buttons">Vikningsknapparna i kontrollfältet</h3>
         <div class="table-wrap" role="region" aria-label="Vikningsläge" tabindex="0">
@@ -352,9 +359,17 @@
         </div>
         <p>Knappen för aktuellt läge visas i accentfärgen. Samma åtgärder finns i menyn <span class="ui">Enhet › Vikning</span>, som bara visas när en vikbar enhet är öppen.</p>
 
+        <h3 id="fold-3d-stage">3D-gångjärnsscen och dubbelfångst</h3>
+        <p>När enhetsramen är på eller <span class="ui">3D-gångjärn</span> aktiveras i gångjärnskortet i inspektören mappas den inre och yttre Retina-bildbufferten i realtid med zero-copy på 0,05 ms ovanpå den flexibla OLED-3D-modellen som drivs av 31 skelettben.</p>
+        <ul>
+          <li><strong>Direktpek på 3D-skärmen och kamerarotation</strong>: klicka eller dra på den aktiva skärmen på 3D-modellen så beräknas exakta pekkoordinater med 3D-raycast. Dra utanför skärmen eller <kbd class="kbd">⌥</kbd>-dra för att rotera kamerans bana, och nyp med två finger på styrplattan eller rulla för att zooma in och ut.</li>
+          <li><strong>Återställ vy och standardläge</strong>: <span class="ui">Återställ vy</span> i det nedre 3D-fältet nollställer bara kameravinkel och zoom, medan <span class="ui">Standardläge</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> återställer 180° utfällt gångjärn, stående läge och kameravy på samma gång.</li>
+          <li><strong>Dubbelfångst</strong>: sparar den yttre täckskärmen och den inre huvudskärmen sida vid sida i en enda högupplöst bild.</li>
+        </ul>
+
         <h3 id="hinge-angle">Ställa in gångjärnsvinkeln</h3>
         <p>Klicka på vinkelknappen bredvid vikningsknapparna (till exempel <span class="ui">180°</span>) för att öppna popupfönstret <span class="ui">Gångjärnsvinkel</span>. Dra reglaget från 0° till 180° i steg om 5°, och när du släpper flyttas gångjärnet till den vinkeln. Under 100° tänds den yttre skärmen.</p>
-        <p>Även i avsnittet <span class="ui">Vikning</span> högst upp på fliken <span class="ui">Enhet</span> i inspektören kan du ändra läge och vinkel och se om <span class="ui">Aktiv skärm</span> är den yttre eller den inre skärmen.</p>
+        <p>I kortet <span class="ui">Gångjärn</span> längst upp i inspektören kan du också styra vikläge, vinkelreglage, 3D-vy, dubbelfångst och återställning till standardläge samt se om <span class="ui">Aktiv skärm</span> just nu är ytter- eller innerskärmen.</p>
 
         <h3 id="lit-display">Visningen följer den aktiva skärmen</h3>
         <p>När gångjärnet rör sig släcks en av enhetens skärmar, den yttre eller den inre, och den andra tänds. GestureHub väntar tills övergångsanimationen är klar, flyttar speglingen och inmatningsmålet till den aktiva skärmen och roterar efter skärmens standardriktning. Den yttre skärmen i stängt läge tar emot tryck, dragningar och gester med flera finger precis som den inre skärmen i öppet läge. Även när en agent eller kommandoraden ändrar gångjärnet kontrolleras den aktiva skärmen varannan sekund.</p>
@@ -366,7 +381,7 @@
         <ul>
           <li>Scenarier: välj Stängd, Halvöppen eller Öppen under <span class="ui">Lägg till steg › Gångjärn</span>. Visas bara för vikbara enheter.</li>
           <li>Kommandoraden: <code>gesturectl hinge closed</code>, <code>book</code>, <code>open</code>, ett tal mellan 0 och 1 eller en vinkel som <code>90deg</code>.</li>
-          <li>MCP: ge verktyget <code>device_control</code> <code>control: "hinge"</code> och <code>posture</code> eller <code>value</code>.</li>
+          <li>MCP: skicka <code>control: "hinge"</code> tillsammans med <code>posture</code> eller <code>value</code> till <code>action: "control"</code> i verktyget <code>input</code>.</li>
         </ul>
         <div class="terminal" role="group" aria-label="Exempel på kommandon för vikbara enheter">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
@@ -422,10 +437,10 @@
         </ul>
       </section>
 
-      <!-- 7. 테스트 -->
+      <!-- 7. 테스트와 접근성 감사 -->
       <section id="testing" aria-labelledby="testing-title">
-        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>Testning</h2>
-        <p class="section-intro">På fliken <span class="ui">Test</span><span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span> i inspektören kör du scenarier som tester, exporterar dem som XCUITest-kod och kör monkeytester.</p>
+        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>Tester och tillgänglighetsgranskning</h2>
+        <p class="section-intro">Kör visuella regressionsscenarier och monkeytester under fliken <span class="ui">Tester</span> <span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span> i inspektören, och granska AX-trädet samt Apple HIG-tillgänglighet i realtid under fliken <span class="ui">Tillgänglighet</span> <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>.</p>
         <figure>
           <img src="../../assets/screens/test.jpg" width="1600" height="1091" loading="lazy" alt="Fliken Test. Avsnitten Scenariotest, XCUITest-export, Monkeytest och Gestverifiering med GestureLab i tur och ordning.">
           <figcaption>Fliken Test. Uppifrån: Scenariotest, XCUITest-export, Monkeytest och Gestverifiering med GestureLab.</figcaption>
@@ -448,6 +463,9 @@
 
         <h3 id="monkey">Monkeytest</h3>
         <p>Skickar slumpmässiga gester som tryck, svep och nyp med flera finger och håller koll på om appen kraschar. Ange appens paket-ID, antal gester (10~1000) och seed och klicka på <span class="ui">Starta monkeytest</span>. Samma seed ger samma sekvens igen. Om appen kraschar kan du öppna <span class="ui">Kraschlogg</span> och läsa in gesterna fram till kraschen direkt som <span class="ui">Återskapande scenario</span>.</p>
+
+        <h3 id="ax-audit-tab">Tillgänglighetsinspektör (AX) och automatisk HIG-granskning (⌥⌘5)</h3>
+        <p>Fliken <span class="ui">Tillgänglighet</span> i inspektören <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span> och <code>gesturectl ax audit</code> läser av den aktuella skärmens träd av tillgänglighetselement och ritar ut markeringsramar ovanpå skärmen. Klicka på ett element för att skicka tryck eller stegändringar direkt, eller kör en automatisk granskning av tryckytor under 44×44 pt, saknade eller dubbla etiketter samt element som klipps utanför skärmen med kvalitetspoäng 0-100 och åtgärdsförslag.</p>
       </section>
 
       <!-- 8. 키보드 단축키 -->
@@ -483,9 +501,11 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Växla mellan Skriv med Macens tangentbord · Skriv med skärmtangentbordet</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Rotera åt vänster · Rotera åt höger</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Stängd · Halvöppen · Öppen (vikbara enheter)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Återställ till standardläge (nollställ rotation, gångjärn, 3D-vy, fästa finger och frysning)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Spara skärmbild direkt (platsen för skärmbilder i macOS, skrivbordet som standard)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Spara skärmbild som</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Kopiera skärmbild</td></tr>
+              <tr><td><kbd class="kbd">⇧⌥⌘I</kbd></td><td class="wrap">Öppna fönstret för 3D-vyinspektion (felsökningssignerad app)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘N</kbd></td><td class="wrap">Lägg till enhet</td></tr>
               <tr><td><kbd class="kbd">⌘R</kbd></td><td class="wrap">Uppdatera enhetslistan</td></tr>
             </tbody>
@@ -497,8 +517,11 @@
             <caption>Visning och fönster</caption>
             <thead><tr><th scope="col">Kortkommando</th><th scope="col">Åtgärd</th></tr></thead>
             <tbody>
+              <tr><td><kbd class="kbd">⌃⌘S</kbd></td><td class="wrap">Visa eller dölj sidofältet för simulatorhubben</td></tr>
               <tr><td><kbd class="kbd">⌥⌘I</kbd></td><td class="wrap">Visa/dölj inspektören</td></tr>
-              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd></td><td class="wrap">Inspektörens flikar Gest · Scenario · Test · Enhet</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘5</kbd></td><td class="wrap">Inspektörsflikar: Gester · Scenario · Tester · Enhet · Tillgänglighet</td></tr>
+              <tr><td><kbd class="kbd">⌘N</kbd> · <kbd class="kbd">⌥⌘N</kbd></td><td class="wrap">Nytt simulatorfönster · öppna alla startade enheter</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘T</kbd></td><td class="wrap">Ordna öppna simulatorfönster sida vid sida</td></tr>
               <tr><td><kbd class="kbd">⇧⌘F</kbd></td><td class="wrap">Visa enhetsram</td></tr>
               <tr><td><kbd class="kbd">⇧⌘T</kbd></td><td class="wrap">Visa fingrarnas position</td></tr>
               <tr><td><kbd class="kbd">⌘,</kbd></td><td class="wrap">Inställningar</td></tr>
@@ -562,6 +585,43 @@
 <span class="p">$</span> gesturectl screenshot screen.png</code></pre>
         </div>
 
+        <h3 id="cli-turbo">Snabb körmiljö · Vision OCR · proxylös nätverksmockning · profilerare · ögonblicksbilder</h3>
+        <p>GestureHub 2.1 har inbyggda höghastighetskommandon för simulatorns livscykel, prestandaanalys och testning av nätverksstörningar.</p>
+        <div class="terminal" role="group" aria-label="Exempel på snabba körmiljökommandon">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0"><code><span class="c"># Omedelbar frysning med 0 % CPU (&lt;10 ms väckning) samt telemetri och prestandatest</span>
+<span class="p">$</span> gesturectl freeze
+<span class="p">$</span> gesturectl thaw
+<span class="p">$</span> gesturectl telemetry --json
+<span class="p">$</span> gesturectl benchmark --samples 5 --freeze-test
+
+<span class="c"># Textextraktion och direkttryck med Vision OCR på 0,26 s · HIG-tillgänglighetsgranskning</span>
+<span class="p">$</span> gesturectl ocr
+<span class="p">$</span> gesturectl ocr tap "Fortsätt"
+<span class="p">$</span> gesturectl ax audit --json
+
+<span class="c"># Processintern nätverksfångst och felmockning för URLSession utan proxy eller certifikat</span>
+<span class="p">$</span> gesturectl net capture com.example.App on --relaunch
+<span class="p">$</span> gesturectl net mock-add "/api/checkout" --status 503 --latency 500
+<span class="p">$</span> gesturectl net mock-add "/api/feed" --fail offline
+<span class="p">$</span> gesturectl net log --app com.example.App
+
+<span class="c"># Internt processträd och Speedscope-kompatibel samplande CPU-profilerare</span>
+<span class="p">$</span> gesturectl ps --sort cpu
+<span class="p">$</span> gesturectl profile com.example.App --secs 5 --format speedscope --out trace.json
+
+<span class="c"># Omedelbara APFS Copy-on-Write-ögonblicksbilder · ultrasnabb installationscache med Mach-O LC_UUID</span>
+<span class="p">$</span> gesturectl saved save clean-auth --replace
+<span class="p">$</span> gesturectl saved restore clean-auth --boot
+<span class="p">$</span> gesturectl app-cache install Build/MyApp.app --if-changed
+
+<span class="c"># Biometri · parkoppling med Apple Watch · samlad miljöinställning · pixeljämförelse</span>
+<span class="p">$</span> gesturectl biometric match --kind face
+<span class="p">$</span> gesturectl pair list
+<span class="p">$</span> gesturectl env --appearance dark --language ko-KR --timezone Asia/Seoul
+<span class="p">$</span> gesturectl compare --baseline home.png --diff diff.png</code></pre>
+        </div>
+
         <h3 id="cli-tests">Scenarier och CI</h3>
         <div class="terminal" role="group" aria-label="Exempel på scenariokommandon">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
@@ -596,6 +656,7 @@
 <span class="p">$</span> gesturectl caps --json
 <span class="p">$</span> gesturectl photos photo1.jpg photo2.jpg
 <span class="p">$</span> gesturectl budget --json
+<span class="p">$</span> gesturectl sessions --json
 <span class="p">$</span> gesturectl webinspector list
 <span class="p">$</span> gesturectl sensor-replay com.example.App timeline.json
 <span class="p">$</span> gesturectl physical list</code></pre>
@@ -637,7 +698,7 @@
 
         <h3 id="mcp-tools">8 domänverktyg i MCP v2</h3>
         <dl class="defs">
-          <dt><code>device</code></dt><dd>Enhetslista, lån, återlämning och status, värdens startbudget (<code>budget</code>), samarbetsinriktad överlämning (<code>handoff_request</code>, <code>handoff_decline</code>, <code>handoff_release</code>, <code>notices</code>), skärmar och funktioner (<code>displays</code>, <code>caps</code>)</dd>
+          <dt><code>device</code></dt><dd>Enhetslista, lån, återlämning och status, aktiva sessioner och FIFO-kö (<code>sessions</code>), startbudget för värden (<code>budget</code>), samarbetsinriktad överlämning (<code>handoff_request</code> · <code>handoff_decline</code> · <code>handoff_release</code> · <code>notices</code>), skärmar och funktioner (<code>displays</code> · <code>caps</code>)</dd>
           <dt><code>gesture</code></dt><dd>Tryck och multitouch (<code>tap</code>, <code>long_press</code>, <code>drag</code>, <code>swipe</code>, <code>pinch</code>, <code>rotate</code>, <code>edge_swipe</code>, <code>touch</code>), tryck på AX-mål (<code>target</code>), blick, nyp och synvinkel på Vision Pro</dd>
           <dt><code>input</code></dt><dd>Hårdvaruknappar, enhetsstyrning (realtidsvinkel för iPhone Duos gångjärn, Watch-krona, TV-fjärrkontroll), textinmatning och tangentbordsspråk, enhetsrotation</dd>
           <dt><code>inspect</code></dt><dd>1x JPEG-skärmbilder (valfria numrerade stödlinjer och rutnät), AX-träd och deltan (<code>describe</code>), vänta på och agera på element (<code>wait</code>, <code>ax_action</code>), apploggar och konsol (<code>logs</code>)</dd>
@@ -668,9 +729,43 @@
         </div>
       </section>
 
-      <!-- 11. 자체 시험 -->
+      <!-- 11. 웹 허브와 Linux·Windows 원격 제어 -->
+      <section id="remote" aria-labelledby="remote-title">
+        <h2 id="remote-title"><span class="num" aria-hidden="true">11</span>Webbhubb och fjärrstyrning från Linux · Windows</h2>
+        <p class="section-intro">iOS-simulatorn körs på macOS, men med GestureHubs inbyggda <strong>webbhubb</strong> (<code>GestureWebHub</code>) och <code>gesturectl-remote</code> kan du se och styra simulatorn i realtid från Linux, Windows, WSL, Docker-containrar och webbläsare på surfplattor utan virtuella maskiner.</p>
+
+        <h3 id="web-hub-start">Starta webbhubben och tidsbegränsade delningslänkar</h3>
+        <p>Slå på reglaget <span class="ui">Webbhubb</span> högst upp i inspektören eller kör <code>gesturectl serve</code> i terminalen. Standard är lokal loopback (<code>127.0.0.1:8080</code>); lägg till <code>--lan</code> och en token för åtkomst från andra enheter i samma nätverk. Du kan även direkt utfärda 30-minuters delningslänkar för visning eller direkt styrning.</p>
+        <div class="terminal" role="group" aria-label="Exempel på att starta webbhubben">
+          <div class="term-bar"><i></i><i></i><i></i><span>Mac-värd</span></div>
+<pre tabindex="0"><code><span class="c"># Starta webbhubb på LAN (webbläsarströmning + REST API + /api/mcp)</span>
+<span class="p">$</span> gesturectl serve start --port 8080 --lan --token my-team-secret
+
+<span class="c"># Utfärda en 30-minuters delningslänk med styrbehörighet för en simulator</span>
+<span class="p">$</span> gesturectl serve link --control --ttl 30m</code></pre>
+        </div>
+
+        <h3 id="remote-cli">Använd CLI och MCP från Linux · Windows</h3>
+        <p>Kopiera <code>scripts/gesturectl-remote</code> (använder endast standardbiblioteket i Python 3.9, inga externa paket behövs) och Windows-omslaget <code>scripts/gesturectl-remote.cmd</code> från arkivet för att styra simulatorn i Linux- och Windows-terminaler precis som med lokala <code>gesturectl</code>, och anslut en stdio MCP-server direkt till AI-agenter på distans med <code>gesturectl-remote mcp</code>.</p>
+        <div class="terminal" role="group" aria-label="Exempel på fjärrkommandon i Linux och Windows">
+          <div class="term-bar"><i></i><i></i><i></i><span>Linux · Windows · WSL</span></div>
+<pre tabindex="0"><code><span class="p">$</span> export GESTUREHUB_URL="http://mac-studio.local:8080"
+<span class="p">$</span> export GESTUREHUB_TOKEN="my-team-secret"
+
+<span class="c"># Enhetslista · multitouch · Vision OCR-tryck · proxylös nätverksmockning</span>
+<span class="p">$</span> gesturectl-remote list
+<span class="p">$</span> gesturectl-remote tap 0.5 0.5 --fingers 2
+<span class="p">$</span> gesturectl-remote ocr tap "Sign In"
+<span class="p">$</span> gesturectl-remote net mock-add "/api/orders" --status 503
+
+<span class="c"># Anslut fjärr-MCP v2 till Claude Code och Codex som körs i Linux/Windows</span>
+<span class="p">$</span> gesturectl-remote --owner linux-agent mcp</code></pre>
+        </div>
+      </section>
+
+      <!-- 12. 자체 시험 -->
       <section id="selftest" aria-labelledby="selftest-title">
-        <h2 id="selftest-title"><span class="num" aria-hidden="true">11</span>Självtest (GestureLab)</h2>
+        <h2 id="selftest-title"><span class="num" aria-hidden="true">12</span>Självtest (GestureLab)</h2>
         <p class="section-intro">GestureLab är en iOS-app för verifiering som följer med GestureHub. Den skickar standardgester och kontrollerar att appens UIKit-igenkännare tolkar dem som väntat. Använd den för att se att multitouch fungerar som det ska med din nuvarande Xcode och körmiljö.</p>
         <h3 id="selftest-app">I appen</h3>
         <ol class="step-list">
@@ -694,21 +789,21 @@
         <p>Varje objekt får <code>PASS</code> eller <code>FAIL</code>, och om något misslyckas avslutas kommandot med slutkod 1.</p>
       </section>
 
-      <!-- 12. 설정과 테마 -->
+      <!-- 13. 설정과 테마 -->
       <section id="settings" aria-labelledby="settings-title">
-        <h2 id="settings-title"><span class="num" aria-hidden="true">12</span>Inställningar och teman</h2>
+        <h2 id="settings-title"><span class="num" aria-hidden="true">13</span>Inställningar och teman</h2>
         <p class="section-intro">Öppna inställningarna med <kbd class="kbd">⌘,</kbd>. Där finns flikarna <span class="ui">Allmänt</span>, <span class="ui">Tema</span> och <span class="ui">Avancerat</span>.</p>
         <dl class="defs">
-          <dt>Allmänt</dt><dd>Visa enhetsram, visa fingrar som rör skärmen och deras spår, rotera speglingen efter appens riktning, avstånd mellan flera finger, systemgester vid kanten, skicka inmatning från Macens tangentbord</dd>
-          <dt>Tema</dt><dd>System, ljust, mörkt och 12 färgscheman från utvecklarverktyg (Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). Med genomskinlighet på skymtar skrivbordsbilden fram bakom enheten. Om ”Minska genomskinlighet” är på i Hjälpmedel ritas fönstret ogenomskinligt.</dd>
+          <dt>Allmänt</dt><dd>Appspråk (16 språk), öppna simulatorfönster automatiskt vid agentlån, visa enhetsram, visa fingerindikatorer och spår, rotera spegelbilden automatiskt efter appens riktning, avstånd mellan flera finger, systemgester från kanten och tangentbordsinmatning från Mac</dd>
+          <dt>Teman och transparens</dt><dd>System, ljust, mörkt samt 12 färgscheman från utvecklarverktyg (Catppuccin, Dracula, GitHub, Gruvbox, Nord, One Dark, Solarized, Tokyo Night). Under <span class="ui">Innehåll › Transparens</span> och i temainställningarna kan du separat välja bakgrundsgenomskinlighet för det vänstra sidofältet (följ systemet, på, av) och transparens för arbetsytan bakom enheten.</dd>
           <dt>Avancerat</dt><dd>Aktuell Developer-katalog för Xcode, enhetsramarnas plats, platsen för <code>gesturectl</code></dd>
         </dl>
         <p>Byt tema snabbt under <span class="ui">Visa › Tema</span>. Med <span class="ui">Bläddra bland teman</span> hämtar du teman från det öppna arkivet <a href="https://github.com/Froloth/gesturehub-themes">gesturehub-themes</a> direkt i appen, och du kan importera en <code>.ghtheme</code>-fil genom att dra den till inställningsfönstret eller öppna den i Finder.</p>
       </section>
 
-      <!-- 13. 문제 해결 -->
+      <!-- 14. 문제 해결 -->
       <section id="trouble" aria-labelledby="trouble-title">
-        <h2 id="trouble-title"><span class="num" aria-hidden="true">13</span>Felsökning</h2>
+        <h2 id="trouble-title"><span class="num" aria-hidden="true">14</span>Felsökning</h2>
 
         <h3 id="t-connect">”Det gick inte att ansluta till CoreSimulator” visas</h3>
         <p>GestureHub hittar inte Xcode. Appen letar först efter miljövariabeln <code>DEVELOPER_DIR</code>, sedan efter den Xcode som <code>xcode-select -p</code> pekar på, och finns ingen av dem används <code>/Applications/Xcode.app</code>. Om bara Command Line Tools är valt väljer du Xcode i stället. Sökvägen som används visas under <span class="ui">Inställningar › Avancerat</span>.</p>
@@ -724,6 +819,7 @@
         <h3 id="t-blocked">Inget händer när jag klickar på skärmen</h3>
         <ul>
           <li>Visas ”<span class="ui">Används av namn</span>” ovanför skärmen har en agent lånat enheten. Vänta tills den är klar eller klicka på <span class="ui">Ta över</span>.</li>
+          <li>Om simulatorn är fryst vid 0 % CPU väcker du den direkt med <span class="ui">Väck</span> högst upp i inspektören, <kbd class="kbd">⌘0</kbd> eller <code>gesturectl thaw</code>.</li>
           <li>Medan en gest eller ett scenario körs är direkt styrning blockerad. Stoppa med <kbd class="kbd">⌘.</kbd>.</li>
           <li>Verktyget <span class="ui">Placera finger</span> skickar inga beröringar. Byt till verktyget <span class="ui">Direkt beröring</span>.</li>
         </ul>
@@ -754,9 +850,9 @@
         <p>GestureHub använder privata ramverk i Xcode. Stora ändringar i Xcode kan få vissa funktioner att sluta fungera, och då talar appen om vad som inte fungerar. Meddelandeformatet för tre eller fler finger har verifierats med körmiljön iOS 27.0. Om problemet kvarstår kan du rapportera det som ett <a href="https://github.com/Froloth/GestureHub/issues">GitHub-ärende</a> med Xcode-version, körmiljö och enhetstyp.</p>
       </section>
 
-      <!-- 14. 개인정보·라이선스 -->
+      <!-- 15. 개인정보·라이선스 -->
       <section id="privacy" aria-labelledby="privacy-title">
-        <h2 id="privacy-title"><span class="num" aria-hidden="true">14</span>Integritet, licens och om Froloth</h2>
+        <h2 id="privacy-title"><span class="num" aria-hidden="true">15</span>Integritet · licens · om organisationen</h2>
         <h3 id="about-froloth">Om Froloth</h3>
         <p><a href="https://github.com/Froloth">Froloth</a> är en organisation för öppen källkod skapad av två passionerade iOS-utvecklare. Vi brinner för att förbättra och dela utvecklingsmiljöer och verktyg, och utforskar och bygger aktivt agentbaserade plattformar och automatiseringsflöden.</p>
         <h3 id="privacy-data">Integritet</h3>
@@ -785,6 +881,7 @@
       <p>Froloth · GPL-3.0 (SensorReplay SDK: MIT) · Apple, Xcode, iPhone och Vision Pro är varumärken som tillhör Apple Inc. GestureHub har ingen koppling till Apple.</p>
       <nav aria-label="Sidfotslänkar">
         <a href="../">Hem</a>
+        <a href="../blog/">Blogg</a>
         <a href="https://github.com/Froloth">Froloth</a>
         <a href="https://github.com/Froloth/GestureHub">GitHub</a>
         <a href="https://github.com/Froloth/GestureHub/issues">Ärenden</a>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blog - Ingegneria &amp; note di rilascio di GestureHub</title>
+  <meta name="description" content="Blog di ingegneria e note di rilascio di GestureHub. Approfondimenti su hub unificato dei simulatori, freeze allo 0% di CPU, scena pieghevole 3D V68, Vision OCR in 0,26 s, mocking di rete senza proxy, Web Hub remoto Linux/Windows e architettura MCP v2.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
+  <meta property="og:title" content="Blog di ingegneria di GestureHub">
+  <meta property="og:description" content="Note tecniche e cronologia dei rilasci di GestureHub 2.1 oltre i limiti del simulatore iOS.">
+  <meta property="og:image" content="https://froloth.github.io/GestureHub/assets/og.jpg">
+  <meta property="og:type" content="blog">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://froloth.github.io/GestureHub/it/blog/">
+  <meta property="og:url" content="https://froloth.github.io/GestureHub/it/blog/">
+  <meta property="og:site_name" content="GestureHub">
+  <meta property="og:locale" content="it_IT">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Blog", "name": "Blog di ingegneria di GestureHub", "url": "https://froloth.github.io/GestureHub/it/blog/", "description": "Note di rilascio di GestureHub e articoli tecnici su multitouch nel simulatore iOS, pieghevoli 3D, runtime allo 0% di CPU e MCP v2.", "inLanguage": "it", "publisher": {"@type": "Organization", "name": "Froloth", "url": "https://github.com/Froloth"}}</script>
+  <link rel="icon" href="../../assets/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="../../assets/icon-256.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../../styles.css?v=a9532896">
+  <link rel="stylesheet" href="../../guide/guide.css?v=fb263f51">
+  <link rel="alternate" hreflang="en" href="https://froloth.github.io/GestureHub/blog/">
+  <link rel="alternate" hreflang="ko" href="https://froloth.github.io/GestureHub/ko/blog/">
+  <link rel="alternate" hreflang="ja" href="https://froloth.github.io/GestureHub/ja/blog/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://froloth.github.io/GestureHub/zh-hans/blog/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://froloth.github.io/GestureHub/zh-hant/blog/">
+  <link rel="alternate" hreflang="ar" href="https://froloth.github.io/GestureHub/ar/blog/">
+  <link rel="alternate" hreflang="de" href="https://froloth.github.io/GestureHub/de/blog/">
+  <link rel="alternate" hreflang="fr" href="https://froloth.github.io/GestureHub/fr/blog/">
+  <link rel="alternate" hreflang="es" href="https://froloth.github.io/GestureHub/es/blog/">
+  <link rel="alternate" hreflang="it" href="https://froloth.github.io/GestureHub/it/blog/">
+  <link rel="alternate" hreflang="pt" href="https://froloth.github.io/GestureHub/pt/blog/">
+  <link rel="alternate" hreflang="nl" href="https://froloth.github.io/GestureHub/nl/blog/">
+  <link rel="alternate" hreflang="pl" href="https://froloth.github.io/GestureHub/pl/blog/">
+  <link rel="alternate" hreflang="ru" href="https://froloth.github.io/GestureHub/ru/blog/">
+  <link rel="alternate" hreflang="uk" href="https://froloth.github.io/GestureHub/uk/blog/">
+  <link rel="alternate" hreflang="sv" href="https://froloth.github.io/GestureHub/sv/blog/">
+  <link rel="alternate" hreflang="x-default" href="https://froloth.github.io/GestureHub/blog/">
+</head>
+<body class="guide-page">
+  <a class="skip-link" href="#content">Vai al contenuto</a>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="../" aria-label="Torna alla home di GestureHub">
+      <img src="../../assets/icon-64.png" alt="" width="28" height="28">
+      <span>GestureHub</span>
+    </a>
+    <nav class="links" aria-label="Menu principale">
+      <a href="../">Home</a>
+      <a href="../#features">Funzioni</a>
+      <a href="../#automation">Automazione</a>
+      <a href="../guide/">Manuale d’uso</a>
+      <a href="./" aria-current="page">Blog</a>
+      <a href="../#faq">Domande frequenti</a>
+    </nav>
+    <div class="nav-cta">
+      <details class="lang-menu">
+        <summary aria-label="Lingua: Italiano"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm0 0c2.4 2.5 3.6 5.6 3.6 9.25S14.4 18.75 12 21.25M12 2.75C9.6 5.25 8.4 8.35 8.4 12s1.2 6.75 3.6 9.25M3.2 9h17.6M3.2 15h17.6"/></svg><span>Italiano</span></summary>
+        <ul>
+          <li><a href="../../blog/" hreflang="en" lang="en">English</a></li>
+          <li><a href="../../ko/blog/" hreflang="ko" lang="ko">한국어</a></li>
+          <li><a href="../../ja/blog/" hreflang="ja" lang="ja">日本語</a></li>
+          <li><a href="../../zh-hans/blog/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+          <li><a href="../../zh-hant/blog/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a></li>
+          <li><a href="../../ar/blog/" hreflang="ar" lang="ar">العربية</a></li>
+          <li><a href="../../de/blog/" hreflang="de" lang="de">Deutsch</a></li>
+          <li><a href="../../fr/blog/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="../../es/blog/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="../../it/blog/" hreflang="it" lang="it" aria-current="true">Italiano</a></li>
+          <li><a href="../../pt/blog/" hreflang="pt" lang="pt">Português</a></li>
+          <li><a href="../../nl/blog/" hreflang="nl" lang="nl">Nederlands</a></li>
+          <li><a href="../../pl/blog/" hreflang="pl" lang="pl">Polski</a></li>
+          <li><a href="../../ru/blog/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../../uk/blog/" hreflang="uk" lang="uk">Українська</a></li>
+          <li><a href="../../sv/blog/" hreflang="sv" lang="sv">Svenska</a></li>
+        </ul>
+      </details>
+      <a class="icon-link" href="https://github.com/Froloth/GestureHub" aria-label="Repository GitHub">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+      <a class="btn btn-small" href="../#download">Scarica</a>
+    </div>
+  </header>
+
+  <main id="top" class="guide-shell">
+    <header class="guide-hero">
+      <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> Blog</p>
+      <h1>Blog di ingegneria &amp; rilasci</h1>
+      <p class="lead">Raccontiamo i problemi di kernel e grafica del simulatore risolti costruendo GestureHub, l’architettura multi-agente e le note di rilascio delle versioni principali.</p>
+      <ul class="hero-meta" aria-label="Argomenti del blog">
+        <li>Note di rilascio</li>
+        <li>CoreSimulator · SceneKit · Vision</li>
+        <li>MCP v2 &amp; automazione multipiattaforma</li>
+      </ul>
+    </header>
+
+    <details class="toc" id="toc" open>
+      <summary>Articoli <span class="toc-current" aria-hidden="true"></span></summary>
+      <nav aria-label="Indice">
+        <p class="toc-title">Articoli</p>
+        <ol>
+          <li><a href="#release-2-1">Note di rilascio di GestureHub 2.1</a></li>
+          <li><a href="#foldable-3d">Scena pieghevole 3D e schermo zero-copy</a></li>
+          <li><a href="#turbo-pro">OCR in 0,26 s e mock di rete senza proxy</a></li>
+          <li><a href="#foundation-1-0">Input a 10 dita e architettura MCP v2</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <article class="doc" id="content" tabindex="-1">
+
+      <!-- 글 1: GestureHub 2.1 릴리스 노트 -->
+      <section id="release-2-1" aria-labelledby="release-2-1-title">
+        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.1 - Hub unificato dei simulatori, freeze allo 0% di CPU e controllo remoto da Linux · Windows</h2>
+        <p class="section-intro">Molto più di un’utilità per inviare tocchi, GestureHub è diventato un <strong>hub unificato dei simulatori</strong> in cui più simulatori, agenti IA e colleghi da remoto lavorano in perfetta sintonia nello stesso spazio ad altissima reattività.</p>
+
+        <h3 id="hub-ui">Hub nativo Liquid Glass a 3 colonne e ritorno allo stato predefinito (⌘0)</h3>
+        <p>Quando si sviluppa con più simulatori aperti, la parte più scomoda è capire quanta memoria consuma ciascun dispositivo, chi lo sta occupando e tenere in ordine le finestre. GestureHub 2.1 introduce uno spazio di lavoro nativo macOS 26 a 3 colonne basato su <code>NavigationSplitView</code>.</p>
+        <ul>
+          <li><strong>Barra laterale sinistra dell’hub dei simulatori</strong>: mostra in tempo reale il totale di memoria e CPU dei dispositivi avviati e spenti, con ricerca e avvio, freeze, riavvio o spegnimento con un clic. La traslucenza della barra laterale sinistra e la trasparenza della tela centrale si configurano in modo indipendente.</li>
+          <li><strong>Dock flottante a 2 gruppi aderente alla cornice e Inspector a 5 schede</strong>: il dock flottante affiancato al lato destro del dispositivo riduce gli spostamenti dello sguardo, mentre l’Inspector guadagna la scheda <strong>Accessibilità (AX)</strong> in tempo reale <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>.</li>
+          <li><strong>Ripristina stato predefinito (<kbd class="kbd">⌘0</kbd>)</strong>: rotazione orizzontale, angolo della cerniera piegata, visuale 3D ingrandita, dita fissate e processi in freeze tornano istantaneamente a uno stato iniziale pulito con un solo pulsante.</li>
+        </ul>
+
+        <h3 id="zero-cpu-freeze">Freeze istantaneo allo 0,0% di CPU, snapshot APFS e cache binaria da 5 ms</h3>
+        <p>Basta tenere avviati cinque simulatori perché i demoni in background consumino continuamente CPU e batteria dell’host. Spegnerli ogni volta, però, significa attendere decine di secondi al successivo avvio.</p>
+        <div class="mini-grid">
+          <div>
+            <h4>Freeze allo 0,0% di CPU (&lt;10 ms)</h4>
+            <p>Invia atomicamente <code>SIGSTOP</code>/<code>SIGCONT</code> all’albero dei processi <code>launchd_sim</code> del simulatore, mantenendolo in memoria bloccato allo 0,0% di CPU e risvegliandolo entro 10 ms.</p>
+          </div>
+          <div>
+            <h4>Snapshot istantanei APFS CoW</h4>
+            <p><code>gesturectl saved save</code> sfrutta la clonazione APFS Copy-on-Write per salvare e ripristinare all’istante stati da diversi gigabyte con login o onboarding già completati, senza copiare dati aggiuntivi su disco.</p>
+          </div>
+          <div>
+            <h4>Cache Mach-O LC_UUID</h4>
+            <p><code>gesturectl app-cache</code> confronta entro 5 ms le impronte <code>LC_UUID</code> del bundle <code>.app</code> e dei framework dinamici per reinstallare soltanto i binari modificati.</p>
+          </div>
+        </div>
+
+        <h3 id="cross-platform-web">Subito da Linux · Windows · Browser, senza macchine virtuali</h3>
+        <p>Sviluppatori backend, ingegneri QA o agenti CI e IA in esecuzione dentro container Linux spesso non hanno un Mac o non possono aprire una GUI locale. Ora basta avviare <code>gesturectl serve --lan</code> sull’host Mac per attivare il <strong>Web Hub</strong> integrato (<code>GestureWebHub</code>).</p>
+        <ul>
+          <li>Controlla in tempo reale multitouch, angolo della cerniera, tasti fisici e inserimento del testo guardando uno stream JPEG zero-copy da qualsiasi browser desktop o tablet.</li>
+          <li>Genera con un solo comando un link condiviso di sola lettura o con permessi di controllo che scade automaticamente dopo 30 minuti da inviare ai colleghi.</li>
+          <li>Senza alcun pacchetto esterno, <code>scripts/gesturectl-remote</code> (POSIX e Windows <code>.cmd</code>) fornisce sia i comandi CLI remoti sia il bridge stdio verso HTTP <code>/api/mcp</code>, eseguendo su Linux e Windows la stessa pipeline di automazione.</li>
+        </ul>
+      </section>
+
+      <!-- 글 2: V68 3D 폴더블 스테이지 -->
+      <section id="foldable-3d" aria-labelledby="foldable-3d-title">
+        <h2 id="foldable-3d-title"><span class="num" aria-hidden="true">Grafica</span>Scena pieghevole 3D per iPhone Duo - Scheletro a 31 ossa e schermo zero-copy da 0,05 ms</h2>
+        <p class="section-intro">L’esperienza d’uso di un dispositivo pieghevole non si può verificare fino in fondo con due semplici rettangoli piatti. Ecco le tre sfide grafiche che abbiamo risolto per portare due schermi Retina vivi sopra un vero modello 3D che si piega e si apre da 0° a 180°.</p>
+
+        <h3 id="shader-zfight">Z-fighting da 1,1 micrometri e ripristino delle lenti multiple in zaffiro</h3>
+        <p>Il modello 3D pieghevole incluso negli asset delle cornici di Xcode (<code>V68.usdz</code>) è progettato per un grafo di materiali personalizzato specifico di RealityKit: aprendolo direttamente in SceneKit comparivano artefatti a scacchiera (Z-fighting) attorno all’isola della fotocamera posteriore e i coprilente apparivano bloccati in un grigio opaco.</p>
+        <p>Scomponendo geometria binaria e canali texture abbiamo individuato la causa: il vetro posteriore e la mesh sovrapposta del plateau fotocamere distavano appena <strong>1,1 µm</strong> lungo la normale, e la maschera alfa non si trovava nel canale A del PNG bensì in un <strong>singolo canale R</strong>. GestureHub mappa il canale R sulla proprietà <code>transparency</code> in modalità <code>.rgbZero</code> per recuperare la morbida attenuazione dei bordi, applica rifrazione e riflessione fisica dello zaffiro (<code>fresnelExponent</code>, <code>writesToDepthBuffer = false</code>) ai vetri multilente ed elimina del tutto lo Z-fighting a qualsiasi livello di zoom tramite uno shader modifier geometrico che applica un micro-offset lungo la normale dei vertici subito dopo lo skinning.</p>
+
+        <h3 id="planar-uv-skinner">Ricostruzione UV planare con conservazione di SCNSkinner e wrapping del framebuffer in 0,047 ms</h3>
+        <p>La seconda sfida riguardava le mesh dei display. Nell’USDZ originale le mesh degli schermi interno ed esterno avevano UV per una maschera di vignettatura radiale invece di UV planari <code>[0..1]×[0..1]</code> per le texture dello schermo, e <code>SCNMaterialProperty.contents</code> di SceneKit ignorava silenziosamente un <code>IOSurfaceRef</code> grezzo disegnando uno schermo nero. Inoltre, clonare i nodi con <code>.clone()</code> spezzava i riferimenti di <code>SCNSkinner</code> alle 31 ossa della cerniera, impedendo allo schermo di piegarsi.</p>
+        <ol class="step-list">
+          <li><strong>Ricostruzione UV planare preservando i pesi delle ossa</strong>: generiamo una nuova sorgente UV planare normalizzata dal bounding box della mesh del display ricombinando intatti vertici, normali, indici e <code>SCNSkinner</code> (<code>baseGeometry</code>, <code>bones</code>, <code>boneInverseBindTransforms</code>, <code>boneWeights</code>, <code>boneIndices</code>), e spostiamo direttamente i nodi figli radice senza clonarli per preservare alla perfezione l’animazione di piega OLED flessibile a 31 ossa.</li>
+          <li><strong>Wrapper CGImage zero-copy da 0,047 ms</strong>: creiamo una <code>CGImage</code> basata su <code>CGDataProvider</code> che punta solo all’indirizzo base dell’<code>IOSurface</code> del framebuffer del simulatore e aggiorniamo il materiale unicamente quando cambia <code>IOSurfaceGetSeed</code>, proiettando buffer Retina da oltre 6 MB sullo schermo 3D in <strong>0,047 ms</strong> per fotogramma senza copiare un solo byte.</li>
+          <li><strong>Mappatura della traccia reale di piega</strong>: abbiamo mappato con precisione l’intervallo di piega a libro <code>t = 11.0...16.0</code> della clip di animazione integrata sull’angolo della cerniera da 0° a 180°, correggendo automaticamente il pivot affinché a 0° lo schermo esterno risulti perfettamente centrato frontalmente.</li>
+        </ol>
+      </section>
+
+      <!-- 글 3: Vision OCR & 무프록시 네트워크 모킹 -->
+      <section id="turbo-pro" aria-labelledby="turbo-pro-title">
+        <h2 id="turbo-pro-title"><span class="num" aria-hidden="true">Prestazioni · Diagnostica</span>Vision OCR da 0,26 s (105 volte più veloce) e mocking di rete in-process senza proxy</h2>
+        <p class="section-intro">Se uno strumento di automazione è lento o richiede complesse configurazioni di certificati, gli sviluppatori finiscono per testare a mano. Ecco come abbiamo eliminato i colli di bottiglia runtime per ottenere risultati immediati con una singola chiamata CLI.</p>
+
+        <h3 id="vision-ane">Evitare la compilazione a freddo sull’ANE nei processi CLI brevi</h3>
+        <p>Nelle schermate che non espongono un albero di accessibilità (AX), come giochi, renderer Metal o grafici su canvas, l’OCR basato sui pixel è indispensabile. Tuttavia, invocando <code>VNRecognizeTextRequest</code> del framework Apple Vision con le impostazioni predefinite da un processo CLI one-shot, a ogni esecuzione partiva la compilazione del grafo sull’Apple Neural Engine (ANE), bloccando il comando per circa <strong>27,4 s</strong>.</p>
+        <p>Poiché nelle chiamate singole il costo di compilazione del grafo supera di oltre cento volte il vantaggio nell’inferenza, abbiamo vincolato il calcolo al percorso CPU/GPU ad alte prestazioni di Apple Silicon passando direttamente l’immagine zero-copy del framebuffer. L’estrazione completa del testo multilingue e il calcolo delle coordinate su uno schermo Retina terminano ora in <strong>0,26 s</strong> (105 volte più veloce), consentendo di toccare subito una scritta visibile con una sola riga: <code>gesturectl ocr tap "Paga"</code>.</p>
+
+        <h3 id="proxy-free-net">Interceptor URLSession senza certificati MITM né proxy</h3>
+        <p>Avviare un proxy HTTP esterno e installare certificati radice su ogni simulatore per verificare una schermata di errore di rete o un guasto 503 è macchinoso e viene spesso bloccato dal certificate pinning. GestureHub 2.1 inietta una libreria runtime leggera (<code>SimNetInterceptor.dylib</code>) all’avvio del processo dell’app nel simulatore per intercettare le richieste direttamente a livello di <code>URLSessionConfiguration</code>.</p>
+        <div class="terminal" role="group" aria-label="Esempio di mocking di rete senza proxy">
+          <div class="term-bar"><i></i><i></i><i></i><span>Terminale</span></div>
+<pre tabindex="0"><code><span class="c"># Attiva la cattura di rete senza proxy riavviando l'app</span>
+<span class="p">$</span> gesturectl net capture com.example.Shop on --relaunch
+
+<span class="c"># Inietta risposta 503 e 400 ms di latenza sull'API pagamenti, e disconnessione sul feed</span>
+<span class="p">$</span> gesturectl net mock-add "/v1/checkout" --status 503 --body '{"error":"maintenance"}' --latency 400
+<span class="p">$</span> gesturectl net mock-add "/v1/feed" --fail offline
+
+<span class="c"># Controlla richieste e risposte catturate e poi rimuovi i mock</span>
+<span class="p">$</span> gesturectl net log --app com.example.Shop
+<span class="p">$</span> gesturectl net mock-clear</code></pre>
+        </div>
+        <p>Non servono server proxy, installazione di certificati né modifiche al codice sorgente dell’app. Con la stessa filosofia, <code>gesturectl profile</code> campiona i processi interni del simulatore ed esporta un JSON flamegraph apribile direttamente in <code>speedscope.app</code> dal browser, mentre <code>Packages/ViewInspector</code> ispeziona in sicurezza la gerarchia 3D delle viste delle app di debug senza richiedere alcun permesso TCC di accessibilità o registrazione schermo su macOS.</p>
+      </section>
+
+      <!-- 글 4: 1.0 아키텍처 기반 -->
+      <section id="foundation-1-0" aria-labelledby="foundation-1-0-title">
+        <h2 id="foundation-1-0-title"><span class="num" aria-hidden="true">Architettura</span>Oltre il limite delle 2 dita fino a MCP v2 e ai dispositivi reali - Le fondamenta di GestureHub</h2>
+        <p class="section-intro">Tutte le funzioni di GestureHub poggiano su due pilastri: la generalizzazione del protocollo di input del simulatore e il coordinamento multi-agente.</p>
+
+        <h3 id="indigohid">Generalizzazione dei messaggi IndigoHID a N dita e input spaziale per Vision Pro</h3>
+        <p>Sia la finestra del simulatore di Xcode sia i gesti a coordinate di XCUITest sono vincolati a funzioni di input a 2 dita. Analizzando byte per byte il percorso HID legacy di SimulatorKit abbiamo ricostruito una struttura generalizzata: dopo un header da <code>0x20</code> byte seguono 1 record complessivo della mano e <code>N + 1</code> payload da <code>0xA0</code> byte per ciascun dito. Con questa regola assembliamo direttamente fino a 10 tocchi simultanei e i gesti di sistema dai bordi, mentre sul simulatore di Apple Vision Pro abbiamo implementato con il solo mouse sguardo, pizzico a due mani e orbita della testa tramite i messaggi <code>PalomaCollection</code> e <code>PalomaPose</code>.</p>
+
+        <h3 id="mcp-v2-design">MCP v2 con schema ridotto del 46%, budget di avvio dell’host e passaggio cooperativo</h3>
+        <p>Esporre decine di strumenti frammentati a un agente IA spreca token di contesto a ogni turno. GestureHub MCP v2 raggruppa 41 funzioni in 8 strumenti di dominio (<code>device</code>, <code>gesture</code>, <code>input</code>, <code>inspect</code>, <code>app</code>, <code>library</code>, <code>webinspector</code>, <code>physical</code>) riducendo il payload di <code>tools/list</code> del <strong>46,2%</strong>, e riduce al minimo gli screenshot ripetuti grazie alla risposta delta <code>describe: true</code> che restituisce solo le righe modificate dell’albero di accessibilità (AX) subito dopo l’azione.</p>
+        <p>Inoltre, per evitare che più agenti saturino la memoria del Mac avviando simulatori contemporaneamente, abbiamo riunito in un unico modello di sicurezza coerente un tetto di avvio basato su RAM e disco dell’host (riservando sempre 1 slot a Xcode Previews), coda FIFO, passaggio di consegne cooperativo senza sottrazione forzata (<code>handoff_request</code>), Inspector <code>WKWebView</code> senza Safari con oscuramento dei segreti, l’SDK indipendente con licenza MIT <code>SensorReplay</code> e il runner XCTest cifrato per dispositivi reali con autorizzazione dell’UUID per sessione.</p>
+
+        <div class="callout">
+          <p><span class="callout-title">Per approfondire</span>Puoi consultare in qualsiasi momento il layout dettagliato dei byte del protocollo e le misurazioni per ciascun runtime in <a href="https://github.com/Froloth/GestureHub/blob/main/ARCHITECTURE.md">ARCHITECTURE.md</a> e nel <a href="https://github.com/Froloth/GestureHub/blob/main/docs/CAPABILITY_LEDGER.md">registro delle funzionalità (CAPABILITY_LEDGER.md)</a> sul repository GitHub.</p>
+        </div>
+        <a class="back-top" href="#top">Torna su</a>
+      </section>
+
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="brand">
+        <img src="../../assets/icon-64.png" alt="" width="24" height="24">
+        <span>GestureHub</span>
+      </div>
+      <p>Froloth · GPL-3.0 (SDK SensorReplay: MIT) · Apple, Xcode, iPhone e Vision Pro sono marchi di Apple Inc. GestureHub non è affiliato ad Apple.</p>
+      <nav aria-label="Link a piè di pagina">
+        <a href="../">Home</a>
+        <a href="../guide/">Manuale d’uso</a>
+        <a href="https://github.com/Froloth">Froloth</a>
+        <a href="https://github.com/Froloth/GestureHub">GitHub</a>
+        <a href="https://github.com/Froloth/GestureHub/issues">Issue</a>
+        <a href="https://github.com/Froloth/gesturehub-themes">Temi</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../../guide/guide.js?v=76517ee9" defer></script>
+</body>
+</html>

@@ -58,3 +58,6 @@ A missing `x`, `y` or `scale` fails with `<name> is required`. Gaze must dwell ~
 - Tap a button by name: `gesture` `{action: "tap", target: {label: "Continue"}, describe: true}`.
 - Wait for navigation: `inspect` `{action: "wait", target: {identifier: "home.title"}, seconds: 5}`.
 - Frames are in portrait guest points; in landscape prefer `target` over coordinates.
+- When a Metal, game or Canvas screen exposes no AX elements, use fast Apple Silicon Vision OCR (`0.26 s`): `gesturectl ocr [--json]` or `gesturectl ocr tap "Continue" [--exact]`.
+- Audit Apple HIG accessibility quality (44x44 pt hit targets, missing/duplicate labels, clipped frames, 0-100 score): `gesturectl ax audit [--json]`.
+- Simulate biometrics, iPad/visionOS pointer or Watch gestures from CLI: `gesturectl biometric match --kind face`, `gesturectl pointer click --nx 0.5 --ny 0.5`, `gesturectl watch-gesture doubletap`.

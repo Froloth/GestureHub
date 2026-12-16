@@ -6,9 +6,9 @@
 
 ### 像拿在手上一樣操作模擬器。
 
-一款向 Xcode Simulator 傳送**真正多點觸控**的 macOS App。<br>
-三指滑動、五指捏合、Vision Pro 的凝視與捏合，全都能用滑鼠完成，<br>
-同樣的手勢還能透過情境腳本、CLI 和 MCP 自動化。
+一款向 Xcode Simulator 傳送**真正多點觸控**並透過**整合模擬器中心**管理所有裝置的 macOS App。<br>
+10 指手勢、iPhone Duo 3D 轉軸舞台、0% CPU 瞬間凍結、0.26 秒 Vision OCR 與免代理伺服器網路模擬，<br>
+再加上瀏覽器與 Linux · Windows 遠端 CLI 及 MCP v2 自動化，全都整合在一處。
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · **繁體中文** · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Svenska](README.sv.md)
 
@@ -19,7 +19,7 @@
 [![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ai-代理與-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#貢獻者)
 
-**[網站](https://froloth.github.io/GestureHub/)** · **[下載](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[技術說明](ARCHITECTURE.md)** · **[功能清單](docs/CAPABILITY_LEDGER.md)** · **[主題](https://github.com/Froloth/gesturehub-themes)**
+**[網站](https://froloth.github.io/GestureHub/zh-hant/)** · **[使用指南](https://froloth.github.io/GestureHub/zh-hant/guide/)** · **[部落格](https://froloth.github.io/GestureHub/zh-hant/blog/)** · **[下載](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[技術說明](ARCHITECTURE.md)** · **[功能清單](docs/CAPABILITY_LEDGER.md)** · **[主題](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -46,6 +46,10 @@ GestureHub 將 Xcode 所用的同一條輸入路徑通用化，拿掉手指數�
 | 視覺回歸測試（基準圖） | - | - | **✓** |
 | CLI · CI (JUnit) | - | ✓ | **✓** |
 | 給 AI 代理使用的 MCP 伺服器（AX 樹、WebInspector、交接） | - | - | **✓** |
+| 0% CPU 瞬間凍結（&lt;10 ms） · APFS 寫入時複製快照 · &lt;5 ms 安裝快取 | - | - | **✓** |
+| 0.26 秒 Vision OCR · 免代理 `URLSession` 網路模擬 · CPU 效能分析器 | - | - | **✓** |
+| iPhone Duo 3D 轉軸舞台 · 重置為預設值（`⌘0`） · 雙螢幕同步擷取 | 部分支援 | - | **✓** |
+| 免虛擬機的 Linux · Windows · 瀏覽器遠端 Web Hub &amp; MCP | - | - | **✓** |
 | 實體 iPhone · iPad · Apple Watch 自動化 | - | ✓ | **✓**（HID · XCTest） |
 | Vision Pro 凝視、捏合、雙手捏合 | ✓ | 部分支援 | **✓** |
 
@@ -70,11 +74,11 @@ GestureHub 將 Xcode 所用的同一條輸入路徑通用化，拿掉手指數�
 </td>
 <td width="50%" valign="top">
 
-### 🧪 測試也在同一個地方
-畫面檢查步驟會與基準圖比對，並保留差異圖。支援匯出成 XCUITest 程式碼、產生 JUnit 報告、串流 App 日誌或 `--console-pty`、探測裝置功能、預置照片，以及執行指定種子的 monkey 測試。
+### 🧪 測試、診斷與極速執行環境
+0% CPU 瞬間凍結（`freeze`）、APFS Copy-on-Write 快照（`saved`）、`<5 ms` Mach-O `LC_UUID` 安裝快取（`app-cache`）、0.26 秒 Vision OCR 依文字點擊（`ocr tap`）、免代理 `URLSession` 網路擷取與錯誤模擬（`net`）、Speedscope CPU 效能分析器（`profile`）、HIG 輔助使用自動稽核（`ax audit`）、JUnit、XCUITest 匯出與指定種子的 monkey 測試。
 
-### 🥽 所有裝置，模擬器與實體裝置
-iPhone 與 iPad 的側邊按鈕、動作按鈕和相機控制，Watch 錶冠，TV 遙控器，摺疊 iPhone Duo 即時轉軸角度與旋轉，Vision Pro 凝視與捏合，以及透過 CoreDevice HID 與加密 XCTest 執行器控制實體 iPhone、iPad 與 Apple Watch。
+### 🥽 3D 摺疊機、Vision Pro、實體裝置與 Web Hub
+31 骨骼 iPhone Duo 3D 轉軸舞台（0.05 ms 零拷貝即時畫面、雙螢幕同步擷取、`⌘0` 重置為預設值）、iPhone/iPad 按鈕、Watch 錶冠與配對、TV 遙控器、Vision Pro 凝視與捏合、實體裝置 CoreDevice HID 與加密 XCTest 執行器，以及內建 Web Hub（`serve`）和支援 Linux、Windows 與瀏覽器的 `gesturectl-remote`。
 
 ### 🤖 專為代理打造的 MCP v2 與預算管理
 8 個多工動作的 MCP v2 領域工具（工具 Schema 縮減 48%、結構化 JSON 與精簡摘要、1x JPEG 截圖，以及 `--legacy-tools` 相容原有 41 個工具）、自動主機 RAM 與磁碟開機預算、外部工具偵測，以及禮貌性的代理交接機制。
@@ -97,7 +101,7 @@ Dracula、Nord、Tokyo Night、Catppuccin、Gruvbox、Solarized、One Dark、Git
 2. 打開 DMG，把 GestureHub 拖到「應用程式」檔案夾。
 3. 啟動一個模擬器，再打開 GestureHub。也可以從工具列的裝置選單啟動裝置。
 
-第一次使用 GestureHub？[使用指南](https://froloth.github.io/GestureHub/guide/)會一步步介紹直接控制、情境腳本，以及如何連接 `gesturectl` 和 MCP。
+第一次使用 GestureHub？[使用指南](https://froloth.github.io/GestureHub/zh-hant/guide/)會一步步介紹直接控制、情境腳本，以及如何連接 `gesturectl` 和 MCP。
 
 > [!NOTE]
 > **系統需求**：macOS 26 或以上版本、搭載 Apple 晶片的 Mac、含模擬器執行環境的 Xcode（已在 Xcode 27.2 測試）。
@@ -121,6 +125,7 @@ Dracula、Nord、Tokyo Night、Catppuccin、Gruvbox、Solarized、One Dark、Git
 | 按右鍵 | 固定手指、點一下或長按、設定手勢起點、拷貝座標 |
 | 鍵盤 | 先點一下螢幕，再打字即可把按鍵送到裝置（支援韓文輸入） |
 | Esc | 清除所有固定的手指 |
+| **⌘0** | 將旋轉、轉軸角度、3D 鏡頭縮放、固定手指與凍結狀態重置為預設值 |
 
 **Vision Pro**：點一下即凝視並捏合，⌥ 拖移為雙手捏合，⌘ 拖移環繞視角，⌘⌥ 拖移移動視角，捲動則轉動 Digital Crown。
 
@@ -133,6 +138,14 @@ gesturectl swipe up --fingers 3                          # 三指向上滑動
 gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5 # 五指向內捏合
 gesturectl ax describe                                   # 輔助使用（AX）樹（或精簡差異）
 gesturectl ax tap --label "Sign In"                      # 依 AX 標籤 / 識別碼 / 角色點擊
+gesturectl ax audit                                      # 自動 HIG 輔助使用稽核（44pt 觸控目標、標籤缺漏）
+gesturectl ocr tap "Sign In"                             # 0.26 秒 Vision OCR 文字擷取與即時點擊
+gesturectl freeze && gesturectl thaw                     # 0% CPU 瞬間凍結與 <10 ms 喚醒
+gesturectl saved save clean-auth                         # APFS Copy-on-Write 瞬間模擬器快照
+gesturectl net mock-add "/api/pay" --status 503          # 免代理程序內 URLSession 網路錯誤模擬
+gesturectl profile com.example.App --secs 5 --out p.json # 相容 Speedscope 的 CPU 取樣效能分析器
+gesturectl serve --port 8080 --lan                       # 即時 Web Hub + 分享連結 + 遠端 /api/mcp
+scripts/gesturectl-remote --url http://mac:8080 list     # Linux、Windows 與 WSL 上的遠端 CLI 與 MCP 橋接
 gesturectl logs com.example.App --seconds 5              # 串流 App 統一日誌
 gesturectl webinspector list                             # 無需 Safari 的 WKWebView 目標（模擬器與 USB）
 gesturectl budget --json                                 # 主機模擬器開機預算與持有者
@@ -185,15 +198,17 @@ swift test                       # 單元測試
 
 | 檔案夾 | 用途 |
 | --- | --- |
-| `Sources/GestureHub` | macOS App (SwiftUI) |
+| `Sources/GestureHub` | macOS 26 原生三欄式 Simulator Hub App（SwiftUI · SceneKit 3D 摺疊機舞台） |
 | `Sources/gesturectl` | 命令列工具與 MCP v2 / 舊版伺服器 |
-| `Sources/GestureKit` | 手勢引擎、AX 樹、預算/交接、WebInspector、SensorReplay 預置、實體裝置橋接、MCP 伺服器 |
-| `Sources/SimBridge` | 負責 CoreSimulator、SimulatorKit 與 AccessibilityPlatformTranslation 的 Objective-C 層 |
+| `scripts/gesturectl-remote` | 適用於 Linux、Windows（`.cmd`）與 WSL 的零相依遠端 CLI 與 HTTP `/api/mcp` 橋接腳本 |
+| `Sources/GestureKit` | 手勢引擎、0% CPU 凍結、Vision OCR、免代理網路模擬、效能分析器、APFS 快照、Web Hub、AX 樹、預算/交接、WebInspector、實體裝置橋接、MCP 伺服器 |
+| `Sources/SimBridge` | 負責 CoreSimulator、SimulatorKit、AccessibilityPlatformTranslation 與 Vision 的 Objective-C 層 |
+| `Packages/ViewInspector` | 適用於除錯簽署模擬器 App 的免 TCC 權限 Metal 3D 視圖階層檢閱器 |
 | `Packages/SensorReplay` | 獨立的 MIT 授權 Swift 套件，供 iOS/watchOS App 在內部讀取預置的感測器時間軸 |
 | `PhysicalRunner/` | 供實體 iPhone、iPad 與 Apple Watch 使用的使用者簽署加密（AES-256-GCM）XCTest 執行器 |
 | `skills/gesturehub/` | 適用於 MCP v2 工作流程的代理技能與精簡參考文件 |
 | `GestureLab/` | 安裝到模擬器中用來驗證的 iOS 測試 App |
-| `docs/` | 網站 (GitHub Pages) |
+| `site/` · `docs/` | 16 種語言的網站、使用指南與工程部落格 (GitHub Pages) |
 
 ## 注意事項
 

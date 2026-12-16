@@ -23,7 +23,7 @@ SRC = os.path.join(ROOT, "site")
 DOCS = os.path.join(ROOT, "docs")
 I18N = os.path.join(SRC, "i18n")
 BASE = "https://froloth.github.io/GestureHub/"
-PAGES = ["index.html", "guide/index.html"]
+PAGES = ["index.html", "guide/index.html", "blog/index.html"]
 
 # 코드, 경로, html lang, og:locale, 그 언어로 쓴 이름, "언어"라는 낱말
 LANGS = [
@@ -412,7 +412,7 @@ def build_page(page, code, tr):
     url = BASE + lpath + page.replace("index.html", "")
     text = re.sub(r'(<link rel="canonical" href=")[^"]*"', rf'\g<1>{url}"', text)
     text = re.sub(r'(<meta property="og:url" content=")[^"]*"', rf'\g<1>{url}"', text)
-    text = re.sub(r'("@type": "SoftwareApplication", "name": "GestureHub",.*?"url": ")[^"]*"', rf'\g<1>{url}"', text, count=1)
+    text = re.sub(r'("@type": "(?:SoftwareApplication|Blog)", "name": [^,]+,.*?"url": ")[^"]*"', rf'\g<1>{url}"', text, count=1)
     alts = "".join(f'  <link rel="alternate" hreflang="{l[2]}" href="{BASE + l[1] + page.replace("index.html", "")}">\n' for l in LANGS)
     alts += f'  <link rel="alternate" hreflang="x-default" href="{BASE + page.replace("index.html", "")}">\n'
     text = text.replace("</head>", alts + "</head>", 1)
@@ -421,7 +421,7 @@ def build_page(page, code, tr):
     # 3) 언어 고르기
     text = text.replace('<div class="nav-cta">\n      ', '<div class="nav-cta">\n      ' + lang_menu(code, page, depth), 1)
     # 4) 그림·CSS·JS 경로
-    text = re.sub(r'((?:href|src)=")([^"]*)"', lambda m: m.group(1) + rel_asset(m.group(2), page_dir, out_dir) + '"', text)
+    text = re.sub(r'((?:href|src|srcset)=")([^"]*)"', lambda m: m.group(1) + rel_asset(m.group(2), page_dir, out_dir) + '"', text)
     write(os.path.join(DOCS, out_rel), text)
     return out_rel
 

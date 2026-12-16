@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>使用手冊 - GestureHub</title>
-  <meta name="description" content="GestureHub 使用手冊。依序介紹安裝與首次啟動、多指直接操控、硬體按鈕與摺疊裝置、情境錄製與測試、gesturectl 指令與 MCP 連接，以及疑難排解。">
+  <meta name="description" content="GestureHub 2.1 使用手冊。完整介紹整合模擬器中樞、10 指直接操控、iPhone Duo 3D 鉸鏈舞台、0% CPU 凍結與快照、Vision OCR、免代理網路模擬、Linux 與 Windows 遠端 Web 中樞及 MCP v2 自動化。">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -56,6 +56,7 @@
       <a href="../#features">功能</a>
       <a href="../#automation">自動化</a>
       <a href="./" aria-current="page">使用手冊</a>
+      <a href="../blog/">部落格</a>
       <a href="../#faq">常見問題</a>
     </nav>
     <div class="nav-cta">
@@ -91,9 +92,9 @@
     <header class="guide-hero">
       <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> 使用手冊</p>
       <h1>GestureHub 使用手冊</h1>
-      <p class="lead">從安裝、多指操控、摺疊裝置、情境測試，到 <code>gesturectl</code> 與 MCP 自動化，依序說明。也可以只挑需要的部分閱讀。</p>
+      <p class="lead">從安裝開始，依序介紹整合模擬器中樞、多指操控、iPhone Duo 3D 鉸鏈舞台、0% CPU 凍結、Vision OCR 與網路模擬，以及 Linux 與 Windows 遠端 Web 中樞和 MCP v2 自動化。</p>
       <ul class="hero-meta" aria-label="本手冊適用範圍">
-        <li>適用於 GestureHub 1.0.4</li>
+        <li>適用於 GestureHub 2.1.0</li>
         <li>macOS 26 或以上版本 · Apple Silicon</li>
         <li>免費 · GPL-3.0</li>
       </ul>
@@ -107,13 +108,14 @@
           <li><a href="#start">開始使用</a></li>
           <li><a href="#touch">畫面操控</a></li>
           <li><a href="#keyboard">文字輸入</a></li>
-          <li><a href="#device">按鈕、旋轉與裝置選單</a></li>
-          <li><a href="#foldable">摺疊裝置（iPhone Duo）</a></li>
+          <li><a href="#device">按鈕、旋轉與預設狀態</a></li>
+          <li><a href="#foldable">摺疊裝置（iPhone Duo · 3D）</a></li>
           <li><a href="#scenario">情境錄製與播放</a></li>
-          <li><a href="#testing">測試</a></li>
+          <li><a href="#testing">測試與輔助使用稽核</a></li>
           <li><a href="#shortcuts">鍵盤快速鍵</a></li>
           <li><a href="#cli">gesturectl 指令</a></li>
           <li><a href="#mcp">透過 MCP 連接 AI 代理程式</a></li>
+          <li><a href="#remote">Web 中樞與 Linux · Windows</a></li>
           <li><a href="#selftest">自我測試（GestureLab）</a></li>
           <li><a href="#settings">設定與主題</a></li>
           <li><a href="#trouble">疑難排解</a></li>
@@ -146,11 +148,11 @@
 
         <h3 id="first-run">首次啟動與選擇裝置</h3>
         <p>沒有已開機的模擬器時，畫面中央會顯示<span class="ui">請選擇要操控的模擬器</span>。已開機的裝置按<span class="ui">打開</span>，關機的 iPhone 或 iPad 按<span class="ui">開機</span>即可連接。</p>
-        <p>之後可在工具列左側的<strong>裝置選單</strong>切換裝置，位置和 Xcode 中選擇執行目標的地方相同。</p>
+        <p>之後可直接在左側的<strong>整合模擬器中樞側邊欄</strong><span class="nw">(<kbd class="kbd">⌃⌘S</kbd>)</span>或工具列的<strong>裝置選單</strong>切換裝置，也能將多台裝置分別以獨立視窗開啟<span class="nw">(<kbd class="kbd">⌘N</kbd>, <kbd class="kbd">⌥⌘N</kbd>)</span>並並排對齊<span class="nw">(<kbd class="kbd">⌥⌘T</kbd>)</span>。</p>
         <ul>
           <li><span class="ui">執行中</span>：已開機的裝置，選取後立即連接。</li>
           <li><span class="ui">開機並打開</span>：依裝置類別（iPhone、iPad、Apple Watch、Apple TV、Apple Vision）顯示關機中的裝置，選取後開機並連接。</li>
-          <li>可對目前的裝置執行<span class="ui">安裝並執行 GestureLab</span>、<span class="ui">禁止代理程式使用（受保護裝置）</span>、<span class="ui">關閉裝置</span>。</li>
+          <li>針對目前裝置一鍵執行<span class="ui">安裝並執行 GestureLab</span>、<span class="ui">禁止代理程式使用（受保護裝置）</span>、<span class="ui">CPU 0% 凍結與喚醒</span>，以及<span class="ui">重新啟動與關機</span>。</li>
           <li><span class="ui">重新整理列表</span><span class="nw">(<kbd class="kbd">⌘R</kbd>)</span>。新建或啟動模擬器時，列表會自動更新。</li>
         </ul>
 
@@ -164,18 +166,18 @@
         <h3 id="layout">畫面配置</h3>
         <figure>
           <picture>
-            <source media="(prefers-color-scheme: light)" srcset="../assets/screens/hero-light.jpg">
+            <source media="(prefers-color-scheme: light)" srcset="../../assets/screens/hero-light.jpg">
             <img src="../../assets/screens/hero-dark.jpg" width="1600" height="1091" loading="lazy" alt="GestureHub 主視窗。中間是 iPhone 畫面，左側是工具列，上方是提示列，下方是硬體按鈕控制列，右側是設定手勢的檢閱器。">
           </picture>
           <figcaption>以中間的裝置畫面為中心，四周是工具列、提示列、控制列與檢閱器。</figcaption>
         </figure>
         <ul>
-          <li><strong>左側工具列</strong>：顯示三種工具、拖移時觸控的手指數，以及已固定的手指數。</li>
-          <li><strong>上方提示列</strong>：告訴你目前按下的輔助鍵會產生什麼動作。不必死記，邊按邊學就好。</li>
+          <li><strong>左側模擬器中樞側邊欄</strong>：集中顯示所有模擬器的即時 RAM 與 CPU 總量、搜尋篩選器，以及各裝置的開機、凍結、重新啟動與關機按鈕。按 <kbd class="kbd">⌃⌘S</kbd> 可收合或展開。</li>
+          <li><strong>浮動工具面板與提示列</strong>：在畫布左側的浮動工具列選擇三種工具與手指數量，並從上方提示列確認目前按下的輔助鍵動作。</li>
           <li><strong>右上角座標</strong>：以點（pt）顯示游標位置，游標在邊緣上時會標示是哪一側邊緣。</li>
-          <li><strong>下方控制列</strong>：主畫面、鎖定、音量、旋轉等裝置按鈕。</li>
-          <li><strong>右側檢閱器</strong>：分為<span class="ui">手勢</span>、<span class="ui">情境</span>、<span class="ui">測試</span>、<span class="ui">裝置</span>標籤頁。用 <kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd> 切換標籤頁，用 <kbd class="kbd">⌥⌘I</kbd> 顯示或隱藏。</li>
-          <li><strong>工具列右側</strong>：有錄製、裝置邊框<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>、顯示手指<span class="nw">(<kbd class="kbd">⇧⌘T</kbd>)</span>與檢閱器按鈕。</li>
+          <li><strong>貼齊邊框的浮動操控列</strong>：以兩組按鈕貼附於裝置右側，提供主畫面、鎖定、音量、旋轉、還原預設狀態<span class="nw">(<kbd class="kbd">⌘0</kbd>)</span>、畫面錄影與截圖按鈕。</li>
+          <li><strong>右側 5 標籤頁檢閱器</strong>：在頂端即時遙測、凍結、快照與 Web 中樞標頭下方，分為<span class="ui">手勢</span>、<span class="ui">情境</span>、<span class="ui">測試</span>、<span class="ui">裝置</span>與<span class="ui">輔助使用</span> 5 個標籤頁。按 <kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘5</kbd> 切換標籤頁，按 <kbd class="kbd">⌥⌘I</kbd> 顯示或隱藏。</li>
+          <li><strong>常駐選單列與多視窗</strong>：從選單列圖示即時查看使用中的代理程式工作階段、佔用狀態、FIFO 佇列與交接請求，並控制多個模擬器視窗。</li>
         </ul>
         <p>隨時可以在<span class="ui">輔助說明 › GestureHub 操作方式</span><span class="nw">(<kbd class="kbd">⌘/</kbd>)</span>重新查看操作摘要。</p>
       </section>
@@ -266,12 +268,12 @@
         <p>若不想把按鍵輸入傳到裝置，請關閉<span class="ui">設定 › 一般 › 按一下畫面後，將 Mac 鍵盤輸入傳送到裝置</span>。</p>
       </section>
 
-      <!-- 4. 버튼·회전·기기 메뉴 -->
+      <!-- 4. 버튼·회전·기본 상태·기기 메뉴 -->
       <section id="device" aria-labelledby="device-title">
-        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>按鈕、旋轉與裝置選單</h2>
-        <p class="section-intro">硬體按鈕可從下方控制列、裝置邊框、檢閱器的「裝置」標籤頁，或選單列的<span class="ui">裝置</span>選單按下。</p>
+        <h2 id="device-title"><span class="num" aria-hidden="true">04</span>按鈕、旋轉、預設狀態與裝置選單</h2>
+        <p class="section-intro">硬體按鈕可從浮動操控列、裝置邊框、檢閱器的「裝置」標籤頁，或選單列的<span class="ui">裝置</span>選單中隨時按下。</p>
 
-        <h3 id="control-bar">下方控制列（iPhone、iPad）</h3>
+        <h3 id="control-bar">浮動操控列（iPhone · iPad）</h3>
         <div class="table-wrap" role="region" aria-label="控制列按鈕" tabindex="0">
           <table>
             <thead><tr><th scope="col">按鈕</th><th scope="col">快速鍵</th></tr></thead>
@@ -280,6 +282,7 @@
               <tr><th scope="row">鎖定</th><td><kbd class="kbd">⌘L</kbd></td></tr>
               <tr><th scope="row">調低音量 · 調高音量</th><td><kbd class="kbd">⇧⌘↓</kbd> · <kbd class="kbd">⇧⌘↑</kbd></td></tr>
               <tr><th scope="row">向左旋轉 · 向右旋轉</th><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td></tr>
+              <tr><th scope="row">還原預設狀態</th><td><kbd class="kbd">⌘0</kbd></td></tr>
               <tr><th scope="row">搖動</th><td><kbd class="kbd">⌃⌘Z</kbd></td></tr>
               <tr><th scope="row">顯示/隱藏螢幕鍵盤</th><td><kbd class="kbd">⌘K</kbd></td></tr>
               <tr><th scope="row">直接儲存截圖（桌面）</th><td><kbd class="kbd">⌘S</kbd></td></tr>
@@ -287,9 +290,12 @@
             </tbody>
           </table>
         </div>
-        <p>開啟裝置邊框<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>後，可直接按一下邊框側面的按鈕。按一下會按下音量、電源或動作按鈕，按住則為長按。若要把截圖存到剪貼板而非檔案，請選擇<span class="ui">裝置 › 拷貝截圖</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>。</p>
+        <p>開啟裝置邊框<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>後，可直接按一下邊框側面的按鈕。按一下可觸發音量、電源與動作按鈕，按住則為長按。若想將截圖複製到剪貼簿而非存成檔案，請選擇<span class="ui">裝置 › 拷貝截圖</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>。按下操控列的錄影按鈕，即可將模擬器畫面直接錄製為 MP4（HEVC）影片。</p>
 
-        <h3 id="device-tab">檢閱器的「裝置」標籤頁</h3>
+        <h3 id="reset-default">還原預設狀態（⌘0）</h3>
+        <p>當你將裝置旋轉到不同方向、縮放或旋轉 3D 視角、摺疊鉸鏈並固定手指後，若想立即回到初始狀態，請按下浮動操控列的<span class="ui">預設狀態</span>按鈕或按 <kbd class="kbd">⌘0</kbd>（<span class="ui">裝置 › 還原預設狀態</span>）。這會一次完成喚醒已凍結的模擬器、恢復直向、將摺疊裝置展開至 180°、重置 3D 相機視角與縮放，以及解除固定手指。</p>
+
+        <h3 id="device-tab">檢閱器「裝置」標籤頁與執行階段工具</h3>
         <figure>
           <img src="../../assets/screens/device.jpg" width="1600" height="1091" loading="lazy" alt="Catppuccin Latte 主題下打開檢閱器「裝置」標籤頁的畫面，可看到硬體按鈕方塊與主畫面、系統手勢方塊。">
           <figcaption>「裝置」標籤頁。依裝置類別以方塊顯示對應的按鈕與系統手勢。</figcaption>
@@ -297,9 +303,10 @@
         <ul>
           <li><span class="ui">硬體按鈕</span>：主畫面、鎖定（電源）、側邊、Siri、音量、Apple Pay。iPhone 上還有動作按鈕與相機控制。開啟<span class="ui">按住</span>後，按鈕會被按住 1.5 秒，可以檢查 Siri 或電源選單等動作。</li>
           <li><span class="ui">主畫面與系統手勢</span>：一鍵傳送回到主畫面、App 切換器、通知中心、控制中心、返回。</li>
-          <li><span class="ui">畫面與環境</span>：裝置方向、螢幕模式（淺色、深色）、文字大小、增加對比、搖動。</li>
+          <li><span class="ui">畫面、環境與生物辨識</span>：集中管理裝置方向、外觀模式（淺色/深色）、文字大小、增加對比、搖晃、固定狀態列為 9:41、Face ID / Touch ID 註冊/相符/不相符，以及 Apple Watch 配對。</li>
+          <li><span class="ui">凍結、快照、效能分析器與網路模擬</span>：直接執行 CPU 0% 即時凍結與喚醒、APFS 即時狀態快照儲存與還原、內部行程監視器與 Speedscope CPU 效能分析器、免代理 HTTP 回應與故障模擬，以及內建 Web 中樞分享連結。</li>
           <li><span class="ui">URL 與深層連結</span>：在裝置上打開 <code>https://…</code> 或 <code>myapp://…</code> 網址。</li>
-          <li><span class="ui">記錄</span>：累積至今傳送過的操作與結果。</li>
+          <li><span class="ui">3D 視圖檢閱</span>：<span class="ui">裝置 › 3D 視圖檢閱…</span><span class="nw">(<kbd class="kbd">⇧⌥⌘I</kbd>)</span>可在無需 macOS TCC 權限的情況下，將以除錯簽署的模擬器 App 之 UIKit 階層與 SwiftUI 圖形展開為 Metal 3D 場景，並安全地測試與還原 <code>alpha</code>、<code>hidden</code> 值。</li>
         </ul>
 
         <h3 id="rotation">旋轉</h3>
@@ -310,8 +317,8 @@
         <ul>
           <li>主畫面、鎖定、調高/調低音量、搖動</li>
           <li>顯示/隱藏螢幕鍵盤、用 Mac 鍵盤輸入/用螢幕鍵盤輸入、輸入語言</li>
-          <li>向左旋轉、向右旋轉、摺疊（僅限摺疊裝置）</li>
-          <li>儲存截圖（直接儲存）、截圖儲存為…、拷貝截圖</li>
+          <li>向左旋轉、向右旋轉、摺疊（摺疊裝置）、還原預設狀態<span class="nw">(<kbd class="kbd">⌘0</kbd>)</span></li>
+          <li>儲存截圖（立即儲存）、另存新檔…、拷貝截圖、3D 視圖檢閱…<span class="nw">(<kbd class="kbd">⇧⌥⌘I</kbd>)</span></li>
           <li>安裝並執行 GestureLab、加入裝置…、重新整理裝置列表</li>
         </ul>
 
@@ -336,8 +343,8 @@
 
       <!-- 5. 접는 기기 -->
       <section id="foldable" aria-labelledby="foldable-title">
-        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>摺疊裝置（iPhone Duo）</h2>
-        <p class="section-intro">打開像 iPhone Duo 這種有兩個螢幕的摺疊裝置時，控制列最前方會出現摺疊按鈕。移動鉸鏈時，GestureHub 會找到亮起的螢幕並顯示該螢幕。</p>
+        <h2 id="foldable-title"><span class="num" aria-hidden="true">05</span>摺疊裝置（iPhone Duo · 3D 鉸鏈舞台）</h2>
+        <p class="section-intro">開啟像 iPhone Duo 這類雙螢幕摺疊裝置時，頂端與檢閱器會同時提供摺疊姿態按鈕與 <strong>3D 鉸鏈舞台</strong>。移動鉸鏈時，GestureHub 會找出目前亮起的螢幕，並在 2D 與 3D 視圖中即時同步顯示。</p>
 
         <h3 id="fold-buttons">控制列的摺疊按鈕</h3>
         <div class="table-wrap" role="region" aria-label="摺疊狀態" tabindex="0">
@@ -352,9 +359,17 @@
         </div>
         <p>目前狀態的按鈕會以強調色顯示。同樣的動作也在<span class="ui">裝置 › 摺疊</span>選單中，此選單只有打開摺疊裝置時才會出現。</p>
 
+        <h3 id="fold-3d-stage">3D 鉸鏈舞台與雙螢幕截圖</h3>
+        <p>開啟裝置邊框或在檢閱器的鉸鏈卡片中開啟 <span class="ui">3D 鉸鏈</span>後，內外 Retina 頁框緩衝區會以 0.05ms 零複製即時貼圖至由 31 個骨骼驅動的可撓式 OLED 硬體 3D 模型上。</p>
+        <ul>
+          <li><strong>3D 畫面直接觸控與視角旋轉</strong>：在 3D 模型亮起的顯示器上按一下或拖移，會透過 3D 光線投射計算出精確的觸控座標並傳送。拖移螢幕外側空白處或按住 <kbd class="kbd">⌥</kbd> 拖移可環繞旋轉相機軌道，使用觸控式軌跡板雙指捏合或捲動即可縮放。</li>
+          <li><strong>重置視角與預設狀態</strong>：底部 3D 列的<span class="ui">重置視角</span>只會還原相機角度與縮放，而<span class="ui">預設狀態</span><span class="nw">(<kbd class="kbd">⌘0</kbd>)</span>則會一併重置鉸鏈 180° 展開、直向與相機視角。</li>
+          <li><strong>雙螢幕截圖</strong>：將外側封面螢幕與內側主螢幕並排合成為一張高解析度影像並儲存。</li>
+        </ul>
+
         <h3 id="hinge-angle">調整鉸鏈角度</h3>
         <p>按摺疊按鈕旁的角度按鈕（例如 <span class="ui">180°</span>），會打開<span class="ui">鉸鏈角度</span>彈出式視窗。以 5° 為單位在 0° 到 180° 之間移動滑桿，放開後鉸鏈就會轉到該角度。摺到 100° 以下時，外螢幕會亮起。</p>
-        <p>在檢閱器<span class="ui">裝置</span>標籤頁最上方的<span class="ui">摺疊</span>區塊，也能更改狀態與角度，並確認目前<span class="ui">亮起的螢幕</span>是外螢幕還是內螢幕。</p>
+        <p>在檢閱器最上方的<span class="ui">鉸鏈</span>卡片中，也能直接操作姿態、角度滑桿、3D 檢視、雙螢幕截圖與還原預設狀態，並確認目前<span class="ui">啟用中的螢幕</span>是外螢幕還是內螢幕。</p>
 
         <h3 id="lit-display">跟著亮起的螢幕切換畫面</h3>
         <p>移動鉸鏈時，裝置中的外螢幕與內螢幕會一個熄滅、一個亮起。GestureHub 會等轉場動畫結束，再把鏡像與輸入目標移到亮起的螢幕，並依該螢幕的預設方向重新旋轉。闔上時的外螢幕，和展開時的內螢幕一樣，都能傳送點一下、拖移與多指手勢。即使代理程式或命令列更改了鉸鏈，也會每 2 秒確認亮起的螢幕並跟著切換。</p>
@@ -366,7 +381,7 @@
         <ul>
           <li>情境：在<span class="ui">加入步驟 › 鉸鏈</span>選擇闔上、半展開或展開。僅在摺疊裝置上出現。</li>
           <li>命令列：<code>gesturectl hinge closed</code>、<code>book</code>、<code>open</code>、0~1 之間的數字，或 <code>90deg</code> 這類角度皆可。</li>
-          <li>MCP：對 <code>device_control</code> 工具傳入 <code>control: "hinge"</code> 與 <code>posture</code> 或 <code>value</code>。</li>
+          <li>MCP：在 <code>input</code> 工具的 <code>action: "control"</code> 中傳入 <code>control: "hinge"</code> 以及 <code>posture</code> 或 <code>value</code>。</li>
         </ul>
         <div class="terminal" role="group" aria-label="摺疊裝置指令範例">
           <div class="term-bar"><i></i><i></i><i></i><span>終端機</span></div>
@@ -422,10 +437,10 @@
         </ul>
       </section>
 
-      <!-- 7. 테스트 -->
+      <!-- 7. 테스트와 접근성 감사 -->
       <section id="testing" aria-labelledby="testing-title">
-        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>測試</h2>
-        <p class="section-intro">在檢閱器的<span class="ui">測試</span>標籤頁<span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span>以測試方式執行情境、輸出為 XCUITest 程式碼，以及執行猴子測試。</p>
+        <h2 id="testing-title"><span class="num" aria-hidden="true">07</span>測試與輔助使用稽核</h2>
+        <p class="section-intro">在檢閱器的<span class="ui">測試</span>標籤頁<span class="nw">(<kbd class="kbd">⌥⌘3</kbd>)</span>執行視覺回歸情境與猴子測試，並在<span class="ui">輔助使用</span>標籤頁<span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>即時執行 AX 樹與 Apple HIG 輔助使用稽核。</p>
         <figure>
           <img src="../../assets/screens/test.jpg" width="1600" height="1091" loading="lazy" alt="「測試」標籤頁。依序有情境測試、輸出 XCUITest、猴子測試、GestureLab 手勢驗證區塊。">
           <figcaption>「測試」標籤頁。由上而下依序為情境測試、輸出 XCUITest、猴子測試、GestureLab 手勢驗證。</figcaption>
@@ -448,6 +463,9 @@
 
         <h3 id="monkey">猴子測試</h3>
         <p>隨機傳送點一下、滑動、多指捏合等手勢，觀察 App 是否當機。設定 App 的 Bundle ID、手勢數（10~1000 次）與種子，然後按<span class="ui">開始猴子測試</span>。使用相同種子會重現相同順序。App 當機時可打開<span class="ui">當機記錄</span>，並把截至當時的手勢直接載入為<span class="ui">重現情境</span>。</p>
+
+        <h3 id="ax-audit-tab">輔助使用（AX）檢閱器與自動 HIG 稽核（⌥⌘5）</h3>
+        <p>檢閱器的<span class="ui">輔助使用</span>標籤頁<span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>與 <code>gesturectl ax audit</code> 會讀取目前畫面的輔助使用元素樹，並在畫面上疊加顯示選取框。你可以按一下元素直接傳送點擊或遞增/遞減動作，或自動檢查未達 44×44pt 最小觸控區域、缺少輔助使用標籤、重複標籤與畫面外裁切等問題，產出 0~100 分的品質分數與修正指南。</p>
       </section>
 
       <!-- 8. 키보드 단축키 -->
@@ -483,9 +501,11 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">切換用 Mac 鍵盤輸入 · 用螢幕鍵盤輸入</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">向左旋轉 · 向右旋轉</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">闔上 · 半展開 · 展開（摺疊裝置）</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">還原預設狀態（重置旋轉、鉸鏈、3D 視角、固定手指與凍結狀態）</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">直接儲存截圖（macOS 截圖儲存位置，預設為桌面）</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">截圖儲存為</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">拷貝截圖</td></tr>
+              <tr><td><kbd class="kbd">⇧⌥⌘I</kbd></td><td class="wrap">開啟 3D 視圖檢閱視窗（除錯簽署的 App）</td></tr>
               <tr><td><kbd class="kbd">⇧⌘N</kbd></td><td class="wrap">加入裝置</td></tr>
               <tr><td><kbd class="kbd">⌘R</kbd></td><td class="wrap">重新整理裝置列表</td></tr>
             </tbody>
@@ -497,8 +517,11 @@
             <caption>顯示方式與視窗</caption>
             <thead><tr><th scope="col">快速鍵</th><th scope="col">動作</th></tr></thead>
             <tbody>
+              <tr><td><kbd class="kbd">⌃⌘S</kbd></td><td class="wrap">顯示或隱藏模擬器中樞側邊欄</td></tr>
               <tr><td><kbd class="kbd">⌥⌘I</kbd></td><td class="wrap">顯示/隱藏檢閱器</td></tr>
-              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘4</kbd></td><td class="wrap">檢閱器的「手勢」、「情境」、「測試」、「裝置」標籤頁</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘1</kbd>~<kbd class="kbd">⌥⌘5</kbd></td><td class="wrap">檢閱器的手勢 · 情境 · 測試 · 裝置 · 輔助使用標籤頁</td></tr>
+              <tr><td><kbd class="kbd">⌘N</kbd> · <kbd class="kbd">⌥⌘N</kbd></td><td class="wrap">新增模擬器視窗 · 開啟所有已開機裝置</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘T</kbd></td><td class="wrap">將已開啟的模擬器視窗並排對齊</td></tr>
               <tr><td><kbd class="kbd">⇧⌘F</kbd></td><td class="wrap">顯示裝置邊框</td></tr>
               <tr><td><kbd class="kbd">⇧⌘T</kbd></td><td class="wrap">顯示手指位置</td></tr>
               <tr><td><kbd class="kbd">⌘,</kbd></td><td class="wrap">設定</td></tr>
@@ -562,6 +585,43 @@
 <span class="p">$</span> gesturectl screenshot screen.png</code></pre>
         </div>
 
+        <h3 id="cli-turbo">極速執行階段 · Vision OCR · 免代理網路模擬 · 效能分析器 · 快照</h3>
+        <p>GestureHub 2.1 內建適用於模擬器生命週期管理、效能分析與網路故障測試的極速執行階段指令。</p>
+        <div class="terminal" role="group" aria-label="極速執行階段指令範例">
+          <div class="term-bar"><i></i><i></i><i></i><span>終端機</span></div>
+<pre tabindex="0"><code><span class="c"># CPU 0% 即時凍結（&lt;10ms 喚醒）與即時遙測、基準測試</span>
+<span class="p">$</span> gesturectl freeze
+<span class="p">$</span> gesturectl thaw
+<span class="p">$</span> gesturectl telemetry --json
+<span class="p">$</span> gesturectl benchmark --samples 5 --freeze-test
+
+<span class="c"># 0.26 秒 Vision OCR 畫面文字擷取與即時點擊 · HIG 輔助使用稽核</span>
+<span class="p">$</span> gesturectl ocr
+<span class="p">$</span> gesturectl ocr tap "繼續"
+<span class="p">$</span> gesturectl ax audit --json
+
+<span class="c"># 免代理、免憑證的程序內 URLSession 網路擷取與故障模擬</span>
+<span class="p">$</span> gesturectl net capture com.example.App on --relaunch
+<span class="p">$</span> gesturectl net mock-add "/api/checkout" --status 503 --latency 500
+<span class="p">$</span> gesturectl net mock-add "/api/feed" --fail offline
+<span class="p">$</span> gesturectl net log --app com.example.App
+
+<span class="c"># 內部行程樹與相容於 Speedscope 的 CPU 取樣效能分析器</span>
+<span class="p">$</span> gesturectl ps --sort cpu
+<span class="p">$</span> gesturectl profile com.example.App --secs 5 --format speedscope --out trace.json
+
+<span class="c"># APFS Copy-on-Write 即時狀態快照 · Mach-O LC_UUID 超高速安裝快取</span>
+<span class="p">$</span> gesturectl saved save clean-auth --replace
+<span class="p">$</span> gesturectl saved restore clean-auth --boot
+<span class="p">$</span> gesturectl app-cache install Build/MyApp.app --if-changed
+
+<span class="c"># 生物辨識 · Apple Watch 配對 · 環境批次設定 · 像素比對</span>
+<span class="p">$</span> gesturectl biometric match --kind face
+<span class="p">$</span> gesturectl pair list
+<span class="p">$</span> gesturectl env --appearance dark --language ko-KR --timezone Asia/Seoul
+<span class="p">$</span> gesturectl compare --baseline home.png --diff diff.png</code></pre>
+        </div>
+
         <h3 id="cli-tests">情境與 CI</h3>
         <div class="terminal" role="group" aria-label="情境指令範例">
           <div class="term-bar"><i></i><i></i><i></i><span>終端機</span></div>
@@ -596,6 +656,7 @@
 <span class="p">$</span> gesturectl caps --json
 <span class="p">$</span> gesturectl photos photo1.jpg photo2.jpg
 <span class="p">$</span> gesturectl budget --json
+<span class="p">$</span> gesturectl sessions --json
 <span class="p">$</span> gesturectl webinspector list
 <span class="p">$</span> gesturectl sensor-replay com.example.App timeline.json
 <span class="p">$</span> gesturectl physical list</code></pre>
@@ -637,7 +698,7 @@
 
         <h3 id="mcp-tools">8 個 MCP v2 領域工具</h3>
         <dl class="defs">
-          <dt><code>device</code></dt><dd>裝置列表、租用、歸還與狀態、主機開機預算（<code>budget</code>）、協作交接（<code>handoff_request</code>·<code>handoff_decline</code>·<code>handoff_release</code>·<code>notices</code>）、螢幕與功能查詢（<code>displays</code>·<code>caps</code>）</dd>
+          <dt><code>device</code></dt><dd>裝置列表、租用、歸還與狀態，使用中工作階段與 FIFO 佇列（<code>sessions</code>），主機開機預算（<code>budget</code>），協作交接（<code>handoff_request</code> · <code>handoff_decline</code> · <code>handoff_release</code> · <code>notices</code>），螢幕與功能查詢（<code>displays</code> · <code>caps</code>）</dd>
           <dt><code>gesture</code></dt><dd>觸控與多點觸控（<code>tap</code>·<code>long_press</code>·<code>drag</code>·<code>swipe</code>·<code>pinch</code>·<code>rotate</code>·<code>edge_swipe</code>·<code>touch</code>）、AX 目標點擊（<code>target</code>）、Vision Pro 注視、捏合與視角</dd>
           <dt><code>input</code></dt><dd>硬體按鈕、裝置控制（iPhone Duo 即時鉸鏈角度、Watch 錶冠、TV 遙控器）、文字與鍵盤語言、裝置旋轉</dd>
           <dt><code>inspect</code></dt><dd>1x JPEG 截圖（可選編號導引線與格線）、AX 樹與差異（<code>describe</code>）、元素等待與操作（<code>wait</code>·<code>ax_action</code>）、App 日誌與主控台（<code>logs</code>）</dd>
@@ -668,9 +729,43 @@
         </div>
       </section>
 
-      <!-- 11. 자체 시험 -->
+      <!-- 11. 웹 허브와 Linux·Windows 원격 제어 -->
+      <section id="remote" aria-labelledby="remote-title">
+        <h2 id="remote-title"><span class="num" aria-hidden="true">11</span>Web 中樞與 Linux · Windows 遠端控制</h2>
+        <p class="section-intro">雖然 iOS 模擬器執行於 macOS 上，但透過 GestureHub 內建的 <strong>Web 中樞</strong>（<code>GestureWebHub</code>）與 <code>gesturectl-remote</code>，無需虛擬機，也能從 Linux、Windows、WSL、Docker 容器與平板瀏覽器即時檢視並操控模擬器。</p>
+
+        <h3 id="web-hub-start">開啟 Web 中樞與限時分享連結</h3>
+        <p>開啟檢閱器頂端的 <span class="ui">Web 中樞</span>開關，或在終端機執行 <code>gesturectl serve</code>。預設綁定本機迴路（<code>127.0.0.1:8080</code>），若要讓同一網路下的其他裝置連線，請指定 <code>--lan</code> 與權杖。也可立即核發 30 分鐘到期的唯讀或可直接操控分享連結。</p>
+        <div class="terminal" role="group" aria-label="啟動 Web 中樞範例">
+          <div class="term-bar"><i></i><i></i><i></i><span>Mac 主機</span></div>
+<pre tabindex="0"><code><span class="c"># 啟動區域網路 Web 中樞（瀏覽器串流 + REST API + /api/mcp）</span>
+<span class="p">$</span> gesturectl serve start --port 8080 --lan --token my-team-secret
+
+<span class="c"># 為指定模擬器核發 30 分鐘到期的可操控分享連結</span>
+<span class="p">$</span> gesturectl serve link --control --ttl 30m</code></pre>
+        </div>
+
+        <h3 id="remote-cli">在 Linux · Windows 上使用 CLI 與 MCP</h3>
+        <p>只要複製儲存庫中的 <code>scripts/gesturectl-remote</code>（僅使用 Python 3.9 標準函式庫，無需外部套件）與 Windows 包裝指令碼 <code>scripts/gesturectl-remote.cmd</code>，就能在 Linux 與 Windows 終端機中像使用本機 <code>gesturectl</code> 一樣操控模擬器，並透過 <code>gesturectl-remote mcp</code> 為遠端 AI 代理程式直接連接 stdio MCP 伺服器。</p>
+        <div class="terminal" role="group" aria-label="Linux 與 Windows 遠端指令範例">
+          <div class="term-bar"><i></i><i></i><i></i><span>Linux · Windows · WSL</span></div>
+<pre tabindex="0"><code><span class="p">$</span> export GESTUREHUB_URL="http://mac-studio.local:8080"
+<span class="p">$</span> export GESTUREHUB_TOKEN="my-team-secret"
+
+<span class="c"># 裝置列表 · 多點觸控 · Vision OCR 點擊 · 免代理網路模擬</span>
+<span class="p">$</span> gesturectl-remote list
+<span class="p">$</span> gesturectl-remote tap 0.5 0.5 --fingers 2
+<span class="p">$</span> gesturectl-remote ocr tap "Sign In"
+<span class="p">$</span> gesturectl-remote net mock-add "/api/orders" --status 503
+
+<span class="c"># 將遠端 MCP v2 連接至執行於 Linux/Windows 上的 Claude Code · Codex</span>
+<span class="p">$</span> gesturectl-remote --owner linux-agent mcp</code></pre>
+        </div>
+      </section>
+
+      <!-- 12. 자체 시험 -->
       <section id="selftest" aria-labelledby="selftest-title">
-        <h2 id="selftest-title"><span class="num" aria-hidden="true">11</span>自我測試（GestureLab）</h2>
+        <h2 id="selftest-title"><span class="num" aria-hidden="true">12</span>自我測試（GestureLab）</h2>
         <p class="section-intro">GestureLab 是內建於 GestureHub 的驗證用 iOS App。它會傳送標準手勢，並判定 App 的 UIKit 辨識器是否如預期辨識。可用來確認在目前的 Xcode 與執行階段中，多點觸控是否正確送達。</p>
         <h3 id="selftest-app">在 App 中</h3>
         <ol class="step-list">
@@ -694,21 +789,21 @@
         <p>每個項目會印出 <code>PASS</code> 或 <code>FAIL</code>，只要有一項失敗，就會以結束代碼 1 結束。</p>
       </section>
 
-      <!-- 12. 설정과 테마 -->
+      <!-- 13. 설정과 테마 -->
       <section id="settings" aria-labelledby="settings-title">
-        <h2 id="settings-title"><span class="num" aria-hidden="true">12</span>設定與主題</h2>
+        <h2 id="settings-title"><span class="num" aria-hidden="true">13</span>設定與主題</h2>
         <p class="section-intro">用 <kbd class="kbd">⌘,</kbd> 打開設定，有<span class="ui">一般</span>、<span class="ui">主題</span>、<span class="ui">進階</span>標籤頁。</p>
         <dl class="defs">
-          <dt>一般</dt><dd>顯示裝置邊框、顯示觸控的手指與拖尾、隨 App 方向自動旋轉鏡像、多指間距、邊緣系統手勢、傳送 Mac 鍵盤輸入</dd>
-          <dt>主題</dt><dd>系統、淺色、深色，以及 12 種開發工具配色（Catppuccin、Dracula、GitHub、Gruvbox、Nord、One Dark、Solarized、Tokyo Night）。開啟透明度後，桌面會從裝置後方的畫布透出。若開啟了「輔助使用」中的「減少透明度」，則會以不透明方式繪製。</dd>
+          <dt>一般</dt><dd>App 語言（16 種語言）、代理程式租用時自動開啟模擬器視窗、顯示裝置邊框、觸控手指指示與軌跡、依 App 方向自動旋轉鏡像、多指間距、系統邊緣手勢、傳遞 Mac 鍵盤輸入</dd>
+          <dt>主題與透明度</dt><dd>系統、淺色、深色與 12 款開發工具配色（Catppuccin、Dracula、GitHub、Gruvbox、Nord、One Dark、Solarized、Tokyo Night）。可在<span class="ui">檢視 › 透明度</span>與主題設定中，分別選擇左側側邊欄的視窗背景透視（跟隨系統設定、開啟、關閉）與裝置後方的畫布透明度。</dd>
           <dt>進階</dt><dd>目前使用的 Xcode Developer 目錄、裝置邊框位置、<code>gesturectl</code> 位置</dd>
         </dl>
         <p>在<span class="ui">檢視 › 主題</span>中可快速切換主題。在<span class="ui">瀏覽主題</span>中可將公開儲存庫 <a href="https://github.com/Froloth/gesturehub-themes">gesturehub-themes</a> 的主題下載到 App 中，也可以把 <code>.ghtheme</code> 檔案拖到設定視窗，或在 Finder 中打開來匯入。</p>
       </section>
 
-      <!-- 13. 문제 해결 -->
+      <!-- 14. 문제 해결 -->
       <section id="trouble" aria-labelledby="trouble-title">
-        <h2 id="trouble-title"><span class="num" aria-hidden="true">13</span>疑難排解</h2>
+        <h2 id="trouble-title"><span class="num" aria-hidden="true">14</span>疑難排解</h2>
 
         <h3 id="t-connect">出現「無法連線到 CoreSimulator」</h3>
         <p>這表示找不到 Xcode。GestureHub 會依序尋找環境變數 <code>DEVELOPER_DIR</code>、<code>xcode-select -p</code> 指向的 Xcode，兩者都沒有時使用 <code>/Applications/Xcode.app</code>。如果只選取了 Command Line Tools，請改選 Xcode。目前使用的路徑可在<span class="ui">設定 › 進階</span>中確認。</p>
@@ -724,6 +819,7 @@
         <h3 id="t-blocked">按畫面沒有反應</h3>
         <ul>
           <li>畫面上方顯示「<span class="ui">名稱 使用中</span>」時，表示代理程式正在租用該裝置。請等它結束，或按<span class="ui">接管</span>。</li>
+          <li>若模擬器處於 CPU 0% 凍結狀態，請透過檢閱器頂端的<span class="ui">喚醒</span>、<kbd class="kbd">⌘0</kbd> 或 <code>gesturectl thaw</code> 立即喚醒。</li>
           <li>手勢或情境執行中時，直接操控會被擋住。按 <kbd class="kbd">⌘.</kbd> 停止。</li>
           <li><span class="ui">放置手指</span>工具不會傳送觸控。請切換為<span class="ui">直接觸控</span>工具。</li>
         </ul>
@@ -754,9 +850,9 @@
         <p>GestureHub 使用 Xcode 的非公開框架。Xcode 大幅變動時，部分功能可能會停止運作，屆時會告訴你哪些功能無法使用。三指以上的訊息格式已在 iOS 27.0 執行階段上驗證。若問題持續，請在 <a href="https://github.com/Froloth/GestureHub/issues">GitHub issue</a> 中附上 Xcode 版本、執行階段與裝置類型回報。</p>
       </section>
 
-      <!-- 14. 개인정보·라이선스 -->
+      <!-- 15. 개인정보·라이선스 -->
       <section id="privacy" aria-labelledby="privacy-title">
-        <h2 id="privacy-title"><span class="num" aria-hidden="true">14</span>隱私權、授權與團隊介紹</h2>
+        <h2 id="privacy-title"><span class="num" aria-hidden="true">15</span>隱私權、授權與組織介紹</h2>
         <h3 id="about-froloth">關於 Froloth</h3>
         <p><a href="https://github.com/Froloth">Froloth</a> 是由兩位充滿熱忱的 iOS 開發者共同創立的開源組織。我們致力於思考、打造並分享更好的開發環境與工具，也積極探索與開發以 AI 代理程式為基礎的平台與自動化工作流程。</p>
         <h3 id="privacy-data">隱私權</h3>
@@ -785,6 +881,7 @@
       <p>Froloth · GPL-3.0 (SensorReplay SDK: MIT) · Apple、Xcode、iPhone、Vision Pro 是 Apple Inc. 的商標。GestureHub 與 Apple 無關。</p>
       <nav aria-label="頁尾連結">
         <a href="../">首頁</a>
+        <a href="../blog/">部落格</a>
         <a href="https://github.com/Froloth">Froloth</a>
         <a href="https://github.com/Froloth/GestureHub">GitHub</a>
         <a href="https://github.com/Froloth/GestureHub/issues">Issue</a>

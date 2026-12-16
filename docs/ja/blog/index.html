@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ブログ - GestureHub エンジニアリング &amp; リリースノート</title>
+  <meta name="description" content="GestureHub エンジニアリングブログとリリースノート。統合シミュレータハブ、0% CPUフリーズ、V68 3D折りたたみステージ、0.26秒のVision OCR、プロキシ不要のネットワークモック、Linux・Windows向けリモートWebハブ、MCP v2アーキテクチャを解説します。">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
+  <meta property="og:title" content="GestureHub エンジニアリングブログ">
+  <meta property="og:description" content="iOSシミュレータの限界を超えたGestureHub 2.1の技術ノートとリリース記録。">
+  <meta property="og:image" content="https://froloth.github.io/GestureHub/assets/og.jpg">
+  <meta property="og:type" content="blog">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://froloth.github.io/GestureHub/ja/blog/">
+  <meta property="og:url" content="https://froloth.github.io/GestureHub/ja/blog/">
+  <meta property="og:site_name" content="GestureHub">
+  <meta property="og:locale" content="ja_JP">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Blog", "name": "GestureHub エンジニアリングブログ", "url": "https://froloth.github.io/GestureHub/ja/blog/", "description": "GestureHubのリリースノートと、iOSシミュレータのマルチタッチ・3D折りたたみ・0% CPUランタイム・MCP v2に関するエンジニアリング記録。", "inLanguage": "ja", "publisher": {"@type": "Organization", "name": "Froloth", "url": "https://github.com/Froloth"}}</script>
+  <link rel="icon" href="../../assets/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="../../assets/icon-256.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../../styles.css?v=a9532896">
+  <link rel="stylesheet" href="../../guide/guide.css?v=fb263f51">
+  <link rel="alternate" hreflang="en" href="https://froloth.github.io/GestureHub/blog/">
+  <link rel="alternate" hreflang="ko" href="https://froloth.github.io/GestureHub/ko/blog/">
+  <link rel="alternate" hreflang="ja" href="https://froloth.github.io/GestureHub/ja/blog/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://froloth.github.io/GestureHub/zh-hans/blog/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://froloth.github.io/GestureHub/zh-hant/blog/">
+  <link rel="alternate" hreflang="ar" href="https://froloth.github.io/GestureHub/ar/blog/">
+  <link rel="alternate" hreflang="de" href="https://froloth.github.io/GestureHub/de/blog/">
+  <link rel="alternate" hreflang="fr" href="https://froloth.github.io/GestureHub/fr/blog/">
+  <link rel="alternate" hreflang="es" href="https://froloth.github.io/GestureHub/es/blog/">
+  <link rel="alternate" hreflang="it" href="https://froloth.github.io/GestureHub/it/blog/">
+  <link rel="alternate" hreflang="pt" href="https://froloth.github.io/GestureHub/pt/blog/">
+  <link rel="alternate" hreflang="nl" href="https://froloth.github.io/GestureHub/nl/blog/">
+  <link rel="alternate" hreflang="pl" href="https://froloth.github.io/GestureHub/pl/blog/">
+  <link rel="alternate" hreflang="ru" href="https://froloth.github.io/GestureHub/ru/blog/">
+  <link rel="alternate" hreflang="uk" href="https://froloth.github.io/GestureHub/uk/blog/">
+  <link rel="alternate" hreflang="sv" href="https://froloth.github.io/GestureHub/sv/blog/">
+  <link rel="alternate" hreflang="x-default" href="https://froloth.github.io/GestureHub/blog/">
+</head>
+<body class="guide-page">
+  <a class="skip-link" href="#content">本文へスキップ</a>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="../" aria-label="GestureHubホームへ">
+      <img src="../../assets/icon-64.png" alt="" width="28" height="28">
+      <span>GestureHub</span>
+    </a>
+    <nav class="links" aria-label="メインメニュー">
+      <a href="../">ホーム</a>
+      <a href="../#features">機能</a>
+      <a href="../#automation">自動化</a>
+      <a href="../guide/">ユーザガイド</a>
+      <a href="./" aria-current="page">ブログ</a>
+      <a href="../#faq">よくある質問</a>
+    </nav>
+    <div class="nav-cta">
+      <details class="lang-menu">
+        <summary aria-label="言語: 日本語"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Zm0 0c2.4 2.5 3.6 5.6 3.6 9.25S14.4 18.75 12 21.25M12 2.75C9.6 5.25 8.4 8.35 8.4 12s1.2 6.75 3.6 9.25M3.2 9h17.6M3.2 15h17.6"/></svg><span>日本語</span></summary>
+        <ul>
+          <li><a href="../../blog/" hreflang="en" lang="en">English</a></li>
+          <li><a href="../../ko/blog/" hreflang="ko" lang="ko">한국어</a></li>
+          <li><a href="../../ja/blog/" hreflang="ja" lang="ja" aria-current="true">日本語</a></li>
+          <li><a href="../../zh-hans/blog/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+          <li><a href="../../zh-hant/blog/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a></li>
+          <li><a href="../../ar/blog/" hreflang="ar" lang="ar">العربية</a></li>
+          <li><a href="../../de/blog/" hreflang="de" lang="de">Deutsch</a></li>
+          <li><a href="../../fr/blog/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="../../es/blog/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="../../it/blog/" hreflang="it" lang="it">Italiano</a></li>
+          <li><a href="../../pt/blog/" hreflang="pt" lang="pt">Português</a></li>
+          <li><a href="../../nl/blog/" hreflang="nl" lang="nl">Nederlands</a></li>
+          <li><a href="../../pl/blog/" hreflang="pl" lang="pl">Polski</a></li>
+          <li><a href="../../ru/blog/" hreflang="ru" lang="ru">Русский</a></li>
+          <li><a href="../../uk/blog/" hreflang="uk" lang="uk">Українська</a></li>
+          <li><a href="../../sv/blog/" hreflang="sv" lang="sv">Svenska</a></li>
+        </ul>
+      </details>
+      <a class="icon-link" href="https://github.com/Froloth/GestureHub" aria-label="GitHubリポジトリ">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.3-1.69-1.3-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+      <a class="btn btn-small" href="../#download">ダウンロード</a>
+    </div>
+  </header>
+
+  <main id="top" class="guide-shell">
+    <header class="guide-hero">
+      <p class="crumbs"><a href="../">GestureHub</a> <span aria-hidden="true">/</span> ブログ</p>
+      <h1>エンジニアリング &amp; リリースブログ</h1>
+      <p class="lead">GestureHubの開発で解決したシミュレータカーネルやグラフィックスの課題、マルチエージェント設計、メジャーバージョンのリリースノートを記録しています。</p>
+      <ul class="hero-meta" aria-label="ブログのトピック">
+        <li>リリースノート</li>
+        <li>CoreSimulator · SceneKit · Vision</li>
+        <li>MCP v2 &amp; クロスプラットフォーム自動化</li>
+      </ul>
+    </header>
+
+    <details class="toc" id="toc" open>
+      <summary>記事一覧 <span class="toc-current" aria-hidden="true"></span></summary>
+      <nav aria-label="目次">
+        <p class="toc-title">記事一覧</p>
+        <ol>
+          <li><a href="#release-2-1">GestureHub 2.1 リリースノート</a></li>
+          <li><a href="#foldable-3d">3D折りたたみステージとゼロコピー画面</a></li>
+          <li><a href="#turbo-pro">0.26秒OCRとプロキシ不要ネットモック</a></li>
+          <li><a href="#foundation-1-0">10本指入力とMCP v2の設計</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <article class="doc" id="content" tabindex="-1">
+
+      <!-- 글 1: GestureHub 2.1 릴리스 노트 -->
+      <section id="release-2-1" aria-labelledby="release-2-1-title">
+        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.1 - 統合シミュレータハブ、0% CPUフリーズ、そしてLinux・Windowsリモート制御</h2>
+        <p class="section-intro">単にタッチを代行送信する補助ツールを超え、複数のシミュレータとAIエージェント、リモートのチームメンバーがひとつのワークスペースで最速に連携する<strong>統合シミュレータハブ</strong>へと生まれ変わりました。</p>
+
+        <h3 id="hub-ui">ネイティブ3カラムLiquid Glassハブとデフォルト状態への復帰（⌘0）</h3>
+        <p>複数のシミュレータを立ち上げて開発するとき最も煩雑なのは、どのデバイスがどれだけメモリを使っているか、誰が占有中かを把握してウインドウを整理することです。GestureHub 2.1では、macOS 26ネイティブの<code>NavigationSplitView</code>に基づく3カラムワークスペースを導入しました。</p>
+        <ul>
+          <li><strong>左シミュレータハブサイドバー</strong>: 起動中および停止中デバイスのリアルタイムメモリ・CPU合計を表示し、検索とワンクリックでの起動・フリーズ・再起動・終了に対応します。左サイドバーのウインドウ背景の透過と中央キャンバスの透明度を個別に設定できます。</li>
+          <li><strong>ベゼル密着型2段フローティング操作ドックと5タブインスペクタ</strong>: デバイスの右横にぴったり寄り添うフローティングドックで視線移動を減らし、インスペクタにはリアルタイムの<strong>アクセシビリティ（AX）</strong>タブ<span class="nw">（<kbd class="kbd">⌥⌘5</kbd>）</span>を追加しました。</li>
+          <li><strong>デフォルト状態に戻す（<kbd class="kbd">⌘0</kbd>）</strong>: 横向き回転、折りたたんだヒンジ角度、拡大した3Dカメラ視点、固定したままの指、フリーズ中のプロセスまで、ボタンひとつで即座にクリーンな初期状態へ戻します。</li>
+        </ul>
+
+        <h3 id="zero-cpu-freeze">CPU 0.0%即時フリーズ、APFSスナップショット、5msバイナリキャッシュ</h3>
+        <p>起動したシミュレータを5台開いておくだけでも、バックグラウンドデーモンがホストのCPUとバッテリーを絶えず消費します。かといって毎回シャットダウンすると、次の起動に数十秒かかります。</p>
+        <div class="mini-grid">
+          <div>
+            <h4>0.0% CPUフリーズ（&lt;10ms）</h4>
+            <p>シミュレータの<code>launchd_sim</code>プロセスツリーへ<code>SIGSTOP</code>/<code>SIGCONT</code>をアトミックに送り、メモリに保持したままCPU使用率を0.0%に抑え、10ms以内に即座に復帰させます。</p>
+          </div>
+          <div>
+            <h4>APFS CoW即時スナップショット</h4>
+            <p><code>gesturectl saved save</code>はAPFS Copy-on-Writeクローンにより、数ギガバイトに及ぶログイン・オンボーディング完了後の状態を余分なディスクコピーなしで即座に保存・復元します。</p>
+          </div>
+          <div>
+            <h4>Mach-O LC_UUIDキャッシュ</h4>
+            <p><code>gesturectl app-cache</code>は<code>.app</code>バンドルと動的フレームワークの<code>LC_UUID</code>指紋を5ms以内に照合し、変更されたバイナリだけを再インストールします。</p>
+          </div>
+        </div>
+
+        <h3 id="cross-platform-web">仮想マシンなしでLinux · Windows · ブラウザからそのまま操作</h3>
+        <p>バックエンド開発者やQAエンジニア、あるいはLinuxコンテナ内で動くCI・AIエージェントは、Macを持っていなかったりローカルGUIを開けなかったりすることが少なくありません。Macホストで<code>gesturectl serve --lan</code>を起動するだけで、内蔵の<strong>Webハブ</strong>（<code>GestureWebHub</code>）が稼働します。</p>
+        <ul>
+          <li>デスクトップ・タブレットのあらゆるWebブラウザでゼロコピーJPEGストリームを見ながら、マルチタッチ、ヒンジ角度、ハードウェアボタン、テキスト入力をリアルタイムに操作できます。</li>
+          <li>30分後に自動失効する閲覧専用または操作権限付きの共有リンクを1行で発行し、チームメンバーに渡せます。</li>
+          <li>外部パッケージを一切必要としない<code>scripts/gesturectl-remote</code>（POSIXおよびWindows <code>.cmd</code>）がリモートCLIコマンドとHTTP <code>/api/mcp</code> stdioブリッジの両方を提供し、LinuxやWindowsでも同じ自動化パイプラインを実行できます。</li>
+        </ul>
+      </section>
+
+      <!-- 글 2: V68 3D 폴더블 스테이지 -->
+      <section id="foldable-3d" aria-labelledby="foldable-3d-title">
+        <h2 id="foldable-3d-title"><span class="num" aria-hidden="true">グラフィックス</span>iPhone Duo 3D折りたたみステージ - 31ボーンスケルトンと0.05msゼロコピー画面</h2>
+        <p class="section-intro">折りたたみデバイスのユーザ体験は、2つの平面矩形だけでは十分に検証できません。0°から180°まで折れ曲がる実際の3Dデバイスモデルの上に生きた2枚のRetina画面を載せるために解決した、3つのグラフィックス課題を解説します。</p>
+
+        <h3 id="shader-zfight">1.1マイクロメートルのZファイティングと多層サファイアレンズの復元</h3>
+        <p>Xcodeのデバイスクロームアセットに含まれる折りたたみ3Dモデル（<code>V68.usdz</code>）はRealityKit専用のカスタムマテリアルグラフを前提に作られており、SceneKitでそのまま開くと背面カメラアイランド周辺に格子状のちらつき（Zファイティング）が生じ、レンズカバーが不透明なグレーで塞がってしまいます。</p>
+        <p>バイナリジオメトリとテクスチャチャンネルを分解して原因を特定しました。背面ガラスとカメラプラトーのオーバーレイメッシュが法線方向にわずか<strong>1.1 µm</strong>の間隔で重なっており、アルファマスクがPNGのAチャンネルではなく<strong>単一のRチャンネル</strong>に格納されていました。GestureHubはRチャンネルを<code>transparency</code>プロパティの<code>.rgbZero</code>モードにマッピングして滑らかなエッジ減衰を復元し、多層レンズガラスに物理ベースのサファイア屈折・反射（<code>fresnelExponent</code>、<code>writesToDepthBuffer = false</code>）を適用したうえで、スキニング直後に頂点法線方向へ微小オフセットを与えるジオメトリシェーダ修飾子により、あらゆるズーム倍率でZファイティングを完全に解消しました。</p>
+
+        <h3 id="planar-uv-skinner">SCNSkinnerを保持した平面UV再構成と0.047msフレームバッファラッピング</h3>
+        <p>2つ目の難題は画面メッシュでした。元のUSDZの内側・外側ディスプレイメッシュは画面テクスチャ用の<code>[0..1]×[0..1]</code>平面UVではなく放射状のビネットマスクUVを持っており、SceneKitの<code>SCNMaterialProperty.contents</code>に生の<code>IOSurfaceRef</code>を直接渡すと暗黙に無視されて黒い画面になっていました。さらにノードを<code>.clone()</code>で複製すると、31個のヒンジボーンを参照する<code>SCNSkinner</code>の結びつきが切れて画面が折れ曲がらなくなりました。</p>
+        <ol class="step-list">
+          <li><strong>ボーンウェイトを保持した平面UV再構成</strong>: ディスプレイメッシュのバウンディングボックスから正規化した平面UVソースを新たに生成しつつ、既存の頂点・法線・インデックスと<code>SCNSkinner</code>（<code>baseGeometry</code>、<code>bones</code>、<code>boneInverseBindTransforms</code>、<code>boneWeights</code>、<code>boneIndices</code>）をそのまま再結合し、ルート子ノードを複製せず直接移動することで31ボーンのフレキシブルOLED折りたたみアニメーションを完全に維持しました。</li>
+          <li><strong>0.047msゼロコピーCGImageラッパー</strong>: シミュレータのフレームバッファ<code>IOSurface</code>のベースアドレスのみを参照する<code>CGDataProvider</code>ベースの<code>CGImage</code>を生成し、<code>IOSurfaceGetSeed</code>が変化したときだけマテリアルを更新することで、6MBを超えるRetinaバッファをバイトコピーなしで1フレームあたり<strong>0.047ms</strong>で3D画面に投影します。</li>
+          <li><strong>実機準拠の折りたたみトラックマッピング</strong>: 内蔵アニメーションクリップの<code>t = 11.0...16.0</code>ブックフォールド区間を0°〜180°のヒンジ角度へ正確にマッピングし、0°に完全閉じたときに外側のカバー画面が正面中央に来るようピボットを自動補正しました。</li>
+        </ol>
+      </section>
+
+      <!-- 글 3: Vision OCR & 무프록시 네트워크 모킹 -->
+      <section id="turbo-pro" aria-labelledby="turbo-pro-title">
+        <h2 id="turbo-pro-title"><span class="num" aria-hidden="true">性能・診断</span>105倍高速化した0.26秒のVision OCRとプロキシ不要のインプロセスネットワークモック</h2>
+        <p class="section-intro">自動化ツールが遅かったり複雑な証明書設定を要求したりすると、開発者は結局手作業のテストに戻ってしまいます。CLIを1回呼ぶだけで即座に結果を得るためにランタイムのボトルネックを削り落とした記録です。</p>
+
+        <h3 id="vision-ane">短命なCLIプロセスでのANEコールドコンパイル回避</h3>
+        <p>ゲーム、Metalレンダラ、キャンバスチャートのようにアクセシビリティ（AX）ツリーを公開しない画面では、ピクセルベースのOCRが不可欠です。しかし単発のCLIプロセスからApple Visionフレームワークの<code>VNRecognizeTextRequest</code>をデフォルト設定で呼び出すと、初回実行のたびにApple Neural Engine（ANE）のグラフコンパイルが走り、約<strong>27.4秒</strong>停止する問題がありました。</p>
+        <p>単発呼び出しではグラフコンパイルのコストが推論の高速化メリットを100倍以上上回る点に着目し、演算デバイスをApple Siliconの高性能CPU・GPUパスに固定してゼロコピーのフレームバッファ画像を直接渡すように変更しました。その結果、多言語混在のRetina画面全体のテキスト抽出と座標計算が<strong>0.26秒</strong>（105倍短縮）で完了し、<code>gesturectl ocr tap "支払う"</code>の1行で見えている文字を即座にタップできるようになりました。</p>
+
+        <h3 id="proxy-free-net">MITM証明書もプロキシも不要なURLSessionインターセプタ</h3>
+        <p>ネットワークエラーや503障害画面を検証するために外部HTTPプロキシを立ち上げ、シミュレータごとにルート証明書を導入する手順は手間がかかり、証明書ピニングにも阻まれがちです。GestureHub 2.1はシミュレータアプリのプロセスの起動時に軽量ランタイムライブラリ（<code>SimNetInterceptor.dylib</code>）を注入し、<code>URLSessionConfiguration</code>層で直接リクエストを捕捉します。</p>
+        <div class="terminal" role="group" aria-label="プロキシ不要のネットワークモック例">
+          <div class="term-bar"><i></i><i></i><i></i><span>ターミナル</span></div>
+<pre tabindex="0"><code><span class="c"># アプリの再起動とともにプロキシ不要のネットワークキャプチャをオンにする</span>
+<span class="p">$</span> gesturectl net capture com.example.Shop on --relaunch
+
+<span class="c"># 決済APIに503応答と400ms遅延を注入し、フィードAPIにオフライン切断を注入</span>
+<span class="p">$</span> gesturectl net mock-add "/v1/checkout" --status 503 --body '{"error":"maintenance"}' --latency 400
+<span class="p">$</span> gesturectl net mock-add "/v1/feed" --fail offline
+
+<span class="c"># キャプチャしたリクエスト・レスポンスを確認後にモックを解除</span>
+<span class="p">$</span> gesturectl net log --app com.example.Shop
+<span class="p">$</span> gesturectl net mock-clear</code></pre>
+        </div>
+        <p>プロキシサーバも、証明書のインストールも、アプリソースの変更も不要です。同じ設計思想のもと、<code>gesturectl profile</code>はシミュレータ内部プロセスをサンプリングしてブラウザの<code>speedscope.app</code>ですぐ開けるフレームグラフJSONを書き出し、<code>Packages/ViewInspector</code>はmacOSのアクセシビリティ・画面収録（TCC）権限を一切求めずにデバッグアプリの3Dビュー階層を安全に検査します。</p>
+      </section>
+
+      <!-- 글 4: 1.0 아키텍처 기반 -->
+      <section id="foundation-1-0" aria-labelledby="foundation-1-0-title">
+        <h2 id="foundation-1-0-title"><span class="num" aria-hidden="true">アーキテクチャ</span>2本指の限界を超えてMCP v2と実機まで - GestureHubの基盤設計</h2>
+        <p class="section-intro">GestureHubのすべての機能は、シミュレータ入力プロトコルの一般化とマルチエージェント協調設計という2本の柱の上に成り立っています。</p>
+
+        <h3 id="indigohid">IndigoHID N本指メッセージの一般化とVision Pro空間入力</h3>
+        <p>XcodeのシミュレータウインドウもXCUITestの座標ジェスチャも、すべて2本指用の入力関数に縛られています。私たちはSimulatorKitのレガシーHID経路をバイト単位で解析し、<code>0x20</code>バイトのヘッダの後ろに手全体のレコード1個と指ごとの<code>0xA0</code>バイトペイロードが<code>N + 1</code>個続く一般化構造を解明しました。この規則により最大10本指の同時タッチとシステムエッジジェスチャを直接組み立て、Apple Vision Proシミュレータでは<code>PalomaCollection</code>と<code>PalomaPose</code>メッセージによって視線・両手ピンチ・頭部軌道移動までマウスひとつで実現しました。</p>
+
+        <h3 id="mcp-v2-design">スキーマを46%削減したMCP v2とホスト起動予算・協調ハンドオフ</h3>
+        <p>AIエージェントに細分化された数十個のツールをそのまま公開すると、毎ターンのコンテキストトークンが無駄になります。GestureHub MCP v2は41個の機能を8個のドメインツール（<code>device</code>、<code>gesture</code>、<code>input</code>、<code>inspect</code>、<code>app</code>、<code>library</code>、<code>webinspector</code>、<code>physical</code>）に統合して<code>tools/list</code>ペイロードを<strong>46.2%</strong>削減し、操作直後に変化したアクセシビリティ（AX）行だけを返す<code>describe: true</code>デルタ応答によってスクリーンショットの往復を最小限に抑えました。</p>
+        <p>さらに、複数のエージェントが同時にシミュレータを起動してMacのメモリを枯渇させないよう、ホストRAM・ディスクに基づく起動上限（Xcode Previews用スロット1個を常時確保）とFIFO待機キュー、強制奪取のない協調ハンドオフ（<code>handoff_request</code>）、Safari不要のシークレットマスク付き<code>WKWebView</code>インスペクタ、独立MITライセンスの<code>SensorReplay</code> SDK、セッション別UUID許可に基づく実機暗号化XCTestランナーまで、ひとつの一貫した安全モデルに統合しました。</p>
+
+        <div class="callout">
+          <p><span class="callout-title">さらに詳しく見る</span>詳細なプロトコルのバイトレイアウトやランタイム別の実測結果は、GitHubリポジトリの<a href="https://github.com/Froloth/GestureHub/blob/main/ARCHITECTURE.md">ARCHITECTURE.md</a>および<a href="https://github.com/Froloth/GestureHub/blob/main/docs/CAPABILITY_LEDGER.md">機能台帳（CAPABILITY_LEDGER.md）</a>でいつでも確認できます。</p>
+        </div>
+        <a class="back-top" href="#top">ページの先頭へ</a>
+      </section>
+
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="brand">
+        <img src="../../assets/icon-64.png" alt="" width="24" height="24">
+        <span>GestureHub</span>
+      </div>
+      <p>Froloth · GPL-3.0 (SensorReplay SDK: MIT) · Apple、Xcode、iPhone、Vision Proは、Apple Inc.の商標です。GestureHubはAppleとは関係ありません。</p>
+      <nav aria-label="フッターリンク">
+        <a href="../">ホーム</a>
+        <a href="../guide/">ユーザガイド</a>
+        <a href="https://github.com/Froloth">Froloth</a>
+        <a href="https://github.com/Froloth/GestureHub">GitHub</a>
+        <a href="https://github.com/Froloth/GestureHub/issues">Issue</a>
+        <a href="https://github.com/Froloth/gesturehub-themes">テーマ</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../../guide/guide.js?v=76517ee9" defer></script>
+</body>
+</html>

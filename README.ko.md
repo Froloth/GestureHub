@@ -6,9 +6,9 @@
 
 ### 시뮬레이터를 손가락으로 다루듯.
 
-Xcode 시뮬레이터에 **진짜 멀티터치**를 보내는 macOS 앱입니다.<br>
-세 손가락 스와이프, 다섯 손가락 핀치, Vision Pro 시선과 집기까지 마우스로 바로 하고,<br>
-같은 동작을 시나리오·CLI·MCP로 자동화합니다.
+Xcode 시뮬레이터에 **진짜 멀티터치**를 보내고 **통합 시뮬레이터 허브**로 전체 기기를 관리하는 macOS 앱입니다.<br>
+10손가락 제스처, iPhone Duo 3D 힌지 스테이지, 0% CPU 즉시 프리즈, 0.26초 Vision OCR, 무프록시 네트워크 모킹은 물론,<br>
+브라우저와 Linux·Windows 원격 CLI·MCP v2 자동화까지 한곳에 담았습니다.
 
 [English](README.md) · **한국어** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Svenska](README.sv.md)
 
@@ -19,7 +19,7 @@ Xcode 시뮬레이터에 **진짜 멀티터치**를 보내는 macOS 앱입니다
 [![MCP v2 도메인 도구 8개](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ai-에이전트와-mcp)
 [![기여자](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&label=%EA%B8%B0%EC%97%AC%EC%9E%90&color=ff8a5c)](#기여자)
 
-**[홈페이지](https://froloth.github.io/GestureHub/)** · **[내려받기](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[기술 노트](ARCHITECTURE.md)** · **[기능 기록표](docs/CAPABILITY_LEDGER.md)** · **[테마](https://github.com/Froloth/gesturehub-themes)**
+**[홈페이지](https://froloth.github.io/GestureHub/ko/)** · **[사용 설명서](https://froloth.github.io/GestureHub/ko/guide/)** · **[블로그](https://froloth.github.io/GestureHub/ko/blog/)** · **[내려받기](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[기술 노트](ARCHITECTURE.md)** · **[기능 기록표](docs/CAPABILITY_LEDGER.md)** · **[테마](https://github.com/Froloth/gesturehub-themes)**
 
 <br>
 
@@ -46,6 +46,10 @@ GestureHub는 Xcode와 같은 입력 경로를 일반화해 손가락 수 제한
 | 시각 회귀 테스트(기준 이미지 비교) | - | - | **✓** |
 | CLI · CI(JUnit) | - | ✓ | **✓** |
 | AI 에이전트용 MCP 서버(AX 트리·WebInspector·핸드오프) | - | - | **✓** |
+| CPU 0% 즉시 프리즈(&lt;10ms) · APFS 즉시 스냅샷 · 5ms 설치 캐시 | - | - | **✓** |
+| 0.26초 Vision OCR · 무프록시 `URLSession` 네트워크 모킹 · CPU 프로파일러 | - | - | **✓** |
+| iPhone Duo 3D 힌지 스테이지 · 기본 상태 복귀(⌘0) · 양면 캡처 | 일부 | - | **✓** |
+| 가상머신 없는 Linux · Windows · 웹 브라우저 원격 제어 &amp; MCP | - | - | **✓** |
 | 실제 iPhone · iPad · Apple Watch 자동화 | - | ✓ | **✓** (HID · XCTest) |
 | Vision Pro 시선·집기·양손 핀치 | ✓ | 일부 | **✓** |
 
@@ -70,11 +74,11 @@ GestureHub는 Xcode와 같은 입력 경로를 일반화해 손가락 수 제한
 </td>
 <td width="50%" valign="top">
 
-### 🧪 테스트와 진단을 한자리에서
-화면 확인 단계가 기준 이미지와 비교해 차이 이미지를 남깁니다. XCUITest 코드 내보내기, JUnit, 앱 로그·`--console-pty` 스트리밍, 기능 조회, 사진 넣기, 시드 고정 몽키 테스트까지.
+### 🧪 테스트·진단·고속 런타임을 한자리에서
+CPU 0% 즉시 프리즈(`freeze`), APFS Copy-on-Write 스냅샷(`saved`), 5ms 미만 바이너리 지문 캐시(`app-cache`), 0.26초 Vision OCR 텍스트 탭(`ocr tap`), 프록시 없는 `URLSession` 네트워크 캡처·장애 모킹(`net`), Speedscope CPU 프로파일러(`profile`), HIG 접근성 자동 감사(`ax audit`), JUnit·XCUITest·몽키 테스트까지 한곳에 담았습니다.
 
-### 🥽 시뮬레이터와 실기기 모두
-iPhone·iPad 버튼, Watch 크라운, TV 리모컨, iPhone Duo 실시간 힌지 각도·회전, Vision Pro 시선·집기에 더해, 실제 iPhone·iPad·Apple Watch를 CoreDevice HID와 암호화 XCTest 러너로 제어합니다.
+### 🥽 3D 폴더블부터 Vision Pro·실기기·원격 웹 허브까지
+iPhone Duo 31-본 3D 힌지 스테이지(0.05ms 제로카피 화면, 양면 캡처, `⌘0` 기본 상태 복귀), iPhone·iPad 버튼, Watch 크라운·페어링, TV 리모컨, Vision Pro 시선·집기, 실기기 CoreDevice HID·암호화 XCTest 러너는 물론, 내장 웹 허브(`serve`)와 `gesturectl-remote`로 Linux·Windows·브라우저에서도 시뮬레이터를 바로 다룹니다.
 
 ### 🤖 에이전트 친화 MCP v2와 자원 예산
 8개 도메인 도구 기반 MCP v2(스키마 48% 축소, 구조화 JSON+한 줄 요약, 1배 JPEG, `--legacy-tools`로 기존 41개 유지), 호스트 RAM·디스크 기반 부팅 예산, 외부 도구 감지, 협력 핸드오프를 제공합니다.
@@ -121,6 +125,7 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. �
 | 우클릭 | 손가락 고정, 탭·길게 누르기, 제스처 시작점 지정, 좌표 복사 |
 | 키보드 | 화면을 클릭한 뒤 입력하면 기기로 전달(한글 포함) |
 | Esc | 고정 손가락 모두 지우기 |
+| **⌘0** | 기본 상태로 되돌리기(회전·힌지·3D 시점·고정 손가락·프리즈 일괄 초기화) |
 
 **Vision Pro**: 클릭은 보고 집기, ⌥ 드래그는 양손 핀치, ⌘ 드래그는 시점 궤도 회전, ⌘⌥ 드래그는 시점 이동, 스크롤은 디지털 크라운입니다.
 
@@ -133,6 +138,14 @@ gesturectl swipe up --fingers 3                          # 세 손가락으로 �
 gesturectl pinch 0.5 0.5 --from 0.3 --to 0.1 --fingers 5 # 다섯 손가락으로 오므리기
 gesturectl ax describe                                   # 접근성(AX) 트리 또는 변경분 조회
 gesturectl ax tap --label "Sign In"                      # AX 라벨·식별자·역할로 요소 탭
+gesturectl ax audit                                      # 44pt 터치 영역·라벨 누락 등 HIG 접근성 자동 감사
+gesturectl ocr tap "Sign In"                             # 0.26초 Vision OCR 화면 텍스트 추출 및 즉시 탭
+gesturectl freeze && gesturectl thaw                     # CPU 0% 즉시 프리즈 및 <10ms 깨우기
+gesturectl saved save clean-auth                         # APFS Copy-on-Write 즉시 상태 스냅샷 저장
+gesturectl net mock-add "/api/pay" --status 503          # 프록시·인증서 없는 인프로세스 네트워크 장애 모킹
+gesturectl profile com.example.App --secs 5 --out p.json # Speedscope 호환 CPU 샘플링 프로파일링
+gesturectl serve --port 8080 --lan                       # 내장 라이브 웹 허브 + 공유 링크 + 원격 /api/mcp
+scripts/gesturectl-remote --url http://mac:8080 list     # Linux · Windows · WSL에서 원격 CLI 및 MCP 브리지
 gesturectl logs com.example.App --seconds 5              # 앱 통합 로그 스트리밍
 gesturectl webinspector list                             # Safari 없는 WKWebView 대상(시뮬레이터·USB)
 gesturectl budget --json                                 # 호스트 시뮬레이터 부팅 예산·점유 현황
@@ -185,15 +198,17 @@ swift test                       # 단위 테스트
 
 | 폴더 | 하는 일 |
 | --- | --- |
-| `Sources/GestureHub` | macOS 앱(SwiftUI) |
+| `Sources/GestureHub` | macOS 26 네이티브 3단 시뮬레이터 허브 앱(SwiftUI · SceneKit 3D 폴더블 스테이지) |
 | `Sources/gesturectl` | 명령줄 도구와 MCP v2 / 레거시 서버 |
-| `Sources/GestureKit` | 제스처 엔진, AX 트리, 자원 예산·핸드오프, WebInspector, SensorReplay 스테이징, 실기기 브리지, MCP 서버 |
-| `Sources/SimBridge` | CoreSimulator·SimulatorKit·AccessibilityPlatformTranslation Objective-C 계층 |
+| `scripts/gesturectl-remote` | Linux · Windows(`.cmd`) · WSL용 무의존성 원격 CLI 및 HTTP `/api/mcp` 브리지 |
+| `Sources/GestureKit` | 제스처 엔진, 0% CPU 프리즈, Vision OCR, 인프로세스 넷 모킹, 프로파일러, APFS 스냅샷, 웹 허브, AX 트리, 자원 예산·핸드오프, WebInspector, 실기기 브리지, MCP 서버 |
+| `Sources/SimBridge` | CoreSimulator·SimulatorKit·AccessibilityPlatformTranslation·Vision Objective-C 계층 |
+| `Packages/ViewInspector` | macOS TCC 권한 없이 동작하는 디버그 앱 전용 Metal 3D 뷰 계층 검사기 |
 | `Packages/SensorReplay` | iOS·watchOS 앱에 부담 없이 넣을 수 있는 독립 MIT 라이선스 센서 리플레이 SDK |
 | `PhysicalRunner/` | 실기기 iPhone·iPad·Apple Watch용 사용자 서명 AES-256-GCM 암호화 XCTest 러너 |
 | `skills/gesturehub/` | AI 에이전트용 MCP v2 스킬 및 레퍼런스 문서 |
 | `GestureLab/` | 시뮬레이터에 설치하는 검증용 iOS 앱 |
-| `docs/` | 홈페이지(GitHub Pages) |
+| `site/` · `docs/` | 16개 언어 홈페이지·사용 설명서·엔지니어링 블로그(GitHub Pages) |
 
 ## 알아 둘 점
 
