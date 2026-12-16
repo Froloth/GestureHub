@@ -93,7 +93,7 @@ struct InspectorTelemetryHeader: View {
     }
 
     @ViewBuilder
-    private func telemetryRow(_ label: String, _ value: String) -> some View {
+    private func telemetryRow(_ label: LocalizedStringKey, _ value: String) -> some View {
         GridRow {
             Text(label)
                 .foregroundStyle(.secondary)

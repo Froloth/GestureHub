@@ -98,7 +98,16 @@
         }
       }
     },
-    " (대기 %lld)" : {},
+    " (대기 %lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (queued %lld)"
+          }
+        }
+      }
+    },
     "#%lld %@ · PID %d%@" : {
       "shouldTranslate" : false
     },
@@ -202,11 +211,29 @@
     "%@ %@ %@ · %@" : {
       "shouldTranslate" : false
     },
-    "%@ %@: %lld분 넘게 쓰는 곳이 없어 종료" : {},
+    "%@ %@: %lld분 넘게 쓰는 곳이 없어 종료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %@: shut down after %lldm idle"
+          }
+        }
+      }
+    },
     "%@ (%@)" : {
       "shouldTranslate" : false
     },
-    "%@ (PID %d) · %lld 샘플" : {},
+    "%@ (PID %d) · %lld 샘플" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (PID %d) · %lld samples"
+          }
+        }
+      }
+    },
     "%@ (⌥⌘%lld)" : {
       "shouldTranslate" : false
     },
@@ -598,8 +625,26 @@
         }
       }
     },
-    "%@ 기기 요청이 거절됐습니다%@" : {},
-    "%@ 기기가 풀렸습니다. 지금 빌릴 수 있습니다" : {},
+    "%@ 기기 요청이 거절됐습니다%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request for %@ was declined%@"
+          }
+        }
+      }
+    },
+    "%@ 기기가 풀렸습니다. 지금 빌릴 수 있습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ has been released and is ready to lease"
+          }
+        }
+      }
+    },
     "%@ 기기는 %@이(가) 사용 중입니다 (%@). 남은 시간 %@초" : {
       "localizations" : {
         "en" : {
@@ -976,9 +1021,36 @@
         }
       }
     },
-    "%@ 기기는 아무도 빌리지 않았습니다. 바로 빌리면 됩니다" : {},
-    "%@ 기기는 이미 요청자가 빌리고 있습니다" : {},
-    "%@ 기기의 현재 임대 주인만 요청을 거절할 수 있습니다" : {},
+    "%@ 기기는 아무도 빌리지 않았습니다. 바로 빌리면 됩니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not currently leased. You can lease it right away"
+          }
+        }
+      }
+    },
+    "%@ 기기는 이미 요청자가 빌리고 있습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is already leased by the requester"
+          }
+        }
+      }
+    },
+    "%@ 기기의 현재 임대 주인만 요청을 거절할 수 있습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the current lease holder of %@ can decline requests"
+          }
+        }
+      }
+    },
     "%@ 내려받는 중" : {
       "localizations" : {
         "en" : {
@@ -1731,7 +1803,16 @@
         }
       }
     },
-    "%@ 실행 중…" : {},
+    "%@ 실행 중…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running %@…"
+          }
+        }
+      }
+    },
     "%@ 연결이 끊겼습니다. 시뮬레이터가 다시 켜지면 자동으로 연결합니다" : {
       "localizations" : {
         "en" : {
@@ -1826,8 +1907,26 @@
         }
       }
     },
-    "%@ 요소에 VoiceOver·자동화용 이름(label)이 없습니다." : {},
-    "%@ 요청 · 양보하면 이 기기의 직접 조작이 잠깁니다" : {},
+    "%@ 요소에 VoiceOver·자동화용 이름(label)이 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Element %@ has no accessibility label for VoiceOver or automation."
+          }
+        }
+      }
+    },
+    "%@ 요청 · 양보하면 이 기기의 직접 조작이 잠깁니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requested by %@ · Yielding locks direct interaction on this device"
+          }
+        }
+      }
+    },
     "%@ 이상" : {
       "localizations" : {
         "en" : {
@@ -1922,7 +2021,16 @@
         }
       }
     },
-    "%@ 재시작 완료" : {},
+    "%@ 재시작 완료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restarted %@"
+          }
+        }
+      }
+    },
     "%@ 종료" : {
       "localizations" : {
         "en" : {
@@ -2017,7 +2125,16 @@
         }
       }
     },
-    "%@ 창 열기" : {},
+    "%@ 창 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %@ Window"
+          }
+        }
+      }
+    },
     "%@ 추가하는 중" : {
       "localizations" : {
         "en" : {
@@ -3431,8 +3548,26 @@
         }
       }
     },
-    "%@에 푸시 알림을 보냈습니다" : {},
-    "%@에게 기기를 넘겼습니다" : {},
+    "%@에 푸시 알림을 보냈습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent push notification to %@"
+          }
+        }
+      }
+    },
+    "%@에게 기기를 넘겼습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handed off device to %@"
+          }
+        }
+      }
+    },
     "%@에게서 기기를 가져왔습니다. 그 에이전트의 다음 조작은 거절됩니다" : {
       "localizations" : {
         "en" : {
@@ -3903,7 +4038,16 @@
         }
       }
     },
-    "%@을(를) 터치 없이 보냅니다" : {},
+    "%@을(를) 터치 없이 보냅니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends %@ without synthesized touch"
+          }
+        }
+      }
+    },
     "%@의 기기 프로필에 이 버튼이 없습니다" : {
       "localizations" : {
         "en" : {
@@ -4092,8 +4236,26 @@
         }
       }
     },
-    "%@의 요청을 거절했습니다" : {},
-    "%@이(가) %@ 기기를 달라고 합니다%@. 다 썼으면 풀어 주고, 계속 써야 하면 이유를 적어 거절하세요" : {},
+    "%@의 요청을 거절했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Declined request from %@"
+          }
+        }
+      }
+    },
+    "%@이(가) %@ 기기를 달라고 합니다%@. 다 썼으면 풀어 주고, 계속 써야 하면 이유를 적어 거절하세요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ requested %@%@. Release it if you are done, or decline with a reason if you still need it"
+          }
+        }
+      }
+    },
     "%@이(가) %@에 쓰고 있습니다. 가져오면 그 에이전트의 다음 조작은 거절되고, 진행 중이던 작업이 실패할 수 있습니다." : {
       "localizations" : {
         "en" : {
@@ -4282,7 +4444,16 @@
         }
       }
     },
-    "%@이(가) 이 기기를 요청합니다" : {},
+    "%@이(가) 이 기기를 요청합니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is requesting this device"
+          }
+        }
+      }
+    },
     "%@초" : {
       "localizations" : {
         "en" : {
@@ -4671,7 +4842,16 @@
         }
       }
     },
-    "%lld/%lld대" : {},
+    "%lld/%lld대" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/%lld"
+          }
+        }
+      }
+    },
     "%lld°" : {
       "shouldTranslate" : false
     },
@@ -5054,7 +5234,16 @@
         }
       }
     },
-    "%lld대 실행 중 · %@" : {},
+    "%lld대 실행 중 · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld running · %@"
+          }
+        }
+      }
+    },
     "%lld번" : {
       "localizations" : {
         "en" : {
@@ -5619,7 +5808,16 @@
         }
       }
     },
-    "%lld분 넘게 쓰지 않으면 종료" : {},
+    "%lld분 넘게 쓰지 않으면 종료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shut down after %lldm idle"
+          }
+        }
+      }
+    },
     "%lld손가락" : {
       "localizations" : {
         "en" : {
@@ -5902,7 +6100,16 @@
         }
       }
     },
-    ".app 빠른 설치 (Mach-O LC_UUID)…" : {},
+    ".app 빠른 설치 (Mach-O LC_UUID)…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast Install .app (Mach-O LC_UUID)…"
+          }
+        }
+      }
+    },
     "0°" : {
       "shouldTranslate" : false
     },
@@ -6009,32 +6216,158 @@
     "25pt" : {
       "shouldTranslate" : false
     },
-    "2D 정밀 터치" : {},
-    "30분 읽기 링크" : {},
-    "30분 읽기 전용 공유 링크를 복사했습니다" : {},
-    "30분 제어 공유 링크를 복사했습니다" : {},
-    "30분 제어 링크" : {},
+    "2D 정밀 터치" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2D Precision Touch"
+          }
+        }
+      }
+    },
+    "30분 읽기 링크" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30m Read Link"
+          }
+        }
+      }
+    },
+    "30분 읽기 전용 공유 링크를 복사했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied 30-minute read-only share link"
+          }
+        }
+      }
+    },
+    "30분 제어 공유 링크를 복사했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied 30-minute interactive share link"
+          }
+        }
+      }
+    },
+    "30분 제어 링크" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30m Control Link"
+          }
+        }
+      }
+    },
     "3D" : {
       "shouldTranslate" : false
     },
-    "3D 뷰 검사…" : {},
-    "3D 뷰 계층 검사…" : {},
-    "3D 힌지" : {},
-    "3D 힌지 스테이지 · 화면 클릭: 터치 · 바깥/⌘드래그: 시점 회전" : {},
-    "44×44pt 터치 영역·라벨 누락·잘림·중복 라벨 자동 감사" : {},
+    "3D 뷰 검사…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspect 3D View Hierarchy…"
+          }
+        }
+      }
+    },
+    "3D 뷰 계층 검사…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspect 3D View Hierarchy…"
+          }
+        }
+      }
+    },
+    "3D 힌지" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D Hinge"
+          }
+        }
+      }
+    },
+    "3D 힌지 스테이지 · 화면 클릭: 터치 · 바깥/⌘드래그: 시점 회전" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D Hinge Stage · Click screen to touch · Drag outside or ⌘-drag to orbit"
+          }
+        }
+      }
+    },
+    "44×44pt 터치 영역·라벨 누락·잘림·중복 라벨 자동 감사" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automated audit for 44×44pt hit targets, missing labels, clipping, and duplicates"
+          }
+        }
+      }
+    },
     "50pt" : {
       "shouldTranslate" : false
     },
     ":%u" : {
       "shouldTranslate" : false
     },
-    "@%lld 보기" : {},
-    "APFS CoW 스냅샷 저장 완료: %@" : {},
+    "@%lld 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show @%lld"
+          }
+        }
+      }
+    },
+    "APFS CoW 스냅샷 저장 완료: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved APFS CoW snapshot: %@"
+          }
+        }
+      }
+    },
     "AX %@" : {
       "shouldTranslate" : false
     },
-    "Apple HIG 최소 권장 크기(44×44pt)보다 작습니다." : {},
-    "Apple Silicon Vision으로 Metal/게임/캔버스 화면 텍스트 추출 및 탭" : {},
+    "Apple HIG 최소 권장 크기(44×44pt)보다 작습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smaller than the Apple HIG recommended minimum touch target (44×44pt)."
+          }
+        }
+      }
+    },
+    "Apple Silicon Vision으로 Metal/게임/캔버스 화면 텍스트 추출 및 탭" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extract and tap text on Metal, game, or canvas views via Apple Silicon Vision"
+          }
+        }
+      }
+    },
     "Apple Vision Pro" : {
       "shouldTranslate" : false
     },
@@ -6135,7 +6468,16 @@
     "Apple Watch" : {
       "shouldTranslate" : false
     },
-    "Apple Watch 페어링 (Pair)" : {},
+    "Apple Watch 페어링 (Pair)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch Pairing"
+          }
+        }
+      }
+    },
     "Apple 목록을 읽는 중" : {
       "localizations" : {
         "en" : {
@@ -6418,7 +6760,19 @@
         }
       }
     },
-    "CPU 0% 일시정지된 시뮬레이터 수" : {},
+    "CPU" : {
+      "shouldTranslate" : false
+    },
+    "CPU 0% 일시정지된 시뮬레이터 수" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulators frozen at 0% CPU"
+          }
+        }
+      }
+    },
     "CoreSimulator에 연결되어 있지 않습니다" : {
       "localizations" : {
         "en" : {
@@ -6610,7 +6964,16 @@
     "Cupertino" : {
       "shouldTranslate" : false
     },
-    "DNS 오류" : {},
+    "DNS 오류" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS Failure"
+          }
+        }
+      }
+    },
     "Developer 디렉터리" : {
       "localizations" : {
         "en" : {
@@ -6705,9 +7068,36 @@
         }
       }
     },
-    "Duo 3D 힌지 스테이지" : {},
-    "Face ID 불일치" : {},
-    "Face ID 일치" : {},
+    "Duo 3D 힌지 스테이지" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duo 3D Hinge Stage"
+          }
+        }
+      }
+    },
+    "Face ID 불일치" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID Non-matching"
+          }
+        }
+      }
+    },
+    "Face ID 일치" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID Matching"
+          }
+        }
+      }
+    },
     "Finder에서 보기" : {
       "localizations" : {
         "en" : {
@@ -6801,9 +7191,6 @@
           }
         }
       }
-    },
-    "Frozen" : {
-      "shouldTranslate" : false
     },
     "GestureHub" : {
       "shouldTranslate" : false
@@ -6902,7 +7289,16 @@
         }
       }
     },
-    "GestureHub 종료" : {},
+    "GestureHub 종료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit GestureHub"
+          }
+        }
+      }
+    },
     "GestureHub 테마 파일(.ghtheme, .json)을 고르세요." : {
       "localizations" : {
         "en" : {
@@ -8801,8 +9197,26 @@
         }
       }
     },
-    "JavaScript 식" : {},
-    "MP4 녹화 중 · 저장" : {},
+    "JavaScript 식" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JavaScript Expression"
+          }
+        }
+      }
+    },
+    "MP4 녹화 중 · 저장" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording MP4 · Save"
+          }
+        }
+      }
+    },
     "Mac 입력 소스(한/영)에 맞추기" : {
       "localizations" : {
         "en" : {
@@ -9273,13 +9687,49 @@
         }
       }
     },
-    "Mac·Linux·Windows 브라우저 원격 조작 웹 허브" : {},
-    "Mac뿐 아니라 Linux·Windows·태블릿 브라우저에서도 VM 없이 실시간 화면을 보고 멀티터치·힌지·키보드를 조작합니다." : {},
-    "Mock 응답 본문 (JSON)" : {},
+    "Mac·Linux·Windows 브라우저 원격 조작 웹 허브" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote Web Hub for Mac, Linux, and Windows Browsers"
+          }
+        }
+      }
+    },
+    "Mac뿐 아니라 Linux·Windows·태블릿 브라우저에서도 VM 없이 실시간 화면을 보고 멀티터치·힌지·키보드를 조작합니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stream live simulator displays and control multi-touch, hinge, and keyboard from Mac, Linux, Windows, or tablet browsers without a VM."
+          }
+        }
+      }
+    },
+    "Mock 응답 본문 (JSON)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mock Response Body (JSON)"
+          }
+        }
+      }
+    },
     "OCR" : {
       "shouldTranslate" : false
     },
-    "OCR 탭: %@" : {},
+    "OCR 탭: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OCR Tap: %@"
+          }
+        }
+      }
+    },
     "Offline" : {
       "shouldTranslate" : false
     },
@@ -9380,17 +9830,59 @@
         }
       }
     },
-    "RAM %lldGiB·남은 디스크 %lldGiB로 정한 한도" : {},
-    "RAM %lldGiB로 정한 한도" : {},
-    "Running" : {
-      "shouldTranslate" : false
+    "RAM %lldGiB·남은 디스크 %lldGiB로 정한 한도" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit based on %lld GiB RAM and %lld GiB free disk"
+          }
+        }
+      }
+    },
+    "RAM %lldGiB로 정한 한도" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit based on %lld GiB RAM"
+          }
+        }
+      }
     },
     "Siri Remote" : {
       "shouldTranslate" : false
     },
-    "Speedscope 저장됨 · %@" : {},
-    "Speedscope 캡처" : {},
-    "Speedscope 프로파일 저장: %@" : {},
+    "Speedscope 저장됨 · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved Speedscope · %@"
+          }
+        }
+      }
+    },
+    "Speedscope 캡처" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture Speedscope"
+          }
+        }
+      }
+    },
+    "Speedscope 프로파일 저장: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved Speedscope profile: %@"
+          }
+        }
+      }
+    },
     "TV(홈)" : {
       "localizations" : {
         "en" : {
@@ -9488,7 +9980,16 @@
     "Timeout" : {
       "shouldTranslate" : false
     },
-    "UI 테스트: %@" : {},
+    "UI 테스트: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UI Test: %@"
+          }
+        }
+      }
+    },
     "URL" : {
       "shouldTranslate" : false
     },
@@ -9586,7 +10087,16 @@
         }
       }
     },
-    "URL 패턴 (예: *api*)" : {},
+    "URL 패턴 (예: *api*)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL Pattern (e.g. *api*)"
+          }
+        }
+      }
+    },
     "URL·딥링크" : {
       "localizations" : {
         "en" : {
@@ -9681,15 +10191,69 @@
         }
       }
     },
-    "V68 3D 힌지 스테이지 / 2D 정밀 멀티터치 뷰 전환" : {},
-    "Vision OCR %lld개 · %@ms" : {},
-    "Vision OCR 완료: 텍스트 %lld개 (%@ms)" : {},
+    "V68 3D 힌지 스테이지 / 2D 정밀 멀티터치 뷰 전환" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle V68 3D Hinge Stage / 2D Precision Multi-Touch View"
+          }
+        }
+      }
+    },
+    "Vision OCR %lld개 · %@ms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vision OCR %lld items · %@ms"
+          }
+        }
+      }
+    },
+    "Vision OCR 완료: 텍스트 %lld개 (%@ms)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vision OCR complete: %lld text regions (%@ms)"
+          }
+        }
+      }
+    },
     "Watch" : {
       "shouldTranslate" : false
     },
-    "Watch ↔ iPhone 페어링 완료" : {},
-    "Watch 선택" : {},
-    "Watch 페어링 완료: %@" : {},
+    "Watch ↔ iPhone 페어링 완료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch ↔ iPhone paired"
+          }
+        }
+      }
+    },
+    "Watch 선택" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select Watch"
+          }
+        }
+      }
+    },
+    "Watch 페어링 완료: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch paired: %@"
+          }
+        }
+      }
+    },
     "Web Inspector (WKWebView · JS)" : {
       "shouldTranslate" : false
     },
@@ -9984,10 +10548,46 @@
     "[%lld] %@ %@" : {
       "shouldTranslate" : false
     },
-    "[%lld] 값을 되돌렸습니다" : {},
-    "[%lld] 값을 바꿨습니다" : {},
-    "[%lld] 위치를 탭했습니다" : {},
-    "[%lld]에 %@을(를) 보냈습니다" : {},
+    "[%lld] 값을 되돌렸습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restored value on [%lld]"
+          }
+        }
+      }
+    },
+    "[%lld] 값을 바꿨습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated value on [%lld]"
+          }
+        }
+      }
+    },
+    "[%lld] 위치를 탭했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tapped [%lld]"
+          }
+        }
+      }
+    },
+    "[%lld]에 %@을(를) 보냈습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent %2$@ to [%1$lld]"
+          }
+        }
+      }
+    },
     "agent-device: %@" : {
       "shouldTranslate" : false
     },
@@ -10179,8 +10779,26 @@
         }
       }
     },
-    "budget.json 위치 보기" : {},
-    "budget.json으로 정한 한도" : {},
+    "budget.json 위치 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reveal budget.json"
+          }
+        }
+      }
+    },
+    "budget.json으로 정한 한도" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit configured by budget.json"
+          }
+        }
+      }
+    },
     "colors.%@ 색이 없습니다." : {
       "localizations" : {
         "en" : {
@@ -10939,8 +11557,26 @@
     "iPhone" : {
       "shouldTranslate" : false
     },
-    "iPhone Duo V68 3D 힌지 뷰 전환" : {},
-    "iPhone 선택" : {},
+    "iPhone Duo V68 3D 힌지 뷰 전환" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle iPhone Duo V68 3D Hinge View"
+          }
+        }
+      }
+    },
+    "iPhone 선택" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select iPhone"
+          }
+        }
+      }
+    },
     "id \"%@\"를 쓸 수 없습니다. 영문 소문자·숫자·점(.)·하이픈(-)·밑줄(_)로 2~64자, 소문자나 숫자로 시작해야 합니다." : {
       "localizations" : {
         "en" : {
@@ -11599,7 +12235,16 @@
         }
       }
     },
-    "ps 갱신" : {},
+    "ps 갱신" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh ps"
+          }
+        }
+      }
+    },
     "pt" : {
       "shouldTranslate" : false
     },
@@ -12179,9 +12824,36 @@
     "· 0% CPU" : {
       "shouldTranslate" : false
     },
-    "· 문제 %lld건" : {},
-    "· 보호 값 %lld개 숨김" : {},
-    "· 일부만 읽음" : {},
+    "· 문제 %lld건" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· %lld issues"
+          }
+        }
+      }
+    },
+    "· 보호 값 %lld개 숨김" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· %lld secure values hidden"
+          }
+        }
+      }
+    },
+    "· 일부만 읽음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· Partial snapshot"
+          }
+        }
+      }
+    },
     "—°" : {
       "shouldTranslate" : false
     },
@@ -13880,6 +14552,16 @@
     "❄️ %lld" : {
       "shouldTranslate" : false
     },
+    "가동 시간" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up for"
+          }
+        }
+      }
+    },
     "가로(오른쪽)" : {
       "localizations" : {
         "en" : {
@@ -14914,11 +15596,56 @@
         }
       }
     },
-    "감사" : {},
-    "감사 점수 %lld/100" : {},
-    "감소" : {},
-    "값" : {},
-    "값이 같아 보내지 않았습니다" : {},
+    "감사" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audit"
+          }
+        }
+      }
+    },
+    "감사 점수 %lld/100" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audit Score %lld/100"
+          }
+        }
+      }
+    },
+    "감소" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decrement"
+          }
+        }
+      }
+    },
+    "값" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Value"
+          }
+        }
+      }
+    },
+    "값이 같아 보내지 않았습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unchanged; nothing sent"
+          }
+        }
+      }
+    },
     "강하게" : {
       "localizations" : {
         "en" : {
@@ -15013,8 +15740,26 @@
         }
       }
     },
-    "같은 네트워크(Linux / Windows / LAN) 허용" : {},
-    "같은 역할·라벨을 가진 요소가 %lld개이며 고유 식별자(identifier)가 없습니다." : {},
+    "같은 네트워크(Linux / Windows / LAN) 허용" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Local Network (Linux / Windows / LAN)"
+          }
+        }
+      }
+    },
+    "같은 역할·라벨을 가진 요소가 %lld개이며 고유 식별자(identifier)가 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld elements share the same role and label without a unique identifier."
+          }
+        }
+      }
+    },
     "거리" : {
       "localizations" : {
         "en" : {
@@ -15109,11 +15854,56 @@
         }
       }
     },
-    "거절 보내기" : {},
-    "거절 사유" : {},
-    "거절 사유(예: 테스트 녹화 중, 5분 뒤 넘김)" : {},
-    "거절…" : {},
-    "거절하지 못했습니다: %@" : {},
+    "거절 보내기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Decline"
+          }
+        }
+      }
+    },
+    "거절 사유" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason"
+          }
+        }
+      }
+    },
+    "거절 사유(예: 테스트 녹화 중, 5분 뒤 넘김)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason (e.g. recording a test, free in 5 min)"
+          }
+        }
+      }
+    },
+    "거절…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decline…"
+          }
+        }
+      }
+    },
+    "거절하지 못했습니다: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not decline: %@"
+          }
+        }
+      }
+    },
     "건너뜀" : {
       "localizations" : {
         "en" : {
@@ -15302,7 +16092,16 @@
         }
       }
     },
-    "검사 · 시뮬레이션" : {},
+    "검사 · 시뮬레이션" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspection & Simulation"
+          }
+        }
+      }
+    },
     "검증" : {
       "localizations" : {
         "en" : {
@@ -15679,8 +16478,26 @@
         }
       }
     },
-    "격자" : {},
-    "격자 간격" : {},
+    "격자" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grid"
+          }
+        }
+      }
+    },
+    "격자 간격" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grid Spacing"
+          }
+        }
+      }
+    },
     "결과" : {
       "localizations" : {
         "en" : {
@@ -15869,8 +16686,26 @@
         }
       }
     },
-    "겹친 후보" : {},
-    "경도" : {},
+    "겹친 후보" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overlapping Elements"
+          }
+        }
+      }
+    },
+    "경도" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longitude"
+          }
+        }
+      }
+    },
     "고개 돌리기: 좌우 %@° · 위아래 %@°" : {
       "localizations" : {
         "en" : {
@@ -16059,7 +16894,16 @@
         }
       }
     },
-    "고속" : {},
+    "고속" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast"
+          }
+        }
+      }
+    },
     "고정 손가락 %lld개 · 클릭: %lld손가락 탭 · 드래그: 함께 이동 · ⌥ 핀치·회전 · ⌘ 손가락 추가 · Esc 지우기" : {
       "localizations" : {
         "en" : {
@@ -16906,7 +17750,16 @@
         }
       }
     },
-    "고화질" : {},
+    "고화질" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High Quality"
+          }
+        }
+      }
+    },
     "곧 새 테마가 올라옵니다. 직접 만든 테마를 보내 주셔도 좋습니다." : {
       "localizations" : {
         "en" : {
@@ -17001,8 +17854,26 @@
         }
       }
     },
-    "권한" : {},
-    "권한 적용: %@" : {},
+    "권한" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        }
+      }
+    },
+    "권한 적용: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated privacy permission: %@"
+          }
+        }
+      }
+    },
     "권한 취소: %@ · %@" : {
       "localizations" : {
         "en" : {
@@ -17661,7 +18532,16 @@
         }
       }
     },
-    "그래픽 품질 모드: %@" : {},
+    "그래픽 품질 모드: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Graphics quality mode: %@"
+          }
+        }
+      }
+    },
     "글자 크기" : {
       "localizations" : {
         "en" : {
@@ -17944,9 +18824,36 @@
         }
       }
     },
-    "기기 · 런타임 관리…" : {},
-    "기기 검색" : {},
-    "기기 대기 #%lld · %@%@" : {},
+    "기기 · 런타임 관리…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devices & Runtimes…"
+          }
+        }
+      }
+    },
+    "기기 검색" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Devices"
+          }
+        }
+      }
+    },
+    "기기 대기 #%lld · %@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device Queue #%lld · %@%@"
+          }
+        }
+      }
+    },
     "기기 만들기" : {
       "localizations" : {
         "en" : {
@@ -18135,7 +19042,16 @@
         }
       }
     },
-    "기기 방향이 바뀌었습니다. 새로 캡처하세요." : {},
+    "기기 방향이 바뀌었습니다. 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device orientation changed. Capture a fresh snapshot."
+          }
+        }
+      }
+    },
     "기기 선택" : {
       "localizations" : {
         "en" : {
@@ -18700,7 +19616,16 @@
         }
       }
     },
-    "기기 창 열기" : {},
+    "기기 창 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Device Window"
+          }
+        }
+      }
+    },
     "기기 추가" : {
       "localizations" : {
         "en" : {
@@ -19547,8 +20472,16 @@
         }
       }
     },
-    "기기 허브 사이드바 보기/가리기 (⌃⌘S)" : {},
-    "기기 회전" : {},
+    "기기 회전" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotate Device"
+          }
+        }
+      }
+    },
     "기기군" : {
       "localizations" : {
         "en" : {
@@ -20207,7 +21140,16 @@
         }
       }
     },
-    "기기에 보내기" : {},
+    "기기에 보내기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to Device"
+          }
+        }
+      }
+    },
     "기기에 영문 키보드가 없습니다" : {
       "localizations" : {
         "en" : {
@@ -22182,10 +23124,46 @@
         }
       }
     },
-    "깨우기" : {},
-    "꺼 두면 에이전트가 작업할 때 메뉴바 아이콘으로만 상주하며, 필요할 때 메뉴바에서 창을 열 수 있습니다." : {},
-    "꺼진 요소라 탭할 수 없습니다" : {},
-    "꺼짐" : {},
+    "깨우기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        }
+      }
+    },
+    "꺼 두면 에이전트가 작업할 때 메뉴바 아이콘으로만 상주하며, 필요할 때 메뉴바에서 창을 열 수 있습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When off, GestureHub stays in the menu bar during agent runs until you open a window."
+          }
+        }
+      }
+    },
+    "꺼진 요소라 탭할 수 없습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot tap a disabled element"
+          }
+        }
+      }
+    },
+    "꺼짐" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
     "끄기" : {
       "localizations" : {
         "en" : {
@@ -23126,7 +24104,16 @@
         }
       }
     },
-    "남은 시간: %lld초" : {},
+    "남은 시간: %lld초" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remaining: %llds"
+          }
+        }
+      }
+    },
     "내려받기" : {
       "localizations" : {
         "en" : {
@@ -23503,14 +24490,86 @@
         }
       }
     },
-    "내용" : {},
-    "넘기지 못했습니다: %@" : {},
-    "넘김 요청" : {},
-    "넘김 요청 %@는 이미 처리됐습니다" : {},
-    "넘김 요청 %@를 찾지 못했습니다(이미 지났거나 없음)" : {},
-    "네트워크 Mock 규칙 추가됨" : {},
-    "네트워크 Mock 규칙을 비웠습니다" : {},
-    "네트워크 캡처 · API 모킹 (Proxy-Free)" : {},
+    "내용" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body"
+          }
+        }
+      }
+    },
+    "넘기지 못했습니다: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not hand off: %@"
+          }
+        }
+      }
+    },
+    "넘김 요청" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handoff Request"
+          }
+        }
+      }
+    },
+    "넘김 요청 %@는 이미 처리됐습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handoff request %@ was already handled"
+          }
+        }
+      }
+    },
+    "넘김 요청 %@를 찾지 못했습니다(이미 지났거나 없음)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handoff request %@ not found or expired"
+          }
+        }
+      }
+    },
+    "네트워크 Mock 규칙 추가됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added network mock rule"
+          }
+        }
+      }
+    },
+    "네트워크 Mock 규칙을 비웠습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleared network mock rules"
+          }
+        }
+      }
+    },
+    "네트워크 캡처 · API 모킹 (Proxy-Free)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Network Capture & API Mocking (Proxy-Free)"
+          }
+        }
+      }
+    },
     "녹화 멈추기" : {
       "localizations" : {
         "en" : {
@@ -25109,7 +26168,16 @@
         }
       }
     },
-    "다시 읽기" : {},
+    "다시 읽기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reload"
+          }
+        }
+      }
+    },
     "다음까지 %@초" : {
       "localizations" : {
         "en" : {
@@ -26332,10 +27400,46 @@
         }
       }
     },
-    "대기 %lld명 · 1순위: %@" : {},
-    "대기 중(유휴)" : {},
-    "대기열" : {},
-    "대기열 (%lld)" : {},
+    "대기 %lld명 · 1순위: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld waiting · Next: %@"
+          }
+        }
+      }
+    },
+    "대기 중(유휴)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idle"
+          }
+        }
+      }
+    },
+    "대기열" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queue"
+          }
+        }
+      }
+    },
+    "대기열 (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queue (%lld)"
+          }
+        }
+      }
+    },
     "대비 높이기" : {
       "localizations" : {
         "en" : {
@@ -26618,8 +27722,26 @@
         }
       }
     },
-    "대상" : {},
-    "대상 앱 번들 ID 또는 PID" : {},
+    "대상" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target"
+          }
+        }
+      }
+    },
+    "대상 앱 번들 ID 또는 PID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target App Bundle ID or PID"
+          }
+        }
+      }
+    },
     "더 크게 (XXL)" : {
       "localizations" : {
         "en" : {
@@ -26714,7 +27836,16 @@
         }
       }
     },
-    "더블 탭" : {},
+    "더블 탭" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double Tap"
+          }
+        }
+      }
+    },
     "데스크톱" : {
       "localizations" : {
         "en" : {
@@ -27561,8 +28692,26 @@
         }
       }
     },
-    "듀얼 스크린샷 저장: %@, %@" : {},
-    "듀얼 캡처" : {},
+    "듀얼 스크린샷 저장: %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved dual screenshots: %@, %@"
+          }
+        }
+      }
+    },
+    "듀얼 캡처" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dual Shot"
+          }
+        }
+      }
+    },
     "드래그" : {
       "localizations" : {
         "en" : {
@@ -28221,7 +29370,16 @@
         }
       }
     },
-    "등록 해제" : {},
+    "등록 해제" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unenroll"
+          }
+        }
+      }
+    },
     "디스크 이미지 추가…" : {
       "localizations" : {
         "en" : {
@@ -28410,7 +29568,16 @@
         }
       }
     },
-    "라이브 웹 허브" : {},
+    "라이브 웹 허브" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live Web Hub"
+          }
+        }
+      }
+    },
     "라이트" : {
       "localizations" : {
         "en" : {
@@ -29257,9 +30424,36 @@
         }
       }
     },
-    "레이어 · 3D 뷰 검사 · 접근성 안내선" : {},
-    "로그 갱신" : {},
-    "로그 읽기" : {},
+    "레이어 · 3D 뷰 검사 · 접근성 안내선" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layers, 3D Inspector & Guides"
+          }
+        }
+      }
+    },
+    "로그 갱신" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh Logs"
+          }
+        }
+      }
+    },
+    "로그 읽기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load Logs"
+          }
+        }
+      }
+    },
     "리모컨" : {
       "localizations" : {
         "en" : {
@@ -29542,9 +30736,36 @@
         }
       }
     },
-    "마이크" : {},
-    "마지막 결과" : {},
-    "마지막 적용: “%@” → “%@”" : {},
+    "마이크" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microphone"
+          }
+        }
+      }
+    },
+    "마지막 결과" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last Result"
+          }
+        }
+      }
+    },
+    "마지막 적용: “%@” → “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last applied: “%@” → “%@”"
+          }
+        }
+      }
+    },
     "마지막 확인" : {
       "localizations" : {
         "en" : {
@@ -29921,7 +31142,16 @@
         }
       }
     },
-    "멀티터치 도구 · 손가락 수 (⌘1~⌘5)" : {},
+    "멀티터치 도구 · 손가락 수 (⌘1~⌘5)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multi-Touch Tools & Finger Count (⌘1-⌘5)"
+          }
+        }
+      }
+    },
     "멈추기" : {
       "localizations" : {
         "en" : {
@@ -30012,6 +31242,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stoppa"
+          }
+        }
+      }
+    },
+    "메모리" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory"
           }
         }
       }
@@ -30204,7 +31444,16 @@
         }
       }
     },
-    "모든 창 닫기" : {},
+    "모든 창 닫기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close All Windows"
+          }
+        }
+      }
+    },
     "모든 플랫폼" : {
       "localizations" : {
         "en" : {
@@ -30299,7 +31548,16 @@
         }
       }
     },
-    "목록 갱신" : {},
+    "목록 갱신" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh List"
+          }
+        }
+      }
+    },
     "목록 새로고침" : {
       "localizations" : {
         "en" : {
@@ -30394,7 +31652,16 @@
         }
       }
     },
-    "목록에서 요소를 고르거나 화면에서 선택을 켜고 미러를 클릭하세요." : {},
+    "목록에서 요소를 고르거나 화면에서 선택을 켜고 미러를 클릭하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select an element from the list, or enable Pick on Screen and click the simulator."
+          }
+        }
+      }
+    },
     "몰입 늘리기" : {
       "localizations" : {
         "en" : {
@@ -31147,10 +32414,46 @@
         }
       }
     },
-    "문자열 적용" : {},
-    "문자열 편집" : {},
-    "미러 위에 요소 상자와 번호를 그립니다" : {},
-    "미러를 클릭해 요소를 고릅니다. 터치는 보내지 않습니다. Esc로 끝냅니다" : {},
+    "문자열 적용" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply Text"
+          }
+        }
+      }
+    },
+    "문자열 편집" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Text"
+          }
+        }
+      }
+    },
+    "미러 위에 요소 상자와 번호를 그립니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draws element bounds and index badges over the simulator screen"
+          }
+        }
+      }
+    },
+    "미러를 클릭해 요소를 고릅니다. 터치는 보내지 않습니다. Esc로 끝냅니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click the simulator to inspect an element without sending touches. Press Esc to exit"
+          }
+        }
+      }
+    },
     "바깥 화면" : {
       "localizations" : {
         "en" : {
@@ -31339,7 +32642,16 @@
         }
       }
     },
-    "바쁨 거절" : {},
+    "바쁨 거절" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decline (Busy)"
+          }
+        }
+      }
+    },
     "반지름" : {
       "localizations" : {
         "en" : {
@@ -31434,7 +32746,16 @@
         }
       }
     },
-    "반쯤 가로" : {},
+    "반쯤 가로" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Half Tent"
+          }
+        }
+      }
+    },
     "반쯤 펼침" : {
       "localizations" : {
         "en" : {
@@ -32375,10 +33696,56 @@
         }
       }
     },
-    "번들 ID (예: com.apple.Preferences)" : {},
-    "번들 ID를 입력하고 로그 읽기를 누르면 최근 통합 로그를 스트리밍합니다." : {},
-    "번호 %lld" : {},
-    "번호 상자" : {},
+    "버퍼" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buffers"
+          }
+        }
+      }
+    },
+    "번들 ID (예: com.apple.Preferences)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bundle ID (e.g. com.apple.Preferences)"
+          }
+        }
+      }
+    },
+    "번들 ID를 입력하고 로그 읽기를 누르면 최근 통합 로그를 스트리밍합니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a bundle ID and click Load Logs to inspect recent unified logs."
+          }
+        }
+      }
+    },
+    "번호 %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld"
+          }
+        }
+      }
+    },
+    "번호 상자" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Index Badges"
+          }
+        }
+      }
+    },
     "벌리거나 오므리면서 동시에 돌립니다." : {
       "localizations" : {
         "en" : {
@@ -32755,7 +34122,16 @@
         }
       }
     },
-    "벤치마크: PNG %@ms · AX %@ms" : {},
+    "벤치마크: PNG %@ms · AX %@ms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benchmark: PNG %@ms · AX %@ms"
+          }
+        }
+      }
+    },
     "보고 길게 집기 %@" : {
       "localizations" : {
         "en" : {
@@ -32944,7 +34320,16 @@
         }
       }
     },
-    "보관함" : {},
+    "보관함" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available"
+          }
+        }
+      }
+    },
     "보기" : {
       "localizations" : {
         "en" : {
@@ -33509,11 +34894,56 @@
         }
       }
     },
-    "보호 기기" : {},
-    "보호된 값 숨김" : {},
-    "보호된 입력란이라 편집할 수 없습니다" : {},
-    "복원" : {},
-    "복원 입력은 보냈지만 다시 읽은 값이 원래 값과 다릅니다" : {},
+    "보호 기기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protected Device"
+          }
+        }
+      }
+    },
+    "보호된 값 숨김" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secure value hidden"
+          }
+        }
+      }
+    },
+    "보호된 입력란이라 편집할 수 없습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secure text fields cannot be edited"
+          }
+        }
+      }
+    },
+    "복원" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore"
+          }
+        }
+      }
+    },
+    "복원 입력은 보냈지만 다시 읽은 값이 원래 값과 다릅니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent restore input, but the re-read value differs from the original"
+          }
+        }
+      }
+    },
     "복제" : {
       "localizations" : {
         "en" : {
@@ -34172,10 +35602,46 @@
         }
       }
     },
-    "부팅 한도(%lld/%lld대)에 걸려 %@을(를) 켜지 않았습니다" : {},
-    "부팅 한도를 넘어 기기를 더 켤 수 없습니다 (켜진 기기 %lld대, 한도 %lld대).\n%@" : {},
-    "부팅 한도에 걸려 %@을(를) 켜지 않았습니다" : {},
-    "부팅된 기기 모두 열기" : {},
+    "부팅 한도(%lld/%lld대)에 걸려 %@을(를) 켜지 않았습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boot limit (%1$lld/%2$lld) reached; did not boot %3$@"
+          }
+        }
+      }
+    },
+    "부팅 한도를 넘어 기기를 더 켤 수 없습니다 (켜진 기기 %lld대, 한도 %lld대).\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boot budget reached (%1$lld booted, limit %2$lld).\n%3$@"
+          }
+        }
+      }
+    },
+    "부팅 한도에 걸려 %@을(를) 켜지 않았습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boot budget reached; did not boot %@"
+          }
+        }
+      }
+    },
+    "부팅된 기기 모두 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open All Booted Devices"
+          }
+        }
+      }
+    },
     "부팅해서 열기" : {
       "localizations" : {
         "en" : {
@@ -34270,13 +35736,76 @@
         }
       }
     },
-    "분석" : {},
-    "불일치" : {},
-    "불일치 ✕" : {},
-    "브라우저에서 열기" : {},
-    "비디오 저장: %@" : {},
-    "비디오 저장됨 · %@" : {},
-    "비우기" : {},
+    "분석" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analyze"
+          }
+        }
+      }
+    },
+    "불일치" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non-match"
+          }
+        }
+      }
+    },
+    "불일치 ✕" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Match ✕"
+          }
+        }
+      }
+    },
+    "브라우저에서 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Browser"
+          }
+        }
+      }
+    },
+    "비디오 저장: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved video: %@"
+          }
+        }
+      }
+    },
+    "비디오 저장됨 · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video saved · %@"
+          }
+        }
+      }
+    },
+    "비우기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
     "빠르게 쓸어 넘깁니다. 방향과 손가락 수를 고릅니다." : {
       "localizations" : {
         "en" : {
@@ -34371,9 +35900,36 @@
         }
       }
     },
-    "빠른 설치" : {},
-    "빠른 위치" : {},
-    "사람 임대를 풀고 요청한 에이전트에게 알립니다" : {},
+    "빠른 설치" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast Install"
+          }
+        }
+      }
+    },
+    "빠른 위치" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Location"
+          }
+        }
+      }
+    },
+    "사람 임대를 풀고 요청한 에이전트에게 알립니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Releases your session and notifies the waiting agent"
+          }
+        }
+      }
+    },
     "사용 중" : {
       "localizations" : {
         "en" : {
@@ -34468,9 +36024,36 @@
         }
       }
     },
-    "사유(선택)" : {},
-    "사유: %@" : {},
-    "사유를 적어 거절합니다. 기기는 계속 쓸 수 있습니다" : {},
+    "사유(선택)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason (Optional)"
+          }
+        }
+      }
+    },
+    "사유: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason: %@"
+          }
+        }
+      }
+    },
+    "사유를 적어 거절합니다. 기기는 계속 쓸 수 있습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decline with a note and keep controlling this device"
+          }
+        }
+      }
+    },
     "사이드 버튼" : {
       "localizations" : {
         "en" : {
@@ -34659,7 +36242,6 @@
         }
       }
     },
-    "사이드바" : {},
     "사이드바 · 창 뒤 비침" : {
       "localizations" : {
         "en" : {
@@ -34670,9 +36252,36 @@
         }
       }
     },
-    "사이드바 가리기" : {},
-    "사이드바 보기" : {},
-    "사진" : {},
+    "사이드바 가리기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Sidebar"
+          }
+        }
+      }
+    },
+    "사이드바 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Sidebar"
+          }
+        }
+      }
+    },
+    "사진" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        }
+      }
+    },
     "삭제" : {
       "localizations" : {
         "en" : {
@@ -34955,11 +36564,56 @@
         }
       }
     },
-    "상태 스냅샷 (APFS CoW) · 빠른 설치" : {},
-    "상태 스냅샷 복원" : {},
-    "상태 스냅샷 저장" : {},
-    "상태: %@" : {},
-    "상태바 9:41 고정" : {},
+    "상태 스냅샷 (APFS CoW) · 빠른 설치" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "State Snapshots (APFS CoW) & Fast Install"
+          }
+        }
+      }
+    },
+    "상태 스냅샷 복원" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Snapshot"
+          }
+        }
+      }
+    },
+    "상태 스냅샷 저장" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Snapshot"
+          }
+        }
+      }
+    },
+    "상태: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "State: %@"
+          }
+        }
+      }
+    },
+    "상태바 9:41 고정" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin Status Bar to 9:41"
+          }
+        }
+      }
+    },
     "상태바 고정(9:41)" : {
       "localizations" : {
         "en" : {
@@ -35054,7 +36708,16 @@
         }
       }
     },
-    "상태바 고정을 해제했습니다" : {},
+    "상태바 고정을 해제했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleared status bar override"
+          }
+        }
+      }
+    },
     "상태바 원래대로" : {
       "localizations" : {
         "en" : {
@@ -35149,8 +36812,26 @@
         }
       }
     },
-    "상태바를 9:41로 고정했습니다" : {},
-    "새 값" : {},
+    "상태바를 9:41로 고정했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned status bar to 9:41"
+          }
+        }
+      }
+    },
+    "새 값" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Value"
+          }
+        }
+      }
+    },
     "새 기기" : {
       "localizations" : {
         "en" : {
@@ -35433,8 +37114,26 @@
         }
       }
     },
-    "새 시뮬레이터 창" : {},
-    "새 창에서 열기" : {},
+    "새 시뮬레이터 창" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Simulator Window"
+          }
+        }
+      }
+    },
+    "새 창에서 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in New Window"
+          }
+        }
+      }
+    },
     "새로 나온 기기 종류" : {
       "localizations" : {
         "en" : {
@@ -35623,9 +37322,36 @@
         }
       }
     },
-    "새로 읽기" : {},
-    "새로 읽은 뒤 복원할 수 있습니다" : {},
-    "새로고침" : {},
+    "새로 읽기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh"
+          }
+        }
+      }
+    },
+    "새로 읽은 뒤 복원할 수 있습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh the snapshot before restoring"
+          }
+        }
+      }
+    },
+    "새로고침" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh"
+          }
+        }
+      }
+    },
     "샘플" : {
       "localizations" : {
         "en" : {
@@ -35720,9 +37446,36 @@
         }
       }
     },
-    "샘플링 중…" : {},
-    "생체인증 (Face ID · Touch ID)" : {},
-    "생체인증 등록" : {},
+    "샘플링 중…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sampling…"
+          }
+        }
+      }
+    },
+    "생체인증 (Face ID · Touch ID)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biometrics (Face ID & Touch ID)"
+          }
+        }
+      }
+    },
+    "생체인증 등록" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enroll"
+          }
+        }
+      }
+    },
     "서버가 %lld 오류를 돌려주었습니다. 잠시 뒤 다시 시도하세요." : {
       "localizations" : {
         "en" : {
@@ -35817,7 +37570,16 @@
         }
       }
     },
-    "서울" : {},
+    "서울" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seoul"
+          }
+        }
+      }
+    },
     "선택" : {
       "localizations" : {
         "en" : {
@@ -35912,8 +37674,26 @@
         }
       }
     },
-    "선택한 요소" : {},
-    "선택한 위치 탭" : {},
+    "선택한 요소" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected Element"
+          }
+        }
+      }
+    },
+    "선택한 위치 탭" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Center"
+          }
+        }
+      }
+    },
     "선택한 제스처 실행" : {
       "localizations" : {
         "en" : {
@@ -36008,8 +37788,26 @@
         }
       }
     },
-    "설정…" : {},
-    "설치 완료 (%@ · %@ms)" : {},
+    "설정…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings…"
+          }
+        }
+      }
+    },
+    "설치 완료 (%@ · %@ms)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed (%@ · %@ms)"
+          }
+        }
+      }
+    },
     "설치·실행" : {
       "localizations" : {
         "en" : {
@@ -36574,8 +38372,26 @@
         }
       }
     },
-    "성능 벤치마크 실행" : {},
-    "성능 측정" : {},
+    "성능 벤치마크 실행" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run Performance Benchmark"
+          }
+        }
+      }
+    },
+    "성능 측정" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benchmark"
+          }
+        }
+      }
+    },
     "세로" : {
       "localizations" : {
         "en" : {
@@ -36764,7 +38580,16 @@
         }
       }
     },
-    "세션 %lld · 점유 %lld · 대기 %lld · 창 %lld" : {},
+    "세션 %lld · 점유 %lld · 대기 %lld · 창 %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions %lld · Leased %lld · Queued %lld · Windows %lld"
+          }
+        }
+      }
+    },
     "속도 곡선" : {
       "localizations" : {
         "en" : {
@@ -38081,7 +39906,16 @@
         }
       }
     },
-    "손목 플릭" : {},
+    "손목 플릭" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrist Flick"
+          }
+        }
+      }
+    },
     "손쉬운 사용" : {
       "localizations" : {
         "en" : {
@@ -38740,8 +40574,26 @@
         }
       }
     },
-    "스냅샷 이름" : {},
-    "스냅샷 즉시 복원 완료: %@" : {},
+    "스냅샷 이름" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapshot Name"
+          }
+        }
+      }
+    },
+    "스냅샷 즉시 복원 완료: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restored snapshot: %@"
+          }
+        }
+      }
+    },
     "스와이프" : {
       "localizations" : {
         "en" : {
@@ -39588,7 +41440,16 @@
         }
       }
     },
-    "스크린샷 클립보드 복사" : {},
+    "스크린샷 클립보드 복사" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Screenshot"
+          }
+        }
+      }
+    },
     "스크린샷을 저장했습니다" : {
       "localizations" : {
         "en" : {
@@ -41657,7 +43518,16 @@
         }
       }
     },
-    "시뮬레이션 위치를 초기화했습니다" : {},
+    "시뮬레이션 위치를 초기화했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleared simulated location"
+          }
+        }
+      }
+    },
     "시뮬레이터" : {
       "localizations" : {
         "en" : {
@@ -41752,14 +43622,86 @@
         }
       }
     },
-    "시뮬레이터 CPU 0% 일시정지" : {},
-    "시뮬레이터 런타임 위치를 찾지 못했습니다." : {},
-    "시뮬레이터 예산" : {},
-    "시뮬레이터 재시작" : {},
-    "시뮬레이터 점유 · 대기열" : {},
-    "시뮬레이터 종료" : {},
-    "시뮬레이터 즉시 깨우기 (<10ms)" : {},
-    "시뮬레이터 창" : {},
+    "시뮬레이터 CPU 0% 일시정지" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freeze Simulator (0% CPU)"
+          }
+        }
+      }
+    },
+    "시뮬레이터 런타임 위치를 찾지 못했습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not locate simulator runtime directory."
+          }
+        }
+      }
+    },
+    "시뮬레이터 예산" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulator Budget"
+          }
+        }
+      }
+    },
+    "시뮬레이터 재시작" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart Simulator"
+          }
+        }
+      }
+    },
+    "시뮬레이터 점유 · 대기열" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active Leases & Queue"
+          }
+        }
+      }
+    },
+    "시뮬레이터 종료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shut Down Simulator"
+          }
+        }
+      }
+    },
+    "시뮬레이터 즉시 깨우기 (<10ms)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instant Resume (<10ms)"
+          }
+        }
+      }
+    },
+    "시뮬레이터 창" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulator Windows"
+          }
+        }
+      }
+    },
     "시뮬레이터가 꺼지거나 다시 시작되어 연결이 끊겼습니다. 다시 켜지면 자동으로 연결합니다." : {
       "localizations" : {
         "en" : {
@@ -41854,7 +43796,16 @@
         }
       }
     },
-    "시뮬레이터를 일시정지하지 못했습니다: %@" : {},
+    "시뮬레이터를 일시정지하지 못했습니다: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not freeze simulator: %@"
+          }
+        }
+      }
+    },
     "시스템" : {
       "localizations" : {
         "en" : {
@@ -42701,7 +44652,16 @@
         }
       }
     },
-    "시점 초기화" : {},
+    "시점 초기화" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset View"
+          }
+        }
+      }
+    },
     "시점(머리)" : {
       "localizations" : {
         "en" : {
@@ -42890,7 +44850,16 @@
         }
       }
     },
-    "식별자" : {},
+    "식별자" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifier"
+          }
+        }
+      }
+    },
     "실제" : {
       "localizations" : {
         "en" : {
@@ -43643,8 +45612,26 @@
         }
       }
     },
-    "실행 중인 시뮬레이터 없음" : {},
-    "실행 중인 시뮬레이터 프로세스를 찾지 못했습니다: %@" : {},
+    "실행 중인 시뮬레이터 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Running Simulators"
+          }
+        }
+      }
+    },
+    "실행 중인 시뮬레이터 프로세스를 찾지 못했습니다: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No running simulator process found: %@"
+          }
+        }
+      }
+    },
     "실행 중인 시뮬레이터가 없습니다" : {
       "localizations" : {
         "en" : {
@@ -43927,7 +45914,16 @@
         }
       }
     },
-    "실행 직전에 앞 앱과 요소의 속성·위치를 다시 확인하고, 달라졌으면 실행하지 않습니다." : {},
+    "실행 직전에 앞 앱과 요소의 속성·위치를 다시 확인하고, 달라졌으면 실행하지 않습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifies the frontmost app and element bounds immediately before acting, aborting if they changed."
+          }
+        }
+      }
+    },
     "실행: %@" : {
       "localizations" : {
         "en" : {
@@ -44210,9 +46206,36 @@
         }
       }
     },
-    "쓰는 곳 없음" : {},
-    "쓰는 곳이 없는 기기를 끕니다. 기기와 데이터는 그대로 남습니다" : {},
-    "쓰지 않는 기기를 끄거나, 에이전트에게 기기를 풀어 달라고 한 뒤 다시 시도하세요. 한도는 coordination/budget.json의 ceilingOverride로 바꿀 수 있습니다." : {},
+    "쓰는 곳 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unclaimed"
+          }
+        }
+      }
+    },
+    "쓰는 곳이 없는 기기를 끕니다. 기기와 데이터는 그대로 남습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shuts down unclaimed booted devices without erasing data"
+          }
+        }
+      }
+    },
+    "쓰지 않는 기기를 끄거나, 에이전트에게 기기를 풀어 달라고 한 뒤 다시 시도하세요. 한도는 coordination/budget.json의 ceilingOverride로 바꿀 수 있습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shut down unused simulators or ask an agent to release its lease, then try again. You can adjust ceilingOverride in coordination/budget.json."
+          }
+        }
+      }
+    },
     "쓸 수 없음" : {
       "localizations" : {
         "en" : {
@@ -45811,10 +47834,46 @@
         }
       }
     },
-    "앞 앱의 접근성 트리를 다시 읽습니다. 기기를 조작하지 않습니다" : {},
-    "앞 앱이 접근성 요소를 알리지 않습니다. 화면을 직접 조작할 수 있습니다." : {},
-    "앞에 있는 앱의 접근성 요소를 읽습니다. 읽기와 목록 선택은 기기를 조작하지 않습니다." : {},
-    "앞에 있는 앱의 프로세스를 확인하지 못했습니다." : {},
+    "앞 앱의 접근성 트리를 다시 읽습니다. 기기를 조작하지 않습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reloads the frontmost app's accessibility hierarchy without interacting with the device"
+          }
+        }
+      }
+    },
+    "앞 앱이 접근성 요소를 알리지 않습니다. 화면을 직접 조작할 수 있습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The frontmost app exposes no accessibility elements. Direct touch interaction remains available."
+          }
+        }
+      }
+    },
+    "앞에 있는 앱의 접근성 요소를 읽습니다. 읽기와 목록 선택은 기기를 조작하지 않습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reads accessibility elements from the frontmost app without sending touches."
+          }
+        }
+      }
+    },
+    "앞에 있는 앱의 프로세스를 확인하지 못했습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not identify the frontmost app process."
+          }
+        }
+      }
+    },
     "앞으로" : {
       "localizations" : {
         "en" : {
@@ -46849,7 +48908,16 @@
         }
       }
     },
-    "앱 통합 로그 (Logs)" : {},
+    "앱 통합 로그 (Logs)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unified App Logs"
+          }
+        }
+      }
+    },
     "약하게" : {
       "localizations" : {
         "en" : {
@@ -46944,13 +49012,76 @@
         }
       }
     },
-    "양보" : {},
-    "양보 요청" : {},
-    "양보 요청 사유" : {},
-    "양보 요청을 보냈습니다 · 응답 기다리는 중" : {},
-    "양보 요청이 거절됐습니다%@" : {},
-    "양보를 요청했습니다. 에이전트가 풀어 주면 알려 드립니다" : {},
-    "양보하기" : {},
+    "양보" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yield"
+          }
+        }
+      }
+    },
+    "양보 요청" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request Handoff"
+          }
+        }
+      }
+    },
+    "양보 요청 사유" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request Reason"
+          }
+        }
+      }
+    },
+    "양보 요청을 보냈습니다 · 응답 기다리는 중" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handoff requested · Waiting for reply"
+          }
+        }
+      }
+    },
+    "양보 요청이 거절됐습니다%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handoff request declined%@"
+          }
+        }
+      }
+    },
+    "양보를 요청했습니다. 에이전트가 풀어 주면 알려 드립니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handoff requested. You will be notified when the agent releases the device"
+          }
+        }
+      }
+    },
+    "양보하기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yield Device"
+          }
+        }
+      }
+    },
     "양손 핀치 %@배 %@" : {
       "localizations" : {
         "en" : {
@@ -47327,7 +49458,16 @@
         }
       }
     },
-    "없음" : {},
+    "없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
     "없음: %@" : {
       "localizations" : {
         "en" : {
@@ -47704,12 +49844,66 @@
         }
       }
     },
-    "에이전트 세션" : {},
-    "에이전트 임대 시 시뮬레이터 창 자동 열기" : {},
-    "에이전트 임대 시 창 자동 열기" : {},
-    "에이전트 협조" : {},
-    "에이전트가 기기를 풀었습니다. 이제 조작할 수 있습니다" : {},
-    "에이전트가 이 기기를 쓰고 있어 보낼 수 없습니다" : {},
+    "에이전트 세션" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent Sessions"
+          }
+        }
+      }
+    },
+    "에이전트 임대 시 시뮬레이터 창 자동 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Simulator Window Automatically on Agent Lease"
+          }
+        }
+      }
+    },
+    "에이전트 임대 시 창 자동 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-Open Window on Agent Lease"
+          }
+        }
+      }
+    },
+    "에이전트 협조" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent Coordination"
+          }
+        }
+      }
+    },
+    "에이전트가 기기를 풀었습니다. 이제 조작할 수 있습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent released the device. Direct control is now active"
+          }
+        }
+      }
+    },
+    "에이전트가 이 기기를 쓰고 있어 보낼 수 없습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot send input while an agent holds a lease on this device"
+          }
+        }
+      }
+    },
     "에이전트가 이 기기를 쓸 수 없게 했습니다" : {
       "localizations" : {
         "en" : {
@@ -47898,9 +50092,36 @@
         }
       }
     },
-    "에이전트가 풀어 주거나 사유를 적어 거절하면 이 배너에 표시됩니다." : {},
-    "에이전트에게 기기를 풀어 달라고 요청합니다. 강제로 빼앗지 않습니다" : {},
-    "에이전트에게 넘기는 중이라 조작하지 않았습니다" : {},
+    "에이전트가 풀어 주거나 사유를 적어 거절하면 이 배너에 표시됩니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates appear here when the agent yields or declines with a reason."
+          }
+        }
+      }
+    },
+    "에이전트에게 기기를 풀어 달라고 요청합니다. 강제로 빼앗지 않습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Politely asks the active agent to release the device without forcing takeover"
+          }
+        }
+      }
+    },
+    "에이전트에게 넘기는 중이라 조작하지 않았습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action skipped while handing off to an agent"
+          }
+        }
+      }
+    },
     "에이전트에게서 기기를 가져올까요?" : {
       "localizations" : {
         "en" : {
@@ -48935,7 +51156,16 @@
         }
       }
     },
-    "연결 리셋" : {},
+    "연결 리셋" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection Reset"
+          }
+        }
+      }
+    },
     "연결되면 다시 시도하세요. 내장 테마와 이미 받은 테마는 그대로 쓸 수 있습니다." : {
       "localizations" : {
         "en" : {
@@ -49218,7 +51448,16 @@
         }
       }
     },
-    "열린 웹 페이지 %lld개" : {},
+    "열린 웹 페이지 %lld개" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld open web views"
+          }
+        }
+      }
+    },
     "영문·한글은 키로, 그 밖은 붙여넣기" : {
       "localizations" : {
         "en" : {
@@ -49501,8 +51740,26 @@
         }
       }
     },
-    "예산 대기 #%lld%@" : {},
-    "예산을 읽는 중…" : {},
+    "예산 대기 #%lld%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget Queue #%lld%@"
+          }
+        }
+      }
+    },
+    "예산을 읽는 중…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading budget…"
+          }
+        }
+      }
+    },
     "예제 채우기" : {
       "localizations" : {
         "en" : {
@@ -51007,16 +53264,106 @@
         }
       }
     },
-    "요소" : {},
-    "요소 %lld개" : {},
-    "요소 거르기" : {},
-    "요소 거르기(종류·이름·식별자·값)" : {},
-    "요소 프레임 일부가 화면 밖으로 벗어났습니다." : {},
-    "요소의 보이는 가운데를 실제로 탭합니다" : {},
-    "요청 거절됨: %@" : {},
-    "요청 보내기" : {},
-    "요청 보냄" : {},
-    "요청하지 못했습니다: %@" : {},
+    "요소" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Element"
+          }
+        }
+      }
+    },
+    "요소 %lld개" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld elements"
+          }
+        }
+      }
+    },
+    "요소 거르기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter Elements"
+          }
+        }
+      }
+    },
+    "요소 거르기(종류·이름·식별자·값)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter by role, label, identifier, or value"
+          }
+        }
+      }
+    },
+    "요소 프레임 일부가 화면 밖으로 벗어났습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Part of the element's frame extends outside the screen bounds."
+          }
+        }
+      }
+    },
+    "요소의 보이는 가운데를 실제로 탭합니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synthesizes a real tap at the element's visible center"
+          }
+        }
+      }
+    },
+    "요청 거절됨: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Declined: %@"
+          }
+        }
+      }
+    },
+    "요청 보내기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Request"
+          }
+        }
+      }
+    },
+    "요청 보냄" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request Sent"
+          }
+        }
+      }
+    },
+    "요청하지 못했습니다: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request failed: %@"
+          }
+        }
+      }
+    },
     "우클릭" : {
       "localizations" : {
         "en" : {
@@ -51581,12 +53928,66 @@
         }
       }
     },
-    "웹 공유" : {},
-    "웹 허브 공유" : {},
-    "웹 허브 시작 (:8080)" : {},
-    "웹 허브 시작됨 · 주소를 클립보드에 복사했습니다" : {},
-    "웹 허브 주소를 복사했습니다" : {},
-    "웹 허브를 중지했습니다" : {},
+    "웹 공유" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web Hub"
+          }
+        }
+      }
+    },
+    "웹 허브 공유" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web Hub Share"
+          }
+        }
+      }
+    },
+    "웹 허브 시작 (:8080)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Web Hub (:8080)"
+          }
+        }
+      }
+    },
+    "웹 허브 시작됨 · 주소를 클립보드에 복사했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web Hub started · Copied URL to clipboard"
+          }
+        }
+      }
+    },
+    "웹 허브 주소를 복사했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied Web Hub URL"
+          }
+        }
+      }
+    },
+    "웹 허브를 중지했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped Web Hub"
+          }
+        }
+      }
+    },
     "위" : {
       "localizations" : {
         "en" : {
@@ -51775,7 +54176,16 @@
         }
       }
     },
-    "위도" : {},
+    "위도" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latitude"
+          }
+        }
+      }
+    },
     "위로" : {
       "localizations" : {
         "en" : {
@@ -52246,8 +54656,26 @@
         }
       }
     },
-    "위치 · 푸시 · 상태바 · 권한" : {},
-    "위치 설정: %@" : {},
+    "위치 · 푸시 · 상태바 · 권한" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location, Push, Status Bar & Privacy"
+          }
+        }
+      }
+    },
+    "위치 설정: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location set: %@"
+          }
+        }
+      }
+    },
     "위치 지정" : {
       "localizations" : {
         "en" : {
@@ -52530,9 +54958,36 @@
         }
       }
     },
-    "유휴 종료" : {},
-    "유휴 종료는 coordination/budget.json에 idleShutdownSeconds가 있을 때만 켜집니다. Previews·보호·임대 중·다른 도구가 쓰는 기기와 지금 보고 있는 기기는 끄지 않습니다." : {},
-    "응답" : {},
+    "유휴 종료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idle Shutdown"
+          }
+        }
+      }
+    },
+    "유휴 종료는 coordination/budget.json에 idleShutdownSeconds가 있을 때만 켜집니다. Previews·보호·임대 중·다른 도구가 쓰는 기기와 지금 보고 있는 기기는 끄지 않습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idle shutdown activates only when idleShutdownSeconds is set in coordination/budget.json. Previews, protected, leased, externally claimed, and active devices are spared."
+          }
+        }
+      }
+    },
+    "응답" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply"
+          }
+        }
+      }
+    },
     "응답이 없습니다" : {
       "localizations" : {
         "en" : {
@@ -52909,8 +55364,26 @@
         }
       }
     },
-    "이 요소가 알리는 접근성 동작이 없습니다" : {},
-    "이 요소는 %@ 동작을 알리지 않습니다" : {},
+    "이 요소가 알리는 접근성 동작이 없습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This element advertises no accessibility actions"
+          }
+        }
+      }
+    },
+    "이 요소는 %@ 동작을 알리지 않습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This element does not support %@"
+          }
+        }
+      }
+    },
     "이 테마는 더 새로운 GestureHub용입니다(형식 %lld). 앱을 업데이트한 뒤 다시 가져오세요." : {
       "localizations" : {
         "en" : {
@@ -53569,7 +56042,16 @@
         }
       }
     },
-    "이미 화면 비디오를 녹화하고 있습니다" : {},
+    "이미 화면 비디오를 녹화하고 있습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen video recording is already in progress"
+          }
+        }
+      }
+    },
     "이미지로 바꾸지 못했습니다" : {
       "localizations" : {
         "en" : {
@@ -54510,12 +56992,66 @@
         }
       }
     },
-    "일부만 보임" : {},
-    "일시정지" : {},
-    "일시정지 (0% CPU)" : {},
-    "일시정지 (CPU 0%)" : {},
-    "일시정지됨 (0%% CPU · %@ms)" : {},
-    "일시정지됨 (CPU 0%)" : {},
+    "일부만 보임" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partially Visible"
+          }
+        }
+      }
+    },
+    "일시정지" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freeze"
+          }
+        }
+      }
+    },
+    "일시정지 (0% CPU)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frozen (0% CPU)"
+          }
+        }
+      }
+    },
+    "일시정지 (CPU 0%)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freeze (0% CPU)"
+          }
+        }
+      }
+    },
+    "일시정지됨 (0%% CPU · %@ms)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frozen (0%% CPU · %@ms)"
+          }
+        }
+      }
+    },
+    "일시정지됨 (CPU 0%)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frozen (0% CPU)"
+          }
+        }
+      }
+    },
     "일정" : {
       "localizations" : {
         "en" : {
@@ -54610,14 +57146,86 @@
         }
       }
     },
-    "일치" : {},
-    "일치 ✓" : {},
-    "읽는 중…" : {},
-    "읽은 뒤 화면을 조작했습니다. 새로 읽으면 지금 화면과 맞춥니다" : {},
-    "읽은 시각" : {},
-    "읽은 요소가 없습니다" : {},
-    "읽지 못한 claim 파일 %@개" : {},
-    "읽지 못한 claim 파일이 있어 이번에는 끄지 않았습니다" : {},
+    "일치" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match"
+          }
+        }
+      }
+    },
+    "일치 ✓" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match ✓"
+          }
+        }
+      }
+    },
+    "읽는 중…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading…"
+          }
+        }
+      }
+    },
+    "읽은 뒤 화면을 조작했습니다. 새로 읽으면 지금 화면과 맞춥니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen changed since last read. Refresh to sync"
+          }
+        }
+      }
+    },
+    "읽은 시각" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captured"
+          }
+        }
+      }
+    },
+    "읽은 요소가 없습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No elements captured"
+          }
+        }
+      }
+    },
+    "읽지 못한 claim 파일 %@개" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ unreadable claim files"
+          }
+        }
+      }
+    },
+    "읽지 못한 claim 파일이 있어 이번에는 끄지 않았습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped shutdown due to unreadable claim files"
+          }
+        }
+      }
+    },
     "임대 %@는 %@ 기기용인데 %@ 기기에 쓰려고 했습니다" : {
       "localizations" : {
         "en" : {
@@ -54806,7 +57414,16 @@
         }
       }
     },
-    "임대 강제 해제" : {},
+    "임대 강제 해제" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force Release Lease"
+          }
+        }
+      }
+    },
     "임대 강제로 풀기" : {
       "localizations" : {
         "en" : {
@@ -54995,7 +57612,16 @@
         }
       }
     },
-    "임대: %@" : {},
+    "임대: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lease: %@"
+          }
+        }
+      }
+    },
     "입력" : {
       "localizations" : {
         "en" : {
@@ -55278,8 +57904,26 @@
         }
       }
     },
-    "입력란을 탭해 포커스를 준 뒤 글자를 바꿉니다" : {},
-    "입력은 보냈지만 다시 읽은 값이 다릅니다. 복원할 수 없습니다" : {},
+    "입력란을 탭해 포커스를 준 뒤 글자를 바꿉니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focuses the field via tap and replaces its text"
+          }
+        }
+      }
+    },
+    "입력은 보냈지만 다시 읽은 값이 다릅니다. 복원할 수 없습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input was sent, but the resulting value differed; restore unavailable"
+          }
+        }
+      }
+    },
     "입력할 텍스트" : {
       "localizations" : {
         "en" : {
@@ -55468,7 +58112,16 @@
         }
       }
     },
-    "자동(첫 페이지)" : {},
+    "자동(첫 페이지)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto (First Page)"
+          }
+        }
+      }
+    },
     "작게 (S)" : {
       "localizations" : {
         "en" : {
@@ -55563,7 +58216,16 @@
         }
       }
     },
-    "작업: %@" : {},
+    "작업: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task: %@"
+          }
+        }
+      }
+    },
     "잠금" : {
       "localizations" : {
         "en" : {
@@ -55846,7 +58508,16 @@
         }
       }
     },
-    "장애:%@" : {},
+    "장애:%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fault:%@"
+          }
+        }
+      }
+    },
     "재생/일시정지" : {
       "localizations" : {
         "en" : {
@@ -55941,8 +58612,26 @@
         }
       }
     },
-    "재설치 생략 (Mach-O LC_UUID 동일 · %@ms)" : {},
-    "재시작" : {},
+    "재설치 생략 (Mach-O LC_UUID 동일 · %@ms)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped reinstall (identical Mach-O LC_UUID · %@ms)"
+          }
+        }
+      }
+    },
+    "재시작" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart"
+          }
+        }
+      }
+    },
     "재현 시나리오" : {
       "localizations" : {
         "en" : {
@@ -56601,7 +59290,16 @@
         }
       }
     },
-    "전송" : {},
+    "전송" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        }
+      }
+    },
     "전원(잠금)" : {
       "localizations" : {
         "en" : {
@@ -56696,7 +59394,16 @@
         }
       }
     },
-    "전체" : {},
+    "전체" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
     "전체 검증" : {
       "localizations" : {
         "en" : {
@@ -56791,9 +59498,36 @@
         }
       }
     },
-    "전환 중" : {},
-    "점유 또는 대기 중인 시뮬레이터 없음" : {},
-    "점유: %@ · PID %d" : {},
+    "전환 중" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switching"
+          }
+        }
+      }
+    },
+    "점유 또는 대기 중인 시뮬레이터 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active leases or queued waiters"
+          }
+        }
+      }
+    },
+    "점유: %@ · PID %d" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Owner: %@ · PID %d"
+          }
+        }
+      }
+    },
     "점점 느리게" : {
       "localizations" : {
         "en" : {
@@ -56982,11 +59716,56 @@
         }
       }
     },
-    "접근성" : {},
-    "접근성 동작" : {},
-    "접근성 라벨 누락" : {},
-    "접근성 번호 상자" : {},
-    "접근성 요소 읽기" : {},
+    "접근성" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AX"
+          }
+        }
+      }
+    },
+    "접근성 동작" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility Actions"
+          }
+        }
+      }
+    },
+    "접근성 라벨 누락" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing Accessibility Label"
+          }
+        }
+      }
+    },
+    "접근성 번호 상자" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility Index Badges"
+          }
+        }
+      }
+    },
+    "접근성 요소 읽기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read Accessibility Tree"
+          }
+        }
+      }
+    },
     "접기" : {
       "localizations" : {
         "en" : {
@@ -57081,9 +59860,36 @@
         }
       }
     },
-    "접힘(커버 0°)과 펼침(메인 180°) 스크린샷을 한 번에 저장합니다" : {},
-    "제로카피 IOSurface 캡처·인프로세스 AX 스냅샷 속도 실측" : {},
-    "제목" : {},
+    "접힘(커버 0°)과 펼침(메인 180°) 스크린샷을 한 번에 저장합니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captures both folded (0° cover) and unfolded (180° inner) screenshots"
+          }
+        }
+      }
+    },
+    "제로카피 IOSurface 캡처·인프로세스 AX 스냅샷 속도 실측" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measure zero-copy IOSurface capture and in-process AX snapshot latency"
+          }
+        }
+      }
+    },
+    "제목" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title"
+          }
+        }
+      }
+    },
     "제스처" : {
       "localizations" : {
         "en" : {
@@ -58890,7 +61696,16 @@
         }
       }
     },
-    "주소 복사" : {},
+    "주소 복사" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy URL"
+          }
+        }
+      }
+    },
     "준비 중" : {
       "localizations" : {
         "en" : {
@@ -59173,14 +61988,86 @@
         }
       }
     },
-    "중복 라벨 “%@”" : {},
-    "중심" : {},
-    "중지" : {},
-    "즉시 깨어남 (%@ms)" : {},
-    "즉시 깨우기" : {},
-    "즉시 깨우기 (<10ms)" : {},
-    "즉시 저장" : {},
-    "증가" : {},
+    "중복 라벨 “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Label “%@”"
+          }
+        }
+      }
+    },
+    "중심" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Center"
+          }
+        }
+      }
+    },
+    "중지" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "즉시 깨어남 (%@ms)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumed (%@ms)"
+          }
+        }
+      }
+    },
+    "즉시 깨우기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        }
+      }
+    },
+    "즉시 깨우기 (<10ms)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instant Resume (<10ms)"
+          }
+        }
+      }
+    },
+    "즉시 저장" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Now"
+          }
+        }
+      }
+    },
+    "증가" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Increment"
+          }
+        }
+      }
+    },
     "지금 다시 열기" : {
       "localizations" : {
         "en" : {
@@ -60497,8 +63384,26 @@
         }
       }
     },
-    "창 계단식 정렬" : {},
-    "창 나란히 정렬" : {},
+    "창 계단식 정렬" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cascade Windows"
+          }
+        }
+      }
+    },
+    "창 나란히 정렬" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tile Windows"
+          }
+        }
+      }
+    },
     "창 뒤 비침" : {
       "localizations" : {
         "en" : {
@@ -60687,7 +63592,16 @@
         }
       }
     },
-    "창으로 보기" : {},
+    "창으로 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Window"
+          }
+        }
+      }
+    },
     "처음으로" : {
       "localizations" : {
         "en" : {
@@ -60782,7 +63696,16 @@
         }
       }
     },
-    "초기화" : {},
+    "초기화" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        }
+      }
+    },
     "추가" : {
       "localizations" : {
         "en" : {
@@ -60877,7 +63800,16 @@
         }
       }
     },
-    "추가 작업" : {},
+    "추가 작업" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More Actions"
+          }
+        }
+      }
+    },
     "출처" : {
       "localizations" : {
         "en" : {
@@ -61254,7 +64186,16 @@
         }
       }
     },
-    "카메라" : {},
+    "카메라" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        }
+      }
+    },
     "카메라 제어" : {
       "localizations" : {
         "en" : {
@@ -61819,9 +64760,36 @@
         }
       }
     },
-    "캡처 재실행" : {},
-    "캡처된 요청 %lld건" : {},
-    "커버+메인 듀얼 스크린샷 저장 완료" : {},
+    "캡처 재실행" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recapture"
+          }
+        }
+      }
+    },
+    "캡처된 요청 %lld건" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld captured requests"
+          }
+        }
+      }
+    },
+    "커버+메인 듀얼 스크린샷 저장 완료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved cover + inner dual screenshots"
+          }
+        }
+      }
+    },
     "켜기" : {
       "localizations" : {
         "en" : {
@@ -61916,9 +64884,36 @@
         }
       }
     },
-    "켜져 있는 기기" : {},
-    "켜진 기기" : {},
-    "켜진 기기를 찾지 못했습니다. 목록을 새로 고친 뒤 다시 시도하세요." : {},
+    "켜져 있는 기기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Booted Simulators"
+          }
+        }
+      }
+    },
+    "켜진 기기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Booted"
+          }
+        }
+      }
+    },
+    "켜진 기기를 찾지 못했습니다. 목록을 새로 고친 뒤 다시 시도하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Booted simulator not found. Refresh the device list and try again."
+          }
+        }
+      }
+    },
     "켜진 화면" : {
       "localizations" : {
         "en" : {
@@ -62107,8 +65102,26 @@
         }
       }
     },
-    "켜진 화면이 바뀌었습니다. 새로 캡처하세요." : {},
-    "켜짐" : {},
+    "켜진 화면이 바뀌었습니다. 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active display changed. Capture a fresh snapshot."
+          }
+        }
+      }
+    },
+    "켜짐" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
     "크게 (XL)" : {
       "localizations" : {
         "en" : {
@@ -62203,7 +65216,16 @@
         }
       }
     },
-    "크기" : {},
+    "크기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        }
+      }
+    },
     "크라운 길게 누르기" : {
       "localizations" : {
         "en" : {
@@ -64366,7 +67388,16 @@
         }
       }
     },
-    "터치 영역 부족 (%lld×%lldpt)" : {},
+    "터치 영역 부족 (%lld×%lldpt)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small Touch Target (%lld×%lldpt)"
+          }
+        }
+      }
+    },
     "테마" : {
       "localizations" : {
         "en" : {
@@ -67197,7 +70228,16 @@
         }
       }
     },
-    "파일 보기" : {},
+    "파일 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reveal in Finder"
+          }
+        }
+      }
+    },
     "파일로 내보내기…" : {
       "localizations" : {
         "en" : {
@@ -67386,9 +70426,36 @@
         }
       }
     },
-    "페어링 만들기" : {},
-    "페어링을 해제했습니다" : {},
-    "페어링하려면 iPhone과 Apple Watch 시뮬레이터가 모두 있어야 합니다." : {},
+    "페어링 만들기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair Devices"
+          }
+        }
+      }
+    },
+    "페어링을 해제했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpaired Watch"
+          }
+        }
+      }
+    },
+    "페어링하려면 iPhone과 Apple Watch 시뮬레이터가 모두 있어야 합니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing requires both an iPhone and an Apple Watch simulator."
+          }
+        }
+      }
+    },
     "펼침" : {
       "localizations" : {
         "en" : {
@@ -67671,7 +70738,16 @@
         }
       }
     },
-    "포인트 격자" : {},
+    "포인트 격자" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Point Grid"
+          }
+        }
+      }
+    },
     "폴더 열기" : {
       "localizations" : {
         "en" : {
@@ -67766,7 +70842,16 @@
         }
       }
     },
-    "푸시 알림 보내기" : {},
+    "푸시 알림 보내기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Push Notification"
+          }
+        }
+      }
+    },
     "푸시 알림 보내기: %@" : {
       "localizations" : {
         "en" : {
@@ -67861,7 +70946,16 @@
         }
       }
     },
-    "품질" : {},
+    "품질" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quality"
+          }
+        }
+      }
+    },
     "프랑스어" : {
       "localizations" : {
         "en" : {
@@ -68050,12 +71144,76 @@
         }
       }
     },
-    "프레임버퍼를 읽지 못했습니다" : {},
-    "프로세스 · CPU 프로파일러 (Speedscope)" : {},
-    "프로세스 목록을 읽지 못함" : {},
-    "프로세스 목록을 읽지 못해 이번에는 끄지 않았습니다" : {},
-    "프로세스 필터" : {},
-    "프로세스: %@" : {},
+    "프레임버퍼를 읽지 못했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read simulator framebuffer"
+          }
+        }
+      }
+    },
+    "프로세스" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Processes"
+          }
+        }
+      }
+    },
+    "프로세스 · CPU 프로파일러 (Speedscope)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Processes & CPU Profiler (Speedscope)"
+          }
+        }
+      }
+    },
+    "프로세스 목록을 읽지 못함" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read process list"
+          }
+        }
+      }
+    },
+    "프로세스 목록을 읽지 못해 이번에는 끄지 않았습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped shutdown because the process list could not be read"
+          }
+        }
+      }
+    },
+    "프로세스 필터" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter Processes"
+          }
+        }
+      }
+    },
+    "프로세스: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Processes: %@"
+          }
+        }
+      }
+    },
     "프로필" : {
       "localizations" : {
         "en" : {
@@ -68714,7 +71872,16 @@
         }
       }
     },
-    "필터 단어 (선택)" : {},
+    "필터 단어 (선택)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter Keyword (Optional)"
+          }
+        }
+      }
+    },
     "하드웨어 버튼" : {
       "localizations" : {
         "en" : {
@@ -69091,8 +72258,26 @@
         }
       }
     },
-    "한도는 RAM %lldGiB·남은 디스크%@로 정했습니다" : {},
-    "한도는 budget.json으로 정했습니다" : {},
+    "한도는 RAM %lldGiB·남은 디스크%@로 정했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit derived from %lld GiB RAM and free disk%@"
+          }
+        }
+      }
+    },
+    "한도는 budget.json으로 정했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit configured by budget.json"
+          }
+        }
+      }
+    },
     "항목 %lld개" : {
       "localizations" : {
         "en" : {
@@ -69187,10 +72372,46 @@
         }
       }
     },
-    "해제" : {},
-    "허용" : {},
-    "현재 값이 마지막 적용값과 달라 복원할 수 없습니다" : {},
-    "현재 값이 마지막으로 적용한 값과 같을 때만 원래 값으로 되돌립니다" : {},
+    "해제" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "허용" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grant"
+          }
+        }
+      }
+    },
+    "현재 값이 마지막 적용값과 달라 복원할 수 없습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current value changed since last edit; cannot restore"
+          }
+        }
+      }
+    },
+    "현재 값이 마지막으로 적용한 값과 같을 때만 원래 값으로 되돌립니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restores the original text only if the field still holds the last applied value"
+          }
+        }
+      }
+    },
     "홈" : {
       "localizations" : {
         "en" : {
@@ -69666,7 +72887,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Display"
+            "value" : "Screen"
           }
         },
         "ja" : {
@@ -69755,7 +72976,16 @@
         }
       }
     },
-    "화면 가장자리 잘림" : {},
+    "화면 가장자리 잘림" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipped at Screen Edge"
+          }
+        }
+      }
+    },
     "화면 가장자리에서 시작하는 시스템 제스처입니다." : {
       "localizations" : {
         "en" : {
@@ -70038,7 +73268,16 @@
         }
       }
     },
-    "화면 밖" : {},
+    "화면 밖" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offscreen"
+          }
+        }
+      }
+    },
     "화면 방향: %@" : {
       "localizations" : {
         "en" : {
@@ -70133,18 +73372,126 @@
         }
       }
     },
-    "화면 비디오 녹화" : {},
-    "화면 비디오 녹화 멈추고 저장" : {},
-    "화면 비디오 녹화 시작 (MP4)" : {},
-    "화면 비디오 녹화 시작: %@" : {},
-    "화면 비디오 녹화 중… 다시 누르면 저장됩니다" : {},
-    "화면 선택 종료" : {},
-    "화면 안" : {},
-    "화면 요소 새로 읽기" : {},
-    "화면 요소 읽기" : {},
-    "화면 요소를 아직 읽지 않았습니다" : {},
-    "화면 요소를 읽는 중…" : {},
-    "화면 요소를 읽지 못했습니다" : {},
+    "화면 비디오 녹화" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record Screen Video"
+          }
+        }
+      }
+    },
+    "화면 비디오 녹화 멈추고 저장" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop & Save Screen Recording"
+          }
+        }
+      }
+    },
+    "화면 비디오 녹화 시작 (MP4)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record Screen Video (MP4)"
+          }
+        }
+      }
+    },
+    "화면 비디오 녹화 시작: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording screen video: %@"
+          }
+        }
+      }
+    },
+    "화면 비디오 녹화 중… 다시 누르면 저장됩니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording screen video… Click again to save"
+          }
+        }
+      }
+    },
+    "화면 선택 종료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exit Screen Pick"
+          }
+        }
+      }
+    },
+    "화면 안" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onscreen"
+          }
+        }
+      }
+    },
+    "화면 요소 새로 읽기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh Screen Elements"
+          }
+        }
+      }
+    },
+    "화면 요소 읽기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read Screen Elements"
+          }
+        }
+      }
+    },
+    "화면 요소를 아직 읽지 않았습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No screen elements read yet"
+          }
+        }
+      }
+    },
+    "화면 요소를 읽는 중…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading screen elements…"
+          }
+        }
+      }
+    },
+    "화면 요소를 읽지 못했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read screen elements"
+          }
+        }
+      }
+    },
     "화면 위에서 스크롤하면 크라운처럼 돌아갑니다. 동작 버튼은 Apple Watch Ultra에만 있습니다." : {
       "localizations" : {
         "en" : {
@@ -71461,12 +74808,66 @@
         }
       }
     },
-    "화면에 보이지 않는 요소라 탭할 수 없습니다" : {},
-    "화면에 인식된 텍스트가 없습니다." : {},
-    "화면에 일부만 보이는 요소라 탭할 수 없습니다" : {},
-    "화면에서 고른 지점을 덮는 요소입니다. 깊은 요소부터 나옵니다" : {},
-    "화면에서 선택" : {},
-    "화면에서 선택: 클릭해 접근성 요소 고르기 · 터치는 보내지 않음 · Esc: 종료" : {},
+    "화면에 보이지 않는 요소라 탭할 수 없습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot tap an offscreen element"
+          }
+        }
+      }
+    },
+    "화면에 인식된 텍스트가 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No text recognized on screen."
+          }
+        }
+      }
+    },
+    "화면에 일부만 보이는 요소라 탭할 수 없습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot tap a partially occluded element"
+          }
+        }
+      }
+    },
+    "화면에서 고른 지점을 덮는 요소입니다. 깊은 요소부터 나옵니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elements covering the clicked point, ordered deepest first"
+          }
+        }
+      }
+    },
+    "화면에서 선택" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick on Screen"
+          }
+        }
+      }
+    },
+    "화면에서 선택: 클릭해 접근성 요소 고르기 · 터치는 보내지 않음 · Esc: 종료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick on Screen: click to inspect element without sending touches · Esc to exit"
+          }
+        }
+      }
+    },
     "화면에서 시작점·끝점 지정 (클릭: 시작점, ⇧클릭·드래그: 끝점·방향)" : {
       "localizations" : {
         "en" : {
@@ -72219,7 +75620,16 @@
         }
       }
     },
-    "화면을 클릭해 요소를 고르세요. 터치는 보내지 않습니다 · Esc: 선택 종료" : {},
+    "화면을 클릭해 요소를 고르세요. 터치는 보내지 않습니다 · Esc: 선택 종료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click the screen to select an element without sending touches · Esc to exit"
+          }
+        }
+      }
+    },
     "화면이 %@%% 다릅니다(허용 %@%%)" : {
       "localizations" : {
         "en" : {
@@ -72314,7 +75724,16 @@
         }
       }
     },
-    "화면이 바뀌었을 수 있음" : {},
+    "화면이 바뀌었을 수 있음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen may be stale"
+          }
+        }
+      }
+    },
     "화면이 아직 준비되지 않았습니다" : {
       "localizations" : {
         "en" : {
@@ -72503,7 +75922,16 @@
         }
       }
     },
-    "확인을 거쳐 강제로 가져옵니다. 에이전트의 진행 중 작업이 실패할 수 있습니다" : {},
+    "확인을 거쳐 강제로 가져옵니다. 에이전트의 진행 중 작업이 실패할 수 있습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force-reclaims the device after confirmation; may interrupt active agent work"
+          }
+        }
+      }
+    },
     "환경" : {
       "localizations" : {
         "en" : {
@@ -72598,7 +76026,16 @@
         }
       }
     },
-    "활성 에이전트 세션 없음" : {},
+    "활성 에이전트 세션 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active agent sessions"
+          }
+        }
+      }
+    },
     "회전" : {
       "localizations" : {
         "en" : {
@@ -73257,7 +76694,16 @@
         }
       }
     },
-    "힌지 (Hinge)" : {},
+    "힌지 (Hinge)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinge"
+          }
+        }
+      }
+    },
     "힌지 각도" : {
       "localizations" : {
         "en" : {
@@ -73446,7 +76892,16 @@
         }
       }
     },
-    "힌지 각도 모름" : {},
+    "힌지 각도 모름" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinge angle unavailable"
+          }
+        }
+      }
+    },
     "힌지를 움직이지 못했습니다: %@" : {
       "localizations" : {
         "en" : {
