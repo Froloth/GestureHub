@@ -113,10 +113,12 @@ extension AppModel {
 
     func reset3DFoldView() {
         fold3DLandscapeTilt = false
+        fold3DMode = .touch
+        is3DCameraDisplaced = false
         fold3DResetToken = UUID()
     }
 
-    /// 기기 자세·방향·3D 카메라·터치 도구를 한 번에 기본 상태로 되돌린다 (⌘0).
+    /// 기기 자세·방향·3D 카메라(회전·위치·줌)·터치 도구를 한 번에 기본 상태로 되돌린다 (⌘0).
     func resetDeviceToDefaultState() {
         if let udid = selectedUDID, isCurrentDeviceFrozen {
             SimulatorFreezeManager.shared.thawIfNeeded(udid: udid)
@@ -133,7 +135,7 @@ extension AppModel {
         showTouches = true
         reset3DFoldView()
 
-        if isFoldable, abs((hingePosition ?? 1.0) - 1.0) > 0.02 {
+        if isFoldable, hingePosition == nil || abs((hingePosition ?? 1.0) - 1.0) > 0.02 {
             setHinge(1.0)
         }
         if deviceOrientation != .portrait {
@@ -142,10 +144,14 @@ extension AppModel {
         showToast(String(localized: "기본 상태로 되돌렸습니다"))
     }
 
-    func submit3DTouch(phase: TouchPhase, point: NPoint) {
+    func submit3DTouch(phase: TouchPhase, point: NPoint, edge: ScreenEdge? = nil) {
+        submit3DTouches(phase: phase, points: [point.clamped], edge: edge)
+    }
+
+    func submit3DTouches(phase: TouchPhase, points: [NPoint], edge: ScreenEdge? = nil) {
         guard controller != nil, !isRunning else { return }
         SimulatorFreezeManager.shared.thawIfNeeded(udid: selectedUDID ?? "")
-        directTouch(TouchSample(t: 0, phase: phase, points: [point.clamped]))
+        directTouch(TouchSample(t: 0, phase: phase, points: points.map(\.clamped), edge: edge))
     }
 
     // MARK: Interactive Screen Video Recording

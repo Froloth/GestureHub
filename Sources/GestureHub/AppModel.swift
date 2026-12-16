@@ -37,6 +37,42 @@ enum InspectorTab: String, CaseIterable, Identifiable {
 }
 
 /// 화면 위에서 마우스로 무엇을 하는지.
+/// 3D 폴더블 스테이지 마우스·트랙패드 조작 모드.
+enum Fold3DInteractionMode: String, CaseIterable, Identifiable {
+    case touch
+    case pan
+    case orbit
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .touch: return String(localized: "터치")
+        case .pan: return String(localized: "위치 이동")
+        case .orbit: return String(localized: "회전")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .touch: return "hand.tap.fill"
+        case .pan: return "arrow.up.and.down.and.arrow.left.and.right"
+        case .orbit: return "rotate.3d"
+        }
+    }
+
+    var help: String {
+        switch self {
+        case .touch:
+            return String(localized: "실제 기기 조작: 켜진 화면 터치·스크롤, 3D 측면 버튼 클릭, 바깥 드래그로 회전, 우클릭 드래그·⇧스크롤로 위치 이동")
+        case .pan:
+            return String(localized: "기기 위치 이동: 드래그하거나 두 손가락 스크롤로 3D 기기 모델의 위치를 자유롭게 옮깁니다")
+        case .orbit:
+            return String(localized: "3D 시점 회전: 화면 터치 없이 어디서든 드래그·스크롤해 기기를 360° 돌려 봅니다")
+        }
+    }
+}
+
 enum PointerMode: String, CaseIterable, Identifiable {
     /// 마우스로 직접 터치한다(⇧클릭으로 손가락 고정).
     case touch
@@ -233,6 +269,8 @@ final class AppModel: ObservableObject {
     @Published var fold3DEnabled: Bool = UserDefaults.standard.object(forKey: "fold3DEnabled") as? Bool ?? true {
         didSet { defaults.set(fold3DEnabled, forKey: "fold3DEnabled") }
     }
+    @Published var fold3DMode: Fold3DInteractionMode = .touch
+    @Published var is3DCameraDisplaced = false
     @Published var fold3DLandscapeTilt = false
     @Published var fold3DResetToken = UUID()
     @Published var fleetSummary = SimulatorFleetSummary()

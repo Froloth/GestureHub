@@ -163,8 +163,30 @@ struct InspectorContextualHingeCard: View {
                     }
                     .controlSize(.small)
 
-                    // 프리셋 칩: Closed | Half open | Half open, landscape | Open | Reset view
+                    // 프리셋 칩: Closed | Half open | Half open, landscape | Open | 정면 복귀 | 기본 상태
                     VStack(alignment: .leading, spacing: 5) {
+                        if model.fold3DEnabled {
+                            HStack(spacing: 4) {
+                                ForEach(Fold3DInteractionMode.allCases) { mode in
+                                    let active = model.fold3DMode == mode
+                                    Button {
+                                        model.fold3DMode = mode
+                                    } label: {
+                                        Label(mode.label, systemImage: mode.symbol)
+                                            .font(.system(size: 11, weight: active ? .semibold : .regular))
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 3.5)
+                                            .foregroundStyle(active ? Color.white : Color.primary)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                    .fill(active ? theme.accent : Color.primary.opacity(0.08))
+                                            )
+                                    }
+                                    .buttonStyle(.plain)
+                                    .help(mode.help)
+                                }
+                            }
+                        }
                         HStack(spacing: 5) {
                             presetChip("닫힘", active: Int(angle) <= 10 && !model.fold3DLandscapeTilt) {
                                 angle = 0
@@ -186,11 +208,14 @@ struct InspectorContextualHingeCard: View {
                                 model.setHingePreset(degrees: 180, landscape: false)
                             }
                             if model.fold3DEnabled {
-                                Button("시점 초기화") {
+                                Button("정면 복귀") {
                                     model.reset3DFoldView()
                                 }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(.borderedProminent)
+                                .tint(model.is3DCameraDisplaced ? theme.accent : .secondary.opacity(0.25))
+                                .foregroundStyle(model.is3DCameraDisplaced ? Color.white : Color.primary)
                                 .controlSize(.mini)
+                                .help("회전·이동·확대한 3D 시점을 현재 힌지 각도 그대로 정면 중앙으로 되돌립니다 (⌥⌘0)")
                             }
                             Button("기본 상태") {
                                 angle = 180
@@ -198,7 +223,7 @@ struct InspectorContextualHingeCard: View {
                             }
                             .buttonStyle(.bordered)
                             .controlSize(.mini)
-                            .help("힌지(180°)·방향(세로)·3D 시점·터치 도구를 모두 기본 상태로 되돌립니다 (⌘0)")
+                            .help("힌지(180°)·방향(세로)·3D 시점·위치·터치 도구를 모두 기본 상태로 되돌립니다 (⌘0)")
                             Button("듀얼 캡처") {
                                 model.captureDualFoldableScreenshot()
                             }
