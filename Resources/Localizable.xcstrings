@@ -17947,194 +17947,6 @@
     "기기 · 런타임 관리…" : {},
     "기기 검색" : {},
     "기기 대기 #%lld · %@%@" : {},
-    "기기 뒤 캔버스에 데스크톱이 흐리게 비쳐 보입니다. 지금 테마 ‘%@’의 기본값은 ‘%@’입니다." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The desktop shows through faintly on the canvas behind the device. The current theme “%@” defaults to “%@”."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "デバイスの背後のキャンバスにデスクトップがぼんやり透けて見えます。現在のテーマ「%@」のデフォルトは「%@」です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设备后方的画布会模糊透出桌面。当前主题“%@”的默认值为“%@”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "裝置後方的畫布會模糊透出桌面。目前主題「%@」的預設值為「%@」。"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يظهر سطح المكتب ضبابيًا عبر اللوحة خلف الجهاز. القيمة الافتراضية للسمة الحالية «%@» هي «%@»."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Schreibtisch scheint unscharf durch die Fläche hinter dem Gerät. Standard des aktuellen Themes „%@“: „%@“."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le bureau apparaît en flou à travers le canevas derrière l’appareil. Valeur par défaut du thème « %@ » : « %@ »."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El escritorio se ve difuminado a través del lienzo tras el dispositivo. El valor predeterminado del tema actual “%@” es “%@”."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il desktop traspare sfocato nella tela dietro il dispositivo. Il valore predefinito del tema “%@” è “%@”."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A Mesa aparece desfocada no fundo atrás do dispositivo. O padrão do tema atual “%@” é “%@”."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het bureaublad schemert vaag door het canvas achter het apparaat. Standaard voor het huidige thema ‘%@’: ‘%@’."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przez płótno za urządzeniem lekko prześwituje biurko. Domyślnie w bieżącym motywie „%@”: „%@”."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "За устройством на холсте слегка просвечивает рабочий стол. Сейчас для темы «%@» по умолчанию: «%@»."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "За пристроєм на полотні злегка просвічує робочий стіл. Зараз для теми «%@» типово: «%@»."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skrivbordet skymtar svagt genom ytan bakom enheten. Standardvärdet för det aktuella temat ”%@” är ”%@”."
-          }
-        }
-      }
-    },
-    "기기 뒤 캔버스에 데스크톱이 흐리게 비쳐 보입니다. 테마 기본값(‘%@’) 대신 이 설정을 씁니다." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The desktop shows through faintly on the canvas behind the device. This setting overrides the theme default (“%@”)."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "デバイスの背後のキャンバスにデスクトップがぼんやり透けて見えます。テーマのデフォルト(「%@」)の代わりにこの設定を使います。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设备后方的画布会模糊透出桌面。此设置将取代主题默认值（“%@”）。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "裝置後方的畫布會模糊透出桌面。此設定將取代主題預設值（「%@」）。"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يظهر سطح المكتب ضبابيًا عبر اللوحة خلف الجهاز. يُستخدم هذا الإعداد بدلًا من القيمة الافتراضية للسمة («%@»)."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Schreibtisch scheint unscharf durch die Fläche hinter dem Gerät. Diese Einstellung ersetzt den Theme-Standard („%@“)."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le bureau apparaît en flou à travers le canevas derrière l’appareil. Ce réglage remplace la valeur par défaut du thème (« %@ »)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El escritorio se ve difuminado a través del lienzo tras el dispositivo. Se usa este ajuste en lugar del predeterminado del tema (“%@”)."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il desktop traspare sfocato nella tela dietro il dispositivo. Questa impostazione sostituisce il valore predefinito del tema (“%@”)."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A Mesa aparece desfocada no fundo atrás do dispositivo. Este ajuste substitui o padrão do tema (“%@”)."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het bureaublad schemert vaag door het canvas achter het apparaat. Deze instelling vervangt de themastandaard (‘%@’)."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przez płótno za urządzeniem lekko prześwituje biurko. To ustawienie zastępuje wartość domyślną motywu („%@”)."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "За устройством на холсте слегка просвечивает рабочий стол. Этот параметр заменяет значение темы («%@»)."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "За пристроєм на полотні злегка просвічує робочий стіл. Цей параметр замінює значення теми («%@»)."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skrivbordet skymtar svagt genom ytan bakom enheten. Den här inställningen ersätter temats standardvärde (”%@”)."
-          }
-        }
-      }
-    },
     "기기 만들기" : {
       "localizations" : {
         "en" : {
@@ -34848,6 +34660,16 @@
       }
     },
     "사이드바" : {},
+    "사이드바 · 창 뒤 비침" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sidebar & Window Translucency"
+          }
+        }
+      }
+    },
     "사이드바 가리기" : {},
     "사이드바 보기" : {},
     "사진" : {},
@@ -58860,6 +58682,26 @@
         }
       }
     },
+    "좌측 사이드바와 기기 뒤 캔버스에 데스크톱이 흐리게 비쳐 보입니다. 지금 테마 ‘%@’의 기본값은 ‘%@’입니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blurs the desktop behind the left sidebar and device canvas. The default for “%1$@” is “%2$@”."
+          }
+        }
+      }
+    },
+    "좌측 사이드바와 기기 뒤 캔버스에 데스크톱이 흐리게 비쳐 보입니다. 테마 기본값(‘%@’) 대신 이 설정을 씁니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blurs the desktop behind the left sidebar and device canvas, overriding the theme default (“%@”)."
+          }
+        }
+      }
+    },
     "좌표 복사" : {
       "localizations" : {
         "en" : {
@@ -67068,7 +66910,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transparency"
+            "value" : "Translucency"
           }
         },
         "ja" : {
@@ -67153,6 +66995,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Genomskinlighet"
+          }
+        }
+      }
+    },
+    "투명도 (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translucency (%@)"
           }
         }
       }

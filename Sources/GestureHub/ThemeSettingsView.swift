@@ -120,9 +120,9 @@ struct ThemeSettingsPane: View {
     private var translucencyFooter: String {
         let themeValue = ThemeStore.TranslucencyChoice.describe(themes.current.translucency ?? 0)
         if themes.translucencyChoice == .theme {
-            return String(localized: "기기 뒤 캔버스에 데스크톱이 흐리게 비쳐 보입니다. 지금 테마 ‘\(themes.current.name)’의 기본값은 ‘\(themeValue)’입니다.")
+            return String(localized: "좌측 사이드바와 기기 뒤 캔버스에 데스크톱이 흐리게 비쳐 보입니다. 지금 테마 ‘\(themes.current.name)’의 기본값은 ‘\(themeValue)’입니다.")
         }
-        return String(localized: "기기 뒤 캔버스에 데스크톱이 흐리게 비쳐 보입니다. 테마 기본값(‘\(themeValue)’) 대신 이 설정을 씁니다.")
+        return String(localized: "좌측 사이드바와 기기 뒤 캔버스에 데스크톱이 흐리게 비쳐 보입니다. 테마 기본값(‘\(themeValue)’) 대신 이 설정을 씁니다.")
     }
 
     private var removalTitle: String {
