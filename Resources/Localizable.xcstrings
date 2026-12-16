@@ -108,6 +108,16 @@
         }
       }
     },
+    " · 길게 누르기: Siri / 전원 메뉴" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · Hold: Siri / Power Menu"
+          }
+        }
+      }
+    },
     "#%lld %@ · PID %d%@" : {
       "shouldTranslate" : false
     },
@@ -6216,12 +6226,15 @@
     "25pt" : {
       "shouldTranslate" : false
     },
-    "2D 정밀 터치" : {
+    "2D" : {
+      "shouldTranslate" : false
+    },
+    "2D 평면 정밀 멀티터치 뷰로 전환" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2D Touch"
+            "value" : "Switch to flat 2D multi-touch view"
           }
         }
       }
@@ -6269,6 +6282,16 @@
     "3D" : {
       "shouldTranslate" : false
     },
+    "3D 기기 모델 위치 이동(하단 '위치 이동' 모드에서는 일반 드래그·스크롤로 바로 이동)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move 3D device position (in bottom 'Move' mode, plain drag or scroll moves it directly)"
+          }
+        }
+      }
+    },
     "3D 뷰 검사…" : {
       "localizations" : {
         "en" : {
@@ -6289,22 +6312,62 @@
         }
       }
     },
+    "3D 시점 360° 회전, 트랙패드 핀치·⌘스크롤로 확대·축소, ⌥스크롤로 힌지 각도 조절" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "360° 3D orbit, pinch or ⌘-scroll to zoom, ⌥-scroll to adjust hinge angle"
+          }
+        }
+      }
+    },
+    "3D 시점 회전: 화면 터치 없이 어디서든 드래그·스크롤해 기기를 360° 돌려 봅니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D Orbit: Drag or scroll anywhere to rotate the device 360° without touching the screen"
+          }
+        }
+      }
+    },
+    "3D 정면 복귀" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset 3D Front View"
+          }
+        }
+      }
+    },
+    "3D 정면 시점으로 복귀 (⌥⌘0)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to 3D front view (⌥⌘0)"
+          }
+        }
+      }
+    },
+    "3D 폴더블 기기 (iPhone Duo)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D Foldable Device (iPhone Duo)"
+          }
+        }
+      }
+    },
     "3D 힌지" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "3D Hinge"
-          }
-        }
-      }
-    },
-    "3D 힌지 스테이지 · 화면 클릭: 터치 · 바깥/⌘드래그: 시점 회전" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3D Stage · Click to touch · ⌘-drag to orbit"
           }
         }
       }
@@ -13515,6 +13578,16 @@
         }
       }
     },
+    "⇧ 드래그·스크롤: 기기 위치 이동" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⇧-Drag or ⇧-Scroll: Move device position"
+          }
+        }
+      }
+    },
     "⇧ 클릭" : {
       "localizations" : {
         "en" : {
@@ -13887,6 +13960,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "⌘-dra: %lld fästa finger ligger kvar, bara markörfingret rör sig"
+          }
+        }
+      }
+    },
+    "⌘ 드래그: 시점 회전 · ⌘ 스크롤: 확대·축소" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘-Drag: Orbit view · ⌘-Scroll: Zoom"
           }
         }
       }
@@ -14357,6 +14440,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "⌥-dra: nyp och rotera med %lld finger runt skärmens mitt"
+          }
+        }
+      }
+    },
+    "⌥ 드래그: 화면 핀치·회전 · ⌥ 스크롤: 힌지 각도 조절" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌥-Drag: Pinch & rotate screen · ⌥-Scroll: Adjust hinge angle"
           }
         }
       }
@@ -19042,6 +19135,16 @@
         }
       }
     },
+    "기기 방향·힌지·3D 시점·위치를 기본 상태로 되돌리기 (⌘0)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset device orientation, hinge, and 3D view & position to default (⌘0)"
+          }
+        }
+      }
+    },
     "기기 방향이 바뀌었습니다. 새로 캡처하세요." : {
       "localizations" : {
         "en" : {
@@ -19142,6 +19245,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Välj enhet"
+          }
+        }
+      }
+    },
+    "기기 위치 이동: 드래그하거나 두 손가락 스크롤로 3D 기기 모델의 위치를 자유롭게 옮깁니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Position: Drag or two-finger scroll to freely reposition the 3D device model"
           }
         }
       }
@@ -21834,6 +21947,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reset to Default State"
+          }
+        }
+      }
+    },
+    "기본 상태로 되돌리기 (⌘0)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to Default State (⌘0)"
           }
         }
       }
@@ -27050,6 +27173,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stängd"
+          }
+        }
+      }
+    },
+    "닫힘 · 커버 화면 (0°)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed · Cover Screen (0°)"
           }
         }
       }
@@ -32484,6 +32617,16 @@
         }
       }
     },
+    "바깥 드래그 · 스크롤" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outside Drag · Scroll"
+          }
+        }
+      }
+    },
     "바깥 화면" : {
       "localizations" : {
         "en" : {
@@ -32876,6 +33019,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Halvöppen"
+          }
+        }
+      }
+    },
+    "반쯤 펼침 (100°)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Half Open (100°)"
           }
         }
       }
@@ -44682,16 +44835,6 @@
         }
       }
     },
-    "시점 초기화" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reset View"
-          }
-        }
-      }
-    },
     "시점(머리)" : {
       "localizations" : {
         "en" : {
@@ -44980,6 +45123,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Faktisk"
+          }
+        }
+      }
+    },
+    "실제 기기 조작: 켜진 화면 터치·스크롤, 3D 측면 버튼 클릭, 바깥 드래그로 회전, 우클릭 드래그·⇧스크롤로 위치 이동" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real Device Touch: Touch & scroll the lit screen, click 3D side buttons, drag outside to orbit, right-drag or ⇧-scroll to move position"
           }
         }
       }
@@ -50716,6 +50869,16 @@
         }
       }
     },
+    "여기를 탭" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Here"
+          }
+        }
+      }
+    },
     "여기에 손가락 고정" : {
       "localizations" : {
         "en" : {
@@ -53488,6 +53651,16 @@
         }
       }
     },
+    "우클릭 드래그 · ⇧스크롤" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right-Drag · ⇧-Scroll"
+          }
+        }
+      }
+    },
     "움직임" : {
       "localizations" : {
         "en" : {
@@ -54702,6 +54875,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Location set: %@"
+          }
+        }
+      }
+    },
+    "위치 이동" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move"
+          }
+        }
+      }
+    },
+    "위치 이동 모드 · 드래그·두 손가락 스크롤: 기기 위치 이동 · 빈 곳 더블클릭: 정면 복귀" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Mode · Drag or two-finger scroll: Move device · Double-click empty area: Front view"
           }
         }
       }
@@ -59896,6 +60089,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Captures both folded (0° cover) and unfolded (180° inner) screenshots"
+          }
+        }
+      }
+    },
+    "정면 복귀" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Front View"
+          }
+        }
+      }
+    },
+    "정면 시점 복귀(배경 더블클릭) · 힌지·방향·시점 전체 기본 상태 복귀(⌘0)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to front view (double-click background) · Reset hinge, orientation & view to default (⌘0)"
+          }
+        }
+      }
+    },
+    "정면 시점으로 복귀" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to Front View"
           }
         }
       }
@@ -66102,6 +66325,16 @@
         }
       }
     },
+    "클릭: %@ 버튼%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click: %@ button%@"
+          }
+        }
+      }
+    },
     "클릭: 시작점 · ⇧클릭: 끝점 · 드래그: 방향·거리 지정" : {
       "localizations" : {
         "en" : {
@@ -66192,6 +66425,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klick: startpunkt · ⇧-klick: slutpunkt · Dra: riktning och avstånd"
+          }
+        }
+      }
+    },
+    "클릭·드래그로 실제 터치·홈 바 스와이프, 두 손가락 스크롤로 앱 내부 목록 스크롤, 3D 측면 물리 버튼 클릭" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click & drag to touch or swipe Home bar, two-finger scroll inside apps, click 3D physical side buttons"
           }
         }
       }
@@ -70576,6 +70819,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öppen"
+          }
+        }
+      }
+    },
+    "펼침 (180°)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open (180°)"
           }
         }
       }
@@ -76254,6 +76507,36 @@
         }
       }
     },
+    "회전 모드 · 드래그·스크롤: 360° 회전 · ⇧스크롤·우클릭 드래그: 위치 이동 · 빈 곳 더블클릭: 정면 복귀" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orbit Mode · Drag or scroll: 360° orbit · ⇧-scroll or right-drag: Move · Double-click empty area: Front view"
+          }
+        }
+      }
+    },
+    "회전·이동·확대한 3D 시점을 현재 힌지 각도 그대로 정면 중앙으로 되돌립니다 (⌥⌘0 · 빈 곳 더블클릭)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return rotated, moved, or zoomed 3D view to front-center while keeping current hinge angle (⌥⌘0 · Double-click empty area)"
+          }
+        }
+      }
+    },
+    "회전·이동·확대한 3D 시점을 현재 힌지 각도 그대로 정면 중앙으로 되돌립니다 (⌥⌘0)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return rotated, moved, or zoomed 3D view to front-center while keeping current hinge angle (⌥⌘0)"
+          }
+        }
+      }
+    },
     "휴지통으로 옮기기" : {
       "localizations" : {
         "en" : {
@@ -76932,22 +77215,12 @@
         }
       }
     },
-    "힌지(180°)·방향(세로)·3D 시점·터치 도구를 모두 기본 상태로 되돌립니다 (⌘0)" : {
+    "힌지(180°)·방향(세로)·3D 시점·위치·터치 도구를 모두 기본 상태로 되돌립니다 (⌘0)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resets hinge (180°), portrait orientation, 3D camera, and touch tools to default (⌘0)"
-          }
-        }
-      }
-    },
-    "힌지·방향·3D 시점·터치 도구를 기본 상태로 되돌립니다 (⌘0)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resets hinge, orientation, 3D camera, and touch tools to default (⌘0)"
+            "value" : "Reset hinge (180°), portrait orientation, 3D view & position, and touch tools to default (⌘0)"
           }
         }
       }

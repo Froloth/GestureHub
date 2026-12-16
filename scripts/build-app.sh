@@ -53,18 +53,19 @@ xcrun actool "$ROOT/Resources/AppIcon.icon" --compile "$APP/Contents/Resources" 
   --platform macosx --minimum-deployment-target 26.0 --app-icon AppIcon \
   --output-partial-info-plist "$OUT/icon-partial.plist" >/dev/null
 
-# 안쪽부터 서명한다. GestureLab은 시뮬레이터용이라 build.sh에서 이미 서명했다.
-codesign --force --sign - --timestamp=none "$APP/Contents/MacOS/gesturectl"
-codesign --force --sign - --timestamp=none "$APP"
-cp "$BIN/gesturectl" "$OUT/gesturectl"
-cp "$ROOT/SimHelper/build/GestureHubSimHelper" "$OUT/GestureHubSimHelper"
-cp "$ROOT/SimHelper/build/SimNetInterceptor.dylib" "$OUT/SimNetInterceptor.dylib"
 if [[ -f "$ROOT/scripts/gesturectl-remote" ]]; then
   cp "$ROOT/scripts/gesturectl-remote" "$APP/Contents/Resources/gesturectl-remote"
   chmod +x "$APP/Contents/Resources/gesturectl-remote"
   cp "$ROOT/scripts/gesturectl-remote" "$OUT/gesturectl-remote"
   chmod +x "$OUT/gesturectl-remote"
 fi
+
+# 안쪽부터 서명한다. GestureLab은 시뮬레이터용이라 build.sh에서 이미 서명했다.
+codesign --force --sign - --timestamp=none "$APP/Contents/MacOS/gesturectl"
+codesign --force --sign - --timestamp=none "$APP"
+cp "$BIN/gesturectl" "$OUT/gesturectl"
+cp "$ROOT/SimHelper/build/GestureHubSimHelper" "$OUT/GestureHubSimHelper"
+cp "$ROOT/SimHelper/build/SimNetInterceptor.dylib" "$OUT/SimNetInterceptor.dylib"
 
 echo "✓ $APP"
 echo "✓ $OUT/gesturectl"

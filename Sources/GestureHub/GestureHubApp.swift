@@ -685,6 +685,9 @@ struct AppCommands: Commands {
                             .keyboardShortcut(posture.shortcut, modifiers: [.command, .control])
                     }
                 }
+                Button("3D 정면 복귀") { model?.reset3DFoldView() }
+                    .keyboardShortcut("0", modifiers: [.command, .option])
+                    .disabled(model?.fold3DEnabled != true)
             }
             Button("기본 상태로 되돌리기") { model?.resetDeviceToDefaultState() }
                 .keyboardShortcut("0", modifiers: [.command])
@@ -803,6 +806,12 @@ struct MainToolbar: ToolbarContent {
                     .help("실행 중인 제스처·시나리오 멈추기 (⌘.)")
             }
             if let selected = model.selectedDevice, selected.isBooted {
+                Button("기본 상태", systemImage: "arrow.counterclockwise") {
+                    model.resetDeviceToDefaultState()
+                }
+                .help("기기 방향·힌지·3D 시점·위치를 기본 상태로 되돌리기 (⌘0)")
+                .disabled(model.controller == nil || model.isRunning)
+
                 Button(model.isCurrentDeviceFrozen ? "깨우기" : "일시정지",
                        systemImage: model.isCurrentDeviceFrozen ? "play.fill" : "snowflake") {
                     model.toggleFreeze()
@@ -1041,7 +1050,7 @@ struct ScreenArea: View {
                                 } else if model.isCurrentDeviceFrozen {
                                     FrozenDeviceBanner()
                                         .transition(.opacity)
-                                } else if (!model.live.touches.isEmpty || !model.pins.isEmpty || model.ax.picking || model.pointerMode != .touch)
+                                } else if (!model.live.touches.isEmpty || !model.pins.isEmpty || model.ax.picking || model.pointerMode != .touch || (model.isFoldable && model.fold3DEnabled && !model.live.hint.isEmpty))
                                             && model.family != .tv && model.family != .vision {
                                     HintPill(live: model.live)
                                 }
@@ -1060,27 +1069,7 @@ struct ScreenArea: View {
                     }
                     Spacer()
                     if model.isFoldable && model.fold3DEnabled {
-                        HStack(spacing: 10) {
-                            Image(systemName: "cube.transparent")
-                                .foregroundStyle(.secondary)
-                            Text("3D 힌지 스테이지 · 화면 클릭: 터치 · 바깥/⌘드래그: 시점 회전")
-                                .font(.system(size: 11.5, weight: .medium))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                            Button("시점 초기화") { model.reset3DFoldView() }
-                                .buttonStyle(.borderless)
-                                .font(.system(size: 11.5, weight: .semibold))
-                            Button("기본 상태") { model.resetDeviceToDefaultState() }
-                                .buttonStyle(.borderless)
-                                .font(.system(size: 11.5, weight: .semibold))
-                                .help("힌지·방향·3D 시점·터치 도구를 기본 상태로 되돌립니다 (⌘0)")
-                            Button("2D 정밀 터치") { model.fold3DEnabled = false }
-                                .buttonStyle(.borderless)
-                                .font(.system(size: 11.5, weight: .semibold))
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 7)
-                        .glassPanel()
+                        Fold3DControlBar()
                     }
                 }
                 .padding(14)
@@ -1101,6 +1090,99 @@ struct ScreenArea: View {
             }
             .allowsHitTesting(false)
         }
+    }
+}
+
+/// 3D 폴더블 스테이지 하단 플로팅 조작 바: [터치 | 위치 이동 | 회전] 모드 전환과 [정면 복귀] · [기본 상태] · [2D] 복귀 버튼을 항상 눈에 잘 띄게 제공한다.
+struct Fold3DControlBar: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: 6) {
+            HStack(spacing: 3) {
+                ForEach(Fold3DInteractionMode.allCases) { mode in
+                    modePill(mode)
+                }
+            }
+
+            Divider()
+                .frame(height: 18)
+                .padding(.horizontal, 2)
+
+            actionPill(
+                title: String(localized: "정면 복귀"),
+                symbol: "viewfinder",
+                emphasized: model.is3DCameraDisplaced,
+                help: String(localized: "회전·이동·확대한 3D 시점을 현재 힌지 각도 그대로 정면 중앙으로 되돌립니다 (⌥⌘0 · 빈 곳 더블클릭)")
+            ) {
+                model.reset3DFoldView()
+            }
+
+            actionPill(
+                title: String(localized: "기본 상태"),
+                symbol: "arrow.counterclockwise",
+                emphasized: false,
+                help: String(localized: "힌지(180°)·방향(세로)·3D 시점·위치·터치 도구를 모두 기본 상태로 되돌립니다 (⌘0)")
+            ) {
+                model.resetDeviceToDefaultState()
+            }
+
+            actionPill(
+                title: String(localized: "2D"),
+                symbol: "rectangle.portrait",
+                emphasized: false,
+                help: String(localized: "2D 평면 정밀 멀티터치 뷰로 전환")
+            ) {
+                model.fold3DEnabled = false
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .glassPanel()
+        .animation(.snappy(duration: 0.2), value: model.fold3DMode)
+        .animation(.snappy(duration: 0.2), value: model.is3DCameraDisplaced)
+    }
+
+    private func modePill(_ mode: Fold3DInteractionMode) -> some View {
+        let selected = model.fold3DMode == mode
+        return Button {
+            model.fold3DMode = mode
+        } label: {
+            Label(mode.label, systemImage: mode.symbol)
+                .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
+                .foregroundStyle(selected ? Color.white : Color.primary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(
+                    Capsule()
+                        .fill(selected ? theme.accent : Color.primary.opacity(0.06))
+                )
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(mode.help)
+    }
+
+    private func actionPill(title: String, symbol: String, emphasized: Bool, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(emphasized ? Color.white : Color.primary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(
+                    Capsule()
+                        .fill(emphasized ? theme.accent : Color.primary.opacity(0.09))
+                )
+                .overlay(
+                    Capsule()
+                        .strokeBorder(Color.primary.opacity(emphasized ? 0 : 0.12), lineWidth: 0.8)
+                )
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(help)
     }
 }
 
@@ -1301,8 +1383,9 @@ struct HintPill: View {
 
     var body: some View {
         if !live.hint.isEmpty {
+            let idleSymbol = (model.isFoldable && model.fold3DEnabled) ? model.fold3DMode.symbol : model.pointerMode.symbol
             HStack(spacing: 8) {
-                Image(systemName: live.touches.isEmpty ? model.pointerMode.symbol : "hand.tap.fill")
+                Image(systemName: live.touches.isEmpty ? idleSymbol : "hand.tap.fill")
                     .foregroundStyle(live.touches.isEmpty ? theme.accent : Color.green)
                 Text(live.hint)
                     .lineLimit(1)
@@ -1406,6 +1489,19 @@ struct DeviceControlBar: View {
                     divider
                     barButton("rotate.left", String(localized: "왼쪽으로 돌리기"), "⌘←") { model.rotateDevice(clockwise: false) }
                     barButton("rotate.right", String(localized: "오른쪽으로 돌리기"), "⌘→") { model.rotateDevice(clockwise: true) }
+                    if model.isFoldable && model.fold3DEnabled && model.is3DCameraDisplaced {
+                        Button {
+                            model.reset3DFoldView()
+                        } label: {
+                            Image(systemName: "viewfinder")
+                                .foregroundStyle(theme.accent)
+                                .frame(width: 32, height: 30)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        .help("3D 정면 시점으로 복귀 (⌥⌘0)")
+                        .accessibilityLabel(Text("3D 정면 복귀"))
+                    }
                     barButton("arrow.counterclockwise.circle", String(localized: "기본 상태로 되돌리기"), "⌘0") { model.resetDeviceToDefaultState() }
                     barButton("iphone.radiowaves.left.and.right", String(localized: "흔들기"), "⌃⌘Z") { model.run(.shake) }
                     barButton("keyboard", String(localized: "화면 키보드 보이기·숨기기"), "⌘K") { model.toggleSoftwareKeyboard() }
@@ -1759,6 +1855,12 @@ struct HelpView: View {
             (String(localized: "⌥ 드래그"), String(localized: "화면 중심 기준 핀치·회전")),
             (String(localized: "⌥⇧ 드래그"), String(localized: "여러 손가락 평행 이동")),
             (String(localized: "가장자리에서 드래그"), String(localized: "홈 인디케이터·알림 센터 같은 시스템 제스처(⌃로 끄기)")),
+        ]),
+        (String(localized: "3D 폴더블 기기 (iPhone Duo)"), [
+            (String(localized: "켜진 화면"), String(localized: "클릭·드래그로 실제 터치·홈 바 스와이프, 두 손가락 스크롤로 앱 내부 목록 스크롤, 3D 측면 물리 버튼 클릭")),
+            (String(localized: "우클릭 드래그 · ⇧스크롤"), String(localized: "3D 기기 모델 위치 이동(하단 '위치 이동' 모드에서는 일반 드래그·스크롤로 바로 이동)")),
+            (String(localized: "바깥 드래그 · 스크롤"), String(localized: "3D 시점 360° 회전, 트랙패드 핀치·⌘스크롤로 확대·축소, ⌥스크롤로 힌지 각도 조절")),
+            ("⌥⌘0 · ⌘0", String(localized: "정면 시점 복귀(배경 더블클릭) · 힌지·방향·시점 전체 기본 상태 복귀(⌘0)")),
         ]),
         (String(localized: "그 밖에"), [
             (String(localized: "트랙패드"), String(localized: "핀치·회전은 2손가락으로, 스크롤은 한 손가락 드래그로 전달")),
