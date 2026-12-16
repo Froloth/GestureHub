@@ -61,20 +61,39 @@ static NSString *GHResolveDeveloperDir(NSString *requested) {
     if (requested.length) return requested;
     NSString *env = NSProcessInfo.processInfo.environment[@"DEVELOPER_DIR"];
     if (env.length) return env;
-    NSTask *task = [NSTask new];
-    task.executableURL = [NSURL fileURLWithPath:@"/usr/bin/xcode-select"];
-    task.arguments = @[@"-p"];
-    NSPipe *pipe = [NSPipe pipe];
-    task.standardOutput = pipe;
-    task.standardError = [NSFileHandle fileHandleWithNullDevice];
-    if ([task launchAndReturnError:nil]) {
-        [task waitUntilExit];
-        NSData *data = [pipe.fileHandleForReading readDataToEndOfFile];
-        NSString *path = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]
-                          stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-        if (path.length && [path hasSuffix:@"/Contents/Developer"]) return path;
-    }
-    return @"/Applications/Xcode.app/Contents/Developer";
+
+    static NSString *cached = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSFileManager *fm = NSFileManager.defaultManager;
+        // 1) /var/db/xcode_select_link 심볼릭 링크를 직접 읽어 NSTask/CFRunLoop 재진입 없이 0.01ms 안에 해석한다.
+        NSString *linked = [fm destinationOfSymbolicLinkAtPath:@"/var/db/xcode_select_link" error:nil];
+        if (linked.length && [fm fileExistsAtPath:linked]) {
+            cached = linked;
+            return;
+        }
+        if ([fm fileExistsAtPath:@"/Applications/Xcode.app/Contents/Developer"]) {
+            cached = @"/Applications/Xcode.app/Contents/Developer";
+            return;
+        }
+        // 2) 폴백: CFRunLoop을 펌핑하는 -[NSTask waitUntilExit] 대신 순수 POSIX popen/pclose를 사용한다.
+        FILE *fp = popen("/usr/bin/xcode-select -p 2>/dev/null", "r");
+        if (fp) {
+            char buf[PATH_MAX] = {0};
+            if (fgets(buf, sizeof(buf), fp)) {
+                NSString *path = [[NSString stringWithUTF8String:buf]
+                                  stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+                if (path.length && [fm fileExistsAtPath:path]) {
+                    cached = path;
+                }
+            }
+            pclose(fp);
+        }
+        if (!cached.length) {
+            cached = @"/Applications/Xcode.app/Contents/Developer";
+        }
+    });
+    return cached;
 }
 
 static BOOL GHLoadFrameworks(NSString *developerDir, NSError **error) {

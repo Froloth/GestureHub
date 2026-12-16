@@ -69,10 +69,11 @@ struct HubSidebarView: View {
             .padding(.vertical, 7)
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.06)))
             .padding(.horizontal, 10)
-            .padding(.top, 10)
+            .padding(.top, 6)
             .padding(.bottom, 8)
 
             Divider()
+                .padding(.horizontal, 10)
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
@@ -154,6 +155,7 @@ struct HubSidebarView: View {
             }
 
             Divider()
+                .padding(.horizontal, 10)
 
             // 하단 도구 모음 (웹 공유 · 기기/런타임 추가 · 설정)
             VStack(alignment: .leading, spacing: 2) {
@@ -247,6 +249,7 @@ struct HubSidebarView: View {
             .padding(.vertical, 6)
 
             Divider()
+                .padding(.horizontal, 10)
 
             // simbox 스타일 실시간 실행·메모리 상태 표시줄
             HStack(spacing: 7) {
@@ -268,48 +271,28 @@ struct HubSidebarView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
         }
-        .frame(width: 236)
-        .background {
-            SidebarVibrancyBackground(
-                themeSurface: theme.surface,
-                translucency: reduceTransparency ? 0 : themes.sidebarTranslucency
-            )
-            .ignoresSafeArea()
-        }
+        .modifier(SidebarContainerBackgroundModifier(
+            theme: theme,
+            translucency: reduceTransparency ? 0 : themes.sidebarTranslucency
+        ))
     }
 }
 
-/// 좌측 사이드바 배경: `투명도`가 켜져 있으면 macOS 네이티브 `.sidebar`(`behindWindow`) 블러 재질 위에 테마 표면색을 얹어
-/// 우측 `.inspector` 컬럼 및 중앙 캔버스와 자연스럽게 어우러지게 하고, `끔` 또는 `투명도 줄이기`일 때는 불투명 `theme.surface`로 그린다.
-private struct SidebarVibrancyBackground: View {
-    let themeSurface: Color
+/// `NavigationSplitView` 사이드바 컨테이너 배경.
+/// 기본 테마(시스템·라이트·다크)에서는 macOS 네이티브 플로팅 사이드바 플래터가 신호등 헤더부터 하단 모서리까지
+/// 이음매 없이 하나의 재질로 그려지도록 그대로 두고(`WindowVibrancy`가 창 뒤 비침 활성/비활성을 제어),
+/// 커스텀 색상 테마(`!theme.isBuiltIn`)일 때만 테마 표면색 틴트를 입힌다.
+private struct SidebarContainerBackgroundModifier: ViewModifier {
+    let theme: AppTheme
     let translucency: Double
 
-    var body: some View {
-        ZStack {
-            if translucency > 0.001 {
-                SidebarVisualEffectRepresentable()
-                themeSurface.opacity(max(0.18, 0.78 - 0.55 * translucency))
-            } else {
-                themeSurface
-            }
+    func body(content: Content) -> some View {
+        if !theme.isBuiltIn {
+            let alpha = translucency <= 0.001 ? 0.92 : max(0.20, 0.72 - 0.48 * translucency)
+            content.background(theme.surface.opacity(alpha))
+        } else {
+            content
         }
-    }
-}
-
-private struct SidebarVisualEffectRepresentable: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let v = NSVisualEffectView()
-        v.material = .sidebar
-        v.blendingMode = .behindWindow
-        v.state = .active
-        return v
-    }
-
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
-        nsView.material = .sidebar
-        nsView.blendingMode = .behindWindow
-        nsView.state = .active
     }
 }
 

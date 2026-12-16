@@ -471,6 +471,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let i = args.firstIndex(of: "--validate-themes"), i + 1 < args.count {
             exit(ThemeFile.validateFolder(URL(fileURLWithPath: args[i + 1])) ? 0 : 1)
         }
+        // SwiftUI AttributeGraph가 초기 창(@StateObject)을 그리기 전에 시뮬레이터 허브를 미리 초기화해
+        // 그래프 갱신 도중의 RunLoop/퍼블리셔 재진입을 원천 차단한다.
+        WorkspaceCoordinator.shared.start()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -719,21 +722,33 @@ struct ContentView: View {
     @EnvironmentObject var themes: ThemeStore
     @Environment(\.openSettings) private var openSettings
 
-    var body: some View {
-        HStack(spacing: 0) {
-            if model.sidebarShown {
-                HubSidebarView()
-                Divider()
+    private var sidebarVisibility: Binding<NavigationSplitViewVisibility> {
+        Binding(
+            get: { model.sidebarShown ? .all : .detailOnly },
+            set: { newValue in
+                let shown = (newValue != .detailOnly)
+                if model.sidebarShown != shown {
+                    model.sidebarShown = shown
+                }
             }
+        )
+    }
+
+    var body: some View {
+        NavigationSplitView(columnVisibility: sidebarVisibility) {
+            HubSidebarView()
+                .navigationSplitViewColumnWidth(min: 224, ideal: 248, max: 320)
+        } detail: {
             ScreenArea()
+                .inspector(isPresented: $model.inspectorShown) {
+                    Inspector()
+                        .inspectorColumnWidth(min: 310, ideal: 360, max: 480)
+                }
+                .toolbar { MainToolbar() }
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                .navigationTitle(model.windowTitle)
         }
-        .inspector(isPresented: $model.inspectorShown) {
-            Inspector()
-                .inspectorColumnWidth(min: 310, ideal: 360, max: 480)
-        }
-        .toolbar { MainToolbar() }
-        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-        .navigationTitle(model.windowTitle)
+        .navigationSplitViewStyle(.balanced)
         .sheet(isPresented: $model.showHelp) { HelpView() }
         .sheet(item: $model.bootBlock) { block in BootBudgetSheet(block: block) }
         .alert("에이전트에게서 기기를 가져올까요?", isPresented: $model.confirmTakeOver, presenting: model.agentLease) { lease in
@@ -757,6 +772,7 @@ struct ContentView: View {
                 UserDefaults.standard.set(tab.rawValue, forKey: SettingsTab.storageKey)
                 openSettings()
             }
+            _ = LocalizationSnapshot.runIfRequested(model: model)
             InteractionSelfTest.runIfRequested(model: model)
             ReconnectSelfTest.runIfRequested(model: model)
             ViewInspectorSelfTest.runIfRequested(model: model)
@@ -771,25 +787,8 @@ struct MainToolbar: ToolbarContent {
     @State private var showWebShare = false
 
     var body: some ToolbarContent {
-        ToolbarItemGroup(placement: .navigation) {
-            Button("사이드바", systemImage: "sidebar.leading") {
-                withAnimation(.snappy(duration: 0.2)) { model.sidebarShown.toggle() }
-            }
-            .help("기기 허브 사이드바 보기/가리기 (⌃⌘S)")
-
+        ToolbarItem(placement: .navigation) {
             DevicePicker()
-
-            if model.controller != nil {
-                HStack(spacing: 5) {
-                    Circle()
-                        .fill(model.isCurrentDeviceFrozen ? Color.cyan : Color.green)
-                        .frame(width: 7, height: 7)
-                    Text(model.isCurrentDeviceFrozen ? "Frozen" : "Running")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 6)
-            }
         }
 
         ToolbarSpacer(.flexible)
@@ -935,8 +934,8 @@ struct DevicePicker: View {
             Button("목록 새로고침") { model.reloadDevices() }
         } label: {
             HStack(spacing: 7) {
-                Image(systemName: deviceSymbol(model.selectedDevice?.productFamily ?? "iPhone"))
-                    .foregroundStyle(theme.accent)
+                Image(systemName: model.isCurrentDeviceFrozen ? "snowflake" : deviceSymbol(model.selectedDevice?.productFamily ?? "iPhone"))
+                    .foregroundStyle(model.isCurrentDeviceFrozen ? .cyan : theme.accent)
                 Text(model.selectedDevice?.name ?? String(localized: "기기 선택"))
                     .fontWeight(.semibold)
                 if let device = model.selectedDevice {
@@ -1010,8 +1009,10 @@ struct ScreenArea: View {
             if model.controller != nil {
                 if model.isFoldable && model.fold3DEnabled {
                     Foldable3DStageView(model: model)
+                        .padding(.trailing, 36)
                 } else {
                     ScreenView(model: model)
+                        .padding(.trailing, 46)
                 }
 
                 // 오른쪽 베젤 옆 simbox 스타일 2단 세로 플로팅 독
