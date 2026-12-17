@@ -11,6 +11,7 @@ Usage: python3 scripts/validate_plugin.py
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -205,7 +206,16 @@ def check_error_table() -> None:
     if not patterns:
         fail(f"{SKILL_MD}: `## Errors` table has no patterns")
         return
-    sources = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in sorted((ROOT / "Sources" / "GestureKit").glob("*.swift")))
+    source_roots = [ROOT / "Sources"]
+    env_gk = os.environ.get("GESTUREKIT_PATH")
+    if env_gk and Path(env_gk, "Sources").is_dir():
+        source_roots.append(Path(env_gk, "Sources"))
+    elif (ROOT.parent / "GestureKit" / "Sources").is_dir():
+        source_roots.append(ROOT.parent / "GestureKit" / "Sources")
+    elif (ROOT / ".build" / "checkouts" / "GestureKit" / "Sources").is_dir():
+        source_roots.append(ROOT / ".build" / "checkouts" / "GestureKit" / "Sources")
+    swift_files = sorted({p.resolve() for r in source_roots if r.is_dir() for p in r.rglob("*.swift")})
+    sources = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in swift_files)
     for pattern in patterns:
         for fragment in (f.strip() for f in re.split(r"\.\*", pattern)):
             if fragment and fragment not in sources:

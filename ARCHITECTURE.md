@@ -3,19 +3,17 @@
 앱 사용법과 소개는 [README](README.ko.md)에 있습니다. 이 문서는 동작 원리, 기기별 입력 경로, 관찰로 알아낸 사실과 한계를 모읍니다.
 OS·Xcode·런타임별로 무엇이 확인됐고 무엇이 아직인지는 [기능 기록표](docs/CAPABILITY_LEDGER.md)에 있습니다.
 
-## 구성
+## 구성 (멀티 저장소 GPL-3.0 아키텍처)
 
-| 구성 | 위치 | 하는 일 |
+GestureHub는 호스트 앱과 엔진·UI 모듈을 분리해 외부 프로젝트에서도 SwiftPM으로 개별 모듈만 가져다 쓸 수 있는 **4개 오픈소스 저장소(모두 GPL-3.0)** 로 구성됩니다. 로컬 개발 시에는 상위 폴더의 `GestureHub.xcworkspace`(또는 `GESTUREKIT_PATH` / `GESTURESTAGEKIT_PATH`)로 로컬 패키지를 즉시 연결합니다.
+
+| 저장소 / 구성 | 위치 | 하는 일 |
 | --- | --- | --- |
-| **GestureHub.app** | `Sources/GestureHub` | macOS 26 네이티브 3단 시뮬레이터 허브(`NavigationSplitView`: 허브 사이드바 + 플로팅 조작 독 + 5탭 인스펙터), 메뉴바 상주(`--menubar`), 멀티 시뮬레이터 창·정렬(`WorkspaceCoordinator`), iPhone Duo 3D 힌지 스테이지(`Foldable3DView`), 기본 상태 복귀(`⌘0`), 여러 손가락 직접 조작, 시나리오·테스트·접근성 감사 |
-| **gesturectl** | `Sources/gesturectl` | 같은 엔진을 쓰는 명령줄 도구 및 MCP v2 서버(제스처·AX·OCR·프리즈·네트워크 모킹·프로파일러·스냅샷·웹 허브) |
-| **gesturectl-remote** | `scripts/gesturectl-remote`, `.cmd` | 외부 의존성 없는 Python 3.9+ 크로스플랫폼 원격 CLI 및 HTTP `/api/mcp` stdio 브리지(Linux·Windows·WSL·Docker 지원) |
-| **GestureKit** | `Sources/GestureKit` | 제스처 계획·실행기, 시나리오·시각 회귀, 0% CPU 프리즈·풀, Vision OCR, 인프로세스 네트워크 모킹, 프로파일러, APFS 스냅샷, 내장 웹 허브, MCP 서버 |
-| **SimBridge** | `Sources/SimBridge` | CoreSimulator·SimulatorKit·AccessibilityPlatformTranslation·Vision OCR을 실행 중에 연결하는 ObjC 계층 |
-| **ViewInspector** | `Packages/ViewInspector` | macOS TCC 권한 없이 디버그 서명 시뮬레이터 앱의 UIKit·SwiftUI 계층을 Metal 3D로 검사·편집·복원(`GestureHub.app` 전용, `⇧⌥⌘I`) |
-| **GestureLab** | `GestureLab/` | 시뮬레이터에 설치하는 검증용 iOS 앱(터치·인식된 제스처를 기록) |
-| **SensorReplay** | `Packages/SensorReplay` | 시험 앱에 넣는 독립 MIT SDK. 루트 패키지와 GestureKit은 링크·import하지 않음 |
-| **PhysicalRunner** | `PhysicalRunner/` | 실기기 XCTest 러너 소스와 `prepare.py`(팀·번들 접두사는 인자로만 받음) |
+| **GestureHub** (`GestureHub.app`) | `Froloth/GestureHub` (`Sources/GestureHub`) | macOS 26 네이티브 3단 시뮬레이터 허브(`NavigationSplitView`: 허브 사이드바 + 플로팅 조작 독 + 5탭 인스펙터), 메뉴바 상주(`--menubar`), 멀티 시뮬레이터 창·정렬(`WorkspaceCoordinator`), 테마(`ThemeStore`), 시나리오·테스트·접근성 감사 호스트 앱 |
+| **GestureStageKit** (`SimulatorStageUI`, `ViewInspector`) | `Froloth/GestureStageKit` (`../GestureStageKit`) | 외부 macOS 앱에서도 그대로 임베딩 가능한 2D 멀티터치 `IOSurface` 미러(`ScreenView`), `.devicechrome` 베젤 렌더러, iPhone Duo 31-본 3D 힌지 스테이지(`Foldable3DStageView`), 제스처 프리뷰 및 무-TCC Metal 3D 뷰 계층 검사기(`ViewInspector`, `⇧⌥⌘I`) |
+| **GestureKit** (9개 도메인 모듈 + `gesturectl`) | `Froloth/GestureKit` (`../GestureKit`) | `GestureCore` · `SimBridge` · `SimulatorEngine`(온디맨드 `SimHelperBuilder` 내장) · `SimulatorCoordination` · `SimulatorTurbo` · `PhysicalDeviceKit` · `WebInspectorKit` · `GestureAutomationServer` · `GestureKit`(엄브렐러) 및 `gesturectl` CLI / MCP v2 서버, `GestureLab`, `PhysicalRunner` |
+| **SensorReplay** | `Froloth/SensorReplay` (`../SensorReplay`) | 시험 대상 iOS · watchOS · macOS 앱에 넣는 독립 GPL-3.0 5채널 센서 리플레이 SDK |
+| **gesturectl-remote** | `GestureKit/scripts/gesturectl-remote`, `.cmd` | 외부 의존성 없는 Python 3.9+ 크로스플랫폼 원격 CLI 및 HTTP `/api/mcp` stdio 브리지(Linux·Windows·WSL·Docker 지원) |
 
 GestureKit 안의 주요 모듈:
 
