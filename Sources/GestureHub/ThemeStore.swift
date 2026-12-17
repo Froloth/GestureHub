@@ -75,7 +75,20 @@ final class ThemeStore: ObservableObject {
     }
 
     /// AppKit 그리기 코드(터치 오버레이)가 읽는 지금 테마. 메인 스레드에서만 바꾼다.
-    nonisolated(unsafe) static var drawing: AppTheme = .system
+    nonisolated(unsafe) static var drawing: AppTheme = .system {
+        didSet { installStageAppearanceProvider() }
+    }
+
+    nonisolated static func installStageAppearanceProvider() {
+        StageAppearance.currentProvider = {
+            StageAppearance(
+                accentNSColor: ThemeStore.drawing.accentNSColor,
+                touchMarkColor: ThemeStore.drawing.touchMarkColor,
+                canvasNSColor: ThemeStore.drawing.colors.canvas.nsColor,
+                touchPreviewNSColor: ThemeStore.drawing.colors.touch.nsColor
+            )
+        }
+    }
 
     // MARK: 상태
 
@@ -149,6 +162,7 @@ final class ThemeStore: ObservableObject {
         }
         if !all.contains(where: { $0.id == selectedID }) { selectedID = AppTheme.system.id }
         Self.drawing = current
+        Self.installStageAppearanceProvider()
     }
 
     /// "midnight", "builtin.dark", "dark"처럼 짧게 써도 찾는다.

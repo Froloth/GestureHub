@@ -1,7 +1,9 @@
 import SwiftUI
 import AppKit
-import GestureKit
-import ViewInspector
+@_exported import GestureKit
+@_exported import GestureStageKit
+@_exported import SimulatorStageUI
+@_exported import ViewInspector
 import SimBridge
 import UniformTypeIdentifiers
 import Carbon
@@ -36,79 +38,6 @@ enum InspectorTab: String, CaseIterable, Identifiable {
     }
 }
 
-/// 화면 위에서 마우스로 무엇을 하는지.
-/// 3D 폴더블 스테이지 마우스·트랙패드 조작 모드.
-enum Fold3DInteractionMode: String, CaseIterable, Identifiable {
-    case touch
-    case pan
-    case orbit
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .touch: return String(localized: "터치")
-        case .pan: return String(localized: "위치 이동")
-        case .orbit: return String(localized: "회전")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .touch: return "hand.tap.fill"
-        case .pan: return "arrow.up.and.down.and.arrow.left.and.right"
-        case .orbit: return "rotate.3d"
-        }
-    }
-
-    var help: String {
-        switch self {
-        case .touch:
-            return String(localized: "실제 기기 조작: 켜진 화면 터치·스크롤, 3D 측면 버튼 클릭, 바깥 드래그로 회전, 우클릭 드래그·⇧스크롤로 위치 이동")
-        case .pan:
-            return String(localized: "기기 위치 이동: 드래그하거나 두 손가락 스크롤로 3D 기기 모델의 위치를 자유롭게 옮깁니다")
-        case .orbit:
-            return String(localized: "3D 시점 회전: 화면 터치 없이 어디서든 드래그·스크롤해 기기를 360° 돌려 봅니다")
-        }
-    }
-}
-
-enum PointerMode: String, CaseIterable, Identifiable {
-    /// 마우스로 직접 터치한다(⇧클릭으로 손가락 고정).
-    case touch
-    /// 클릭으로 손가락을 고정·이동·삭제만 한다(터치는 보내지 않음).
-    case pin
-    /// 클릭한 위치를 제스처의 시작점(⇧클릭은 끝점)으로 지정한다.
-    case pick
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .touch: return String(localized: "직접 터치")
-        case .pin: return String(localized: "손가락 배치")
-        case .pick: return String(localized: "제스처 위치 지정")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .touch: return "hand.point.up.left.fill"
-        case .pin: return "hand.raised.fingers.spread.fill"
-        case .pick: return "scope"
-        }
-    }
-}
-
-/// 자주 바뀌는 값(손가락 위치, 마우스 좌표). 화면 전체가 다시 그려지지 않게 모델과 분리한다.
-final class LiveState: ObservableObject {
-    @Published var touches: [NPoint] = []
-    @Published var hover: NPoint?
-    @Published var hoverEdge: ScreenEdge?
-    /// 지금 마우스·조합키 상태에서 무엇을 하게 되는지 알려 주는 안내 문구.
-    @Published var hint: String = ""
-}
-
 struct Toast: Identifiable, Equatable {
     let id = UUID()
     let text: String
@@ -122,55 +51,8 @@ struct LogLine: Identifiable, Hashable {
     let isError: Bool
 }
 
-/// 직접 조작 터치를 순서대로 보내는 큐. 마우스 이동이 전송보다 빠르면 중간 이동은 합친다.
-final class DirectTouchSender: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "gesturehub.direct-touch")
-    private let lock = NSLock()
-    private var pendingMove: TouchSample?
-    private var draining = false
-    private let controller: DeviceController
-    var onError: ((Error) -> Void)?
-
-    init(controller: DeviceController) {
-        self.controller = controller
-    }
-
-    func submit(_ sample: TouchSample) {
-        if sample.phase == .moved {
-            lock.lock()
-            pendingMove = sample
-            let shouldSchedule = !draining
-            draining = true
-            lock.unlock()
-            if shouldSchedule { queue.async { self.drainMoves() } }
-        } else {
-            queue.async {
-                self.drainMoves()
-                self.deliver(sample)
-            }
-        }
-    }
-
-    private func drainMoves() {
-        lock.lock()
-        let move = pendingMove
-        pendingMove = nil
-        draining = false
-        lock.unlock()
-        if let move { deliver(move) }
-    }
-
-    private func deliver(_ sample: TouchSample) {
-        do {
-            try controller.send(sample)
-        } catch {
-            onError?(error)
-        }
-    }
-}
-
 @MainActor
-final class AppModel: ObservableObject {
+final class AppModel: ObservableObject, SimulatorStageHost {
     // 기기 (사이드바·피커가 매 상태 변경마다 배열 필터링·그룹핑을 다시 하지 않도록 파생 목록을 메모이제이션한다)
     @Published var devices: [GHSimDeviceInfo] = [] {
         didSet { rebuildDeviceCaches() }
@@ -1206,7 +1088,10 @@ final class AppModel: ObservableObject {
         }
     }
 
-    var developerDir: String { hub?.developerDir ?? "-" }
+    var developerDir: String? { hub?.developerDir }
+
+    func claimStageInput() -> Bool { claimInput() }
+    func reportStageError(_ error: Error) { report(error) }
 
     /// 지금 기기 방향(이 앱에서 바꾼 값 기준).
     @Published var deviceOrientation: DeviceOrientation = .portrait
@@ -1956,10 +1841,16 @@ final class AppModel: ObservableObject {
 
     var bundledLabApp: URL? {
         if let url = Bundle.main.url(forResource: "GestureLab", withExtension: "app") { return url }
-        // swift run 으로 실행할 때는 저장소 안의 빌드 결과를 쓴다.
+        // swift run 으로 실행할 때는 GestureKit 저장소(로컬 형제 폴더, GESTUREKIT_PATH, SwiftPM checkout) 안의 빌드 결과를 쓴다.
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let built = repo.appendingPathComponent("GestureLab/build/GestureLab.app")
-        return FileManager.default.fileExists(atPath: built.path) ? built : nil
+        var candidates: [URL] = []
+        if let envPath = ProcessInfo.processInfo.environment["GESTUREKIT_PATH"], !envPath.isEmpty {
+            candidates.append(URL(fileURLWithPath: envPath).appendingPathComponent("GestureLab/build/GestureLab.app"))
+        }
+        candidates.append(repo.appendingPathComponent("GestureLab/build/GestureLab.app"))
+        candidates.append(repo.deletingLastPathComponent().appendingPathComponent("GestureKit/GestureLab/build/GestureLab.app"))
+        candidates.append(repo.appendingPathComponent(".build/checkouts/GestureKit/GestureLab/build/GestureLab.app"))
+        return candidates.first { FileManager.default.fileExists(atPath: $0.path) }
     }
 
     func installLab(on target: String? = nil) {

@@ -1,7 +1,7 @@
 #!/bin/zsh
 # GestureHub.app 번들을 만든다.
-#   - release 빌드한 GestureHub, gesturectl을 묶고
-#   - iOS 검증 앱 GestureLab.app을 Resources에 넣고
+#   - GestureHub(호스트 앱)와 외부 엔진 패키지 GestureKit(gesturectl, GestureLab, SimHelper),
+#     GestureStageKit(SimulatorStageUI, ViewInspector)을 함께 묶고
 #   - ad-hoc 서명한다(개인 개발용. 배포하려면 Developer ID로 다시 서명할 것).
 #
 #   ./scripts/build-app.sh            # build/GestureHub.app 생성
@@ -13,33 +13,71 @@ cd "$ROOT"
 OUT="$ROOT/build"
 APP="$OUT/GestureHub.app"
 
-echo "▸ GestureLab(iOS 검증 앱) 빌드"
-"$ROOT/GestureLab/build.sh" >/dev/null
+resolve_pkg_dir() {
+  local env_val="$1"
+  local name="$2"
+  if [[ -n "$env_val" && -d "$env_val" ]]; then
+    printf '%s\n' "${env_val:A}"
+    return 0
+  fi
+  if [[ "${GESTUREHUB_FORCE_REMOTE:-0}" != "1" && -f "$ROOT/../$name/Package.swift" ]]; then
+    printf '%s\n' "${ROOT:h}/$name"
+    return 0
+  fi
+  if [[ -d "$ROOT/.build/checkouts/$name" ]]; then
+    printf '%s\n' "$ROOT/.build/checkouts/$name"
+    return 0
+  fi
+  return 1
+}
 
-echo "▸ 시뮬레이터 안 도우미(GestureHubSimHelper) 빌드"
-"$ROOT/SimHelper/build.sh" >/dev/null
+if ! GESTUREKIT_DIR=$(resolve_pkg_dir "${GESTUREKIT_PATH:-}" "GestureKit"); then
+  swift package resolve
+  GESTUREKIT_DIR=$(resolve_pkg_dir "${GESTUREKIT_PATH:-}" "GestureKit")
+fi
+if ! GESTURESTAGEKIT_DIR=$(resolve_pkg_dir "${GESTURESTAGEKIT_PATH:-}" "GestureStageKit"); then
+  swift package resolve
+  GESTURESTAGEKIT_DIR=$(resolve_pkg_dir "${GESTURESTAGEKIT_PATH:-}" "GestureStageKit")
+fi
+
+echo "▸ GestureLab(iOS 검증 앱) 빌드 ($GESTUREKIT_DIR)"
+"$GESTUREKIT_DIR/GestureLab/build.sh" >/dev/null
+
+echo "▸ 시뮬레이터 안 도우미(GestureHubSimHelper) 빌드 ($GESTUREKIT_DIR)"
+"$GESTUREKIT_DIR/SimHelper/build.sh" >/dev/null
 
 echo "▸ GestureHub, gesturectl release 빌드"
 swift build -c release --product GestureHub
-swift build -c release --product gesturectl
 BIN=$(swift build -c release --show-bin-path)
+swift build -c release --package-path "$GESTUREKIT_DIR" --product gesturectl
+CTL_BIN=$(swift build -c release --package-path "$GESTUREKIT_DIR" --show-bin-path)
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/GestureHub" "$APP/Contents/MacOS/GestureHub"
-cp "$BIN/gesturectl" "$APP/Contents/MacOS/gesturectl"
-cp -R "$ROOT/GestureLab/build/GestureLab.app" "$APP/Contents/Resources/GestureLab.app"
-cp "$ROOT/SimHelper/build/GestureHubSimHelper" "$APP/Contents/Resources/GestureHubSimHelper"
-cp "$ROOT/SimHelper/build/SimNetInterceptor.dylib" "$APP/Contents/Resources/SimNetInterceptor.dylib"
+cp "$CTL_BIN/gesturectl" "$APP/Contents/MacOS/gesturectl"
+cp -R "$GESTUREKIT_DIR/GestureLab/build/GestureLab.app" "$APP/Contents/Resources/GestureLab.app"
+cp "$GESTUREKIT_DIR/SimHelper/build/GestureHubSimHelper" "$APP/Contents/Resources/GestureHubSimHelper"
+cp "$GESTUREKIT_DIR/SimHelper/build/SimNetInterceptor.dylib" "$APP/Contents/Resources/SimNetInterceptor.dylib"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
-# SwiftPM 리소스 번들(인스펙터 아이콘 SVG 등). 앱은 Contents/Resources 안에서 찾는다.
-if [[ -d "$BIN/GestureHub_GestureHub.bundle" ]]; then
-  cp -R "$BIN/GestureHub_GestureHub.bundle" "$APP/Contents/Resources/GestureHub_GestureHub.bundle"
+
+# SwiftPM 리소스 번들(앱 아이콘 SVG, ViewInspector view-capture, SimulatorEngine SimHelper 소스).
+# Bundle.module이 Contents/Resources에서 찾으므로 생성된 모든 리소스 번들을 넣는다.
+for bundle in "$BIN"/*_*.bundle(N); do
+  if [[ -d "$bundle" ]]; then
+    cp -R "$bundle" "$APP/Contents/Resources/${bundle:t}"
+  fi
+done
+for bundle in "$CTL_BIN"/*_*.bundle(N); do
+  if [[ -d "$bundle" && ! -d "$APP/Contents/Resources/${bundle:t}" ]]; then
+    cp -R "$bundle" "$APP/Contents/Resources/${bundle:t}"
+  fi
+done
+
+if [[ -f "$GESTURESTAGEKIT_DIR/NOTICE.md" ]]; then
+  cp "$GESTURESTAGEKIT_DIR/NOTICE.md" "$APP/Contents/Resources/ViewInspector-NOTICE.md"
 fi
-# 3D 뷰 검사 리소스 번들(Packages/ViewInspector의 view-capture 도우미). Bundle.module이 Contents/Resources에서 찾고,
-# 번들이 없으면 앱이 멈추므로 반드시 넣는다.
-cp -R "$BIN/ViewInspector_ViewInspector.bundle" "$APP/Contents/Resources/ViewInspector_ViewInspector.bundle"
-cp "$ROOT/Packages/ViewInspector/NOTICE.md" "$APP/Contents/Resources/ViewInspector-NOTICE.md"
+
 # 화면 문자열 번역. 원문(한국어)이 키라서 ko.lproj는 비어 있어도 된다(키가 그대로 보임).
 xcrun xcstringstool compile "$ROOT/Resources/Localizable.xcstrings" --output-directory "$APP/Contents/Resources"
 mkdir -p "$APP/Contents/Resources/ko.lproj"
@@ -48,24 +86,29 @@ mkdir -p "$APP/Contents/Resources/ko.lproj"
 cp "$ROOT/THIRD_PARTY_NOTICES.md" "$APP/Contents/Resources/THIRD_PARTY_NOTICES.md"
 
 echo "▸ 앱 아이콘(Icon Composer 형식) 컴파일"
-# macOS 26의 레이어 아이콘(Assets.car)과 이전 방식 대체본(AppIcon.icns)을 함께 만든다.
 xcrun actool "$ROOT/Resources/AppIcon.icon" --compile "$APP/Contents/Resources" \
   --platform macosx --minimum-deployment-target 26.0 --app-icon AppIcon \
   --output-partial-info-plist "$OUT/icon-partial.plist" >/dev/null
 
-if [[ -f "$ROOT/scripts/gesturectl-remote" ]]; then
-  cp "$ROOT/scripts/gesturectl-remote" "$APP/Contents/Resources/gesturectl-remote"
+REMOTE_SCRIPT=""
+if [[ -f "$GESTUREKIT_DIR/scripts/gesturectl-remote" ]]; then
+  REMOTE_SCRIPT="$GESTUREKIT_DIR/scripts/gesturectl-remote"
+elif [[ -f "$ROOT/scripts/gesturectl-remote" ]]; then
+  REMOTE_SCRIPT="$ROOT/scripts/gesturectl-remote"
+fi
+if [[ -n "$REMOTE_SCRIPT" ]]; then
+  cp "$REMOTE_SCRIPT" "$APP/Contents/Resources/gesturectl-remote"
   chmod +x "$APP/Contents/Resources/gesturectl-remote"
-  cp "$ROOT/scripts/gesturectl-remote" "$OUT/gesturectl-remote"
+  cp "$REMOTE_SCRIPT" "$OUT/gesturectl-remote"
   chmod +x "$OUT/gesturectl-remote"
 fi
 
 # 안쪽부터 서명한다. GestureLab은 시뮬레이터용이라 build.sh에서 이미 서명했다.
 codesign --force --sign - --timestamp=none "$APP/Contents/MacOS/gesturectl"
 codesign --force --sign - --timestamp=none "$APP"
-cp "$BIN/gesturectl" "$OUT/gesturectl"
-cp "$ROOT/SimHelper/build/GestureHubSimHelper" "$OUT/GestureHubSimHelper"
-cp "$ROOT/SimHelper/build/SimNetInterceptor.dylib" "$OUT/SimNetInterceptor.dylib"
+cp "$CTL_BIN/gesturectl" "$OUT/gesturectl"
+cp "$GESTUREKIT_DIR/SimHelper/build/GestureHubSimHelper" "$OUT/GestureHubSimHelper"
+cp "$GESTUREKIT_DIR/SimHelper/build/SimNetInterceptor.dylib" "$OUT/SimNetInterceptor.dylib"
 
 echo "✓ $APP"
 echo "✓ $OUT/gesturectl"

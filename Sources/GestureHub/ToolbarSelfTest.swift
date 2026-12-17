@@ -143,7 +143,7 @@ enum ToolbarSelfTest {
 
     private static func snapshotHingePanel(model: AppModel, appearance: NSAppearance.Name) -> Data? {
         let dark = appearance == .darkAqua
-        let host = NSHostingView(rootView: HingeAnglePanel(angle: .constant(180), editing: .constant(false))
+        let host = NSHostingView(rootView: HingeAnglePanel(model: model, angle: .constant(180), editing: .constant(false))
             .environmentObject(model)
             .background(Color(white: dark ? 0.17 : 0.96)))
         let size = host.fittingSize
