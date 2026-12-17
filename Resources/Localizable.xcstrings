@@ -14256,6 +14256,16 @@
         }
       }
     },
+    "⌥ 드래그: %lld손가락 핀치·회전 · ⌥⇧: 평행·중심 이동 · ⌥ 스크롤: 힌지 각도" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌥-Drag: %lld-finger pinch & rotate · ⌥⇧: Move in parallel / shift center · ⌥-Scroll: Hinge angle"
+          }
+        }
+      }
+    },
     "⌥ 드래그: 고정 손가락 %lld개를 중심 기준으로 핀치·회전" : {
       "localizations" : {
         "en" : {
@@ -14444,16 +14454,6 @@
         }
       }
     },
-    "⌥ 드래그: 화면 핀치·회전 · ⌥ 스크롤: 힌지 각도 조절" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⌥-Drag: Pinch & rotate screen · ⌥-Scroll: Adjust hinge angle"
-          }
-        }
-      }
-    },
     "⌥⇧ 드래그" : {
       "localizations" : {
         "en" : {
@@ -14638,6 +14638,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "⌥⇧-dra: parallellförflyttning med %lld finger"
+          }
+        }
+      }
+    },
+    "⌥⇧ 이동: 핀치 중심 옮기기 · ⌥⇧ 드래그: %lld손가락 평행 이동" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌥⇧-Move: Shift pinch center · ⌥⇧-Drag: %lld-finger parallel move"
           }
         }
       }
@@ -29247,6 +29257,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dra: %lld finger · ⇧-klick: fäst finger · ⌥: nyp/rotera · ⌥⇧: parallellförflyttning"
+          }
+        }
+      }
+    },
+    "드래그: %lld손가락 터치 · ⌥: 핀치·회전 · ⌥⇧: 평행 이동" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag: %lld-finger touch · ⌥: Pinch & rotate · ⌥⇧: Move in parallel"
           }
         }
       }
@@ -50865,16 +50885,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gör detta till gestens startpunkt"
-          }
-        }
-      }
-    },
-    "여기를 탭" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap Here"
           }
         }
       }
