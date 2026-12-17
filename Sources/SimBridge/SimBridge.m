@@ -988,11 +988,39 @@ static uint32_t GHButtonKeyCode(GHHardwareButton button) {
 }
 
 - (BOOL)sendKeyboardEvent:(id)nsEvent error:(NSError **)error {
-    if (!gKeyEventFn || ![nsEvent isKindOfClass:NSEvent.class]) {
+    if (![nsEvent isKindOfClass:NSEvent.class]) {
         if (error) *error = GHError(34, @"키보드 이벤트를 보낼 수 없습니다");
         return NO;
     }
-    void *message = gKeyEventFn((NSEvent *)nsEvent);
+    NSEvent *event = (NSEvent *)nsEvent;
+    if (event.type == NSEventTypeFlagsChanged) {
+        // SimulatorKit의 IndigoHIDMessageForKeyboardNSEvent는 NSEventTypeKeyDown(10)만 누름(1)으로 보내고
+        // NSEventTypeFlagsChanged(12)는 항상 뗌(2)으로 보내 Shift·Option·Control 누름이 유실되므로 직접 변환한다.
+        uint32_t usage = 0;
+        BOOL down = NO;
+        NSEventModifierFlags flags = event.modifierFlags;
+        NSUInteger raw = (NSUInteger)flags;
+        switch (event.keyCode) {
+            case 0x38: usage = 0xE1; down = (raw & 0x00000002) ? YES : ((raw & 0x00000006) == 0 && (flags & NSEventModifierFlagShift) != 0); break;
+            case 0x3C: usage = 0xE5; down = (raw & 0x00000004) ? YES : ((raw & 0x00000006) == 0 && (flags & NSEventModifierFlagShift) != 0); break;
+            case 0x3B: usage = 0xE0; down = (raw & 0x00000001) ? YES : ((raw & 0x00200001) == 0 && (flags & NSEventModifierFlagControl) != 0); break;
+            case 0x3E: usage = 0xE4; down = (raw & 0x00200000) ? YES : ((raw & 0x00200001) == 0 && (flags & NSEventModifierFlagControl) != 0); break;
+            case 0x3A: usage = 0xE2; down = (raw & 0x00000020) ? YES : ((raw & 0x00000060) == 0 && (flags & NSEventModifierFlagOption) != 0); break;
+            case 0x3D: usage = 0xE6; down = (raw & 0x00000040) ? YES : ((raw & 0x00000060) == 0 && (flags & NSEventModifierFlagOption) != 0); break;
+            case 0x37: usage = 0xE3; down = (raw & 0x00000008) ? YES : ((raw & 0x00000018) == 0 && (flags & NSEventModifierFlagCommand) != 0); break;
+            case 0x36: usage = 0xE7; down = (raw & 0x00000010) ? YES : ((raw & 0x00000018) == 0 && (flags & NSEventModifierFlagCommand) != 0); break;
+            case 0x39:
+                return [self sendKeyUsage:0x39 down:YES error:error] && [self sendKeyUsage:0x39 down:NO error:error];
+            default:
+                return NO;
+        }
+        return [self sendKeyUsage:usage down:down error:error];
+    }
+    if (!gKeyEventFn) {
+        if (error) *error = GHError(34, @"키보드 이벤트를 보낼 수 없습니다");
+        return NO;
+    }
+    void *message = gKeyEventFn(event);
     if (!message) return NO;
     return [self sendMessage:message error:error];
 }

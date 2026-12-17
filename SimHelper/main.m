@@ -155,8 +155,11 @@ static void startResetWatcher(void) {
     }
 }
 
+static BOOL gHeldKeyboardUsages[256];
+
 static void resetHIDIfNeeded(void) {
     if (!atomic_exchange(&gNeedsHIDReset, false)) return;
+    memset(gHeldKeyboardUsages, 0, sizeof(gHeldKeyboardUsages));
     for (id service in gTouchServices.allValues) {
         ((void (*)(id, SEL))objc_msgSend)(service, NSSelectorFromString(@"cancel"));
     }
@@ -254,14 +257,37 @@ static BOOL dispatchKey(uint32_t page, uint32_t usage, BOOL down) {
         service = keyboardService();
         if (service) ok = ((BOOL (*)(id, SEL, id))objc_msgSend)(service, NSSelectorFromString(@"dispatchEvent:"), (__bridge id)event);
     }
+    if (ok && page == 0x07 && usage < 256) {
+        gHeldKeyboardUsages[usage] = down;
+    }
     CFRelease(event);
     return ok;
+}
+
+// 가상 키보드에 눌린 채 남아 있는 일반 키와 수정 키(Shift 등)를 모두 뗀다.
+static void releaseHeldKeyboardKeys(void) {
+    if (!gTouchServices[kKeyboardServiceKey]) {
+        memset(gHeldKeyboardUsages, 0, sizeof(gHeldKeyboardUsages));
+        return;
+    }
+    for (uint32_t u = 0; u < 256; u++) {
+        if (gHeldKeyboardUsages[u] && !(u >= 0xE0 && u <= 0xE7)) {
+            dispatchKey(0x07, u, NO);
+        }
+    }
+    for (uint32_t u = 0xE0; u <= 0xE7; u++) {
+        if (gHeldKeyboardUsages[u]) {
+            dispatchKey(0x07, u, NO);
+        }
+    }
+    memset(gHeldKeyboardUsages, 0, sizeof(gHeldKeyboardUsages));
 }
 
 // 하드웨어 키보드를 뗐을 때 가상 키보드도 떼어, 화면 키보드가 뜨게 한다.
 static void cancelKeyboardService(void) {
     id service = gTouchServices[kKeyboardServiceKey];
     if (!service) return;
+    releaseHeldKeyboardKeys();
     ((void (*)(id, SEL))objc_msgSend)(service, NSSelectorFromString(@"cancel"));
     [gTouchServices removeObjectForKey:kKeyboardServiceKey];
     if (getenv("GESTUREHUB_HELPER_LOG")) NSLog(@"GestureHub virtual service keyboard cancelled");
@@ -442,6 +468,13 @@ static int serveHID(void) {
         // "keyboard off": 가상 키보드 서비스를 뗀다(하드웨어 키보드 연결을 끌 때).
         if (strncmp(line, "keyboard off", 12) == 0) {
             cancelKeyboardService();
+            printf("ok\n");
+            fflush(stdout);
+            continue;
+        }
+        // "keyboard reset": 가상 키보드에 눌려 있던 모든 일반 키·수정 키를 뗀다.
+        if (strncmp(line, "keyboard reset", 14) == 0) {
+            releaseHeldKeyboardKeys();
             printf("ok\n");
             fflush(stdout);
             continue;

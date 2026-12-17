@@ -212,6 +212,7 @@ final class Foldable3DSceneView: SCNView {
 
     override func resignFirstResponder() -> Bool {
         model?.screenHasKeyboardFocus = false
+        model?.releaseForwardedKeys()
         return super.resignFirstResponder()
     }
 
@@ -229,6 +230,9 @@ final class Foldable3DSceneView: SCNView {
 
     override func viewWillMove(toWindow newWindow: NSWindow?) {
         super.viewWillMove(toWindow: newWindow)
+        if window !== newWindow {
+            model?.releaseForwardedKeys()
+        }
         if let old = window {
             NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: old)
             NotificationCenter.default.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: old)
@@ -245,6 +249,7 @@ final class Foldable3DSceneView: SCNView {
             // 화면 위에 두 손가락 점선 원 미리보기와 안내 칩이 뜨도록 로컬 모니터로 감지한다.
             flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
                 guard let self, let win = self.window, win.isKeyWindow, win.firstResponder !== self else { return event }
+                self.model?.syncForwardedModifiers(event.modifierFlags)
                 self.applyModifierChange(event.modifierFlags)
                 return event
             }
@@ -260,6 +265,7 @@ final class Foldable3DSceneView: SCNView {
 
     @objc private func windowDidResignKey() {
         cancelActiveTouchIfNeeded()
+        model?.releaseForwardedKeys()
     }
 
     @objc private func windowOcclusionDidChange() {
@@ -407,7 +413,10 @@ final class Foldable3DSceneView: SCNView {
         addSubview(touchOverlay)
 
         NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.cancelActiveTouchIfNeeded() }
+            MainActor.assumeIsolated {
+                self?.cancelActiveTouchIfNeeded()
+                self?.model?.releaseForwardedKeys()
+            }
         }
 
         applyCameraAndPose(publishState: false)
@@ -1765,6 +1774,7 @@ final class Foldable3DSceneView: SCNView {
     }
 
     override func mouseMoved(with event: NSEvent) {
+        model?.syncForwardedModifiers(event.modifierFlags)
         let pt = convert(event.locationInWindow, from: nil)
         updateHoverAndCursor(at: pt, modifiers: event.modifierFlags)
     }
@@ -1783,10 +1793,8 @@ final class Foldable3DSceneView: SCNView {
 
     override func flagsChanged(with event: NSEvent) {
         applyModifierChange(event.modifierFlags)
-        let isCapsLock = event.keyCode == 57
-        if !(isCapsLock && model?.syncInputSource == true), model?.ax.picking != true {
+        if model?.ax.picking != true {
             _ = forwardKey(event)
-            if isCapsLock, let udid = model?.controller?.udid { KeyboardStateCache.shared.forget(udid: udid) }
         }
         super.flagsChanged(with: event)
     }
@@ -1880,6 +1888,7 @@ final class Foldable3DSceneView: SCNView {
         let pt = convert(event.locationInWindow, from: nil)
         let mods = event.modifierFlags.intersection([.shift, .option, .command, .control])
         flags = mods
+        model?.syncForwardedModifiers(event.modifierFlags)
         isAnimatingCameraReset = false
         downEdge = nil
         pendingEdgeTimer?.invalidate()
@@ -1894,6 +1903,7 @@ final class Foldable3DSceneView: SCNView {
                 && ({ if case .screen = hit { return true } else { return false } }())
                 && ({ if case .hardwareButton = hit { return false } else { return true } }())
             if !isScreenTouch {
+                model.releaseForwardedKeys()
                 if mods.contains(.option) {
                     model.resetDeviceToDefaultState()
                 } else {
@@ -1906,10 +1916,12 @@ final class Foldable3DSceneView: SCNView {
         // 명시적 위치 이동 / 회전 모드
         switch model.fold3DMode {
         case .pan:
+            model.releaseForwardedKeys()
             activeDrag = .pan(last: pt)
             NSCursor.closedHand.set()
             return
         case .orbit:
+            model.releaseForwardedKeys()
             if mods.contains(.shift) {
                 activeDrag = .pan(last: pt)
             } else {
@@ -1923,6 +1935,7 @@ final class Foldable3DSceneView: SCNView {
 
         // ⇧ 단독 드래그(⌥ 없이) → 어디서든 즉시 기기 위치 이동 (Pan). ⌥⇧는 화면 멀티터치 평행 이동으로 통과시킨다!
         if mods.contains(.shift) && !mods.contains(.option) {
+            model.releaseForwardedKeys()
             activeDrag = .pan(last: pt)
             NSCursor.closedHand.set()
             return
@@ -1930,6 +1943,7 @@ final class Foldable3DSceneView: SCNView {
 
         // 고정 손가락이 없을 때 ⌘ 드래그 → 시점 회전 (Orbit)
         if mods.contains(.command) && model.pins.isEmpty {
+            model.releaseForwardedKeys()
             activeDrag = .orbit(last: pt)
             NSCursor.closedHand.set()
             return
@@ -1949,6 +1963,7 @@ final class Foldable3DSceneView: SCNView {
             ScreenNSView.touchCursor.set()
 
             if model.pointerMode == .pick {
+                model.releaseForwardedKeys()
                 if mods.contains(.shift) && model.spec.kind.usesEndPoint {
                     model.spec.end = sHit.framebuffer
                 } else {
@@ -1959,6 +1974,7 @@ final class Foldable3DSceneView: SCNView {
             }
 
             if model.pointerMode == .pin {
+                model.releaseForwardedKeys()
                 if let idx = pinIndex(nearVisual: sHit.visual, nativeRotation: sHit.nativeRotation) {
                     activeDrag = .touch(screenID: sHit.screenID, nativeRotation: sHit.nativeRotation, kind: .movePin(index: idx, moved: false))
                 } else if model.pins.count < 10 {
@@ -2333,10 +2349,12 @@ final class Foldable3DSceneView: SCNView {
 
     override func scrollWheel(with event: NSEvent) {
         guard let model else { return }
+        model.syncForwardedModifiers(event.modifierFlags)
         let mods = event.modifierFlags.intersection([.shift, .option, .command, .control])
 
         // 1) ⌥ 스크롤 → 3D 힌지 각도 (0°~180°) 부드럽게 접고 펼치기
         if mods.contains(.option) {
+            model.releaseForwardedKeys()
             if !event.momentumPhase.isEmpty { return }
             let next = max(0, min(180, targetAngle + Double(event.scrollingDeltaY) * 0.6))
             model.setHinge(next / 180.0)
@@ -2345,6 +2363,7 @@ final class Foldable3DSceneView: SCNView {
 
         // 2) ⌘ 스크롤 → 3D 확대·축소 (마우스 휠 사용자도 핀치 없이 줌 가능)
         if mods.contains(.command) {
+            model.releaseForwardedKeys()
             isAnimatingCameraReset = false
             let factor: CGFloat = event.hasPreciseScrollingDeltas ? 0.004 : 0.035
             cameraZoom = max(0.45, min(2.8, cameraZoom * (1.0 + event.scrollingDeltaY * factor)))
@@ -2356,6 +2375,7 @@ final class Foldable3DSceneView: SCNView {
 
         // 3) ⇧ 스크롤 또는 [위치 이동] 모드 → 3D 기기 위치 이동 (Pan)
         if mods.contains(.shift) || model.fold3DMode == .pan {
+            model.releaseForwardedKeys()
             isAnimatingCameraReset = false
             let factor: CGFloat = event.hasPreciseScrollingDeltas ? 1.0 : 8.0
             let scale = worldUnitsPerPoint()
@@ -2511,33 +2531,7 @@ final class Foldable3DSceneView: SCNView {
     }
 
     private func forwardKey(_ event: NSEvent) -> Bool {
-        guard let model, let controller = model.controller, model.forwardKeyboard else { return false }
-        if event.modifierFlags.contains(.command) { return false }
-        if event.type == .keyDown, !model.claimInput() { return true }
-        if controller.keyboardNeedsHelperNow, let usage = Keyboard.hidUsage(macKeyCode: event.keyCode) {
-            switch event.type {
-            case .keyDown: return (try? controller.key(usage, down: true)) != nil
-            case .keyUp: return (try? controller.key(usage, down: false)) != nil
-            case .flagsChanged:
-                if event.keyCode == 57 {
-                    try? controller.key(usage, down: true)
-                    return (try? controller.key(usage, down: false)) != nil
-                }
-                return (try? controller.key(usage, down: Self.modifierIsDown(event))) != nil
-            default: return false
-            }
-        }
-        return (try? controller.session.sendKeyboardEvent(event)) != nil
-    }
-
-    private static func modifierIsDown(_ event: NSEvent) -> Bool {
-        switch event.keyCode {
-        case 0x38, 0x3C: return event.modifierFlags.contains(.shift)
-        case 0x3B, 0x3E: return event.modifierFlags.contains(.control)
-        case 0x3A, 0x3D: return event.modifierFlags.contains(.option)
-        case 0x37, 0x36: return event.modifierFlags.contains(.command)
-        default: return false
-        }
+        model?.forwardMacKey(event) ?? false
     }
 
     // MARK: - 3D Context Menu (제자리 우클릭)
