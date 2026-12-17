@@ -282,7 +282,13 @@ final class AppModel: ObservableObject {
     /// 손가락 뒤를 짧게 따라오는 꼬리 표시.
     @Published var showTrails: Bool { didSet { guard !syncingDefaults else { return }; defaults.set(showTrails, forKey: "showTrails") } }
     /// 화면을 클릭해 포커스가 있을 때 맥 키보드 입력을 기기로 보낼지.
-    @Published var forwardKeyboard: Bool { didSet { guard !syncingDefaults else { return }; defaults.set(forwardKeyboard, forKey: "forwardKeyboard") } }
+    @Published var forwardKeyboard: Bool {
+        didSet {
+            if !forwardKeyboard { releaseForwardedKeys() }
+            guard !syncingDefaults else { return }
+            defaults.set(forwardKeyboard, forKey: "forwardKeyboard")
+        }
+    }
     @Published var directSpacing: Double { didSet { guard !syncingDefaults else { return }; defaults.set(directSpacing, forKey: "directSpacing") } }
     /// 앱 화면이 가로로 돌면 미러도 따라 돌린다.
     @Published var autoRotate: Bool { didSet { guard !syncingDefaults else { return }; defaults.set(autoRotate, forKey: "autoRotate") } }
@@ -479,6 +485,7 @@ final class AppModel: ObservableObject {
         cancelFlag?.cancel()
         if isVideoRecording { _ = videoRecorder.stop(); isVideoRecording = false }
         releaseActiveTouch()
+        releaseForwardedKeys()
         releaseHumanLease()
         closeViewInspector()
         controller = nil
@@ -553,6 +560,7 @@ final class AppModel: ObservableObject {
 
     func connect() {
         cancelReconnect()
+        releaseForwardedKeys()
         releaseHumanLease()
         guard let udid = selectedUDID else {
             controller = nil
@@ -584,6 +592,7 @@ final class AppModel: ObservableObject {
     /// 세션을 새로 열어 입력·화면을 이 기기에 붙인다. 실패하면 이전 연결은 비운 채로 오류를 던진다.
     @discardableResult
     private func openController(udid: String) throws -> DeviceController {
+        releaseForwardedKeys()
         controller = nil
         runner = nil
         sender = nil
@@ -896,6 +905,7 @@ final class AppModel: ObservableObject {
         guard let controller else { return }
         let udid = controller.udid
         let name = controller.name
+        releaseForwardedKeys()
         cancelFlag?.cancel()
         self.controller = nil
         runner = nil
@@ -1615,6 +1625,45 @@ final class AppModel: ObservableObject {
             try? controller.key(usage, down: true)
             try? controller.key(usage, down: false)
         }
+    }
+
+    /// Mac 키보드 이벤트(keyDown/keyUp/flagsChanged)를 수정 키 상태 추적과 함께 연결된 시뮬레이터로 전달한다.
+    @discardableResult
+    func forwardMacKey(_ event: NSEvent) -> Bool {
+        guard let controller, forwardKeyboard else { return false }
+        let kind: MacKeyEvent.Kind
+        switch event.type {
+        case .keyDown: kind = .keyDown
+        case .keyUp: kind = .keyUp
+        case .flagsChanged: kind = .flagsChanged
+        default: return false
+        }
+        let isCapsLock = event.keyCode == 57
+        let macEvent = MacKeyEvent(
+            kind: kind,
+            keyCode: event.keyCode,
+            rawModifierFlags: event.modifierFlags.rawValue,
+            isARepeat: event.isARepeat
+        )
+        let handled = controller.forwardMacKeyEvent(
+            macEvent,
+            ignoreCapsLock: syncInputSource,
+            claimOnKeyDown: { [weak self] in self?.claimInput() ?? false }
+        )
+        if isCapsLock && !syncInputSource {
+            KeyboardStateCache.shared.forget(udid: controller.udid)
+        }
+        return handled
+    }
+
+    /// 마우스 이벤트나 비포커스 flagsChanged에서 더 이상 눌려 있지 않은 수정 키(Shift 등)를 해제한다.
+    func syncForwardedModifiers(_ flags: NSEvent.ModifierFlags) {
+        controller?.syncMacModifiers(rawModifierFlags: flags.rawValue)
+    }
+
+    /// 스테이지 포커스 이탈·창 전환·호스트 조작 전환 시 시뮬레이터에 눌린 채 남아 있던 모든 키·수정 키를 뗀다.
+    func releaseForwardedKeys() {
+        controller?.releaseAllForwardedKeys()
     }
 
     func shutdown(_ device: GHSimDeviceInfo) {

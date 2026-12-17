@@ -146,6 +146,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
 
     override func resignFirstResponder() -> Bool {
         model?.screenHasKeyboardFocus = false
+        model?.releaseForwardedKeys()
         return super.resignFirstResponder()
     }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -179,9 +180,12 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         addSubview(overlay)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
                                        owner: self))
-        // 누르는 도중 앱·창이 입력을 잃으면(⌘Tab, 다른 창 클릭 등) mouseUp이 오지 않을 수 있다. 그때 손가락을 뗀다.
+        // 누르는 도중 앱·창이 입력을 잃으면(⌘Tab, 다른 창 클릭 등) mouseUp·keyUp이 오지 않을 수 있다. 그때 손가락과 전달 중이던 키를 모두 뗀다.
         NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.cancelActiveAction() }
+            MainActor.assumeIsolated {
+                self?.cancelActiveAction()
+                self?.model?.releaseForwardedKeys()
+            }
         }
     }
 
@@ -189,6 +193,9 @@ final class ScreenNSView: NSView, NSMenuDelegate {
 
     override func viewWillMove(toWindow newWindow: NSWindow?) {
         super.viewWillMove(toWindow: newWindow)
+        if window !== newWindow {
+            model?.releaseForwardedKeys()
+        }
         if let old = window {
             NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: old)
             NotificationCenter.default.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: old)
@@ -204,6 +211,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
             flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
                 guard let self, let win = self.window, win.isKeyWindow, win.firstResponder !== self else { return event }
                 self.flags = event.modifierFlags.intersection([.shift, .option, .command, .control])
+                self.model?.syncForwardedModifiers(event.modifierFlags)
                 let pt = self.convert(win.mouseLocationOutsideOfEventStream, from: nil)
                 if self.bounds.contains(pt) {
                     self.mouseInView = pt
@@ -217,7 +225,10 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         }
     }
 
-    @objc private func windowDidResignKey() { cancelActiveAction() }
+    @objc private func windowDidResignKey() {
+        cancelActiveAction()
+        model?.releaseForwardedKeys()
+    }
 
     @objc private func windowOcclusionDidChange() {
         let visible = window?.occlusionState.contains(.visible) ?? false
@@ -691,13 +702,8 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         flags = event.modifierFlags.intersection([.shift, .option, .command, .control])
         refreshOverlay()
         updateHint()
-        // Mac 입력 소스 맞추기가 켜져 있으면 Caps Lock(한/영 키로 많이 쓴다)은 보내지 않는다.
-        // Mac이 입력 소스를 바꾸면 그 알림으로 기기 입력 언어를 맞추므로, 같이 보내면 두 번 바뀐다.
-        let isCapsLock = event.keyCode == 57
-        if !(isCapsLock && model?.syncInputSource == true), model?.ax.picking != true {
+        if model?.ax.picking != true {
             _ = forwardKey(event)
-            // 기기에서 언어가 바뀌었을 수 있으니 우리가 기억한 입력 언어를 버린다.
-            if isCapsLock, let udid = model?.controller?.udid { KeyboardStateCache.shared.forget(udid: udid) }
         }
         super.flagsChanged(with: event)
     }
@@ -717,6 +723,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
     override func mouseMoved(with event: NSEvent) {
         guard let model else { return }
         flags = event.modifierFlags.intersection([.shift, .option, .command, .control])
+        model.syncForwardedModifiers(event.modifierFlags)
         let view = convert(event.locationInWindow, from: nil)
         mouseInView = view
         let display = mapping.displayPoint(view: view)
@@ -755,6 +762,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         window?.makeFirstResponder(self)
         guard let model, model.controller != nil, !model.isRunning else { return }
         flags = event.modifierFlags.intersection([.shift, .option, .command, .control])
+        model.syncForwardedModifiers(event.modifierFlags)
         let view = convert(event.locationInWindow, from: nil)
         mouseInView = view
         dragMoved = false
@@ -785,6 +793,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
 
         switch model.pointerMode {
         case .pick:
+            model.releaseForwardedKeys()
             let fb = toFB(inside)
             if flags.contains(.shift) && model.spec.kind.usesEndPoint {
                 model.spec.end = fb
@@ -796,11 +805,13 @@ final class ScreenNSView: NSView, NSMenuDelegate {
             return
 
         case .pin:
+            model.releaseForwardedKeys()
             beginPinEdit(at: view, inside: inside)
             return
 
         case .touch:
             if flags.contains(.shift) && !flags.contains(.option) {
+                model.releaseForwardedKeys()
                 beginPinEdit(at: view, inside: inside)
                 return
             }
@@ -1285,36 +1296,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
     }
 
     private func forwardKey(_ event: NSEvent) -> Bool {
-        guard let model, let controller = model.controller, model.forwardKeyboard else { return false }
-        if event.modifierFlags.contains(.command) { return false }
-        if event.type == .keyDown, !model.claimInput() { return true }
-        // 시뮬레이터의 하드웨어 키보드 서비스가 빠졌으면(DeviceHub가 dtuhidd를 켠 뒤) Indigo 키는 닿지 않는다.
-        // 키코드를 HID usage로 바꿔 도우미로 넣는다.
-        if controller.keyboardNeedsHelperNow, let usage = Keyboard.hidUsage(macKeyCode: event.keyCode) {
-            switch event.type {
-            case .keyDown: return (try? controller.key(usage, down: true)) != nil
-            case .keyUp: return (try? controller.key(usage, down: false)) != nil
-            case .flagsChanged:
-                if event.keyCode == 57 { // Caps Lock은 누를 때마다 켜고 끈다.
-                    try? controller.key(usage, down: true)
-                    return (try? controller.key(usage, down: false)) != nil
-                }
-                return (try? controller.key(usage, down: Self.modifierIsDown(event))) != nil
-            default: return false
-            }
-        }
-        return (try? controller.session.sendKeyboardEvent(event)) != nil
-    }
-
-    /// flagsChanged 이벤트의 수정 키가 지금 눌렸는지.
-    private static func modifierIsDown(_ event: NSEvent) -> Bool {
-        switch event.keyCode {
-        case 0x38, 0x3C: return event.modifierFlags.contains(.shift)
-        case 0x3B, 0x3E: return event.modifierFlags.contains(.control)
-        case 0x3A, 0x3D: return event.modifierFlags.contains(.option)
-        case 0x37, 0x36: return event.modifierFlags.contains(.command)
-        default: return false
-        }
+        model?.forwardMacKey(event) ?? false
     }
 }
 

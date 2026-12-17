@@ -164,6 +164,7 @@ extension DeviceController {
         // 키보드 서비스가 빠진 기기(DeviceHub가 dtuhidd를 켠 뒤)인지는 떼기 전에 본다(뗀 동안에는 없는 게 정상이라 세지 않는다).
         let keyboardBroken = !connected && (dispatcher?.isServiceMissing(SimHIDDispatcher.externalKeyboardID) ?? false)
         if !connected {
+            releaseAllForwardedKeys()
             dispatcher?.setKeyboardDetached(true)
             dispatcher?.releaseKeyboard()
         }

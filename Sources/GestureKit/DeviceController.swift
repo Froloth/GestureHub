@@ -112,6 +112,13 @@ public final class DeviceController: @unchecked Sendable {
     /// 접는 기기에서 마지막으로 보낸 힌지 위치(0~1). 모르면 nil.
     public internal(set) var hingePosition: Double?
 
+    /// Mac 하드웨어 키보드 입력을 시뮬레이터로 전달할 때 눌린 키·수정 키(Shift/Option/Control) 상태를 관리한다.
+    public let macKeyboard = MacKeyboardForwarder()
+    private enum KeyRoute { case helper, indigo }
+    /// 키 전송(keyDown/keyUp/flagsChanged 및 코드 입력)을 순서대로 직렬화하고 down과 up이 항상 같은 경로로 가도록 고정한다.
+    private let interactiveKeyQueue = DispatchQueue(label: "gesturehub.interactive-key", qos: .userInteractive)
+    private var activeKeyRoutes: [UInt32: KeyRoute] = [:]
+
     /// 하드웨어 버튼을 시뮬레이터 안 도우미로 backboardd에 직접 넣는 기기인지(iPhone·iPad). SimHIDDispatcher 참고.
     /// GESTUREHUB_INDIGO_BUTTONS=1이면 예전처럼 Indigo 메시지로 보낸다(비교·진단용).
     let buttonsViaHelper: Bool
@@ -292,11 +299,73 @@ public final class DeviceController: @unchecked Sendable {
     }
 
     public func key(_ usage: UInt32, down: Bool) throws {
-        if keyboardNeedsHelper,
-           (try? SimHIDDispatcher.shared(udid: udid).send(page: 0x07, usage: usage, down: down, sender: SimHIDDispatcher.externalKeyboardID)) != nil {
-            return
+        try interactiveKeyQueue.sync {
+            try self.deliverKeyOnQueue(usage, down: down)
         }
-        try session.sendKeyUsage(usage, down: down)
+    }
+
+    private func deliverKeyOnQueue(_ usage: UInt32, down: Bool) throws {
+        if down {
+            if keyboardNeedsHelper,
+               (try? SimHIDDispatcher.shared(udid: udid).send(page: 0x07, usage: usage, down: true, sender: SimHIDDispatcher.externalKeyboardID)) != nil {
+                activeKeyRoutes[usage] = .helper
+                return
+            }
+            try session.sendKeyUsage(usage, down: true)
+            activeKeyRoutes[usage] = .indigo
+        } else {
+            switch activeKeyRoutes.removeValue(forKey: usage) {
+            case .helper:
+                try SimHIDDispatcher.shared(udid: udid).send(page: 0x07, usage: usage, down: false, sender: SimHIDDispatcher.externalKeyboardID)
+            case .indigo:
+                try session.sendKeyUsage(usage, down: false)
+            case nil:
+                if keyboardNeedsHelper,
+                   (try? SimHIDDispatcher.shared(udid: udid).send(page: 0x07, usage: usage, down: false, sender: SimHIDDispatcher.externalKeyboardID)) != nil {
+                    return
+                }
+                try session.sendKeyUsage(usage, down: false)
+            }
+        }
+    }
+
+    private func enqueueInteractiveKey(_ usage: UInt32, down: Bool) -> Bool {
+        interactiveKeyQueue.async { [weak self] in
+            _ = try? self?.deliverKeyOnQueue(usage, down: down)
+        }
+        return true
+    }
+
+    /// Mac 키 이벤트(keyDown/keyUp/flagsChanged)를 수정 키 상태 추적·동기화와 함께 시뮬레이터로 전달한다.
+    @discardableResult
+    public func forwardMacKeyEvent(
+        _ event: MacKeyEvent,
+        ignoreCapsLock: Bool = false,
+        claimOnKeyDown: () -> Bool = { true }
+    ) -> Bool {
+        macKeyboard.handle(event, ignoreCapsLock: ignoreCapsLock, claimOnKeyDown: claimOnKeyDown) { [weak self] usage, down in
+            self?.enqueueInteractiveKey(usage, down: down) ?? false
+        }
+    }
+
+    /// 마우스 이벤트나 비포커스 flagsChanged에서 더 이상 눌려 있지 않은 수정 키(Shift 등)만 즉시 해제한다.
+    public func syncMacModifiers(rawModifierFlags: UInt) {
+        macKeyboard.releaseStaleModifiers(rawModifierFlags: rawModifierFlags) { [weak self] usage, down in
+            self?.enqueueInteractiveKey(usage, down: down) ?? false
+        }
+    }
+
+    /// 포커스 이탈·창 전환·연결 종료 시 시뮬레이터에 눌린 채 전달돼 있던 모든 일반 키·수정 키를 즉시 해제한다.
+    public func releaseAllForwardedKeys() {
+        macKeyboard.releaseAll { [weak self] usage, down in
+            self?.enqueueInteractiveKey(usage, down: down) ?? false
+        }
+        if buttonsViaHelper {
+            let udid = self.udid
+            interactiveKeyQueue.async {
+                SimHIDDispatcher.shared(udid: udid).resetKeyboardKeys()
+            }
+        }
     }
 
     /// 텍스트 입력. US 키보드로 칠 수 있는 글자는 키 이벤트로, 그 밖(한글 등)은 붙여넣기로 보낸다.

@@ -93,6 +93,14 @@ final class SimHIDDispatcher: @unchecked Sendable {
         if running { _ = try? request("keyboard off") }
     }
 
+    /// 도우미가 떠 있으면 가상 키보드에 눌린 채 남아 있는 일반 키·수정 키(Shift 등)를 모두 뗀다.
+    func resetKeyboardKeys() {
+        lock.lock()
+        let running = process?.isRunning == true
+        lock.unlock()
+        if running { _ = try? request("keyboard reset") }
+    }
+
     /// 도우미가 명령을 받았지만 기기가 거절했다(다시 보내도 같다).
     struct Rejected: Error { let message: String }
 
