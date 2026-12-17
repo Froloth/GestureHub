@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import IOSurface
 import Testing
 @testable import GestureKit
 
@@ -45,4 +46,43 @@ import Testing
     #expect(!status.tokenRequired)
     let html = try String(contentsOf: URL(string: status.localURL)!, encoding: .utf8)
     #expect(html.contains("GestureHub Web Hub"))
+}
+
+@Test func kernelTelemetryScansInProcessAndQuantizesJitter() {
+    let t0 = CFAbsoluteTimeGetCurrent()
+    let procs = SimulatorTelemetry.scanUserProcsViaSysctl()
+    let elapsedMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
+    #expect(procs != nil)
+    #expect((procs?.count ?? 0) > 0)
+    #expect(procs?.contains(where: { $0.pid == getpid() }) == true)
+    #expect(elapsedMs < 50.0)
+
+    #expect(SimulatorTelemetry.quantizeMemoryMB(512.18) == 512.0)
+    #expect(SimulatorTelemetry.quantizeMemoryMB(512.72) == 513.0)
+    #expect(SimulatorTelemetry.quantizeCPU(0.18) == 0.0)
+    #expect(SimulatorTelemetry.quantizeCPU(3.46) == 3.5)
+    #expect(SimulatorTelemetry.compactElapsedSeconds(48) == "48s")
+    #expect(SimulatorTelemetry.compactElapsedSeconds(1265) == "21m")
+    #expect(SimulatorTelemetry.compactElapsedSeconds(8049) == "2h 14m")
+}
+
+@Test func surfaceImageZeroCopyAndSinglePassDownscale() throws {
+    let props: [IOSurfacePropertyKey: Any] = [
+        .width: 256,
+        .height: 512,
+        .bytesPerElement: 4,
+        .bytesPerRow: 256 * 4,
+        .allocSize: 256 * 512 * 4,
+        .pixelFormat: 0x42475241
+    ]
+    let surf = try #require(IOSurfaceCreate(props as CFDictionary))
+    let full = try #require(SurfaceImage.cgImage(from: surf))
+    #expect(full.width == 256)
+    #expect(full.height == 512)
+
+    let scaled = try #require(SurfaceImage.resizedCGImage(from: surf, maxSide: 128))
+    #expect(scaled.width == 64)
+    #expect(scaled.height == 128)
+    let jpeg = try SurfaceImage.jpeg(scaled, quality: 0.72)
+    #expect(!jpeg.isEmpty)
 }

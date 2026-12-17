@@ -131,6 +131,9 @@ typedef NS_ENUM(NSInteger, GHHardwareButton) {
 /// 둘 다 main queue에서 호출된다.
 - (void)startScreenUpdatesWithFrameHandler:(void (^)(void))frameHandler surfaceHandler:(void (^)(void))surfaceHandler;
 - (void)stopScreenUpdates;
+/// 여러 뷰(2D/3D 전환 등)가 서로의 콜백을 끊지 않고 독립적으로 화면 갱신을 구독한다.
+- (NSUUID *)addScreenUpdateObserverWithFrameHandler:(void (^)(void))frameHandler surfaceHandler:(void (^)(void))surfaceHandler;
+- (void)removeScreenUpdateObserver:(NSUUID *)token;
 
 /// 손가락 여러 개의 위치를 한 번에 보낸다. 좌표는 화면 기준 0~1 비율이다(세로 기준 좌상단 원점).
 /// 손가락 수는 한 제스처 안에서 바뀌지 않아야 한다(바꿀 때는 Ended 후 Began).

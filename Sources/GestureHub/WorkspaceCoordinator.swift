@@ -42,6 +42,8 @@ final class WorkspaceCoordinator: ObservableObject {
     private var dirFD: Int32 = -1
     private var windowCloseObserver: NSObjectProtocol?
     private var windowKeyObserver: NSObjectProtocol?
+    private var coordinationScanQueued = false
+    private static let coordinationIOQueue = DispatchQueue(label: "gesturehub.coordination.io", qos: .utility)
 
     var openWindowHandler: ((String) -> Void)?
     var developerDir: String { hub?.developerDir ?? "-" }
@@ -80,13 +82,17 @@ final class WorkspaceCoordinator: ObservableObject {
         refreshCoordination(allowAutoOpen: false)
         startCoordinationWatcher()
 
-        let timer = Timer(timeInterval: 1.5, repeats: true) { [weak self] _ in
+        // 파일 변경은 dirWatcher가 즉시 감지하므로, 주기적 타이머는 TTL 만료 정리용(5초)으로만 가볍게 돈다.
+        let timer = Timer(timeInterval: 5.0, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.refreshCoordination(allowAutoOpen: true)
-                self?.refreshActivationPolicy()
+                guard let self else { return }
+                self.refreshActivationPolicy()
+                if self.hasAnyVisibleSimulatorWindow || !self.leasesByDevice.isEmpty || !self.activeSessions.isEmpty || !self.pendingHandoffs.isEmpty {
+                    self.refreshCoordination(allowAutoOpen: true)
+                }
             }
         }
-        timer.tolerance = 0.25
+        timer.tolerance = 1.0
         RunLoop.main.add(timer, forMode: .common)
         pollTimer = timer
 
@@ -111,19 +117,41 @@ final class WorkspaceCoordinator: ObservableObject {
         let source = DispatchSource.makeFileSystemObjectSource(
             fileDescriptor: fd,
             eventMask: [.write, .rename, .delete, .extend, .attrib],
-            queue: .main
+            queue: Self.coordinationIOQueue
         )
         source.setEventHandler { [weak self] in
-            self?.refreshCoordination(allowAutoOpen: true)
+            DispatchQueue.main.async {
+                self?.refreshCoordination(allowAutoOpen: true)
+            }
         }
         source.setCancelHandler { [weak self] in
-            if let fd = self?.dirFD, fd >= 0 {
-                Darwin.close(fd)
-                self?.dirFD = -1
+            DispatchQueue.main.async {
+                if let fd = self?.dirFD, fd >= 0 {
+                    Darwin.close(fd)
+                    self?.dirFD = -1
+                }
             }
         }
         source.resume()
         dirWatcher = source
+    }
+
+    var hasAnyVisibleSimulatorWindow: Bool {
+        for entry in windows.values {
+            if let win = entry.window, win.isVisible, win.occlusionState.contains(.visible) {
+                return true
+            }
+        }
+        return false
+    }
+
+    func isWindowVisible(for model: AppModel) -> Bool {
+        guard !windows.isEmpty else { return true }
+        for entry in windows.values where entry.model === model {
+            guard let win = entry.window else { return true }
+            return win.isVisible && win.occlusionState.contains(.visible)
+        }
+        return true
     }
 
     func handleDeviceLibraryChange() {
@@ -134,40 +162,54 @@ final class WorkspaceCoordinator: ObservableObject {
         syncOpenWindowUDIDs()
     }
 
+    /// 임대·대기열·세션·넘김 JSON 디스크 읽기를 백그라운드 유틸리티 큐에서 수행하고 변경분만 메인 액터로 반영한다.
     func refreshCoordination(allowAutoOpen: Bool = true) {
-        let leases = leaseStore.leases()
-        let byDevice = Dictionary(uniqueKeysWithValues: leases.map { ($0.udid, $0) })
-        if byDevice != leasesByDevice {
-            leasesByDevice = byDevice
-            for entry in windows.values { entry.model?.refreshLeasesNow() }
-        }
+        guard !coordinationScanQueued else { return }
+        coordinationScanQueued = true
+        let lStore = leaseStore
+        let sStore = sessionStore
+        let hStore = handoffStore
 
-        let queues = leaseStore.allQueues()
-        if queues != queuesByDevice {
-            queuesByDevice = queues
-            for entry in windows.values { entry.model?.refreshLeasesNow() }
-        }
+        Self.coordinationIOQueue.async { [weak self] in
+            let leases = lStore.leases()
+            let byDevice = Dictionary(uniqueKeysWithValues: leases.map { ($0.udid, $0) })
+            let protected = Set(lStore.protections().map(\.udid))
+            let queues = lStore.allQueues()
+            let sessions = sStore.activeSessions()
+            let handoffs = hStore.requests().filter { $0.status == .pending }
 
-        let sessions = sessionStore.activeSessions()
-        if sessions != activeSessions { activeSessions = sessions }
-
-        let handoffs = handoffStore.requests().filter { $0.status == .pending }
-        if handoffs != pendingHandoffs {
-            pendingHandoffs = handoffs
-            for entry in windows.values { entry.model?.refreshLeasesNow() }
-        }
-
-        if hasSeededLeases, allowAutoOpen, autoOpenOnAgentLease {
-            let currentLeased = Set(byDevice.keys)
-            let newlyLeased = currentLeased.subtracting(knownLeasedUDIDs)
-            for udid in newlyLeased {
-                if let lease = byDevice[udid], lease.kind == .agent, !openWindowUDIDs.contains(udid) {
-                    openSimulatorWindow(udid: udid, activate: false)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.coordinationScanQueued = false
+                if byDevice != self.leasesByDevice {
+                    self.leasesByDevice = byDevice
                 }
+                if queues != self.queuesByDevice {
+                    self.queuesByDevice = queues
+                }
+                if sessions != self.activeSessions {
+                    self.activeSessions = sessions
+                }
+                if handoffs != self.pendingHandoffs {
+                    self.pendingHandoffs = handoffs
+                }
+                for entry in self.windows.values {
+                    entry.model?.applyCoordinationSnapshot(byDevice: byDevice, protected: protected, queues: queues)
+                }
+
+                if self.hasSeededLeases, allowAutoOpen, self.autoOpenOnAgentLease {
+                    let currentLeased = Set(byDevice.keys)
+                    let newlyLeased = currentLeased.subtracting(self.knownLeasedUDIDs)
+                    for udid in newlyLeased {
+                        if let lease = byDevice[udid], lease.kind == .agent, !self.openWindowUDIDs.contains(udid) {
+                            self.openSimulatorWindow(udid: udid, activate: false)
+                        }
+                    }
+                }
+                self.knownLeasedUDIDs = Set(byDevice.keys)
+                self.hasSeededLeases = true
             }
         }
-        knownLeasedUDIDs = Set(byDevice.keys)
-        hasSeededLeases = true
     }
 
     // MARK: - Window lifecycle & activation policy

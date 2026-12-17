@@ -20,27 +20,30 @@ struct HubSidebarView: View {
     @State private var showWebPopover = false
     @State private var expandedFamilies: Set<String> = ["iPhone"]
 
-    private var filteredDevices: [GHSimDeviceInfo] {
-        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return model.devices }
-        return model.devices.filter {
+    private var trimmedQuery: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var bootedDevices: [GHSimDeviceInfo] {
+        let q = trimmedQuery
+        guard !q.isEmpty else { return model.bootedDevicesCache }
+        return model.bootedDevicesCache.filter {
             $0.name.localizedCaseInsensitiveContains(q) ||
             $0.runtimeName.localizedCaseInsensitiveContains(q) ||
             $0.productFamily.localizedCaseInsensitiveContains(q)
         }
     }
 
-    private var bootedDevices: [GHSimDeviceInfo] {
-        filteredDevices.filter(\.isBooted)
-    }
-
     private var shutdownByFamily: [(String, [GHSimDeviceInfo])] {
-        let off = filteredDevices.filter { !$0.isBooted }
-        let grouped = Dictionary(grouping: off, by: \.productFamily)
-        let order = ["iPhone", "iPad", "Apple Watch", "Apple TV", "Apple Vision"]
-        return order.compactMap { fam in
-            guard let list = grouped[fam], !list.isEmpty else { return nil }
-            return (fam, list)
+        let q = trimmedQuery
+        guard !q.isEmpty else { return model.shutdownByFamilyCache }
+        return model.shutdownByFamilyCache.compactMap { fam, list in
+            let matches = list.filter {
+                $0.name.localizedCaseInsensitiveContains(q) ||
+                $0.runtimeName.localizedCaseInsensitiveContains(q) ||
+                $0.productFamily.localizedCaseInsensitiveContains(q)
+            }
+            return matches.isEmpty ? nil : (fam, matches)
         }
     }
 

@@ -126,7 +126,7 @@ Use o cursor ou o trackpad sobre a imagem do dispositivo ao centro e o movimento
 | Teclado | Clique na imagem do dispositivo e escreva para lhe enviar as teclas (inclui entrada em coreano) |
 | Esc | Remove todos os dedos fixados |
 | **Arrastar com botão direito · ⇧ scroll** *(3D Duo)* | Move a posição do modelo 3D do dispositivo em 1:1 (ou selecione o modo **Mover** na barra 3D inferior) |
-| **⌥⌘0 · ⌘0** | **⌥⌘0** devolve a vista 3D rodada/movida ao centro frontal; **⌘0** repõe rotação, dobradiça (180°), vista e posição 3D, dedos fixados e estado congelado para os valores predefinidos |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** devolve a vista 3D rodada/movida ao centro frontal; **⌘0** repõe orientação, rotação, posição e zoom 3D, dedos fixados e estado congelado mantendo o ângulo de dobra atual |
 
 **Vision Pro**: o clique olha e faz pinça, ⌥ arrastar é uma pinça com as duas mãos, ⌘ arrastar orbita o ponto de vista, ⌘⌥ arrastar move o ponto de vista e o scroll gira a Digital Crown.
 

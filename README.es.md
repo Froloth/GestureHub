@@ -126,7 +126,7 @@ Usa el ratón o el trackpad sobre la pantalla central y el movimiento llega al s
 | Teclado | Haz clic en la pantalla y escribe para enviar teclas al dispositivo (incluida la entrada en coreano) |
 | Esc | Quita todos los dedos fijados |
 | **Arrastrar con clic derecho · ⇧ desplazamiento** *(3D Duo)* | Mueve la posición del modelo 3D a escala 1:1 (o selecciona el modo **Mover** en la barra 3D inferior) |
-| **⌥⌘0 · ⌘0** | **⌥⌘0** devuelve la vista 3D girada/movida al centro frontal manteniendo la bisagra; **⌘0** restablece rotación, bisagra (180°), vista y posición 3D, dedos fijados y estado congelado a sus valores predeterminados |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** devuelve la vista 3D girada/movida al centro frontal; **⌘0** restablece orientación, giro, posición y zoom 3D, dedos fijados y estado congelado manteniendo el ángulo de plegado actual |
 
 **Vision Pro**: el clic mira y pellizca, ⌥-arrastrar es un pellizco a dos manos, ⌘-arrastrar orbita el punto de vista, ⌘⌥-arrastrar desplaza el punto de vista y el desplazamiento gira la Digital Crown.
 

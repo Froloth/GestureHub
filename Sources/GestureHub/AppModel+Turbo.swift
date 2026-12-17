@@ -118,7 +118,8 @@ extension AppModel {
         fold3DResetToken = UUID()
     }
 
-    /// 기기 자세·방향·3D 카메라(회전·위치·줌)·터치 도구를 한 번에 기본 상태로 되돌린다 (⌘0).
+    /// 기기 방향·3D 카메라(회전·위치·줌)·터치 도구를 한 번에 기본 상태로 되돌린다 (⌘0).
+    /// 폴더블 기기의 현재 힌지 접힘 각도(닫힘·반쯤 펼침·펼침)는 그대로 유지한다.
     func resetDeviceToDefaultState() {
         if let udid = selectedUDID, isCurrentDeviceFrozen {
             SimulatorFreezeManager.shared.thawIfNeeded(udid: udid)
@@ -135,9 +136,6 @@ extension AppModel {
         showTouches = true
         reset3DFoldView()
 
-        if isFoldable, hingePosition == nil || abs((hingePosition ?? 1.0) - 1.0) > 0.02 {
-            setHinge(1.0)
-        }
         if deviceOrientation != .portrait {
             restorePortraitIfNeeded()
         }

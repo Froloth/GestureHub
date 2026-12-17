@@ -809,7 +809,7 @@ struct MainToolbar: ToolbarContent {
                 Button("기본 상태", systemImage: "arrow.counterclockwise") {
                     model.resetDeviceToDefaultState()
                 }
-                .help("기기 방향·힌지·3D 시점·위치를 기본 상태로 되돌리기 (⌘0)")
+                .help("기기 방향·3D 회전·위치·줌을 기본 상태로 되돌리기 (⌘0)")
                 .disabled(model.controller == nil || model.isRunning)
 
                 Button(model.isCurrentDeviceFrozen ? "깨우기" : "일시정지",
@@ -1050,8 +1050,7 @@ struct ScreenArea: View {
                                 } else if model.isCurrentDeviceFrozen {
                                     FrozenDeviceBanner()
                                         .transition(.opacity)
-                                } else if (!model.live.touches.isEmpty || !model.pins.isEmpty || model.ax.picking || model.pointerMode != .touch || (model.isFoldable && model.fold3DEnabled && !model.live.hint.isEmpty))
-                                            && model.family != .tv && model.family != .vision {
+                                } else if model.family != .tv && model.family != .vision {
                                     HintPill(live: model.live)
                                 }
                                 if !model.queueWaiters.isEmpty {
@@ -1093,10 +1092,14 @@ struct ScreenArea: View {
     }
 }
 
-/// 3D 폴더블 스테이지 하단 플로팅 조작 바: [터치 | 위치 이동 | 회전] 모드 전환과 [정면 복귀] · [기본 상태] · [2D] 복귀 버튼을 항상 눈에 잘 띄게 제공한다.
+/// 3D 폴더블 스테이지 하단 플로팅 조작 바: [터치 | 위치 이동 | 회전] 모드 전환과 현재 힌지 각도를 유지한 채 회전·위치를 초기화하는 [기본 상태] 버튼을 제공한다.
 struct Fold3DControlBar: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.theme) private var theme
+
+    private var needsResetHighlight: Bool {
+        model.is3DCameraDisplaced || model.deviceOrientation != .portrait || model.fold3DLandscapeTilt
+    }
 
     var body: some View {
         HStack(spacing: 6) {
@@ -1111,37 +1114,19 @@ struct Fold3DControlBar: View {
                 .padding(.horizontal, 2)
 
             actionPill(
-                title: String(localized: "정면 복귀"),
-                symbol: "viewfinder",
-                emphasized: model.is3DCameraDisplaced,
-                help: String(localized: "회전·이동·확대한 3D 시점을 현재 힌지 각도 그대로 정면 중앙으로 되돌립니다 (⌥⌘0 · 빈 곳 더블클릭)")
-            ) {
-                model.reset3DFoldView()
-            }
-
-            actionPill(
                 title: String(localized: "기본 상태"),
                 symbol: "arrow.counterclockwise",
-                emphasized: false,
-                help: String(localized: "힌지(180°)·방향(세로)·3D 시점·위치·터치 도구를 모두 기본 상태로 되돌립니다 (⌘0)")
+                emphasized: needsResetHighlight,
+                help: String(localized: "현재 접힘 각도는 유지하고 회전·위치·줌·방향을 기본 상태로 되돌립니다 (⌘0 · 빈 곳 더블클릭)")
             ) {
                 model.resetDeviceToDefaultState()
-            }
-
-            actionPill(
-                title: String(localized: "2D"),
-                symbol: "rectangle.portrait",
-                emphasized: false,
-                help: String(localized: "2D 평면 정밀 멀티터치 뷰로 전환")
-            ) {
-                model.fold3DEnabled = false
             }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .glassPanel()
         .animation(.snappy(duration: 0.2), value: model.fold3DMode)
-        .animation(.snappy(duration: 0.2), value: model.is3DCameraDisplaced)
+        .animation(.snappy(duration: 0.2), value: needsResetHighlight)
     }
 
     private func modePill(_ mode: Fold3DInteractionMode) -> some View {

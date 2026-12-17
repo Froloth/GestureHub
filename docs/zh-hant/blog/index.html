@@ -126,7 +126,7 @@
         <ul>
           <li><strong>左側模擬器中樞側邊欄</strong>：顯示已開機與已關機裝置的即時記憶體與 CPU 總量，支援搜尋與一鍵開機、凍結、重新啟動及關機。左側側邊欄的視窗背景透視與中央畫布透明度可各自獨立設定。</li>
           <li><strong>貼齊邊框的雙組浮動操控列與 5 標籤頁檢閱器</strong>：緊貼裝置右側的浮動操控列減少了視線移動，並在檢閱器新增了即時<strong>輔助使用（AX）</strong>標籤頁<span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>。</li>
-          <li><strong>回到正面（<kbd class="kbd">⌥⌘0</kbd>）與還原預設狀態（<kbd class="kbd">⌘0</kbd>）</strong>：自由旋轉、移動或縮放 3D 模型後，按下底部 3D 操控列醒目提示的<strong>回到正面</strong>（或連按兩下空白背景）即可維持目前鉸鏈角度回到正面中央；按下上方工具列的<strong>預設狀態</strong>（<kbd class="kbd">⌘0</kbd>）則可一鍵將橫向旋轉、摺疊鉸鏈、3D 視角與位置、固定手指與凍結狀態完整重置。</li>
+          <li><strong>還原預設狀態（<kbd class="kbd">⌘0</kbd>）與回到正面視角（<kbd class="kbd">⌥⌘0</kbd>）</strong>：自由旋轉、移動或縮放 3D 模型後，按下底部 3D 操控列或上方工具列的<strong>預設狀態</strong>（<kbd class="kbd">⌘0</kbd> 或連按兩下空白背景），即可在維持目前摺疊角度下，一鍵將 3D 旋轉、位置、縮放、直向、固定手指與凍結狀態完整重置。</li>
         </ul>
 
         <h3 id="zero-cpu-freeze">CPU 0.0% 即時凍結、APFS 快照與 5ms 二進位快取</h3>
@@ -168,7 +168,7 @@
         <p>第二個難題是螢幕網格。原始 USDZ 的內外顯示器網格並沒有供螢幕紋理使用的 <code>[0..1]×[0..1]</code> 平面 UV，而是放射狀暗角遮罩 UV；此外，若直接傳入原始 <code>IOSurfaceRef</code>，SceneKit 的 <code>SCNMaterialProperty.contents</code> 會靜默忽略並繪製出黑畫面。更棘手的是，若以 <code>.clone()</code> 複製節點，參照 31 個鉸鏈骨骼的 <code>SCNSkinner</code> 連結就會斷裂，導致螢幕無法彎摺。</p>
         <ol class="step-list">
           <li><strong>保留骨骼權重的平面 UV 重建</strong>：依據顯示器網格的邊界框重新建立正規化平面 UV 來源，同時將原有的頂點、法線、索引與 <code>SCNSkinner</code>（<code>baseGeometry</code>、<code>bones</code>、<code>boneInverseBindTransforms</code>、<code>boneWeights</code>、<code>boneIndices</code>）原封不動重新結合，並直接搬移根子節點而不進行複製，完美保留了 31 骨骼可撓式 OLED 的摺疊動畫。</li>
-          <li><strong>0.047ms 零複製 CGImage 封裝器</strong>：建立僅參照模擬器頁框緩衝區 <code>IOSurface</code> 基底位址的 <code>CGDataProvider</code> 型 <code>CGImage</code>，且僅在 <code>IOSurfaceGetSeed</code> 改變時更新材質，無需複製任何位元組，每影格僅需 <strong>0.047ms</strong> 即可將超過 6MB 的 Retina 緩衝區投射至 3D 螢幕上。</li>
+          <li><strong>IOSurface → Metal 共享紋理零拷貝與低階 Mac 最佳化</strong>：透過 <code>makeTexture(descriptor:iosurface:plane:0)</code> 將模擬器頁框緩衝區 <code>IOSurface</code> 直接綁定至 Metal 共享記憶體，將原本高達每秒 660MB 的 CPU→GPU 紋理重複上傳降至 <strong>0 位元組</strong>。搭配畫面更新（damage）事件驅動的按需迴圈於閒置時立即停止 60Hz 計時器、針對 8GB 以下 Mac 與低耗電模式的自適應 MSAA、調整視窗大小免重新繪製 PDF 邊框，以及無須 <code>/bin/ps</code> 子行程的 0.3ms Darwin 核心（<code>sysctl</code>・<code>libproc</code>）行程內遙測，在低階機型上依然流暢不卡頓。</li>
           <li><strong>真實摺疊軌跡映射</strong>：將內建動畫片段中 <code>t = 11.0...16.0</code> 的書本式摺疊區間精確映射至 0°~180° 鉸鏈角度，並自動校正樞紐中心，使完全摺疊至 0° 時外側封面螢幕能正好置於正面中央。</li>
         </ol>
 

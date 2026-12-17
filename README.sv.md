@@ -126,7 +126,7 @@ Använd musen eller styrplattan på skärmen i mitten så når rörelsen simulat
 | Tangentbord | Klicka på skärmen och skriv för att skicka tangenter till enheten (koreansk inmatning ingår) |
 | Esc | Tar bort alla fästa fingrar |
 | **Högerdra · ⇧-rullning** *(3D Duo)* | Flyttar 3D-enhetsmodellens position 1:1 (eller välj läget **Flytta** i det nedre 3D-fältet) |
-| **⌥⌘0 · ⌘0** | **⌥⌘0** återställer en roterad/flyttad 3D-vy rakt framifrån i mitten; **⌘0** återställer rotation, gångjärn (180°), 3D-vy och position, fästa fingrar och fryst läge till standardvärdena |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** återställer en roterad/flyttad 3D-vy rakt framifrån i mitten; **⌘0** återställer riktning, 3D-rotation, position och zoom, fästa fingrar och fryst läge med bibehållen vikvinkel |
 
 **Vision Pro**: klick tittar och nyper, ⌥-dra är ett tvåhandsnyp, ⌘-dra kretsar runt synvinkeln, ⌘⌥-dra flyttar synvinkeln och rullning vrider Digital Crown.
 

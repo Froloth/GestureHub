@@ -42,7 +42,7 @@ GestureKit 안의 주요 모듈:
 | 기기 | 화면 조작 | 기기 조작 | 보내는 방법 |
 |---|---|---|---|
 | iPhone·iPad | 손가락 N개 터치, 시스템 엣지 제스처 | 홈·잠금·측면·Siri·볼륨·Apple Pay, 동작 버튼(0x0B/0x2D), 카메라 제어(0xFF00/0x66), 방향, 흔들기 | Indigo 터치(대상 0x32), 버튼·HID(0x33) |
-| iPhone Duo(접는 기기) | 안쪽·바깥쪽 화면 멀티터치 및 31-본 3D 스테이지 직접 레이캐스트 터치·트랙패드 핀치 줌 | 힌지 0~180°(닫힘·반쯤 펼침·펼침), 켜진 화면 자동 전환, 양면 듀얼 캡처, 기본 상태 복귀(`⌘0`) | 시뮬레이터 안 도우미 `GestureHubSimHelper`가 SpringBoard `SBSDisplayToolService` 호출 + `hinge-slider-control` XPC 센서 동기화; 3D 모델(`V68.usdz`)은 `SCNSkinner` 보존 평면 UV와 `0.047ms` 제로카피 `CGDataProvider` `IOSurface` 투사로 렌더링 |
+| iPhone Duo(접는 기기) | 안쪽·바깥쪽 화면 멀티터치 및 31-본 3D 스테이지 직접 레이캐스트 터치·트랙패드 핀치 줌 | 힌지 0~180°(닫힘·반쯤 펼침·펼침), 켜진 화면 자동 전환, 양면 듀얼 캡처, 현재 접힘 각도를 유지하는 기본 상태 복귀(`⌘0`) | 시뮬레이터 안 도우미 `GestureHubSimHelper`가 SpringBoard `SBSDisplayToolService` 호출 + `hinge-slider-control` XPC 센서 동기화; 3D 모델(`V68.usdz`)은 `SCNSkinner` 보존 평면 UV와 `IOSurface`→`MTLTexture` 공유 메모리 제로카피 바인딩 및 유휴 시 자동 정지하는 이벤트 기반 루프로 렌더링 |
 | Apple Watch | 터치 | 디지털 크라운 회전·누르기, 사이드 버튼(0x0C/0x95), Ultra 동작 버튼(0xFF01/0x200) | `IndigoHIDMessageForDigitalCrownEvent`, HID(0x33) |
 | Apple TV | (터치 없음) | Siri Remote 방향·선택·뒤로·재생/일시정지·TV(홈) | 키보드 usage(Return 0x28, 화살표, Esc 0x29, Space 0x2C), 버튼 대상 0x15 |
 | Apple Vision Pro | 클릭 = 보고 집기, 드래그 = 집어서 끌기, ⌥ 드래그 = 양손 핀치(확대·회전), ⌘ 드래그 = 시점 궤도 회전, ⌘⌥ 드래그 = 시점 이동 | 디지털 크라운 회전(몰입)·누르기(홈), 시점 이동·회전·처음으로, 끌기 방식(창 따라가기/스크롤) | 시선·손은 `PalomaCollection`(대상 302), 시점은 `PalomaPose`(대상 300). Xcode의 VisionDeviceKitExtension과 같은 0xC0바이트 메시지를 직접 만든다. 크라운은 `IndigoHIDMessageForDigitalDialEvent`(대상 0xC8). CLI `vision tap/drag/zoom/hover/camera` |

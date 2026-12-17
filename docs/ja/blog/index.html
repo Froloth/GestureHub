@@ -126,7 +126,7 @@
         <ul>
           <li><strong>左シミュレータハブサイドバー</strong>: 起動中および停止中デバイスのリアルタイムメモリ・CPU合計を表示し、検索とワンクリックでの起動・フリーズ・再起動・終了に対応します。左サイドバーのウインドウ背景の透過と中央キャンバスの透明度を個別に設定できます。</li>
           <li><strong>ベゼル密着型2段フローティング操作ドックと5タブインスペクタ</strong>: デバイスの右横にぴったり寄り添うフローティングドックで視線移動を減らし、インスペクタにはリアルタイムの<strong>アクセシビリティ（AX）</strong>タブ<span class="nw">（<kbd class="kbd">⌥⌘5</kbd>）</span>を追加しました。</li>
-          <li><strong>正面に戻す（<kbd class="kbd">⌥⌘0</kbd>）とデフォルト状態への復帰（<kbd class="kbd">⌘0</kbd>）</strong>: 3Dモデルを自在に回転・位置移動・拡大したあとでも、下部3D操作バーで強調表示される<strong>正面に戻す</strong>（または背景のダブルクリック）で現在のヒンジ角度のまま正面中央に戻り、上部ツールバーの<strong>デフォルト状態</strong>（<kbd class="kbd">⌘0</kbd>）で横向き回転・折りたたんだヒンジ・3D視点と位置・固定した指・フリーズまでボタンひとつでクリーンに初期化します。</li>
+          <li><strong>デフォルト状態への復帰 (<kbd class="kbd">⌘0</kbd>) と正面視点への復帰 (<kbd class="kbd">⌥⌘0</kbd>)</strong>: 3D モデルを自由に回転・位置移動・ズームしたあとでも、下部 3D バーや上部ツールバーの <strong>デフォルト状態</strong> (<kbd class="kbd">⌘0</kbd> または背景ダブルクリック) ひとつで、現在の折りたたみ角度を保ったまま 3D の回転・位置・ズーム・縦向き・固定指・フリーズ状態をまとめて初期化できます。</li>
         </ul>
 
         <h3 id="zero-cpu-freeze">CPU 0.0%即時フリーズ、APFSスナップショット、5msバイナリキャッシュ</h3>
@@ -168,7 +168,7 @@
         <p>2つ目の難題は画面メッシュでした。元のUSDZの内側・外側ディスプレイメッシュは画面テクスチャ用の<code>[0..1]×[0..1]</code>平面UVではなく放射状のビネットマスクUVを持っており、SceneKitの<code>SCNMaterialProperty.contents</code>に生の<code>IOSurfaceRef</code>を直接渡すと暗黙に無視されて黒い画面になっていました。さらにノードを<code>.clone()</code>で複製すると、31個のヒンジボーンを参照する<code>SCNSkinner</code>の結びつきが切れて画面が折れ曲がらなくなりました。</p>
         <ol class="step-list">
           <li><strong>ボーンウェイトを保持した平面UV再構成</strong>: ディスプレイメッシュのバウンディングボックスから正規化した平面UVソースを新たに生成しつつ、既存の頂点・法線・インデックスと<code>SCNSkinner</code>（<code>baseGeometry</code>、<code>bones</code>、<code>boneInverseBindTransforms</code>、<code>boneWeights</code>、<code>boneIndices</code>）をそのまま再結合し、ルート子ノードを複製せず直接移動することで31ボーンのフレキシブルOLED折りたたみアニメーションを完全に維持しました。</li>
-          <li><strong>0.047msゼロコピーCGImageラッパー</strong>: シミュレータのフレームバッファ<code>IOSurface</code>のベースアドレスのみを参照する<code>CGDataProvider</code>ベースの<code>CGImage</code>を生成し、<code>IOSurfaceGetSeed</code>が変化したときだけマテリアルを更新することで、6MBを超えるRetinaバッファをバイトコピーなしで1フレームあたり<strong>0.047ms</strong>で3D画面に投影します。</li>
+          <li><strong>IOSurface → Metal 共有テクスチャのゼロコピーと低スペック Mac 最適化</strong>: シミュレータのフレームバッファ <code>IOSurface</code> を <code>makeTexture(descriptor:iosurface:plane:0)</code> で Metal 共有メモリへ直接バインドし、毎秒 660MB に達していた CPU→GPU テクスチャ再転送を <strong>0 バイト</strong> に削減しました。画面更新 (damage) イベント駆動のオンデマンドループでアイドル時の 60Hz タイマーを即座に停止し、8GB 以下 Mac・低電力モード向け適応型 MSAA、リサイズ時の PDF 再ラスタライズ排除、<code>/bin/ps</code> フォークなしの 0.3ms Darwin カーネル (<code>sysctl</code>・<code>libproc</code>) インプロセステレメトリにより低スペック環境でも軽快に動作します。</li>
           <li><strong>実機準拠の折りたたみトラックマッピング</strong>: 内蔵アニメーションクリップの<code>t = 11.0...16.0</code>ブックフォールド区間を0°〜180°のヒンジ角度へ正確にマッピングし、0°に完全閉じたときに外側のカバー画面が正面中央に来るようピボットを自動補正しました。</li>
         </ol>
 

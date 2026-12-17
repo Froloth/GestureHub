@@ -126,7 +126,7 @@ Bedienst du den Bildschirm in der Mitte mit Maus oder Trackpad, kommt die Bewegu
 | Tastatur | Klick auf den Bildschirm, dann gehen Tastatureingaben an das Gerät (inklusive koreanischer Eingabe) |
 | Esc | Entfernt alle festgesetzten Finger |
 | **Rechtsklick-Ziehen · ⇧-Scrollen** *(3D Duo)* | Verschiebt die Position des 3D-Gerätemodells frei im Verhältnis 1:1 (oder wähle **Verschieben** in der unteren 3D-Leiste) |
-| **⌥⌘0 · ⌘0** | **⌥⌘0** richtet die gedrehte/verschobene 3D-Ansicht unter Beibehaltung des Scharnierwinkels wieder mittig nach vorn aus; **⌘0** setzt Drehung, Scharnier (180°), 3D-Ansicht & -Position, festgesetzte Finger und Einfrierzustand auf Standard zurück |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** richtet die gedrehte/verschobene 3D-Ansicht wieder mittig nach vorn aus; **⌘0** setzt Ausrichtung, 3D-Drehung, -Position & -Zoom, festgesetzte Finger und Einfrierzustand bei unverändertem Faltwinkel auf Standard zurück |
 
 **Vision Pro**: Klicken blickt und macht Pinch, ⌥-Ziehen ist ein beidhändiger Pinch, ⌘-Ziehen kreist um den Blickpunkt, ⌘⌥-Ziehen verschiebt den Blickpunkt, und Scrollen dreht die Digital Crown.
 

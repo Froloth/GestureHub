@@ -97,7 +97,10 @@ final class ScreenNSView: NSView, NSMenuDelegate {
     private let overlay = OverlayView()
     private var surface: IOSurfaceRef?
     private var refreshTimer: Timer?
+    private var screenObserverToken: UUID?
     private weak var session: GHDeviceSession?
+    private var isWindowVisible = true
+    private var pendingSurfaceChangeOnVisible = false
     private var cancellables: Set<AnyCancellable> = []
 
     // 프레임
@@ -159,6 +162,8 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         layer?.addSublayer(deviceLayer)
 
         chromeLayer.contentsGravity = .resize
+        chromeLayer.magnificationFilter = .linear
+        chromeLayer.minificationFilter = .trilinear
         deviceLayer.addSublayer(chromeLayer)
 
         surfaceLayer.contentsGravity = .resize
@@ -184,13 +189,18 @@ final class ScreenNSView: NSView, NSMenuDelegate {
 
     override func viewWillMove(toWindow newWindow: NSWindow?) {
         super.viewWillMove(toWindow: newWindow)
-        if let old = window { NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: old) }
+        if let old = window {
+            NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: old)
+            NotificationCenter.default.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: old)
+        }
         if let flagsMonitor {
             NSEvent.removeMonitor(flagsMonitor)
             self.flagsMonitor = nil
         }
         if let newWindow {
+            isWindowVisible = newWindow.occlusionState.contains(.visible)
             NotificationCenter.default.addObserver(self, selector: #selector(windowDidResignKey), name: NSWindow.didResignKeyNotification, object: newWindow)
+            NotificationCenter.default.addObserver(self, selector: #selector(windowOcclusionDidChange), name: NSWindow.didChangeOcclusionStateNotification, object: newWindow)
             flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
                 guard let self, let win = self.window, win.isKeyWindow, win.firstResponder !== self else { return event }
                 self.flags = event.modifierFlags.intersection([.shift, .option, .command, .control])
@@ -202,10 +212,22 @@ final class ScreenNSView: NSView, NSMenuDelegate {
                 self.updateHint()
                 return event
             }
+        } else {
+            isWindowVisible = false
         }
     }
 
     @objc private func windowDidResignKey() { cancelActiveAction() }
+
+    @objc private func windowOcclusionDidChange() {
+        let visible = window?.occlusionState.contains(.visible) ?? false
+        guard visible != isWindowVisible else { return }
+        isWindowVisible = visible
+        if visible && pendingSurfaceChangeOnVisible {
+            pendingSurfaceChangeOnVisible = false
+            markSurfaceChanged()
+        }
+    }
 
     /// 진행 중인 조작을 마지막 커서 위치에서 끝낸다.
     private func cancelActiveAction() {
@@ -218,7 +240,9 @@ final class ScreenNSView: NSView, NSMenuDelegate {
     deinit {
         if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
         refreshTimer?.invalidate()
-        session?.stopScreenUpdates()
+        if let screenObserverToken, let session {
+            session.removeScreenUpdateObserver(screenObserverToken)
+        }
     }
 
     private func observe() {
@@ -281,8 +305,12 @@ final class ScreenNSView: NSView, NSMenuDelegate {
 
     func attach(_ controller: DeviceController?) {
         guard controller?.session !== session else { return }
-        session?.stopScreenUpdates()
+        if let screenObserverToken, let session {
+            session.removeScreenUpdateObserver(screenObserverToken)
+        }
+        screenObserverToken = nil
         refreshTimer?.invalidate()
+        refreshTimer = nil
         session = controller?.session
         surface = nil
         surfaceLayer.contents = nil
@@ -292,22 +320,37 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         let frame: () -> Void = { [weak self] in
             guard let self else { return }
             self.damageCount += 1
+            if self.lastDamage == 0 {
+                self.refreshTimer?.invalidate()
+                self.refreshTimer = nil
+            }
             self.lastDamage = CACurrentMediaTime()
-            self.markSurfaceChanged()
+            if self.isWindowVisible && !self.isHidden {
+                self.markSurfaceChanged()
+            } else {
+                self.pendingSurfaceChangeOnVisible = true
+            }
         }
         let surfaceChanged: () -> Void = { [weak self] in self?.reloadSurface() }
         lastDamage = 0
-        current.startScreenUpdates(frameHandler: frame, surfaceHandler: surfaceChanged)
+        screenObserverToken = current.addScreenUpdateObserver(frameHandler: frame, surfaceHandler: surfaceChanged)
         // 기기에 새로 붙었을 때 인스펙터 입력창 등을 쓰고 있지 않으면 화면이 바로 키보드 입력을 받을 수 있게 한다.
         if let window, window.firstResponder == nil || window.firstResponder === window {
             window.makeFirstResponder(self)
         }
-        // 일부 런타임은 화면 갱신(damage) 알림을 보내지 않는다. 알림이 한 번도 오지 않은 동안에만 30Hz로 직접 갱신한다.
-        // (알림이 오는데도 늘 30Hz로 갱신하면 화면이 멈춰 있을 때도 WindowServer가 계속 다시 합성한다.)
-        let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
-            guard let self, self.lastDamage == 0 else { return }
+        // 일부 런타임은 화면 갱신(damage) 알림을 보내지 않는다. 알림이 한 번도 오지 않은 동안에만 30Hz로 직접 갱신하고,
+        // 첫 damage 알림이 도착하면 즉시 타이머를 해제해 유휴 CPU/WindowServer 합성을 0%로 낮춘다.
+        let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] t in
+            guard let self else { t.invalidate(); return }
+            guard self.lastDamage == 0 else {
+                t.invalidate()
+                self.refreshTimer = nil
+                return
+            }
+            guard self.isWindowVisible && !self.isHidden else { return }
             self.markSurfaceChanged()
         }
+        timer.tolerance = 0.008
         RunLoop.main.add(timer, forMode: .common)
         refreshTimer = timer
     }
@@ -441,12 +484,20 @@ final class ScreenNSView: NSView, NSMenuDelegate {
 
     private func renderChromeIfNeeded(_ chrome: DeviceChrome?, zoom: CGFloat) {
         guard let chrome else { return }
-        let key = "\(chrome.identifier)|\(Int(zoom * 1000))|\(pressedInputs.sorted().joined(separator: ","))"
+        // 창 크기를 조절(zoom 변화)할 때마다 9장의 PDF 베젤을 메인 스레드에서 다시 래스터라이즈하지 않도록
+        // 기기 캔버스 고유 해상도 기준으로 한 번만 비트맵을 만들고, 리사이즈 시에는 CALayer 삼선형 GPU 필터로 즉시 스케일링한다.
+        let backing = min(2.0, max(1.0, window?.backingScaleFactor ?? 2.0))
+        let canvasW = max(1, Int(chromeLayout.canvasSize.width.rounded()))
+        let canvasH = max(1, Int(chromeLayout.canvasSize.height.rounded()))
+        let key = "\(chrome.identifier)|\(canvasW)x\(canvasH)|\(Int(backing * 100))|\(pressedInputs.sorted().joined(separator: ","))"
         guard key != chromeKey else { return }
         chromeKey = key
         let image = ChromeRenderer.image(chrome: chrome, layout: chromeLayout, pressed: pressedInputs)
-        let backing = window?.backingScaleFactor ?? 2
-        let pixelSize = CGSize(width: chromeLayout.canvasSize.width * zoom * backing, height: chromeLayout.canvasSize.height * zoom * backing)
+        let rawW = chromeLayout.canvasSize.width * backing
+        let rawH = chromeLayout.canvasSize.height * backing
+        let maxDim: CGFloat = 2800
+        let capScale = min(1.0, maxDim / max(1.0, max(rawW, rawH)))
+        let pixelSize = CGSize(width: max(1, (rawW * capScale).rounded()), height: max(1, (rawH * capScale).rounded()))
         guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: max(1, Int(pixelSize.width)), pixelsHigh: max(1, Int(pixelSize.height)),
                                          bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
@@ -651,6 +702,18 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         super.flagsChanged(with: event)
     }
 
+    private func setHoverIfMoved(_ next: NPoint?, on live: LiveState) {
+        switch (live.hover, next) {
+        case (nil, nil):
+            return
+        case let (old?, cur?):
+            if abs(old.x - cur.x) < 0.0008 && abs(old.y - cur.y) < 0.0008 { return }
+            live.hover = cur
+        default:
+            live.hover = next
+        }
+    }
+
     override func mouseMoved(with event: NSEvent) {
         guard let model else { return }
         flags = event.modifierFlags.intersection([.shift, .option, .command, .control])
@@ -659,7 +722,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         let display = mapping.displayPoint(view: view)
         if isOnScreen(display) {
             let fb = mapping.toFramebuffer(display: display)
-            model.live.hover = fb
+            setHoverIfMoved(fb, on: model.live)
             let picking = model.ax.picking
             let edge = !picking && model.pointerMode == .touch && model.pins.isEmpty && model.edgeGestures
                 && flags.isDisjoint(with: [.control, .option, .shift]) && model.directFingers == 1
@@ -668,10 +731,17 @@ final class ScreenNSView: NSView, NSMenuDelegate {
             // Vision Pro: 마우스를 올린 곳으로 시선을 옮긴다(강조 효과, 누르기 전 시선 머무르기). 화면에서 선택 중에는 보내지 않는다.
             if !picking && model.family == .vision && model.pointerMode == .touch { model.visionHover(fb) }
         } else {
-            if model.live.hover != nil { model.live.hover = nil }
+            setHoverIfMoved(nil, on: model.live)
             if model.live.hoverEdge != nil { model.live.hoverEdge = nil }
         }
-        refreshOverlay()
+        let hadGhosts = !overlay.ghosts.isEmpty
+        let nextGhosts = currentGhosts()
+        if hadGhosts || !nextGhosts.isEmpty || model.ax.picking {
+            overlay.mapping = mapping
+            overlay.model = model
+            overlay.ghosts = nextGhosts
+            overlay.needsDisplay = true
+        }
     }
 
     override func mouseExited(with event: NSEvent) {

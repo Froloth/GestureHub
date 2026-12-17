@@ -474,7 +474,7 @@
    "index.html:241"
   ]
  },
- "<span class=\"keys\"><span class=\"kbd\">⌥</span><span class=\"kbd\">⌘</span><span class=\"kbd\">0</span> · <span class=\"kbd\">⌘</span><span class=\"kbd\">0</span></span><span>3D 정면 시점 복귀(⌥⌘0) · 회전·힌지·3D 위치·고정 손가락 기본 상태 복귀(⌘0)</span>": {
+ "<span class=\"keys\"><span class=\"kbd\">⌥</span><span class=\"kbd\">⌘</span><span class=\"kbd\">0</span> · <span class=\"kbd\">⌘</span><span class=\"kbd\">0</span></span><span>3D 정면 시점 복귀(⌥⌘0) · 현재 접힘 각도는 유지한 채 방향·3D 회전과 위치·고정 손가락 기본 상태 복귀(⌘0)</span>": {
   "where": [
    "index.html:242"
   ]
@@ -1466,7 +1466,7 @@
    "guide/index.html:257"
   ]
  },
- "기기를 여러 방향으로 돌리거나, 3D 기기 모델을 회전·위치 이동·확대하거나, 힌지를 접고 손가락을 고정해 둔 뒤 처음 상태로 즉시 돌아가고 싶을 때는 상단 툴바·하단 3D 조작 바·플로팅 조작 독의 <span class=\"ui\">기본 상태</span> 단추나 <kbd class=\"kbd\">⌘0</kbd>(<span class=\"ui\">기기 › 기본 상태로 되돌리기</span>)를 누릅니다. 프리즈된 시뮬레이터 깨우기, 세로 방향 복귀, 접는 기기 180° 펼침, 3D 카메라 회전·위치·줌 초기화, 고정 손가락 해제까지 한 번에 처리됩니다. 현재 힌지 각도는 유지한 채 3D 시점과 위치만 정면 중앙으로 되돌리려면 <span class=\"ui\">정면 복귀</span><span class=\"nw\">(<kbd class=\"kbd\">⌥⌘0</kbd> 또는 빈 배경 더블클릭)</span>를 누릅니다.": {
+ "기기를 여러 방향으로 돌리거나, 3D 기기 모델을 회전·위치 이동·확대하거나, 손가락을 고정해 둔 뒤 기본 시점과 방향으로 즉시 돌아가고 싶을 때는 상단 툴바·하단 3D 조작 바·플로팅 조작 독의 <span class=\"ui\">기본 상태</span> 단추나 <kbd class=\"kbd\">⌘0</kbd>(<span class=\"ui\">기기 › 기본 상태로 되돌리기</span>)를 누릅니다. 접는 기기의 현재 접힘 각도(닫힘·반쯤 펼침·펼침)는 그대로 유지한 채 프리즈된 시뮬레이터 깨우기, 세로 방향 복귀, 3D 카메라 회전·위치·줌 초기화, 고정 손가락 해제까지 한 번에 처리됩니다. 3D 시점과 위치만 정면 중앙으로 되돌리려면 <kbd class=\"kbd\">⌥⌘0</kbd> 또는 빈 배경 더블클릭을 씁니다.": {
   "where": [
    "guide/index.html:258"
   ]
@@ -1666,7 +1666,7 @@
    "guide/index.html:328"
   ]
  },
- "<strong>정면 복귀와 기본 상태</strong>: 기기를 돌리거나 옮기면 하단 바의 <span class=\"ui\">정면 복귀</span><span class=\"nw\">(<kbd class=\"kbd\">⌥⌘0</kbd> · 빈 배경 더블클릭)</span> 단추가 강조되어 현재 힌지 각도를 유지한 채 정면 중앙으로 부드럽게 되돌리고, 상단 툴바와 하단 바의 <span class=\"ui\">기본 상태</span><span class=\"nw\">(<kbd class=\"kbd\">⌘0</kbd>)</span>는 힌지 180° 펼침·세로 방향·3D 시점과 위치를 한꺼번에 초기화합니다.": {
+ "<strong>기본 상태 복귀와 2D/3D 전환</strong>: 기기를 돌리거나 옮기면 하단 3D 조작 바의 <span class=\"ui\">기본 상태</span><span class=\"nw\">(<kbd class=\"kbd\">⌘0</kbd> · 빈 배경 더블클릭)</span> 단추가 강조되어 현재 접힘 각도는 그대로 유지한 채 3D 회전·위치·줌·세로 방향을 부드럽게 되돌립니다. 2D 평면 뷰와 3D 스테이지 전환은 항상 제자리에 고정된 우상단 툴바의 <span class=\"ui\">3D 힌지</span> 단추(또는 인스펙터 <span class=\"ui\">3D</span> 토글)에서 수행합니다.": {
   "where": [
    "guide/index.html:329"
   ]
@@ -2028,7 +2028,7 @@
    "guide/index.html:467"
   ]
  },
- "기본 상태로 되돌리기(회전·힌지·3D 시점과 위치·고정 손가락·프리즈 초기화)": {
+ "기본 상태로 되돌리기(현재 접힘 각도 유지 · 방향·3D 회전과 위치·고정 손가락·프리즈 초기화)": {
   "where": [
    "guide/index.html:468"
   ]
@@ -2881,7 +2881,7 @@
    "blog/index.html:90"
   ]
  },
- "<strong>정면 복귀(<kbd class=\"kbd\">⌥⌘0</kbd>)와 기본 상태 복귀(<kbd class=\"kbd\">⌘0</kbd>)</strong>: 3D 모델을 자유롭게 회전·위치 이동·확대하다가도 하단 3D 조작 바의 강조된 <strong>정면 복귀</strong>(또는 빈 배경 더블클릭)로 현재 힌지 각도 그대로 정면 중앙에 돌아오고, 상단 툴바의 <strong>기본 상태</strong>(<kbd class=\"kbd\">⌘0</kbd>)로 가로 회전·접힌 힌지·3D 시점과 위치·고정 손가락·프리즈까지 단추 하나로 깨끗하게 초기화합니다.": {
+ "<strong>기본 상태 복귀(<kbd class=\"kbd\">⌘0</kbd>)와 정면 시점 복귀(<kbd class=\"kbd\">⌥⌘0</kbd>)</strong>: 3D 모델을 자유롭게 회전·위치 이동·확대하다가도 하단 3D 조작 바와 상단 툴바의 <strong>기본 상태</strong>(<kbd class=\"kbd\">⌘0</kbd> 또는 빈 배경 더블클릭)로 현재 접힘 각도는 그대로 유지한 채 3D 회전·위치·줌·세로 방향·고정 손가락·프리즈를 단추 하나로 깨끗하게 초기화합니다.": {
   "where": [
    "blog/index.html:91"
   ]
@@ -2991,7 +2991,7 @@
    "blog/index.html:132"
   ]
  },
- "<strong>0.047ms 제로카피 CGImage 래퍼</strong>: 시뮬레이터 프레임버퍼 <code>IOSurface</code>의 기본 주소만 참조하는 <code>CGDataProvider</code> 기반 <code>CGImage</code>를 만들고 <code>IOSurfaceGetSeed</code>가 바뀔 때만 머티리얼을 갱신해, 6MB가 넘는 Retina 버퍼를 바이트 복사 없이 프레임당 <strong>0.047ms</strong> 만에 3D 화면에 투사합니다.": {
+ "<strong>IOSurface → Metal 공유 텍스처 제로카피와 저사양 Mac 최적화</strong>: 시뮬레이터 프레임버퍼 <code>IOSurface</code>를 <code>makeTexture(descriptor:iosurface:plane:0)</code>로 Metal 공유 메모리에 직접 바인딩해 초당 660MB에 달하던 CPU→GPU 텍스처 재업로드를 <strong>0바이트</strong>로 없앴습니다. 화면 손상(damage) 이벤트 기반 온디맨드 루프로 유휴 시 60Hz 타이머를 즉시 정지시키고, 8GB 이하 Mac·저전력 모드 적응형 MSAA, 리사이즈 시 PDF 재래스터라이즈 제거, <code>/bin/ps</code> 포크 없는 0.3ms Darwin 커널(<code>sysctl</code>·<code>libproc</code>) 인프로세스 텔레메트리까지 더해 저사양 단말에서도 버벅임 없이 동작합니다.": {
   "where": [
    "blog/index.html:133"
   ]
