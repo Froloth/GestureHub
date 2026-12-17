@@ -171,8 +171,34 @@ final class DirectTouchSender: @unchecked Sendable {
 
 @MainActor
 final class AppModel: ObservableObject {
-    // 기기
-    @Published var devices: [GHSimDeviceInfo] = []
+    // 기기 (사이드바·피커가 매 상태 변경마다 배열 필터링·그룹핑을 다시 하지 않도록 파생 목록을 메모이제이션한다)
+    @Published var devices: [GHSimDeviceInfo] = [] {
+        didSet { rebuildDeviceCaches() }
+    }
+    private(set) var bootedDevicesCache: [GHSimDeviceInfo] = []
+    private(set) var shutdownByFamilyCache: [(String, [GHSimDeviceInfo])] = []
+    private var lastTelemetryPoll = Date.distantPast
+    private static let sidebarFamilyOrder = ["iPhone", "iPad", "Apple Watch", "Apple TV", "Apple Vision"]
+
+    private func rebuildDeviceCaches() {
+        bootedDevicesCache = devices.filter(\.isBooted)
+        let off = devices.filter { !$0.isBooted }
+        let grouped = Dictionary(grouping: off, by: \.productFamily)
+        shutdownByFamilyCache = Self.sidebarFamilyOrder.compactMap { fam in
+            guard let list = grouped[fam], !list.isEmpty else { return nil }
+            return (fam, list)
+        }
+    }
+
+    private static func sameDeviceSnapshot(_ lhs: [GHSimDeviceInfo], _ rhs: [GHSimDeviceInfo]) -> Bool {
+        guard lhs.count == rhs.count else { return false }
+        for (a, b) in zip(lhs, rhs) {
+            if a.udid != b.udid || a.isBooted != b.isBooted || a.name != b.name || a.runtimeName != b.runtimeName {
+                return false
+            }
+        }
+        return true
+    }
     @Published var selectedUDID: String? {
         didSet {
             guard oldValue != selectedUDID else { return }
@@ -387,17 +413,19 @@ final class AppModel: ObservableObject {
         refreshPreview()
         pollTelemetryAndOrientationInBackground()
         refreshPairs()
-        let timer = Timer(timeInterval: 0.75, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.checkConnection()
-                self?.refreshLeases()
-                self?.refreshCurrentKeyboardIfNeeded()
-                self?.refreshKeyboardHelperIfNeeded()
-                self?.followLitDisplayIfNeeded()
-                self?.pollTelemetryAndOrientationInBackground()
+                guard let self else { return }
+                self.checkConnection()
+                self.refreshLeases()
+                guard self.isWindowCurrentlyVisible else { return }
+                self.refreshCurrentKeyboardIfNeeded()
+                self.refreshKeyboardHelperIfNeeded()
+                self.followLitDisplayIfNeeded()
+                self.pollTelemetryIfDue()
             }
         }
-        timer.tolerance = 0.2
+        timer.tolerance = 0.35
         RunLoop.main.add(timer, forMode: .common)
         orientationTimer = timer
     }
@@ -491,7 +519,10 @@ final class AppModel: ObservableObject {
 
     func reloadDevices() {
         guard let hub else { return }
-        devices = hub.devices()
+        let fetched = hub.devices()
+        if !Self.sameDeviceSnapshot(devices, fetched) {
+            devices = fetched
+        }
         // 재부팅을 기다리는 중이면 다른 기기로 넘어가지 않는다.
         if let reconnectUDID, reconnectUDID == selectedUDID { return }
         if selectedUDID == nil || !(devices.contains { $0.udid == selectedUDID && $0.isBooted }) {
@@ -513,7 +544,10 @@ final class AppModel: ObservableObject {
     /// 기다리는 기기는 바꾸지 않는다(재부팅 중 다른 기기로 넘어가지 않게). 고른 기기가 없으면 새로 고른다.
     func refreshDeviceListLive() {
         guard let hub else { return }
-        devices = hub.devices()
+        let fetched = hub.devices()
+        if !Self.sameDeviceSnapshot(devices, fetched) {
+            devices = fetched
+        }
         if selectedUDID == nil, reconnectUDID == nil { reloadDevices() }
     }
 
@@ -604,24 +638,37 @@ final class AppModel: ObservableObject {
 
     // MARK: Agents (기기 임대)
 
-    /// 1초마다: 임대·보호 상태를 읽고, 사람 임대를 늘리거나(조작·실행 중) 풀어 준다(잠시 멈춤).
-    private func refreshLeases() {
-        guard Date().timeIntervalSince(lastLeaseRefresh) >= 1 else { return }
-        lastLeaseRefresh = Date()
-        let leases = leaseStore.leases()
-        // 같은 값을 다시 넣어도 SwiftUI는 화면 전체를 다시 계산하므로, 바뀐 때만 넣는다.
-        let byDevice = Dictionary(uniqueKeysWithValues: leases.map { ($0.udid, $0) })
+    var isWindowCurrentlyVisible: Bool {
+        coordinator?.isWindowVisible(for: self) ?? true
+    }
+
+    func pollTelemetryIfDue() {
+        let p = ProcessInfo.processInfo
+        let lowPower = p.isLowPowerModeEnabled
+            || p.thermalState == .serious
+            || p.thermalState == .critical
+            || p.physicalMemory <= 8 * 1024 * 1024 * 1024
+        let interval: TimeInterval = lowPower ? 5.5 : 2.5
+        guard Date().timeIntervalSince(lastTelemetryPoll) >= interval else { return }
+        lastTelemetryPoll = Date()
+        pollTelemetryAndOrientationInBackground()
+    }
+
+    /// WorkspaceCoordinator가 백그라운드 큐에서 읽은 임대·보호·대기열 스냅샷을 메인 스레드 디스크 I/O 없이 반영한다.
+    func applyCoordinationSnapshot(byDevice: [String: DeviceLease], protected: Set<String>, queues: [String: [LeaseQueueEntry]]) {
         if byDevice != leasesByDevice { leasesByDevice = byDevice }
-        let protected = Set(leaseStore.protections().map(\.udid))
         if protected != protectedDevices { protectedDevices = protected }
-        let waiters = selectedUDID.map { leaseStore.queue(for: $0) } ?? []
+        let waiters = selectedUDID.flatMap { queues[$0] } ?? []
         if waiters != queueWaiters { queueWaiters = waiters }
+        reconcileHumanAndAgentLease()
+    }
+
+    private func reconcileHumanAndAgentLease() {
         if let human = humanLease {
             if leasesByDevice[human.udid]?.token != human.token {
-                // 누가(관리 명령 등) 강제로 풀었다.
                 humanLease = nil
             } else if isRunning || Date().timeIntervalSince(lastHumanInput) < 20 {
-                if Date().timeIntervalSince(humanLeaseRenewedAt) > 10 {
+                if Date().timeIntervalSince(humanLeaseRenewedAt) > 15 {
                     humanLease = try? leaseStore.renew(token: human.token, ttl: 60)
                     humanLeaseRenewedAt = Date()
                 }
@@ -632,7 +679,25 @@ final class AppModel: ObservableObject {
         let current = selectedUDID.flatMap { leasesByDevice[$0] }
         let other = current.flatMap { $0.token == humanLease?.token ? nil : $0 }
         if other != agentLease { agentLease = other }
-        refreshHandoffs()
+        if humanLease != nil || outgoingHandoff != nil || incomingHandoff != nil {
+            refreshHandoffs()
+        }
+    }
+
+    /// 사람 임대의 수명주기만 메모리에서 확인한다(디스크 스캔은 WorkspaceCoordinator 백그라운드 큐가 맡는다).
+    private func refreshLeases() {
+        guard Date().timeIntervalSince(lastLeaseRefresh) >= 1.5 else { return }
+        lastLeaseRefresh = Date()
+        if coordinator == nil {
+            let leases = leaseStore.leases()
+            let byDevice = Dictionary(uniqueKeysWithValues: leases.map { ($0.udid, $0) })
+            if byDevice != leasesByDevice { leasesByDevice = byDevice }
+            let protected = Set(leaseStore.protections().map(\.udid))
+            if protected != protectedDevices { protectedDevices = protected }
+            let waiters = selectedUDID.map { leaseStore.queue(for: $0) } ?? []
+            if waiters != queueWaiters { queueWaiters = waiters }
+        }
+        reconcileHumanAndAgentLease()
     }
 
     /// 2초마다: 사람이 쥔 기기에 온 넘김 요청과, 사람이 보낸 양보 요청의 응답을 읽는다.
@@ -711,7 +776,11 @@ final class AppModel: ObservableObject {
 
     func refreshLeasesNow() {
         lastLeaseRefresh = .distantPast
-        refreshLeases()
+        if let coordinator {
+            coordinator.refreshCoordination(allowAutoOpen: false)
+        } else {
+            refreshLeases()
+        }
     }
 
     /// 사람이 기기를 조작하기 직전에 부른다. 에이전트가 쓰고 있으면 false(조작하지 않음).
@@ -1362,13 +1431,14 @@ final class AppModel: ObservableObject {
 
     /// 다른 쪽(에이전트 등)이 힌지를 바꿨을 수 있으니 2초마다 켜진 화면을 확인한다.
     private func followLitDisplayIfNeeded() {
-        guard isFoldable, !isRunning, !isMovingHinge, let controller, Date().timeIntervalSince(lastLitCheck) >= 2 else { return }
+        guard isFoldable, !isRunning, !isMovingHinge, !isCurrentDeviceFrozen,
+              let controller, Date().timeIntervalSince(lastLitCheck) >= 3 else { return }
         lastLitCheck = Date()
         DispatchQueue.global(qos: .utility).async { [weak self] in
             controller.followLitDisplay()
             DispatchQueue.main.async { self?.updateLitDisplay() }
         }
-        if Date().timeIntervalSince(lastHingeRead) >= 4 { readLiveHinge(controller) }
+        if Date().timeIntervalSince(lastHingeRead) >= 8 { readLiveHinge(controller) }
     }
 
     /// 기기의 실시간 힌지 각도(SimulatorXPC)를 읽어 hingePosition에 반영한다. 힌지를 움직이는 큐에서 읽어 이동과 겹치지 않는다.
@@ -1485,15 +1555,16 @@ final class AppModel: ObservableObject {
     /// GestureHub 실행 중에 DeviceHub(dtuhidd)가 켜지면 SimulatorHID 키보드·버튼 서비스가 빠지므로,
     /// 아직 정상으로 알고 있는 동안 2초마다 백그라운드에서 확인해 Mac 키 입력이 깨지지 않게 한다.
     private func refreshKeyboardHelperIfNeeded() {
-        guard let controller, Date().timeIntervalSince(lastKeyboardHelperCheck) >= 2 else { return }
+        guard let controller, !isCurrentDeviceFrozen, Date().timeIntervalSince(lastKeyboardHelperCheck) >= 4 else { return }
         lastKeyboardHelperCheck = Date()
         controller.refreshKeyboardHelperStatusIfNeeded()
     }
 
-    /// 기기에서 직접(지구본 키 등) 언어를 바꿀 수도 있으니, 화면에 포커스가 있거나 기기 탭을 보는 동안 3초마다 읽는다.
+    /// 기기에서 직접(지구본 키 등) 언어를 바꿀 수도 있으니, 화면에 포커스가 있거나 기기 탭을 보는 동안 4초마다 읽는다(일시정지 기기는 생략).
     private func refreshCurrentKeyboardIfNeeded() {
-        guard let controller, !keyboardBusy, screenHasKeyboardFocus || inspectorTab == .device,
-              Date().timeIntervalSince(lastKeyboardRefresh) >= 3 else { return }
+        guard let controller, !keyboardBusy, !isCurrentDeviceFrozen,
+              screenHasKeyboardFocus || inspectorTab == .device,
+              Date().timeIntervalSince(lastKeyboardRefresh) >= 4 else { return }
         lastKeyboardRefresh = Date()
         keyboardQueue.async { [weak self] in
             let current = controller.currentKeyboard()

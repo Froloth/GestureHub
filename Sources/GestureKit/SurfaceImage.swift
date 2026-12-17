@@ -10,8 +10,62 @@ public enum SurfaceImage {
     private static let context = CIContext(options: [.cacheIntermediates: false])
 
     public static func cgImage(from surface: IOSurfaceRef) -> CGImage? {
+        // 표준 BGRA 단일 평면 프레임버퍼는 15MB 힙 복사 없이 IOSurface 읽기 잠금을 CGDataProvider로 직접 감싼다.
+        if IOSurfaceGetPixelFormat(surface) == 0x42475241, IOSurfaceGetPlaneCount(surface) == 0 {
+            IOSurfaceLock(surface, .readOnly, nil)
+            let base = IOSurfaceGetBaseAddress(surface)
+            let w = IOSurfaceGetWidth(surface)
+            let h = IOSurfaceGetHeight(surface)
+            let bpr = IOSurfaceGetBytesPerRow(surface)
+            let retained = Unmanaged.passRetained(surface)
+            if let provider = CGDataProvider(
+                dataInfo: retained.toOpaque(),
+                data: base,
+                size: bpr * h,
+                releaseData: { info, _, _ in
+                    guard let info else { return }
+                    let s = Unmanaged<IOSurfaceRef>.fromOpaque(info).takeRetainedValue()
+                    IOSurfaceUnlock(s, .readOnly, nil)
+                }
+            ),
+            let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let img = CGImage(
+                width: w,
+                height: h,
+                bitsPerComponent: 8,
+                bitsPerPixel: 32,
+                bytesPerRow: bpr,
+                space: space,
+                bitmapInfo: CGBitmapInfo.byteOrder32Little.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue)),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent
+            ) {
+                return img
+            }
+            retained.release()
+            IOSurfaceUnlock(surface, .readOnly, nil)
+        }
         let image = CIImage(ioSurface: surface)
         return context.createCGImage(image, from: image.extent)
+    }
+
+    /// 웹 스트리밍·고속 미리보기용: 중간 원본 크기 비트맵을 만들지 않고 GPU에서 한 번에 축소된 CGImage를 생성한다.
+    public static func resizedCGImage(from surface: IOSurfaceRef, maxSide: Int) -> CGImage? {
+        let w = IOSurfaceGetWidth(surface)
+        let h = IOSurfaceGetHeight(surface)
+        let longest = max(w, h)
+        guard maxSide > 0, longest > maxSide else {
+            return cgImage(from: surface)
+        }
+        let scale = CGFloat(maxSide) / CGFloat(longest)
+        let outW = max(1, Int((CGFloat(w) * scale).rounded()))
+        let outH = max(1, Int((CGFloat(h) * scale).rounded()))
+        let ci = CIImage(ioSurface: surface)
+            .samplingLinear()
+            .transformed(by: CGAffineTransform(scaleX: CGFloat(outW) / CGFloat(w), y: CGFloat(outH) / CGFloat(h)))
+        return context.createCGImage(ci, from: CGRect(x: 0, y: 0, width: outW, height: outH))
     }
 
     public static func png(_ image: CGImage) throws -> Data {

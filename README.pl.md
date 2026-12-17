@@ -126,7 +126,7 @@ Używaj myszy lub gładzika na ekranie pośrodku, a ruch trafi do symulatora jak
 | Klawiatura | Kliknij ekran i pisz, aby wysyłać klawisze do urządzenia (także wprowadzanie po koreańsku) |
 | Esc | Usuwa wszystkie przypięte palce |
 | **Przeciągnięcie prawym · ⇧ przewijanie** *(3D Duo)* | Przesuwa pozycję modelu 3D urządzenia w skali 1:1 (albo wybierz tryb **Przesuwanie** na dolnym pasku 3D) |
-| **⌥⌘0 · ⌘0** | **⌥⌘0** przywraca obrócony/przesunięty widok 3D na środek z przodu; **⌘0** przywraca domyślny obrót, zawias (180°), widok i pozycję 3D, przypięte palce i stan zamrożenia |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** przywraca obrócony/przesunięty widok 3D na środek z przodu; **⌘0** przywraca domyślną orientację, obrót, pozycję i zoom 3D, przypięte palce oraz stan zamrożenia z zachowaniem bieżącego kąta złożenia |
 
 **Vision Pro**: kliknięcie to spojrzenie i szczypnięcie, ⌥ przeciągnięcie to szczypnięcie oburącz, ⌘ przeciągnięcie obraca punkt widzenia po orbicie, ⌘⌥ przeciągnięcie przesuwa punkt widzenia, a przewijanie obraca koronkę Digital Crown.
 

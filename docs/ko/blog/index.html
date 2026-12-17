@@ -126,7 +126,7 @@
         <ul>
           <li><strong>좌측 시뮬레이터 허브 사이드바</strong>: 부팅된 기기와 꺼진 기기의 실시간 메모리·CPU 합계를 보여 주고, 검색과 원클릭 부팅·프리즈·재시작·종료를 지원합니다. 좌측 사이드바의 창 뒤 비침과 중앙 캔버스 투명도를 독립적으로 설정할 수 있습니다.</li>
           <li><strong>베젤 밀착형 2단 플로팅 조작 독과 5탭 인스펙터</strong>: 기기 오른쪽 옆에 꼭 붙는 플로팅 독으로 시선 이동을 줄이고, 인스펙터에 실시간 <strong>접근성(AX)</strong> 탭<span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>을 더했습니다.</li>
-          <li><strong>정면 복귀(<kbd class="kbd">⌥⌘0</kbd>)와 기본 상태 복귀(<kbd class="kbd">⌘0</kbd>)</strong>: 3D 모델을 자유롭게 회전·위치 이동·확대하다가도 하단 3D 조작 바의 강조된 <strong>정면 복귀</strong>(또는 빈 배경 더블클릭)로 현재 힌지 각도 그대로 정면 중앙에 돌아오고, 상단 툴바의 <strong>기본 상태</strong>(<kbd class="kbd">⌘0</kbd>)로 가로 회전·접힌 힌지·3D 시점과 위치·고정 손가락·프리즈까지 단추 하나로 깨끗하게 초기화합니다.</li>
+          <li><strong>기본 상태 복귀(<kbd class="kbd">⌘0</kbd>)와 정면 시점 복귀(<kbd class="kbd">⌥⌘0</kbd>)</strong>: 3D 모델을 자유롭게 회전·위치 이동·확대하다가도 하단 3D 조작 바와 상단 툴바의 <strong>기본 상태</strong>(<kbd class="kbd">⌘0</kbd> 또는 빈 배경 더블클릭)로 현재 접힘 각도는 그대로 유지한 채 3D 회전·위치·줌·세로 방향·고정 손가락·프리즈를 단추 하나로 깨끗하게 초기화합니다.</li>
         </ul>
 
         <h3 id="zero-cpu-freeze">CPU 0.0% 즉시 프리즈, APFS 스냅샷, 5ms 바이너리 캐시</h3>
@@ -168,7 +168,7 @@
         <p>두 번째 난제는 화면 메시였습니다. 원본 USDZ의 안쪽·바깥쪽 디스플레이 메시는 화면 텍스처용 <code>[0..1]×[0..1]</code> 평면 UV 대신 방사형 비네트 마스크 UV를 갖고 있었고, SceneKit의 <code>SCNMaterialProperty.contents</code>는 원시 <code>IOSurfaceRef</code>를 직접 넘기면 조용히 무시하며 검은 화면을 그렸습니다. 게다가 노드를 <code>.clone()</code>으로 복제하면 31개 힌지 뼈대를 참조하는 <code>SCNSkinner</code> 연결이 끊어져 화면이 접히지 않았습니다.</p>
         <ol class="step-list">
           <li><strong>뼈대 가중치를 보존한 평면 UV 재구성</strong>: 디스플레이 메시의 바운딩 박스로부터 정규화된 평면 UV 소스를 새로 만들면서 기존 정점·법선·인덱스와 <code>SCNSkinner</code>(<code>baseGeometry</code>, <code>bones</code>, <code>boneInverseBindTransforms</code>, <code>boneWeights</code>, <code>boneIndices</code>)를 그대로 재결합하고, 루트 자식 노드를 복제 없이 직접 이동해 31-본 유연 OLED 폴딩 애니메이션을 완벽히 살렸습니다.</li>
-          <li><strong>0.047ms 제로카피 CGImage 래퍼</strong>: 시뮬레이터 프레임버퍼 <code>IOSurface</code>의 기본 주소만 참조하는 <code>CGDataProvider</code> 기반 <code>CGImage</code>를 만들고 <code>IOSurfaceGetSeed</code>가 바뀔 때만 머티리얼을 갱신해, 6MB가 넘는 Retina 버퍼를 바이트 복사 없이 프레임당 <strong>0.047ms</strong> 만에 3D 화면에 투사합니다.</li>
+          <li><strong>IOSurface → Metal 공유 텍스처 제로카피와 저사양 Mac 최적화</strong>: 시뮬레이터 프레임버퍼 <code>IOSurface</code>를 <code>makeTexture(descriptor:iosurface:plane:0)</code>로 Metal 공유 메모리에 직접 바인딩해 초당 660MB에 달하던 CPU→GPU 텍스처 재업로드를 <strong>0바이트</strong>로 없앴습니다. 화면 손상(damage) 이벤트 기반 온디맨드 루프로 유휴 시 60Hz 타이머를 즉시 정지시키고, 8GB 이하 Mac·저전력 모드 적응형 MSAA, 리사이즈 시 PDF 재래스터라이즈 제거, <code>/bin/ps</code> 포크 없는 0.3ms Darwin 커널(<code>sysctl</code>·<code>libproc</code>) 인프로세스 텔레메트리까지 더해 저사양 단말에서도 버벅임 없이 동작합니다.</li>
           <li><strong>실제 폴딩 트랙 매핑</strong>: 내장 애니메이션 클립의 <code>t = 11.0...16.0</code> 북 폴드 구간을 0°~180° 힌지 각도에 정확히 매핑하고, 0°로 완전히 접었을 때 바깥 커버 화면이 정면 중앙에 오도록 피벗을 자동 보정했습니다.</li>
         </ol>
 

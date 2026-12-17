@@ -126,7 +126,7 @@
         <ul>
           <li><strong>左侧模拟器中心侧边栏</strong>：展示已启动与已关机设备的实时内存和 CPU 总计，支持搜索及一键启动、冻结、重启与关机。左侧边栏的窗口背景透视与中央画布透明度可独立设置。</li>
           <li><strong>贴边双组悬浮操控坞与五标签页检查器</strong>：紧贴设备右侧的悬浮操控坞减少了视线移动，并在检查器中新增了实时<strong>辅助功能（AX）</strong>标签页<span class="nw">（<kbd class="kbd">⌥⌘5</kbd>）</span>。</li>
-          <li><strong>返回正面（<kbd class="kbd">⌥⌘0</kbd>）与恢复默认状态（<kbd class="kbd">⌘0</kbd>）</strong>：自由旋转、移动或缩放 3D 模型后，点按底部 3D 操控栏高亮显示的<strong>返回正面</strong>（或双击空白背景）即可按当前铰链角度回到正面中央；点按顶部工具栏的<strong>默认状态</strong>（<kbd class="kbd">⌘0</kbd>）则可一键将横屏旋转、折叠铰链、3D 视角与位置、固定手指及冻结状态彻底还原。</li>
+          <li><strong>恢复默认状态（<kbd class="kbd">⌘0</kbd>）与正面视角（<kbd class="kbd">⌥⌘0</kbd>）</strong>：自由旋转、平移或缩放 3D 模型后，点击底部 3D 操控栏或顶部工具栏的<strong>默认状态</strong>（<kbd class="kbd">⌘0</kbd> 或双击空白背景），即可在保持当前折叠角度的同时一键重置 3D 旋转、位置、缩放、竖屏方向、固定手指与冻结状态。</li>
         </ul>
 
         <h3 id="zero-cpu-freeze">CPU 0.0% 即时冻结、APFS 快照与 5ms 二进制缓存</h3>
@@ -168,7 +168,7 @@
         <p>第二道难题出在屏幕网格上。原始 USDZ 的内外显示屏网格携带的是径向暗角遮罩 UV，而非用于屏幕纹理的 <code>[0..1]×[0..1]</code> 平面 UV；同时 SceneKit 的 <code>SCNMaterialProperty.contents</code> 会静默忽略直接传入的原始 <code>IOSurfaceRef</code> 并渲染成黑屏。更棘手的是，一旦调用 <code>.clone()</code> 复制节点，引用 31 根铰链骨骼的 <code>SCNSkinner</code> 绑定就会断裂，导致屏幕无法折叠。</p>
         <ol class="step-list">
           <li><strong>保留骨骼权重的平面 UV 重建</strong>：根据显示屏网格包围盒重新生成归一化平面 UV 数据源，同时将原有顶点、法线、索引与 <code>SCNSkinner</code>（<code>baseGeometry</code>、<code>bones</code>、<code>boneInverseBindTransforms</code>、<code>boneWeights</code>、<code>boneIndices</code>）原样重组，并在不克隆的情况下直接迁移根子节点，完整保留了 31 骨骼柔性 OLED 的折叠动画。</li>
-          <li><strong>0.047ms 零拷贝 CGImage 封装器</strong>：构建仅引用模拟器帧缓冲区 <code>IOSurface</code> 基地址的 <code>CGDataProvider</code> 型 <code>CGImage</code>，且仅在 <code>IOSurfaceGetSeed</code> 变化时更新材质，无需拷贝任何字节，每帧仅需 <strong>0.047ms</strong> 即可将逾 6MB 的 Retina 缓冲区投射到 3D 屏幕上。</li>
+          <li><strong>IOSurface → Metal 共享纹理零拷贝与低配 Mac 优化</strong>：通过 <code>makeTexture(descriptor:iosurface:plane:0)</code> 将模拟器帧缓冲 <code>IOSurface</code> 直接绑定到 Metal 共享内存，把高达每秒 660MB 的 CPU→GPU 纹理重复上传彻底降至 <strong>0 字节</strong>。配合基于画面损坏（damage）事件的按需循环在空闲时立即停止 60Hz 定时器、面向 8GB 内存及低电量模式的自适应 MSAA、窗口缩放免重绘 PDF 边框，以及零 <code>/bin/ps</code> 派生的 0.3ms Darwin 内核（<code>sysctl</code> · <code>libproc</code>）进程内遥测，在低配机型上同样顺滑流畅。</li>
           <li><strong>精准折叠轨道映射</strong>：将内置动画片段中 <code>t = 11.0...16.0</code> 的书本折叠区间精确映射到 0° 至 180° 铰链角度，并自动补偿旋转枢轴，使设备完全闭合至 0° 时外侧封面屏恰好居中朝前。</li>
         </ol>
 

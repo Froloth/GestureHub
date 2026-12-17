@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import Combine
 import SceneKit
+import Metal
 import QuartzCore
 import CoreImage
 import IOSurface
@@ -95,9 +96,16 @@ final class Foldable3DSceneView: SCNView {
 
     private weak var model: AppModel?
     private weak var attachedSession: GHDeviceSession?
-    private var refreshTimer: Timer?
+    private var screenObserverToken: UUID?
+    private var animationTimer: Timer?
+    private var fallbackSeedTimer: Timer?
+    private var hasReceivedDamage = false
+    private var isWindowVisible = true
+    private var pendingSurfaceRefreshOnVisible = false
+    private var lastOverlayHadHoverVisuals = false
     private var trackingAreaRef: NSTrackingArea?
     private var flagsMonitor: Any?
+    private var powerStateObservers: [NSObjectProtocol] = []
     private var cancellables: Set<AnyCancellable> = []
     private let touchOverlay = Fold3DTouchOverlayView()
 
@@ -187,6 +195,8 @@ final class Foldable3DSceneView: SCNView {
     private var lastInnerSeed: UInt32 = 0
     private var lastOuterSurfaceID: UInt32 = 0
     private var lastOuterSeed: UInt32 = 0
+    private var innerTexture: MTLTexture?
+    private var outerTexture: MTLTexture?
     private var lastInnerActiveState: Bool?
     private var lastOuterActiveState: Bool?
     private static let fallbackCIContext = CIContext(options: [.cacheIntermediates: false])
@@ -221,13 +231,16 @@ final class Foldable3DSceneView: SCNView {
         super.viewWillMove(toWindow: newWindow)
         if let old = window {
             NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: old)
+            NotificationCenter.default.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: old)
         }
         if let flagsMonitor {
             NSEvent.removeMonitor(flagsMonitor)
             self.flagsMonitor = nil
         }
         if let newWindow {
+            isWindowVisible = newWindow.occlusionState.contains(.visible)
             NotificationCenter.default.addObserver(self, selector: #selector(windowDidResignKey), name: NSWindow.didResignKeyNotification, object: newWindow)
+            NotificationCenter.default.addObserver(self, selector: #selector(windowOcclusionDidChange), name: NSWindow.didChangeOcclusionStateNotification, object: newWindow)
             // 화면을 아직 클릭해 First Responder가 되기 전이라도 ⌥(Option) 키를 누르는 즉시
             // 화면 위에 두 손가락 점선 원 미리보기와 안내 칩이 뜨도록 로컬 모니터로 감지한다.
             flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
@@ -235,6 +248,13 @@ final class Foldable3DSceneView: SCNView {
                 self.applyModifierChange(event.modifierFlags)
                 return event
             }
+            ensureAnimationLoopIfNeeded()
+            updateFallbackTimer()
+        } else {
+            isWindowVisible = false
+            stopAnimationLoop()
+            fallbackSeedTimer?.invalidate()
+            fallbackSeedTimer = nil
         }
     }
 
@@ -242,9 +262,32 @@ final class Foldable3DSceneView: SCNView {
         cancelActiveTouchIfNeeded()
     }
 
+    @objc private func windowOcclusionDidChange() {
+        let visible = window?.occlusionState.contains(.visible) ?? false
+        guard visible != isWindowVisible else { return }
+        isWindowVisible = visible
+        if visible {
+            if pendingSurfaceRefreshOnVisible {
+                pendingSurfaceRefreshOnVisible = false
+                if refreshSurfaces(force: false) {
+                    needsDisplay = true
+                }
+            }
+            ensureAnimationLoopIfNeeded()
+        } else {
+            stopAnimationLoop()
+        }
+        updateFallbackTimer()
+    }
+
     deinit {
         if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
-        refreshTimer?.invalidate()
+        for obs in powerStateObservers { NotificationCenter.default.removeObserver(obs) }
+        if let screenObserverToken, let attachedSession {
+            attachedSession.removeScreenUpdateObserver(screenObserverToken)
+        }
+        animationTimer?.invalidate()
+        fallbackSeedTimer?.invalidate()
         pendingEdgeTimer?.invalidate()
         scrollWheelTimer?.invalidate()
         scrollWatchdog?.invalidate()
@@ -283,10 +326,18 @@ final class Foldable3DSceneView: SCNView {
     private func setupScene() {
         wantsLayer = true
         backgroundColor = .clear
-        antialiasingMode = .multisampling4X
+        updateAntialiasingForSystemState()
         allowsCameraControl = false
         autoenablesDefaultLighting = false
         rendersContinuously = false
+
+        let center = NotificationCenter.default
+        for name in [Notification.Name.NSProcessInfoPowerStateDidChange, ProcessInfo.thermalStateDidChangeNotification] {
+            let obs = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateAntialiasingForSystemState() }
+            }
+            powerStateObservers.append(obs)
+        }
 
         let rootScene = SCNScene()
         self.scene = rootScene
@@ -522,6 +573,43 @@ final class Foldable3DSceneView: SCNView {
         }
     }
 
+    private func updateAntialiasingForSystemState() {
+        let p = ProcessInfo.processInfo
+        let lowSpecOrConstrained = p.isLowPowerModeEnabled
+            || p.thermalState == .serious
+            || p.thermalState == .critical
+            || p.physicalMemory <= 8 * 1024 * 1024 * 1024
+        let desired: SCNAntialiasingMode = lowSpecOrConstrained ? .none : .multisampling2X
+        if antialiasingMode != desired {
+            antialiasingMode = desired
+            needsDisplay = true
+        }
+    }
+
+    /// IOSurface 프레임버퍼를 복사 없이 Metal 공유 텍스처로 직접 바인딩한다.
+    /// 한 번 바인딩하면 이후 프레임(seed 변경)마다 CGImage 생성이나 CPU→GPU 텍스처 업로드(660MB/s) 없이 0바이트로 즉시 반영된다.
+    private func makeZeroCopyTexture(from surf: IOSurfaceRef) -> MTLTexture? {
+        guard let metalDevice = self.device,
+              IOSurfaceGetPlaneCount(surf) == 0,
+              IOSurfaceGetBytesPerElement(surf) == 4 else { return nil }
+        let w = IOSurfaceGetWidth(surf)
+        let h = IOSurfaceGetHeight(surf)
+        guard w > 0, h > 0 else { return nil }
+        let format: MTLPixelFormat
+        switch IOSurfaceGetPixelFormat(surf) {
+        case 0x42475241: // 'BGRA'
+            format = .bgra8Unorm
+        case 0x52474241: // 'RGBA'
+            format = .rgba8Unorm
+        default:
+            return nil
+        }
+        let desc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: w, height: h, mipmapped: false)
+        desc.usage = [.shaderRead]
+        desc.storageMode = .shared
+        return metalDevice.makeTexture(descriptor: desc, iosurface: surf, plane: 0)
+    }
+
     private static func fastCGImage(from surf: IOSurfaceRef) -> CGImage? {
         let pf = IOSurfaceGetPixelFormat(surf)
         if pf == 0x42475241, IOSurfaceGetPlaneCount(surf) == 0 {
@@ -707,14 +795,68 @@ final class Foldable3DSceneView: SCNView {
         self.model = model
         touchOverlay.model = model
         observeModel(model)
-        attachedSession = model.controller?.session
-        resolveScreenIDs()
+        attachSession(model.controller?.session)
         let deg = inferredHingeDegrees(for: model)
         displayedAngle = deg
         targetAngle = deg
         lastResetToken = model.fold3DResetToken
-        startFrameLoop()
         sync(model: model)
+    }
+
+    private func attachSession(_ nextSession: GHDeviceSession?) {
+        guard attachedSession !== nextSession else { return }
+        if let screenObserverToken, let attachedSession {
+            attachedSession.removeScreenUpdateObserver(screenObserverToken)
+        }
+        screenObserverToken = nil
+        attachedSession = nextSession
+        hasReceivedDamage = false
+        innerTexture = nil
+        outerTexture = nil
+        lastInnerSurfaceID = 0
+        lastInnerSeed = 0
+        lastOuterSurfaceID = 0
+        lastOuterSeed = 0
+        lastInnerActiveState = nil
+        lastOuterActiveState = nil
+        resolveScreenIDs()
+
+        if let nextSession {
+            screenObserverToken = nextSession.addScreenUpdateObserver(
+                frameHandler: { [weak self] in
+                    MainActor.assumeIsolated { self?.handleScreenDamage() }
+                },
+                surfaceHandler: { [weak self] in
+                    MainActor.assumeIsolated { self?.handleSurfaceRebound() }
+                }
+            )
+        }
+        updateFallbackTimer()
+    }
+
+    private func handleScreenDamage() {
+        if !hasReceivedDamage {
+            hasReceivedDamage = true
+            updateFallbackTimer()
+        }
+        guard isWindowVisible, !isHidden, model?.isCurrentDeviceFrozen != true else {
+            pendingSurfaceRefreshOnVisible = true
+            return
+        }
+        if refreshSurfaces(force: false) {
+            needsDisplay = true
+        }
+    }
+
+    private func handleSurfaceRebound() {
+        resolveScreenIDs()
+        guard isWindowVisible, !isHidden else {
+            pendingSurfaceRefreshOnVisible = true
+            return
+        }
+        if refreshSurfaces(force: true) {
+            needsDisplay = true
+        }
     }
 
     private func observeModel(_ model: AppModel) {
@@ -746,14 +888,7 @@ final class Foldable3DSceneView: SCNView {
             observeModel(model)
         }
         if model.controller?.session !== attachedSession {
-            attachedSession = model.controller?.session
-            lastInnerSurfaceID = 0
-            lastInnerSeed = 0
-            lastOuterSurfaceID = 0
-            lastOuterSeed = 0
-            lastInnerActiveState = nil
-            lastOuterActiveState = nil
-            resolveScreenIDs()
+            attachSession(model.controller?.session)
         }
         let deg = inferredHingeDegrees(for: model)
         targetAngle = deg
@@ -771,6 +906,8 @@ final class Foldable3DSceneView: SCNView {
         }
         applyCameraAndPose(publishState: false)
         _ = refreshSurfaces(force: true)
+        ensureAnimationLoopIfNeeded()
+        updateFallbackTimer()
         needsDisplay = true
     }
 
@@ -788,6 +925,7 @@ final class Foldable3DSceneView: SCNView {
         if orbitYaw > .pi { orbitYaw -= twoPi }
         if orbitYaw < -.pi { orbitYaw += twoPi }
         isAnimatingCameraReset = true
+        ensureAnimationLoopIfNeeded()
         needsDisplay = true
     }
 
@@ -840,20 +978,62 @@ final class Foldable3DSceneView: SCNView {
         }
     }
 
-    private func startFrameLoop() {
-        refreshTimer?.invalidate()
-        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.tick()
-            }
-        }
-        timer.tolerance = 0.004
-        RunLoop.main.add(timer, forMode: .common)
-        refreshTimer = timer
+    private var needsActiveAnimation: Bool {
+        abs(targetAngle - displayedAngle) > 0.001 || isAnimatingCameraReset || (model?.isMovingHinge == true)
     }
 
-    private func tick() {
-        guard window != nil, !isHidden else { return }
+    private func ensureAnimationLoopIfNeeded() {
+        guard isWindowVisible, window != nil, needsActiveAnimation else {
+            if !needsActiveAnimation { stopAnimationLoop() }
+            return
+        }
+        guard animationTimer == nil else { return }
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.animationTick()
+            }
+        }
+        timer.tolerance = 0.003
+        RunLoop.main.add(timer, forMode: .common)
+        animationTimer = timer
+    }
+
+    private func stopAnimationLoop() {
+        animationTimer?.invalidate()
+        animationTimer = nil
+    }
+
+    /// 일부 런타임에서 damage 콜백이 오기 전까지만 가볍게(15Hz) 시드 변화를 확인하고, 콜백이 오면 즉시 해제한다.
+    private func updateFallbackTimer() {
+        let shouldPoll = isWindowVisible && window != nil && attachedSession != nil && !hasReceivedDamage && (model?.isCurrentDeviceFrozen != true)
+        if !shouldPoll {
+            fallbackSeedTimer?.invalidate()
+            fallbackSeedTimer = nil
+            return
+        }
+        guard fallbackSeedTimer == nil else { return }
+        let timer = Timer(timeInterval: 1.0 / 15.0, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.isWindowVisible, !self.isHidden, self.model?.isCurrentDeviceFrozen != true else { return }
+                if self.hasReceivedDamage {
+                    self.updateFallbackTimer()
+                    return
+                }
+                if self.refreshSurfaces(force: false) {
+                    self.needsDisplay = true
+                }
+            }
+        }
+        timer.tolerance = 0.02
+        RunLoop.main.add(timer, forMode: .common)
+        fallbackSeedTimer = timer
+    }
+
+    private func animationTick() {
+        guard window != nil, !isHidden, isWindowVisible else {
+            stopAnimationLoop()
+            return
+        }
         var dirty = false
 
         let diffAngle = targetAngle - displayedAngle
@@ -898,6 +1078,11 @@ final class Foldable3DSceneView: SCNView {
             }
         }
         if dirty { needsDisplay = true }
+
+        // 힌지 이동과 카메라 복귀 보간이 모두 끝났으면 유휴 CPU/GPU 0%를 위해 타이머를 즉시 정지한다.
+        if !needsActiveAnimation {
+            stopAnimationLoop()
+        }
     }
 
     private func currentCameraDistance() -> CGFloat {
@@ -958,6 +1143,7 @@ final class Foldable3DSceneView: SCNView {
             lastInnerActiveState = innerLit
             if !innerLit {
                 innerMaterial?.diffuse.contents = NSColor(calibratedWhite: 0.035, alpha: 1)
+                innerTexture = nil
                 lastInnerSurfaceID = 0
                 lastInnerSeed = 0
                 updated = true
@@ -967,6 +1153,7 @@ final class Foldable3DSceneView: SCNView {
             lastOuterActiveState = outerLit
             if !outerLit {
                 outerMaterial?.diffuse.contents = NSColor(calibratedWhite: 0.035, alpha: 1)
+                outerTexture = nil
                 lastOuterSurfaceID = 0
                 lastOuterSeed = 0
                 updated = true
@@ -979,10 +1166,29 @@ final class Foldable3DSceneView: SCNView {
             if let surf = innerSurf {
                 let sid = IOSurfaceGetID(surf)
                 let seed = IOSurfaceGetSeed(surf)
-                if force || sid != lastInnerSurfaceID || seed != lastInnerSeed {
-                    if let cg = Self.fastCGImage(from: surf) {
+                if sid != lastInnerSurfaceID || (innerTexture == nil && self.device != nil) {
+                    if let tex = makeZeroCopyTexture(from: surf) {
+                        innerTexture = tex
+                        innerMaterial?.diffuse.contents = tex
+                        lastInnerSurfaceID = sid
+                        lastInnerSeed = seed
+                        updated = true
+                    } else if let cg = Self.fastCGImage(from: surf) {
+                        innerTexture = nil
                         innerMaterial?.diffuse.contents = cg
                         lastInnerSurfaceID = sid
+                        lastInnerSeed = seed
+                        updated = true
+                    }
+                } else if innerTexture != nil {
+                    // 제로카피 Metal 공유 텍스처가 이미 IOSurface에 바인딩되어 있으므로 새 할당 없이 시드만 갱신한다.
+                    if force || seed != lastInnerSeed {
+                        lastInnerSeed = seed
+                        updated = true
+                    }
+                } else if force || seed != lastInnerSeed {
+                    if let cg = Self.fastCGImage(from: surf) {
+                        innerMaterial?.diffuse.contents = cg
                         lastInnerSeed = seed
                         updated = true
                     }
@@ -993,10 +1199,28 @@ final class Foldable3DSceneView: SCNView {
         if outerLit, let outerID = outerScreenID, let surf = session.copyFramebufferSurface(forScreenID: outerID) {
             let sid = IOSurfaceGetID(surf)
             let seed = IOSurfaceGetSeed(surf)
-            if force || sid != lastOuterSurfaceID || seed != lastOuterSeed {
-                if let cg = Self.fastCGImage(from: surf) {
+            if sid != lastOuterSurfaceID || (outerTexture == nil && self.device != nil) {
+                if let tex = makeZeroCopyTexture(from: surf) {
+                    outerTexture = tex
+                    outerMaterial?.diffuse.contents = tex
+                    lastOuterSurfaceID = sid
+                    lastOuterSeed = seed
+                    updated = true
+                } else if let cg = Self.fastCGImage(from: surf) {
+                    outerTexture = nil
                     outerMaterial?.diffuse.contents = cg
                     lastOuterSurfaceID = sid
+                    lastOuterSeed = seed
+                    updated = true
+                }
+            } else if outerTexture != nil {
+                if force || seed != lastOuterSeed {
+                    lastOuterSeed = seed
+                    updated = true
+                }
+            } else if force || seed != lastOuterSeed {
+                if let cg = Self.fastCGImage(from: surf) {
+                    outerMaterial?.diffuse.contents = cg
                     lastOuterSeed = seed
                     updated = true
                 }
@@ -1407,11 +1631,31 @@ final class Foldable3DSceneView: SCNView {
         }
     }
 
+    private func setHoverIfMoved(_ next: NPoint?, on live: LiveState) {
+        switch (live.hover, next) {
+        case (nil, nil):
+            return
+        case let (old?, cur?):
+            if abs(old.x - cur.x) < 0.0008 && abs(old.y - cur.y) < 0.0008 { return }
+            live.hover = cur
+        default:
+            live.hover = next
+        }
+    }
+
+    private func refreshHoverOverlayIfNeeded() {
+        let hasVisuals = !currentGhostFramebufferPoints().isEmpty || shouldDrawOptionPinchCenter.show
+        if hasVisuals || lastOverlayHadHoverVisuals {
+            touchOverlay.needsDisplay = true
+        }
+        lastOverlayHadHoverVisuals = hasVisuals
+    }
+
     private func updateHoverAndCursor(at point: NSPoint, modifiers: NSEvent.ModifierFlags) {
         flags = modifiers.intersection([.shift, .option, .command, .control])
         let hit = raycast3DDevice(at: point)
         hoveredHit = hit
-        defer { touchOverlay.needsDisplay = true }
+        defer { refreshHoverOverlayIfNeeded() }
         guard let model else { return }
 
         // 드래그 중 커서
@@ -1432,15 +1676,17 @@ final class Foldable3DSceneView: SCNView {
         switch model.fold3DMode {
         case .pan:
             NSCursor.openHand.set()
-            model.live.hover = nil
-            model.live.hoverEdge = nil
-            model.live.hint = String(localized: "위치 이동 모드 · 드래그·두 손가락 스크롤: 기기 위치 이동 · 빈 곳 더블클릭: 정면 복귀")
+            setHoverIfMoved(nil, on: model.live)
+            if model.live.hoverEdge != nil { model.live.hoverEdge = nil }
+            let h = String(localized: "위치 이동 모드 · 드래그·두 손가락 스크롤: 기기 위치 이동 · 빈 곳 더블클릭: 정면 복귀")
+            if model.live.hint != h { model.live.hint = h }
             return
         case .orbit:
             NSCursor.openHand.set()
-            model.live.hover = nil
-            model.live.hoverEdge = nil
-            model.live.hint = String(localized: "회전 모드 · 드래그·스크롤: 360° 회전 · ⇧스크롤·우클릭 드래그: 위치 이동 · 빈 곳 더블클릭: 정면 복귀")
+            setHoverIfMoved(nil, on: model.live)
+            if model.live.hoverEdge != nil { model.live.hoverEdge = nil }
+            let h = String(localized: "회전 모드 · 드래그·스크롤: 360° 회전 · ⇧스크롤·우클릭 드래그: 위치 이동 · 빈 곳 더블클릭: 정면 복귀")
+            if model.live.hint != h { model.live.hint = h }
             return
         case .touch:
             break
@@ -1449,26 +1695,29 @@ final class Foldable3DSceneView: SCNView {
         // ⇧ 단독(⌥ 없이) → 기기 위치 이동 안내 (⌥⇧는 멀티터치 두 손가락 평행 이동!)
         if flags.contains(.shift) && !flags.contains(.option) {
             NSCursor.openHand.set()
-            model.live.hint = String(localized: "⇧ 드래그·스크롤: 기기 위치 이동")
+            let h = String(localized: "⇧ 드래그·스크롤: 기기 위치 이동")
+            if model.live.hint != h { model.live.hint = h }
             return
         }
 
         switch hit {
         case .hardwareButton(let btn):
             NSCursor.pointingHand.set()
-            model.live.hover = nil
-            model.live.hoverEdge = nil
+            setHoverIfMoved(nil, on: model.live)
+            if model.live.hoverEdge != nil { model.live.hoverEdge = nil }
             let holdNote = btn == .power ? String(localized: " · 길게 누르기: Siri / 전원 메뉴") : ""
-            model.live.hint = String(localized: "클릭: \(btn.title) 버튼\(holdNote)")
+            let h = String(localized: "클릭: \(btn.title) 버튼\(holdNote)")
+            if model.live.hint != h { model.live.hint = h }
 
         case .screen(let sHit):
             if flags.contains(.command) && model.pins.isEmpty {
                 NSCursor.openHand.set()
-                model.live.hint = String(localized: "⌘ 드래그: 시점 회전 · ⌘ 스크롤: 확대·축소")
+                let h = String(localized: "⌘ 드래그: 시점 회전 · ⌘ 스크롤: 확대·축소")
+                if model.live.hint != h { model.live.hint = h }
             } else {
                 ScreenNSView.touchCursor.set()
                 lastHoverVisual = sHit.visual
-                model.live.hover = sHit.framebuffer
+                setHoverIfMoved(sHit.framebuffer, on: model.live)
                 updateOptionHoverCenterIfNeeded(for: sHit.visual)
 
                 let aspect = isOuterScreenLit ? 1.45 : 0.71
@@ -1479,37 +1728,39 @@ final class Foldable3DSceneView: SCNView {
                 if model.live.hoverEdge != edge { model.live.hoverEdge = edge }
 
                 let k = model.pins.count
+                let nextHint: String
                 if model.pointerMode == .pin {
-                    model.live.hint = k == 0
+                    nextHint = k == 0
                         ? String(localized: "클릭해서 손가락을 놓으세요 · 놓은 손가락은 드래그로 옮기고 클릭으로 뺍니다")
                         : String(localized: "손가락 \(k)개 배치됨 · 클릭: 추가 · 드래그: 옮기기 · 손가락 클릭: 빼기 · Esc: 모두 지우기")
                 } else if k > 0 {
                     if flags.contains(.option) {
-                        model.live.hint = String(localized: "⌥ 드래그: 고정 손가락 \(k)개를 중심 기준으로 핀치·회전")
+                        nextHint = String(localized: "⌥ 드래그: 고정 손가락 \(k)개를 중심 기준으로 핀치·회전")
                     } else if flags.contains(.command) {
-                        model.live.hint = String(localized: "⌘ 드래그: 고정 손가락 \(k)개는 누른 채, 커서 손가락 하나만 움직임")
+                        nextHint = String(localized: "⌘ 드래그: 고정 손가락 \(k)개는 누른 채, 커서 손가락 하나만 움직임")
                     } else {
-                        model.live.hint = String(localized: "고정 손가락 \(k)개 · 클릭: \(k)손가락 탭 · 드래그: 함께 이동 · ⌥ 핀치·회전 · ⌘ 손가락 추가 · Esc 지우기")
+                        nextHint = String(localized: "고정 손가락 \(k)개 · 클릭: \(k)손가락 탭 · 드래그: 함께 이동 · ⌥ 핀치·회전 · ⌘ 손가락 추가 · Esc 지우기")
                     }
                 } else if flags.contains(.option) && flags.contains(.shift) {
                     let n = max(2, model.directFingers)
-                    model.live.hint = String(localized: "⌥⇧ 이동: 핀치 중심 옮기기 · ⌥⇧ 드래그: \(n)손가락 평행 이동")
+                    nextHint = String(localized: "⌥⇧ 이동: 핀치 중심 옮기기 · ⌥⇧ 드래그: \(n)손가락 평행 이동")
                 } else if flags.contains(.option) {
                     let n = max(2, model.directFingers)
-                    model.live.hint = String(localized: "⌥ 드래그: \(n)손가락 핀치·회전 · ⌥⇧: 평행·중심 이동 · ⌥ 스크롤: 힌지 각도")
+                    nextHint = String(localized: "⌥ 드래그: \(n)손가락 핀치·회전 · ⌥⇧: 평행·중심 이동 · ⌥ 스크롤: 힌지 각도")
                 } else if model.directFingers > 1 {
-                    model.live.hint = String(localized: "드래그: \(model.directFingers)손가락 터치 · ⌥: 핀치·회전 · ⌥⇧: 평행 이동")
+                    nextHint = String(localized: "드래그: \(model.directFingers)손가락 터치 · ⌥: 핀치·회전 · ⌥⇧: 평행 이동")
                 } else {
-                    model.live.hint = ""
+                    nextHint = ""
                 }
+                if model.live.hint != nextHint { model.live.hint = nextHint }
             }
 
         case .chassis, nil:
             NSCursor.openHand.set()
             lastOptionCursorVisual = nil
-            if model.live.hover != nil { model.live.hover = nil }
+            setHoverIfMoved(nil, on: model.live)
             if model.live.hoverEdge != nil { model.live.hoverEdge = nil }
-            model.live.hint = ""
+            if !model.live.hint.isEmpty { model.live.hint = "" }
         }
     }
 

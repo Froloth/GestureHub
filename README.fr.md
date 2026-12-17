@@ -126,7 +126,7 @@ Utilisez la souris ou le trackpad sur l'écran du milieu et le mouvement parvien
 | Clavier | Cliquez sur l'écran, puis tapez pour envoyer les touches à l'appareil (saisie coréenne comprise) |
 | Esc | Retire tous les doigts fixés |
 | **Glisser clic droit · ⇧ défilement** *(3D Duo)* | Déplace la position du modèle 3D à l'échelle 1:1 (ou choisissez le mode **Déplacer** dans la barre 3D inférieure) |
-| **⌥⌘0 · ⌘0** | **⌥⌘0** recentre la vue 3D pivotée/déplacée de face en conservant l'angle de charnière ; **⌘0** réinitialise la rotation, la charnière (180°), la vue et la position 3D, les doigts fixés et l'état figé aux valeurs par défaut |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** recentre la vue 3D pivotée/déplacée de face ; **⌘0** réinitialise l'orientation, la rotation, la position et le zoom 3D, les doigts fixés et l'état figé tout en conservant l'angle de pliage actuel |
 
 **Vision Pro** : le clic regarde et pince, ⌥-glisser est un pincement à deux mains, ⌘-glisser tourne autour du point de vue, ⌘⌥-glisser déplace le point de vue, et le défilement tourne la Digital Crown.
 

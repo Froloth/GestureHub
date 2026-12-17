@@ -218,12 +218,11 @@ struct InspectorContextualHingeCard: View {
                                 .help("회전·이동·확대한 3D 시점을 현재 힌지 각도 그대로 정면 중앙으로 되돌립니다 (⌥⌘0)")
                             }
                             Button("기본 상태") {
-                                angle = 180
                                 model.resetDeviceToDefaultState()
                             }
                             .buttonStyle(.bordered)
                             .controlSize(.mini)
-                            .help("힌지(180°)·방향(세로)·3D 시점·위치·터치 도구를 모두 기본 상태로 되돌립니다 (⌘0)")
+                            .help("현재 접힘 각도는 유지하고 방향(세로)·3D 회전·위치·줌·터치 도구를 기본 상태로 되돌립니다 (⌘0)")
                             Button("듀얼 캡처") {
                                 model.captureDualFoldableScreenshot()
                             }

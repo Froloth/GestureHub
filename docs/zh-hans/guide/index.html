@@ -293,7 +293,7 @@
         <p>开启设备边框后<span class="nw">（<kbd class="kbd">⇧⌘F</kbd>）</span>，可以直接点按边框侧面的实体按钮。点按可触发音量、电源或操作按钮，按住不放即为长按。若想将截屏复制到剪贴板而非保存为文件，可选择<span class="ui">设备 › 拷贝截屏</span><span class="nw">（<kbd class="kbd">⇧⌘C</kbd>）</span>。点按操控坞上的录制按钮，即可将模拟器画面直接录制为 MP4（HEVC）视频。</p>
 
         <h3 id="reset-default">恢复默认状态（⌘0）与返回 3D 正面视角（⌥⌘0）</h3>
-        <p>当你多次旋转设备、旋转/移动/缩放 3D 设备模型、折叠铰链并固定手指后，想要立即回到初始状态时，只需点按顶部工具栏、底部 3D 操控栏或悬浮操控坞上的<span class="ui">默认状态</span>按钮，或按 <kbd class="kbd">⌘0</kbd>（<span class="ui">设备 › 恢复默认状态</span>）。它会一次性完成唤醒已冻结模拟器、恢复竖屏方向、将折叠设备展开至 180°、重置 3D 相机旋转/位置/缩放，以及释放全部固定手指。若要保持当前铰链角度不变、仅将 3D 视角与位置还原到正面中央，请点按<span class="ui">返回正面</span><span class="nw">（<kbd class="kbd">⌥⌘0</kbd> 或双击空白背景）</span>。</p>
+        <p>将设备旋转到不同方向、对 3D 机型进行旋转/平移/缩放或固定手指后，若想立即回到默认视角与方向，可点击顶部工具栏、底部 3D 操控栏或悬浮坞中的 <span class="ui">默认状态</span> 按钮，或按 <kbd class="kbd">⌘0</kbd>（<span class="ui">设备 › 恢复默认状态</span>）。在保持折叠屏当前铰链角度（闭合、半开、展开）不变的前提下，它会一次性完成唤醒冻结模拟器、恢复竖屏、重置 3D 镜头旋转/位置/缩放以及清除固定手指。若只想把 3D 视角与位置回到正面中央，请按 <kbd class="kbd">⌥⌘0</kbd> 或双击空白背景。</p>
 
         <h3 id="device-tab">检查器“设备”标签页与运行时工具</h3>
         <figure>
@@ -364,7 +364,7 @@
         <ul>
           <li><strong>真机级 3D 屏幕触控、多点触控与物理侧边按钮</strong>：实时骨骼蒙皮 3D 射线投射可在任意角度精准命中点亮的屏幕，彻底杜绝背面穿透。在亮屏区域按住 <kbd class="kbd">⌥</kbd> 即可将对称的多点触控虚线圆圈实时投射到 3D 屏幕上，完成捏合、旋转以及 <kbd class="kbd">⌥⇧</kbd> 平行平移；双指滚动会作为应用内列表滚动传递，点按或长按 3D 模型侧面与顶部的<strong>电源、音量、相机控制</strong>物理按钮则会直接触发对应的真实硬件按键。</li>
           <li><strong>3D 设备位置移动与视角旋转、缩放</strong>：可在底部 3D 操控栏中切换<span class="ui">触摸</span> · <span class="ui">位置移动</span> · <span class="ui">旋转</span>模式。无需切换模式，也可直接通过<strong>右键拖移</strong>、<strong>中键滚轮拖移</strong>或按住 <kbd class="kbd">⇧</kbd> 拖移/滚动以 1:1 自由移动 3D 设备位置；在屏幕外拖移或滚动可 360° 旋转视角，在屏幕外捏合或按住 <kbd class="kbd">⌘</kbd> 滚动可缩放，按住 <kbd class="kbd">⌥</kbd> 滚动可调节铰链角度。</li>
-          <li><strong>返回正面与默认状态</strong>：旋转或移动设备后，底部栏的<span class="ui">返回正面</span><span class="nw">（<kbd class="kbd">⌥⌘0</kbd> · 双击空白背景）</span>按钮会高亮显示，可在保持当前铰链角度的同时平滑回到正面中央；顶部工具栏与底部栏的<span class="ui">默认状态</span><span class="nw">（<kbd class="kbd">⌘0</kbd>）</span>则会将铰链 180° 展开、竖屏方向以及 3D 视角与位置一并重置。</li>
+          <li><strong>恢复默认状态与 2D/3D 切换</strong>：旋转或移动机型后，底部 3D 操控栏的 <span class="ui">默认状态</span><span class="nw">（<kbd class="kbd">⌘0</kbd> · 双击空白背景）</span>按钮会高亮显示，在保持当前折叠角度的同时平滑恢复 3D 旋转、位置、缩放与竖屏方向。2D 平面视图与 3D 舞台的切换始终由固定在右上角工具栏的 <span class="ui">3D 铰链</span>按钮（或检查器中的 <span class="ui">3D</span> 开关）完成。</li>
           <li><strong>双屏截图</strong>：将外侧封面屏与内侧主屏幕并排合成为一张高分辨率图像保存。</li>
         </ul>
 
@@ -503,7 +503,7 @@
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">向左旋转 · 向右旋转</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">合上 · 半展开 · 展开（折叠设备）</td></tr>
               <tr><td><kbd class="kbd">⌥⌘0</kbd></td><td class="wrap">返回 3D 正面视角（保持当前铰链角度，也可双击空白背景）</td></tr>
-              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">恢复默认状态（重置旋转、铰链、3D 视角与位置、固定手指及冻结状态）</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">恢复默认状态（保持当前折叠角度 · 重置方向、3D 旋转与位置、固定手指及冻结状态）</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">直接存储截屏（macOS 截屏存储位置，默认为桌面）</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">截屏存储为</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">拷贝截屏</td></tr>

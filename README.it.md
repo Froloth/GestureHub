@@ -126,7 +126,7 @@ Usa il mouse o il trackpad sullo schermo al centro e il movimento arriva al simu
 | Tastiera | Fai clic sullo schermo, poi digita per inviare i tasti al dispositivo (input coreano incluso) |
 | Esc | Rimuove tutte le dita fissate |
 | **Trascinamento destro · ⇧-scorrimento** *(3D Duo)* | Sposta in 1:1 la posizione del modello 3D del dispositivo (oppure scegli la modalità **Sposta** nella barra 3D in basso) |
-| **⌥⌘0 · ⌘0** | **⌥⌘0** riporta al centro frontale la vista 3D ruotata/spostata; **⌘0** ripristina rotazione, cerniera (180°), vista e posizione 3D, dita fissate e stato di freeze ai valori predefiniti |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** riporta al centro frontale la vista 3D ruotata/spostata; **⌘0** ripristina orientamento, rotazione, posizione e zoom 3D, dita fissate e stato di freeze mantenendo l'angolo di piega attuale |
 
 **Vision Pro**: il clic guarda e fa pinch, ⌥-trascina è un pinch a due mani, ⌘-trascina orbita attorno al punto di vista, ⌘⌥-trascina sposta il punto di vista e lo scorrimento ruota la Digital Crown.
 

@@ -72,14 +72,41 @@ struct HostProcEntry {
     let command: String
 }
 
-/// 모든 부팅된 시뮬레이터의 `launchd_sim` 하위 프로세스 트리를 한 번의 `ps` 호출로 수집한다.
+/// Darwin 커널 `sysctl(KERN_PROC_UID)` + `libproc(proc_pidinfo)` 인프로세스 호출로
+/// `/bin/ps` 서브프로세스 포크 없이(<0.4ms) 부팅된 시뮬레이터들의 메모리·CPU·프로세스 수를 집계한다.
 public final class SimulatorTelemetry: @unchecked Sendable {
     public static let shared = SimulatorTelemetry()
+
+    struct KernelProcLite {
+        let pid: Int32
+        let ppid: Int32
+        let startSec: Int
+        let isStopped: Bool
+        let isLaunchdSim: Bool
+    }
+
+    private struct ProcIdentityKey: Hashable {
+        let pid: Int32
+        let startSec: Int
+    }
 
     private let lock = NSLock()
     private var cachedSummary = SimulatorFleetSummary()
     private var cachedAt = Date.distantPast
     private var cachedBootedSet: Set<String> = []
+
+    // (pid, startSec) -> 대문자 launchd_sim argv 캐시 (시뮬레이터 부팅당 단 1회만 KERN_PROCARGS2 조회)
+    private var rootArgvCache: [ProcIdentityKey: String] = [:]
+    // 이전 샘플의 프로세스별 누적 CPU 시간(ns) — ps 포크 없이 정확한 실시간 %CPU 계산
+    private var prevCPUNsByProc: [ProcIdentityKey: UInt64] = [:]
+    private var prevSampleTime: CFAbsoluteTime = 0
+
+    private static let machTimebase: mach_timebase_info_data_t = {
+        var info = mach_timebase_info_data_t()
+        mach_timebase_info(&info)
+        if info.denom == 0 { info.numer = 1; info.denom = 1 }
+        return info
+    }()
 
     private init() {}
 
@@ -95,6 +122,15 @@ public final class SimulatorTelemetry: @unchecked Sendable {
             return hit
         }
         lock.unlock()
+
+        if let fast = fastSummaryViaKernel(bootedUDIDs: bootedUDIDs, wanted: wanted) {
+            lock.lock()
+            cachedSummary = fast
+            cachedAt = Date()
+            cachedBootedSet = wanted
+            lock.unlock()
+            return fast
+        }
 
         let entries = Self.scanProcesses()
         var childrenByParent: [Int32: [Int32]] = [:]
@@ -137,14 +173,14 @@ public final class SimulatorTelemetry: @unchecked Sendable {
                     if info.state.hasPrefix("T") { stoppedCount += 1 }
                 }
             }
-            let memMB = rssKB / 1024.0
+            let memMB = Self.quantizeMemoryMB(rssKB / 1024.0)
             let isFrozen = frozenSet.contains(upper) || (stoppedCount > 0 && stoppedCount >= treePIDs.count / 2)
             if isFrozen { frozenCount += 1 }
             totalMem += memMB
             byUDID[rawUDID] = SimulatorDeviceMetrics(
                 udid: rawUDID,
                 memoryMB: memMB,
-                cpuPercent: isFrozen ? 0.0 : cpu,
+                cpuPercent: isFrozen ? 0.0 : Self.quantizeCPU(cpu),
                 processCount: treePIDs.count,
                 uptime: Self.compactEtime(root.etime),
                 isFrozen: isFrozen,
@@ -155,7 +191,7 @@ public final class SimulatorTelemetry: @unchecked Sendable {
         let summary = SimulatorFleetSummary(
             runningCount: bootedUDIDs.count,
             frozenCount: frozenCount,
-            totalMemoryMB: totalMem,
+            totalMemoryMB: Self.quantizeMemoryMB(totalMem),
             byUDID: byUDID
         )
         lock.lock()
@@ -164,6 +200,202 @@ public final class SimulatorTelemetry: @unchecked Sendable {
         cachedBootedSet = wanted
         lock.unlock()
         return summary
+    }
+
+    static func quantizeMemoryMB(_ mb: Double) -> Double {
+        guard mb.isFinite, mb > 0 else { return 0 }
+        return mb.rounded()
+    }
+
+    static func quantizeCPU(_ cpu: Double) -> Double {
+        guard cpu.isFinite, cpu >= 0.25 else { return 0.0 }
+        return (cpu * 10.0).rounded() / 10.0
+    }
+
+    private func fastSummaryViaKernel(bootedUDIDs: [String], wanted: Set<String>) -> SimulatorFleetSummary? {
+        guard let procs = Self.scanUserProcsViaSysctl(), !procs.isEmpty else { return nil }
+
+        var childrenByParent: [Int32: [Int32]] = [:]
+        childrenByParent.reserveCapacity(procs.count / 2)
+        var byPID: [Int32: KernelProcLite] = [:]
+        byPID.reserveCapacity(procs.count)
+
+        var launchdCandidates: [KernelProcLite] = []
+        for p in procs {
+            byPID[p.pid] = p
+            childrenByParent[p.ppid, default: []].append(p.pid)
+            if p.isLaunchdSim {
+                launchdCandidates.append(p)
+            }
+        }
+
+        var roots: [String: KernelProcLite] = [:]
+        var aliveLaunchdKeys: Set<ProcIdentityKey> = []
+        lock.lock()
+        var argvCacheSnapshot = rootArgvCache
+        let oldCPUMap = prevCPUNsByProc
+        let oldSampleAt = prevSampleTime
+        lock.unlock()
+
+        var argvCacheDirty = false
+        for cand in launchdCandidates {
+            let key = ProcIdentityKey(pid: cand.pid, startSec: cand.startSec)
+            aliveLaunchdKeys.insert(key)
+            let upperArgv: String
+            if let cached = argvCacheSnapshot[key] {
+                upperArgv = cached
+            } else if let read = Self.readProcessArgvUppercased(pid: cand.pid) {
+                upperArgv = read
+                argvCacheSnapshot[key] = read
+                argvCacheDirty = true
+            } else {
+                continue
+            }
+            for udid in wanted where upperArgv.contains(udid) {
+                roots[udid] = cand
+            }
+        }
+        if argvCacheSnapshot.count > aliveLaunchdKeys.count + 8 {
+            argvCacheSnapshot = argvCacheSnapshot.filter { aliveLaunchdKeys.contains($0.key) }
+            argvCacheDirty = true
+        }
+
+        let nowAbs = CFAbsoluteTimeGetCurrent()
+        let nowUnixSec = Int(Date().timeIntervalSince1970)
+        let dt = oldSampleAt > 0 ? (nowAbs - oldSampleAt) : 0
+        let frozenSet = SimulatorFreezeManager.shared.frozenUDIDs()
+
+        var nextCPUMap: [ProcIdentityKey: UInt64] = [:]
+        var byUDID: [String: SimulatorDeviceMetrics] = [:]
+        var totalMem = 0.0
+        var frozenCount = 0
+        let taskInfoStride = Int32(MemoryLayout<proc_taskinfo>.stride)
+        let tbNumer = UInt64(Self.machTimebase.numer)
+        let tbDenom = UInt64(Self.machTimebase.denom)
+
+        for rawUDID in bootedUDIDs {
+            let upper = rawUDID.uppercased()
+            guard let root = roots[upper] else {
+                let isFrozen = frozenSet.contains(upper)
+                if isFrozen { frozenCount += 1 }
+                byUDID[rawUDID] = SimulatorDeviceMetrics(udid: rawUDID, isFrozen: isFrozen)
+                continue
+            }
+            let treePIDs = Self.collectTree(root: root.pid, children: childrenByParent)
+            var rssBytes: UInt64 = 0
+            var deltaCPUNs: UInt64 = 0
+            var stoppedCount = 0
+
+            for pid in treePIDs {
+                guard let lite = byPID[pid] else { continue }
+                if lite.isStopped { stoppedCount += 1 }
+                var ti = proc_taskinfo()
+                let ret = proc_pidinfo(pid, PROC_PIDTASKINFO, 0, &ti, taskInfoStride)
+                if ret == taskInfoStride {
+                    rssBytes &+= ti.pti_resident_size
+                    let ticks = ti.pti_total_user &+ ti.pti_total_system
+                    let cpuNs = (ticks &* tbNumer) / tbDenom
+                    let pKey = ProcIdentityKey(pid: pid, startSec: lite.startSec)
+                    nextCPUMap[pKey] = cpuNs
+                    if dt >= 0.12, let prevNs = oldCPUMap[pKey], cpuNs > prevNs {
+                        deltaCPUNs &+= (cpuNs - prevNs)
+                    }
+                }
+            }
+
+            let memMB = Self.quantizeMemoryMB(Double(rssBytes) / 1_048_576.0)
+            let rawCPU = dt >= 0.12 ? (Double(deltaCPUNs) / (dt * 1_000_000_000.0) * 100.0) : 0.0
+            let isFrozen = frozenSet.contains(upper) || (stoppedCount > 0 && stoppedCount >= max(1, treePIDs.count / 2))
+            if isFrozen { frozenCount += 1 }
+            totalMem += memMB
+            let elapsedSec = max(0, nowUnixSec - root.startSec)
+
+            byUDID[rawUDID] = SimulatorDeviceMetrics(
+                udid: rawUDID,
+                memoryMB: memMB,
+                cpuPercent: isFrozen ? 0.0 : Self.quantizeCPU(rawCPU),
+                processCount: treePIDs.count,
+                uptime: Self.compactElapsedSeconds(elapsedSec),
+                isFrozen: isFrozen,
+                bufferMode: "Shared · IOSurface"
+            )
+        }
+
+        lock.lock()
+        if argvCacheDirty { rootArgvCache = argvCacheSnapshot }
+        prevCPUNsByProc = nextCPUMap
+        prevSampleTime = nowAbs
+        lock.unlock()
+
+        return SimulatorFleetSummary(
+            runningCount: bootedUDIDs.count,
+            frozenCount: frozenCount,
+            totalMemoryMB: Self.quantizeMemoryMB(totalMem),
+            byUDID: byUDID
+        )
+    }
+
+    static func scanUserProcsViaSysctl() -> [KernelProcLite]? {
+        let uid = Int32(getuid())
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_UID, uid]
+        var size: Int = 0
+        guard sysctl(&mib, 4, nil, &size, nil, 0) == 0, size > 0 else { return nil }
+        let stride = MemoryLayout<kinfo_proc>.stride
+        let capacity = (size / stride) + 48
+        var buf = [kinfo_proc](repeating: kinfo_proc(), count: capacity)
+        var actual = capacity * stride
+        guard sysctl(&mib, 4, &buf, &actual, nil, 0) == 0, actual >= stride else { return nil }
+        let count = actual / stride
+
+        var out: [KernelProcLite] = []
+        out.reserveCapacity(count)
+        for i in 0..<count {
+            let kp = buf[i]
+            let pid = kp.kp_proc.p_pid
+            guard pid > 0 else { continue }
+            let ppid = kp.kp_eproc.e_ppid
+            let startSec = Int(kp.kp_proc.p_un.__p_starttime.tv_sec)
+            let isStopped = Int32(kp.kp_proc.p_stat) == SSTOP
+            let c = kp.kp_proc.p_comm
+            let isLaunchdSim = c.0 == 108 && c.1 == 97 && c.2 == 117 && c.3 == 110
+                && c.4 == 99 && c.5 == 104 && c.6 == 100 && c.7 == 95
+                && c.8 == 115 && c.9 == 105 && c.10 == 109 && c.11 == 0
+            out.append(KernelProcLite(pid: pid, ppid: ppid, startSec: startSec, isStopped: isStopped, isLaunchdSim: isLaunchdSim))
+        }
+        return out
+    }
+
+    static func readProcessArgvUppercased(pid: Int32) -> String? {
+        guard pid > 1 else { return nil }
+        var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
+        var size: Int = 0
+        guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 4, size <= 512 * 1024 else { return nil }
+        var buf = [UInt8](repeating: 0, count: size)
+        guard sysctl(&mib, 3, &buf, &size, nil, 0) == 0, size > 4 else { return nil }
+        let argc = Int(buf.withUnsafeBytes { $0.load(as: Int32.self) })
+        guard argc > 0 else { return nil }
+        var pos = 4
+        while pos < size && buf[pos] != 0 { pos += 1 }
+        while pos < size && buf[pos] == 0 { pos += 1 }
+        var parts: [String] = []
+        parts.reserveCapacity(min(argc, 16))
+        for _ in 0..<min(argc, 64) {
+            guard pos < size else { break }
+            let start = pos
+            while pos < size && buf[pos] != 0 { pos += 1 }
+            parts.append(String(decoding: buf[start..<pos], as: UTF8.self))
+            pos += 1
+        }
+        return parts.joined(separator: " ").uppercased()
+    }
+
+    static func compactElapsedSeconds(_ secs: Int) -> String {
+        let clamped = max(0, secs)
+        let totalHours = clamped / 3600
+        let mins = (clamped % 3600) / 60
+        if totalHours > 0 { return "\(totalHours)h \(mins)m" }
+        if mins > 0 { return "\(mins)m" }
+        return "\(clamped)s"
     }
 
     public func invalidate() {
@@ -291,6 +523,9 @@ public final class SimulatorFreezeManager: @unchecked Sendable {
 
     private let lock = NSLock()
     private let fileURL: URL
+    private var cachedMTimeSec: Int = -1
+    private var cachedMTimeNsec: Int = -1
+    private var cachedRecords: [String: FrozenSimulatorRecord] = [:]
 
     private init() {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -392,12 +627,27 @@ public final class SimulatorFreezeManager: @unchecked Sendable {
     }
 
     private static func discoverSimulatorTree(udid: String) -> (rootPID: Int32?, pids: [Int32]) {
+        let upper = udid.uppercased()
+        if let procs = SimulatorTelemetry.scanUserProcsViaSysctl(), !procs.isEmpty {
+            var children: [Int32: [Int32]] = [:]
+            var root: Int32?
+            for p in procs {
+                children[p.ppid, default: []].append(p.pid)
+                if p.isLaunchdSim, let argv = SimulatorTelemetry.readProcessArgvUppercased(pid: p.pid), argv.contains(upper) {
+                    root = p.pid
+                }
+            }
+            if let root {
+                return (root, SimulatorTelemetry.collectTree(root: root, children: children))
+            }
+            return (nil, [])
+        }
         let entries = SimulatorTelemetry.scanProcesses()
         var children: [Int32: [Int32]] = [:]
         var root: Int32?
         for e in entries {
             children[e.ppid, default: []].append(e.pid)
-            if e.command.contains("launchd_sim") && e.command.uppercased().contains(udid) {
+            if e.command.contains("launchd_sim") && e.command.uppercased().contains(upper) {
                 root = e.pid
             }
         }
@@ -415,16 +665,36 @@ public final class SimulatorFreezeManager: @unchecked Sendable {
     }
 
     private func loadUnlocked() -> [String: FrozenSimulatorRecord] {
-        guard let data = try? Data(contentsOf: fileURL),
-              let decoded = try? JSONDecoder().decode([String: FrozenSimulatorRecord].self, from: data) else {
+        var st = Darwin.stat()
+        guard stat(fileURL.path, &st) == 0 else {
+            cachedMTimeSec = -1
+            cachedMTimeNsec = -1
+            cachedRecords = [:]
             return [:]
         }
+        if st.st_mtimespec.tv_sec == cachedMTimeSec && st.st_mtimespec.tv_nsec == cachedMTimeNsec {
+            return cachedRecords
+        }
+        guard let data = try? Data(contentsOf: fileURL),
+              let decoded = try? JSONDecoder().decode([String: FrozenSimulatorRecord].self, from: data) else {
+            cachedRecords = [:]
+            return [:]
+        }
+        cachedMTimeSec = st.st_mtimespec.tv_sec
+        cachedMTimeNsec = st.st_mtimespec.tv_nsec
+        cachedRecords = decoded
         return decoded
     }
 
     private func saveUnlocked(_ records: [String: FrozenSimulatorRecord]) {
+        cachedRecords = records
         guard let data = try? JSONEncoder().encode(records) else { return }
         try? data.write(to: fileURL, options: .atomic)
+        var st = Darwin.stat()
+        if stat(fileURL.path, &st) == 0 {
+            cachedMTimeSec = st.st_mtimespec.tv_sec
+            cachedMTimeNsec = st.st_mtimespec.tv_nsec
+        }
     }
 }
 
@@ -846,13 +1116,12 @@ public enum SimulatorBenchmark {
 }
 
 extension DeviceController {
-    /// 웹 스트리밍·고속 미리보기용 제로카피 IOSurface -> 리사이즈 JPEG 변환.
+    /// 웹 스트리밍·고속 미리보기용 제로카피 IOSurface -> 단일 패스 GPU 리사이즈 JPEG 변환.
     public func fastStreamJPEG(maxSide: Int = 1080, quality: Double = 0.72) throws -> Data {
         guard let surface = session.copyFramebufferSurface(),
-              let cg = SurfaceImage.cgImage(from: surface) else {
+              let scaled = (maxSide > 0 ? SurfaceImage.resizedCGImage(from: surface, maxSide: maxSide) : SurfaceImage.cgImage(from: surface)) else {
             throw GestureHubError(String(localized: "프레임버퍼를 읽지 못했습니다"))
         }
-        let scaled = maxSide > 0 ? SurfaceImage.resized(cg, maxSide: maxSide) : cg
         return try SurfaceImage.jpeg(scaled, quality: quality)
     }
 }

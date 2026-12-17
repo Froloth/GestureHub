@@ -126,7 +126,7 @@ Gebruik de muis of het trackpad op het scherm in het midden, dan komt de bewegin
 | Toetsenbord | Klik op het scherm en typ om toetsen naar het apparaat te sturen (Koreaanse invoer inbegrepen) |
 | Esc | Verwijdert alle vastgezette vingers |
 | **Rechtsslepen · ⇧ scrollen** *(3D Duo)* | Verplaatst de positie van het 3D-apparaatmodel 1:1 (of kies de modus **Verplaatsen** in de onderste 3D-balk) |
-| **⌥⌘0 · ⌘0** | **⌥⌘0** zet een gedraaid/verplaatst 3D-aanzicht terug naar midden-voor; **⌘0** herstelt rotatie, scharnier (180°), 3D-aanzicht en -positie, vastgezette vingers en bevroren status naar de standaardwaarden |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** zet een gedraaid/verplaatst 3D-aanzicht terug naar midden-voor; **⌘0** herstelt richting, 3D-rotatie, -positie en -zoom, vastgezette vingers en bevroren status met behoud van de huidige vouwhoek |
 
 **Vision Pro**: klikken is kijken en knijpen, ⌥ slepen is knijpen met twee handen, ⌘ slepen draait om het gezichtspunt heen, ⌘⌥ slepen verplaatst het gezichtspunt en scrollen draait aan de Digital Crown.
 

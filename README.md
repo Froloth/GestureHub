@@ -126,7 +126,7 @@ Use the mouse or trackpad on the screen in the middle and the motion reaches the
 | Keyboard | Click the screen, then type to send keys to the device (Korean input included) |
 | Esc | Clears all pinned fingers |
 | **Right-drag · ⇧ scroll** *(3D Duo)* | Moves the 3D device model position 1:1 (or select **Move** mode in the bottom 3D bar) |
-| **⌥⌘0 · ⌘0** | **⌥⌘0** returns rotated/moved 3D view to front-center; **⌘0** resets rotation, hinge (180°), 3D view & position, pinned fingers and frozen state to defaults |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** returns rotated/moved 3D view to front-center; **⌘0** resets orientation, 3D rotation, position & zoom, pinned fingers and frozen state while keeping the current fold angle |
 
 **Vision Pro**: click looks and pinches, ⌥ drag is a two-hand pinch, ⌘ drag orbits the viewpoint, ⌘⌥ drag moves the viewpoint, and scrolling turns the Digital Crown.
 

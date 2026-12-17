@@ -280,9 +280,14 @@ BOOL GHIsDisconnectError(NSError *error) {
     id _device;
     id _hidClient;
     id _screenDescriptor;
+    NSMutableDictionary<NSNumber *, id> *_descriptorsByScreenID;
+    unsigned int _currentScreenIDCache;
+    uint32_t _touchTargetCache;
+    BOOL _touchTargetValid;
     NSUUID *_callbackUUID;
-    void (^_frameHandler)(void);
-    void (^_surfaceHandler)(void);
+    NSUUID *_legacyObserverToken;
+    NSMutableDictionary<NSUUID *, void (^)(void)> *_frameObservers;
+    NSMutableDictionary<NSUUID *, void (^)(void)> *_surfaceObservers;
     /// 기기 종류 capabilities.plist의 displays 항목(displayName → 항목).
     NSDictionary<NSString *, NSDictionary *> *_displayCaps;
     NSURL *_resourcesURL;
@@ -291,9 +296,20 @@ BOOL GHIsDisconnectError(NSError *error) {
     dispatch_queue_t _sendQueue;
 }
 
+static unsigned int GHScreenIDForDescriptor(id desc) {
+    if (!desc) return 0;
+    id props = GHSend(desc, @"screenProperties");
+    SEL idSel = NSSelectorFromString(@"screenID");
+    if (!props || ![props respondsToSelector:idSel]) return 0;
+    return ((unsigned int (*)(id, SEL))objc_msgSend)(props, idSel);
+}
+
 - (instancetype)initWithDevice:(id)device error:(NSError **)error {
     if (!(self = [super init])) return nil;
     _device = device;
+    _descriptorsByScreenID = [NSMutableDictionary dictionary];
+    _frameObservers = [NSMutableDictionary dictionary];
+    _surfaceObservers = [NSMutableDictionary dictionary];
     _udid = [GHSend(device, @"UDID") UUIDString] ?: @"";
     _name = GHSend(device, @"name") ?: @"";
     _useCustomTouchEncoder = YES;
@@ -356,7 +372,7 @@ BOOL GHIsDisconnectError(NSError *error) {
 }
 
 - (void)dealloc {
-    [self stopScreenUpdates];
+    [self _unregisterDescriptorCallbacksLocked];
 }
 
 - (NSString *)dataPath {
@@ -386,6 +402,8 @@ BOOL GHIsDisconnectError(NSError *error) {
     for (id port in ports) {
         id desc = GHSend(port, @"descriptor");
         if (!desc || (surfaceProto && ![desc conformsToProtocol:surfaceProto])) continue;
+        unsigned int sid = GHScreenIDForDescriptor(desc);
+        if (sid) _descriptorsByScreenID[@(sid)] = desc;
         CGSize size = CGSizeZero;
         if ([desc respondsToSelector:NSSelectorFromString(@"displaySize")]) {
             size = ((CGSize (*)(id, SEL))objc_msgSend)(desc, NSSelectorFromString(@"displaySize"));
@@ -399,6 +417,8 @@ BOOL GHIsDisconnectError(NSError *error) {
         }
     }
     _screenDescriptor = best;
+    _currentScreenIDCache = GHScreenIDForDescriptor(best);
+    _touchTargetValid = NO;
 }
 
 - (NSArray<NSString *> *)debugDisplays {
@@ -498,26 +518,35 @@ BOOL GHIsDisconnectError(NSError *error) {
 }
 
 - (IOSurfaceRef)copyFramebufferSurfaceForScreenID:(unsigned int)screenID {
-    id io = GHSend(_device, @"io");
-    for (id port in GHSend(io, @"ioPorts")) {
-        id desc = GHSend(port, @"descriptor");
-        id props = GHSend(desc, @"screenProperties");
-        SEL idSel = NSSelectorFromString(@"screenID");
-        if (!props || ![props respondsToSelector:idSel]) continue;
-        if (((unsigned int (*)(id, SEL))objc_msgSend)(props, idSel) != screenID) continue;
-        id surface = GHSend(desc, @"framebufferSurface");
-        if (!surface) return NULL;
-        IOSurfaceRef ref = (__bridge IOSurfaceRef)surface;
-        CFRetain(ref);
-        return ref;
+    if (!screenID) return NULL;
+    id desc = nil;
+    @synchronized (self) {
+        desc = _descriptorsByScreenID[@(screenID)];
     }
-    return NULL;
+    if (!desc) {
+        id io = GHSend(_device, @"io");
+        for (id port in GHSend(io, @"ioPorts")) {
+            id candidate = GHSend(port, @"descriptor");
+            unsigned int sid = GHScreenIDForDescriptor(candidate);
+            if (!sid) continue;
+            @synchronized (self) { _descriptorsByScreenID[@(sid)] = candidate; }
+            if (sid == screenID) { desc = candidate; break; }
+        }
+    }
+    if (!desc) return NULL;
+    id surface = GHSend(desc, @"framebufferSurface");
+    if (!surface) return NULL;
+    IOSurfaceRef ref = (__bridge IOSurfaceRef)surface;
+    CFRetain(ref);
+    return ref;
 }
 
 - (unsigned int)currentScreenID {
     @synchronized (self) {
-        for (GHDisplayInfo *d in [self integratedDisplays]) if (d.isCurrent) return d.screenID;
-        return 0;
+        if (_currentScreenIDCache) return _currentScreenIDCache;
+        unsigned int sid = GHScreenIDForDescriptor(_screenDescriptor);
+        _currentScreenIDCache = sid;
+        return sid;
     }
 }
 
@@ -544,17 +573,22 @@ BOOL GHIsDisconnectError(NSError *error) {
 /// 터치 장치가 없는 화면의 대상으로 보내면 backboardd가 죽으므로 capabilities의 hasDigitizer를 확인한다.
 - (uint32_t)touchTarget {
     @synchronized (self) {
+        if (_touchTargetValid) return _touchTargetCache;
         NSUInteger touchScreens = 0;
         for (NSDictionary *cap in _displayCaps.allValues) {
             if ([cap[@"displayType"] isEqual:@"integrated"] && [cap[@"hasDigitizer"] boolValue]) touchScreens++;
         }
-        if (touchScreens < 2 || !_screenDescriptor) return kIndigoTargetTouch;
-        NSDictionary *cap = [self capForDescriptor:_screenDescriptor];
-        if (![cap[@"hasDigitizer"] boolValue]) return kIndigoTargetTouch;
-        id props = GHSend(_screenDescriptor, @"screenProperties");
-        SEL idSel = NSSelectorFromString(@"screenID");
-        unsigned int screenID = [props respondsToSelector:idSel] ? ((unsigned int (*)(id, SEL))objc_msgSend)(props, idSel) : 0;
-        return screenID ? (0x40000000u | screenID) : kIndigoTargetTouch;
+        uint32_t resolved = kIndigoTargetTouch;
+        if (touchScreens >= 2 && _screenDescriptor) {
+            NSDictionary *cap = [self capForDescriptor:_screenDescriptor];
+            if ([cap[@"hasDigitizer"] boolValue]) {
+                unsigned int screenID = _currentScreenIDCache ?: GHScreenIDForDescriptor(_screenDescriptor);
+                if (screenID) resolved = (0x40000000u | screenID);
+            }
+        }
+        _touchTargetCache = resolved;
+        _touchTargetValid = YES;
+        return resolved;
     }
 }
 
@@ -589,62 +623,143 @@ BOOL GHIsDisconnectError(NSError *error) {
 
 - (BOOL)selectScreenID:(unsigned int)screenID {
     @synchronized (self) {
-        id io = GHSend(_device, @"io");
-        for (id port in GHSend(io, @"ioPorts")) {
-            id desc = GHSend(port, @"descriptor");
-            id props = GHSend(desc, @"screenProperties");
-            SEL idSel = NSSelectorFromString(@"screenID");
-            if (!props || ![props respondsToSelector:idSel]) continue;
-            if (((unsigned int (*)(id, SEL))objc_msgSend)(props, idSel) != screenID) continue;
-            if (desc == _screenDescriptor) return YES;
-            void (^frame)(void) = _frameHandler;
-            void (^surface)(void) = _surfaceHandler;
-            BOOL streaming = _callbackUUID != nil;
-            [self stopScreenUpdates];
-            _screenDescriptor = desc;
-            if ([desc respondsToSelector:NSSelectorFromString(@"displaySize")]) {
-                _screenPixelSize = ((CGSize (*)(id, SEL))objc_msgSend)(desc, NSSelectorFromString(@"displaySize"));
+        id targetDesc = screenID ? _descriptorsByScreenID[@(screenID)] : nil;
+        if (!targetDesc) {
+            id io = GHSend(_device, @"io");
+            for (id port in GHSend(io, @"ioPorts")) {
+                id desc = GHSend(port, @"descriptor");
+                unsigned int sid = GHScreenIDForDescriptor(desc);
+                if (!sid) continue;
+                _descriptorsByScreenID[@(sid)] = desc;
+                if (sid == screenID) targetDesc = desc;
             }
-            if (streaming && frame && surface) {
-                [self startScreenUpdatesWithFrameHandler:frame surfaceHandler:surface];
-                dispatch_async(dispatch_get_main_queue(), surface);
-            }
+        }
+        if (!targetDesc) return NO;
+        if (targetDesc == _screenDescriptor) {
+            _currentScreenIDCache = screenID;
             return YES;
         }
-        return NO;
+        BOOL streaming = _callbackUUID != nil || _frameObservers.count > 0;
+        [self _unregisterDescriptorCallbacksLocked];
+        _screenDescriptor = targetDesc;
+        _currentScreenIDCache = screenID;
+        _touchTargetValid = NO;
+        if ([targetDesc respondsToSelector:NSSelectorFromString(@"displaySize")]) {
+            _screenPixelSize = ((CGSize (*)(id, SEL))objc_msgSend)(targetDesc, NSSelectorFromString(@"displaySize"));
+        }
+        if (streaming && _frameObservers.count > 0) {
+            [self _registerDescriptorCallbacksLocked];
+            NSArray<void (^)(void)> *handlers = _surfaceObservers.allValues;
+            if (handlers.count > 0) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    for (void (^h)(void) in handlers) h();
+                });
+            }
+        }
+        return YES;
     }
 }
 
-- (void)startScreenUpdatesWithFrameHandler:(void (^)(void))frameHandler surfaceHandler:(void (^)(void))surfaceHandler {
-    [self stopScreenUpdates];
-    _frameHandler = [frameHandler copy];
-    _surfaceHandler = [surfaceHandler copy];
+- (void)_registerDescriptorCallbacksLocked {
+    if (_callbackUUID || _frameObservers.count == 0) return;
     if (!_screenDescriptor) [self findMainScreen];
     if (!_screenDescriptor) return;
-    _callbackUUID = [NSUUID UUID];
-    void (^frame)(void) = [frameHandler copy];
-    void (^surface)(void) = [surfaceHandler copy];
+    NSUUID *uuid = [NSUUID UUID];
+    _callbackUUID = uuid;
+    __weak GHDeviceSession *weakSelf = self;
     SEL damageSel = NSSelectorFromString(@"registerCallbackWithUUID:damageRectanglesCallback:");
     if ([_screenDescriptor respondsToSelector:damageSel]) {
-        ((void (*)(id, SEL, id, id))objc_msgSend)(_screenDescriptor, damageSel, _callbackUUID, ^(id rects) {
-            dispatch_async(dispatch_get_main_queue(), frame);
+        ((void (*)(id, SEL, id, id))objc_msgSend)(_screenDescriptor, damageSel, uuid, ^(id rects) {
+            GHDeviceSession *strongSelf = weakSelf;
+            if (!strongSelf) return;
+            NSArray<void (^)(void)> *handlers = nil;
+            @synchronized (strongSelf) {
+                handlers = strongSelf->_frameObservers.allValues;
+            }
+            if (handlers.count > 0) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    for (void (^h)(void) in handlers) h();
+                });
+            }
         });
     }
     SEL surfaceSel = NSSelectorFromString(@"registerCallbackWithUUID:ioSurfacesChangeCallback:");
     if ([_screenDescriptor respondsToSelector:surfaceSel]) {
-        ((void (*)(id, SEL, id, id))objc_msgSend)(_screenDescriptor, surfaceSel, _callbackUUID, ^(id surfaces) {
-            dispatch_async(dispatch_get_main_queue(), surface);
+        ((void (*)(id, SEL, id, id))objc_msgSend)(_screenDescriptor, surfaceSel, uuid, ^(id surfaces) {
+            GHDeviceSession *strongSelf = weakSelf;
+            if (!strongSelf) return;
+            NSArray<void (^)(void)> *handlers = nil;
+            @synchronized (strongSelf) {
+                handlers = strongSelf->_surfaceObservers.allValues;
+            }
+            if (handlers.count > 0) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    for (void (^h)(void) in handlers) h();
+                });
+            }
         });
     }
 }
 
-- (void)stopScreenUpdates {
-    if (!_callbackUUID || !_screenDescriptor) return;
+- (void)_unregisterDescriptorCallbacksLocked {
+    if (!_callbackUUID || !_screenDescriptor) {
+        _callbackUUID = nil;
+        return;
+    }
     SEL damage = NSSelectorFromString(@"unregisterDamageRectanglesCallbackWithUUID:");
     SEL surfaces = NSSelectorFromString(@"unregisterIOSurfacesChangeCallbackWithUUID:");
     if ([_screenDescriptor respondsToSelector:damage]) ((void (*)(id, SEL, id))objc_msgSend)(_screenDescriptor, damage, _callbackUUID);
     if ([_screenDescriptor respondsToSelector:surfaces]) ((void (*)(id, SEL, id))objc_msgSend)(_screenDescriptor, surfaces, _callbackUUID);
     _callbackUUID = nil;
+}
+
+- (NSUUID *)addScreenUpdateObserverWithFrameHandler:(void (^)(void))frameHandler surfaceHandler:(void (^)(void))surfaceHandler {
+    NSUUID *token = [NSUUID UUID];
+    @synchronized (self) {
+        if (frameHandler) _frameObservers[token] = [frameHandler copy];
+        if (surfaceHandler) _surfaceObservers[token] = [surfaceHandler copy];
+        [self _registerDescriptorCallbacksLocked];
+    }
+    return token;
+}
+
+- (void)removeScreenUpdateObserver:(NSUUID *)token {
+    if (!token) return;
+    @synchronized (self) {
+        [_frameObservers removeObjectForKey:token];
+        [_surfaceObservers removeObjectForKey:token];
+        if (_frameObservers.count == 0 && _surfaceObservers.count == 0) {
+            [self _unregisterDescriptorCallbacksLocked];
+        }
+    }
+}
+
+- (void)startScreenUpdatesWithFrameHandler:(void (^)(void))frameHandler surfaceHandler:(void (^)(void))surfaceHandler {
+    @synchronized (self) {
+        if (_legacyObserverToken) {
+            [_frameObservers removeObjectForKey:_legacyObserverToken];
+            [_surfaceObservers removeObjectForKey:_legacyObserverToken];
+            _legacyObserverToken = nil;
+        }
+        NSUUID *token = [NSUUID UUID];
+        _legacyObserverToken = token;
+        if (frameHandler) _frameObservers[token] = [frameHandler copy];
+        if (surfaceHandler) _surfaceObservers[token] = [surfaceHandler copy];
+        [self _registerDescriptorCallbacksLocked];
+    }
+}
+
+- (void)stopScreenUpdates {
+    @synchronized (self) {
+        if (_legacyObserverToken) {
+            [_frameObservers removeObjectForKey:_legacyObserverToken];
+            [_surfaceObservers removeObjectForKey:_legacyObserverToken];
+            _legacyObserverToken = nil;
+        }
+        if (_frameObservers.count == 0 && _surfaceObservers.count == 0) {
+            [self _unregisterDescriptorCallbacksLocked];
+        }
+    }
 }
 
 #pragma mark Sending
