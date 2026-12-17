@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Handbuch - GestureHub</title>
-  <meta name="description" content="GestureHub 2.1 Handbuch. Anleitung für den einheitlichen Simulator-Hub, direkte 10-Finger-Steuerung, iPhone Duo 3D-Scharnier-Bühne, 0-%-CPU-Freeze und Snapshots, Vision OCR, Netzwerk-Mocking ohne Proxy, Remote-Web-Hub für Linux und Windows sowie MCP v2-Automatisierung.">
+  <meta name="description" content="GestureHub 2.2 Handbuch. Anleitung für den einheitlichen Simulator-Hub, direkte 10-Finger-Steuerung, realitätsnahe iPhone Duo 3D-Scharnier-Bühne, 0-%-CPU-Freeze und Snapshots, Vision OCR, Netzwerk-Mocking ohne Proxy, Remote-Web-Hub für Linux und Windows sowie MCP v2-Automatisierung.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -94,7 +94,7 @@
       <h1>GestureHub Handbuch</h1>
       <p class="lead">Schritt für Schritt von der Installation über den einheitlichen Simulator-Hub, Mehrfinger-Steuerung, iPhone Duo 3D-Scharnier-Bühne, 0-%-CPU-Freeze, Vision OCR und Netzwerk-Mocking bis zum Remote-Web-Hub für Linux und Windows sowie MCP v2-Automatisierung.</p>
       <ul class="hero-meta" aria-label="Grundlage dieses Handbuchs">
-        <li>Stand: GestureHub 2.1.0</li>
+        <li>Stand: GestureHub 2.2.0</li>
         <li>macOS 26 oder neuer · Apple Silicon</li>
         <li>Kostenlos · GPL-3.0</li>
       </ul>
@@ -134,7 +134,7 @@
         <h3 id="requirements">Voraussetzungen</h3>
         <dl class="defs">
           <dt>macOS</dt><dd>macOS 26 oder neuer, Mac mit Apple Silicon</dd>
-          <dt>Xcode</dt><dd>Xcode und Simulator-Runtimes müssen installiert sein. Getestet mit Xcode 27.2.</dd>
+          <dt>Xcode</dt><dd>Xcode und Simulator-Runtimes müssen installiert sein. Getestet mit Xcode 27.3.</dd>
           <dt>Zielgeräte</dt><dd>Simulatoren für iPhone, iPad, Apple Watch, Apple TV und Apple Vision Pro sowie physische iPhone, iPad und Apple Watch (CLI · MCP <code>physical</code>).</dd>
         </dl>
 
@@ -292,8 +292,8 @@
         </div>
         <p>Bei eingeblendetem Geräterahmen <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span> kannst du die Tasten an der Rahmenseite direkt anklicken. Ein Klick drückt Lautstärke-, Standby- oder Aktionstaste, Gedrückthalten löst langes Drücken aus. Um ein Bildschirmfoto in die Zwischenablage statt in eine Datei zu kopieren, wähle <span class="ui">Gerät › Bildschirmfoto kopieren</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>. Über die Aufnahmetaste im Steuer-Dock nimmst du den Simulatorbildschirm direkt als MP4-Video (HEVC) auf.</p>
 
-        <h3 id="reset-default">Auf Grundzustand zurücksetzen (⌘0)</h3>
-        <p>Wenn du das Gerät gedreht, die 3D-Ansicht gezoomt oder geschwenkt, das Scharnier gefaltet und Finger fixiert hast und sofort zum Ausgangszustand zurückkehren möchtest, klicke im schwebenden Steuer-Dock auf <span class="ui">Grundzustand</span> oder drücke <kbd class="kbd">⌘0</kbd> (<span class="ui">Gerät › Auf Grundzustand zurücksetzen</span>). Damit werden eingefrorene Simulatoren aufgeweckt, Hochformat wiederhergestellt, faltbare Geräte auf 180° geöffnet, 3D-Kameraperspektive und Zoom zurückgesetzt und fixierte Finger gelöst.</p>
+        <h3 id="reset-default">Auf Grundzustand zurücksetzen (⌘0) und 3D-Frontansicht (⌥⌘0)</h3>
+        <p>Wenn du das Gerät gedreht, das 3D-Gerätemodell gedreht, verschoben oder gezoomt, das Scharnier gefaltet und Finger fixiert hast und sofort zum Ausgangszustand zurückkehren möchtest, klicke in der oberen Symbolleiste, der unteren 3D-Steuerleiste oder im schwebenden Steuer-Dock auf <span class="ui">Grundzustand</span> oder drücke <kbd class="kbd">⌘0</kbd> (<span class="ui">Gerät › Auf Grundzustand zurücksetzen</span>). Damit werden eingefrorene Simulatoren aufgeweckt, Hochformat wiederhergestellt, faltbare Geräte auf 180° geöffnet, 3D-Kameradrehung, -Position und -Zoom zurückgesetzt und fixierte Finger gelöst. Um den aktuellen Scharnierwinkel beizubehalten und nur 3D-Ansicht und -Position mittig nach vorn auszurichten, klicke auf <span class="ui">Frontansicht</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> oder Doppelklick auf den freien Hintergrund)</span>.</p>
 
         <h3 id="device-tab">Inspektor-Tab „Gerät“ und Runtime-Werkzeuge</h3>
         <figure>
@@ -359,11 +359,12 @@
         </div>
         <p>Die Taste des aktuellen Zustands ist in der Akzentfarbe hervorgehoben. Dieselben Aktionen gibt es im Menü <span class="ui">Gerät › Klappen</span>. Es erscheint nur, wenn ein faltbares Gerät geöffnet ist.</p>
 
-        <h3 id="fold-3d-stage">3D-Scharnier-Bühne und Dual-Aufnahme</h3>
-        <p>Schaltest du den Geräterahmen oder auf der Scharnier-Karte im Inspektor <span class="ui">3D-Scharnier</span> ein, werden innerer und äußerer Retina-Framebuffer per 0,05 ms Zero-Copy live auf ein flexibles OLED-3D-Hardwaremodell mit 31 Bones projiziert.</p>
+        <h3 id="fold-3d-stage">3D-Scharnier-Bühne · Verschieben · Realistisches Multi-Touch</h3>
+        <p>Schaltest du in der Symbolleiste oder auf der Scharnier-Karte im Inspektor <span class="ui">3D-Scharnier</span> ein, werden innerer und äußerer Retina-Framebuffer per 0,05 ms Zero-Copy live auf ein flexibles OLED-3D-Hardwaremodell mit 31 Bones projiziert, während das ausgeschaltete gegenüberliegende Display wie echtes OLED-Glas abgedunkelt erscheint.</p>
         <ul>
-          <li><strong>Direkte Berührung auf dem 3D-Display und Kameradrehung</strong>: Klickst oder ziehst du auf dem aktiven Display des 3D-Modells, berechnet 3D-Raycasting exakte Berührungskoordinaten und leitet sie weiter. Ziehen im freien Bereich außerhalb des Displays oder <kbd class="kbd">⌥</kbd>-Ziehen dreht den Kameraorbit, Zwei-Finger-Pinch oder Scrollen auf dem Trackpad zoomt hinein und hinaus.</li>
-          <li><strong>Ansicht zurücksetzen und Grundzustand</strong>: <span class="ui">Ansicht zurücksetzen</span> in der unteren 3D-Leiste stellt nur Kamerawinkel und Zoom wieder her, während <span class="ui">Grundzustand</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> das Öffnen des Scharniers auf 180°, Hochformat und Kameraperspektive gemeinsam zurücksetzt.</li>
+          <li><strong>Realistische 3D-Displayberührung, Multi-Touch und physische Seitentasten</strong>: Echtzeit-3D-Raycasting mit Bone-Skinning trifft aus jedem Winkel exakt nur das eingeschaltete Display und verhindert Durchklicken durch die Rückseite. Hältst du über einem aktiven Display <kbd class="kbd">⌥</kbd>, werden sofort symmetrische gestrichelte Multi-Touch-Kreise für Pinch/Drehen sowie <kbd class="kbd">⌥⇧</kbd>-Parallelverschiebung auf das 3D-Display projiziert; Zwei-Finger-Scrollen scrollt Listen innerhalb der App, und Klicken oder langes Drücken auf die physischen <strong>Ein/Aus-, Lautstärke- und Kamerasteuerungs-Tasten</strong> an Seite und Oberkante des 3D-Modells löst die echten Hardwaretasten aus.</li>
+          <li><strong>3D-Geräteposition verschieben, Ansicht drehen und zoomen</strong>: In der unteren 3D-Steuerleiste wählst du zwischen den Modi <span class="ui">Berührung</span> · <span class="ui">Verschieben</span> · <span class="ui">Drehen</span>. Auch ohne Moduswechsel bewegst du das 3D-Gerät per <strong>Rechtsklick-Ziehen</strong>, <strong>Mittelklick-Ziehen</strong> oder <kbd class="kbd">⇧</kbd>-Ziehen/-Scrollen frei im Verhältnis 1:1, drehst es durch Ziehen oder Scrollen außerhalb des Displays um 360°, zoomst per Pinch außerhalb des Displays oder <kbd class="kbd">⌘</kbd>-Scrollen und verstellst mit <kbd class="kbd">⌥</kbd>-Scrollen den Scharnierwinkel.</li>
+          <li><strong>Frontansicht und Grundzustand</strong>: Sobald du das Gerät drehst oder verschiebst, wird <span class="ui">Frontansicht</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> · Doppelklick auf freien Hintergrund)</span> in der unteren Leiste hervorgehoben und führt das Modell unter Beibehaltung des Scharnierwinkels sanft mittig nach vorn zurück, während <span class="ui">Grundzustand</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> in oberer Symbolleiste und unterer Leiste das Öffnen auf 180°, Hochformat sowie 3D-Ansicht und -Position gemeinsam zurücksetzt.</li>
           <li><strong>Dual-Aufnahme</strong>: Speichert das äußere Cover-Display und das innere Hauptdisplay nebeneinander als ein einziges hochauflösendes Bild.</li>
         </ul>
 
@@ -501,7 +502,8 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Zwischen Mac-Tastatur und Bildschirmtastatur wechseln</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Nach links · Nach rechts drehen</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Zugeklappt · Halb aufgeklappt · Aufgeklappt (faltbare Geräte)</td></tr>
-              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Auf Grundzustand zurücksetzen (Drehung, Scharnier, 3D-Ansicht, fixierte Finger und Freeze zurücksetzen)</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘0</kbd></td><td class="wrap">Zur 3D-Frontansicht zurückkehren (behält Scharnierwinkel bei, auch per Doppelklick auf freien Hintergrund)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Auf Grundzustand zurücksetzen (Drehung, Scharnier, 3D-Ansicht und -Position, fixierte Finger und Freeze zurücksetzen)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Bildschirmfoto direkt speichern (Speicherort für Bildschirmfotos in macOS, standardmäßig Schreibtisch)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Bildschirmfoto speichern unter</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Bildschirmfoto kopieren</td></tr>
@@ -586,7 +588,7 @@
         </div>
 
         <h3 id="cli-turbo">Schnelle Runtime · Vision OCR · Netzwerk-Mocking ohne Proxy · Profiler · Snapshots</h3>
-        <p>GestureHub 2.1 enthält schnelle Runtime-Befehle für Simulator-Lebenszyklus, Leistungsanalyse und Netzwerkfehlertests.</p>
+        <p>GestureHub 2.2 enthält schnelle Runtime-Befehle für Simulator-Lebenszyklus, Leistungsanalyse und Netzwerkfehlertests.</p>
         <div class="terminal" role="group" aria-label="Beispiele für schnelle Runtime-Befehle">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="c"># Sofortiger 0-%-CPU-Freeze (&lt;10ms Aufwecken) sowie Live-Telemetrie und Benchmark</span>

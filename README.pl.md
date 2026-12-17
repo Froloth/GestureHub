@@ -48,7 +48,7 @@ GestureHub uogólnia tę samą ścieżkę wejścia, z której korzysta Xcode, zn
 | Serwer MCP dla agentów AI (drzewo AX, WebInspector, handoff) | - | - | **✓** |
 | Natychmiastowe zamrożenie 0% CPU (&lt;10 ms) · migawki APFS CoW · pamięć podręczna instalacji &lt;5 ms | - | - | **✓** |
 | Vision OCR w 0,26 s · mockowanie sieci `URLSession` bez proxy · profiler CPU | - | - | **✓** |
-| Scena 3D z zawiasem iPhone'a Duo · Przywróć domyślne (`⌘0`) · Podwójny zrzut | częściowo | - | **✓** |
+| Scena 3D z zawiasem iPhone'a Duo · Przesuwanie 1:1 · Widok z przodu (`⌥⌘0`) · Reset (`⌘0`) | częściowo | - | **✓** |
 | Zdalny Web Hub i MCP bez VM na Linuxie · Windowsie · w przeglądarce | - | - | **✓** |
 | Automatyzacja fizycznego iPhone'a · iPada · Apple Watcha | - | ✓ | **✓** (HID · XCTest) |
 | Wzrok, szczypnięcie i szczypnięcie oburącz na Vision Pro | ✓ | częściowo | **✓** |
@@ -78,7 +78,7 @@ Odczytuj drzewo dostępności symulatora ze zwięzłymi deltami, akcjami na elem
 Natychmiastowe zamrożenie przy 0% CPU (`freeze`), migawki APFS Copy-on-Write (`saved`), pamięć podręczna instalacji Mach-O `LC_UUID` `<5 ms` (`app-cache`), stuknięcie po tekście dzięki Vision OCR w 0,26 s (`ocr tap`), przechwytywanie ruchu i symulacja awarii `URLSession` bez proxy (`net`), profiler CPU Speedscope (`profile`), audyty dostępności HIG (`ax audit`), JUnit, eksport XCUITest i testy monkey z ziarnem (seed).
 
 ### 🥽 Składane 3D, Vision Pro, fizyczne i Web Hub
-Scena 3D iPhone'a Duo z 31-kostnym zawiasem (ekrany na żywo zero-copy 0,05 ms, podwójny zrzut, reset do domyślnych pod `⌘0`), przyciski iPhone'a/iPada, koronka i parowanie Watcha, pilot TV, wzrok/szczypnięcie na Vision Pro, fizyczne CoreDevice HID i szyfrowany runner XCTest, a także wbudowany Web Hub (`serve`) oraz `gesturectl-remote` dla Linuxa, Windowsa i przeglądarek.
+Scena 3D iPhone'a Duo z 31-kostnym zawiasem (ekrany na żywo zero-copy 0,05 ms, raycasting 3D z bone skinningiem, rzutowane okręgi multi-touch `⌥`/`⌥⇧`, fizyczne tytanowe przyciski 3D, przesuwanie pozycji urządzenia 1:1, `⌥⌘0` Widok z przodu i `⌘0` reset do domyślnych, podwójny zrzut), przyciski iPhone'a/iPada, koronka i parowanie Watcha, pilot TV, wzrok/szczypnięcie na Vision Pro, fizyczne CoreDevice HID i szyfrowany runner XCTest, a także wbudowany Web Hub (`serve`) oraz `gesturectl-remote` dla Linuxa, Windowsa i przeglądarek.
 
 ### 🤖 Gotowy dla agentów MCP v2 i budżety
 8 narzędzi domenowych MCP v2 multipleksowanych po akcji (schemat narzędzi mniejszy o 48%, ustrukturyzowany JSON + zwięzłe podsumowania, zrzuty JPEG 1x, `--legacy-tools` dla dotychczasowych 41 narzędzi), automatyczne budżety uruchamiania pod kątem RAM-u/dysku hosta, wykrywanie zewnętrznych narzędzi i kooperacyjne przekazanie (handoff).
@@ -104,7 +104,7 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. Mo
 Pierwszy raz z GestureHub? [Przewodnik użytkownika](https://froloth.github.io/GestureHub/pl/guide/) omawia bezpośrednie sterowanie, scenariusze oraz podłączanie `gesturectl` i MCP.
 
 > [!NOTE]
-> **Wymagania**: macOS 26 lub nowszy, Mac z Apple Silicon, Xcode ze środowiskami uruchomieniowymi symulatora (testowano na Xcode 27.2).
+> **Wymagania**: macOS 26 lub nowszy, Mac z Apple Silicon, Xcode ze środowiskami uruchomieniowymi symulatora (testowano na Xcode 27.3).
 > Aplikacja jest podpisana certyfikatem Developer ID i notaryzowana przez Apple. Korzysta bezpośrednio z frameworków symulatora w Xcode, dlatego jest dystrybuowana tutaj, a nie przez App Store.
 > Aplikacja jest dostępna w 16 językach i używa języka ustawionego na Macu. Język możesz też wybrać w Ustawienia > Ogólne.
 
@@ -125,7 +125,8 @@ Używaj myszy lub gładzika na ekranie pośrodku, a ruch trafi do symulatora jak
 | Prawy klik | Przypięcie palca, stuknięcie lub długie naciśnięcie, ustawienie punktu początkowego gestu, kopiowanie współrzędnych |
 | Klawiatura | Kliknij ekran i pisz, aby wysyłać klawisze do urządzenia (także wprowadzanie po koreańsku) |
 | Esc | Usuwa wszystkie przypięte palce |
-| **⌘0** | Przywraca domyślny obrót, zawias, przybliżenie kamery 3D, przypięte palce i stan zamrożenia |
+| **Przeciągnięcie prawym · ⇧ przewijanie** *(3D Duo)* | Przesuwa pozycję modelu 3D urządzenia w skali 1:1 (albo wybierz tryb **Przesuwanie** na dolnym pasku 3D) |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** przywraca obrócony/przesunięty widok 3D na środek z przodu; **⌘0** przywraca domyślny obrót, zawias (180°), widok i pozycję 3D, przypięte palce i stan zamrożenia |
 
 **Vision Pro**: kliknięcie to spojrzenie i szczypnięcie, ⌥ przeciągnięcie to szczypnięcie oburącz, ⌘ przeciągnięcie obraca punkt widzenia po orbicie, ⌘⌥ przeciągnięcie przesuwa punkt widzenia, a przewijanie obraca koronkę Digital Crown.
 

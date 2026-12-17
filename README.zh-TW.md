@@ -48,7 +48,7 @@ GestureHub 將 Xcode 所用的同一條輸入路徑通用化，拿掉手指數�
 | 給 AI 代理使用的 MCP 伺服器（AX 樹、WebInspector、交接） | - | - | **✓** |
 | 0% CPU 瞬間凍結（&lt;10 ms） · APFS 寫入時複製快照 · &lt;5 ms 安裝快取 | - | - | **✓** |
 | 0.26 秒 Vision OCR · 免代理 `URLSession` 網路模擬 · CPU 效能分析器 | - | - | **✓** |
-| iPhone Duo 3D 轉軸舞台 · 重置為預設值（`⌘0`） · 雙螢幕同步擷取 | 部分支援 | - | **✓** |
+| iPhone Duo 3D 轉軸舞台 · 1:1 位置移動 · 回到正面（`⌥⌘0`） · 重置為預設值（`⌘0`） | 部分支援 | - | **✓** |
 | 免虛擬機的 Linux · Windows · 瀏覽器遠端 Web Hub &amp; MCP | - | - | **✓** |
 | 實體 iPhone · iPad · Apple Watch 自動化 | - | ✓ | **✓**（HID · XCTest） |
 | Vision Pro 凝視、捏合、雙手捏合 | ✓ | 部分支援 | **✓** |
@@ -78,7 +78,7 @@ GestureHub 將 Xcode 所用的同一條輸入路徑通用化，拿掉手指數�
 0% CPU 瞬間凍結（`freeze`）、APFS Copy-on-Write 快照（`saved`）、`<5 ms` Mach-O `LC_UUID` 安裝快取（`app-cache`）、0.26 秒 Vision OCR 依文字點擊（`ocr tap`）、免代理 `URLSession` 網路擷取與錯誤模擬（`net`）、Speedscope CPU 效能分析器（`profile`）、HIG 輔助使用自動稽核（`ax audit`）、JUnit、XCUITest 匯出與指定種子的 monkey 測試。
 
 ### 🥽 3D 摺疊機、Vision Pro、實體裝置與 Web Hub
-31 骨骼 iPhone Duo 3D 轉軸舞台（0.05 ms 零拷貝即時畫面、雙螢幕同步擷取、`⌘0` 重置為預設值）、iPhone/iPad 按鈕、Watch 錶冠與配對、TV 遙控器、Vision Pro 凝視與捏合、實體裝置 CoreDevice HID 與加密 XCTest 執行器，以及內建 Web Hub（`serve`）和支援 Linux、Windows 與瀏覽器的 `gesturectl-remote`。
+31 骨骼 iPhone Duo 3D 轉軸舞台（0.05 ms 零拷貝即時畫面、骨骼蒙皮 3D 光線投射、`⌥`/`⌥⇧` 多點觸控手指圓圈投射、3D 實體鈦金屬按鈕、1:1 裝置位置移動、`⌥⌘0` 回到正面與 `⌘0` 重置為預設值、雙螢幕同步擷取）、iPhone/iPad 按鈕、Watch 錶冠與配對、TV 遙控器、Vision Pro 凝視與捏合、實體裝置 CoreDevice HID 與加密 XCTest 執行器，以及內建 Web Hub（`serve`）和支援 Linux、Windows 與瀏覽器的 `gesturectl-remote`。
 
 ### 🤖 專為代理打造的 MCP v2 與預算管理
 8 個多工動作的 MCP v2 領域工具（工具 Schema 縮減 48%、結構化 JSON 與精簡摘要、1x JPEG 截圖，以及 `--legacy-tools` 相容原有 41 個工具）、自動主機 RAM 與磁碟開機預算、外部工具偵測，以及禮貌性的代理交接機制。
@@ -104,7 +104,7 @@ Dracula、Nord、Tokyo Night、Catppuccin、Gruvbox、Solarized、One Dark、Git
 第一次使用 GestureHub？[使用指南](https://froloth.github.io/GestureHub/zh-hant/guide/)會一步步介紹直接控制、情境腳本，以及如何連接 `gesturectl` 和 MCP。
 
 > [!NOTE]
-> **系統需求**：macOS 26 或以上版本、搭載 Apple 晶片的 Mac、含模擬器執行環境的 Xcode（已在 Xcode 27.2 測試）。
+> **系統需求**：macOS 26 或以上版本、搭載 Apple 晶片的 Mac、含模擬器執行環境的 Xcode（已在 Xcode 27.3 測試）。
 > App 以 Developer ID 簽署並經過 Apple 公證。由於直接使用 Xcode 的模擬器框架，因此在這裡發佈，而不是透過 App Store。
 > App 支援 16 種語言，並跟隨 Mac 的語言設定。你也可以在「設定 > 一般」中選擇語言。
 
@@ -125,7 +125,8 @@ Dracula、Nord、Tokyo Night、Catppuccin、Gruvbox、Solarized、One Dark、Git
 | 按右鍵 | 固定手指、點一下或長按、設定手勢起點、拷貝座標 |
 | 鍵盤 | 先點一下螢幕，再打字即可把按鍵送到裝置（支援韓文輸入） |
 | Esc | 清除所有固定的手指 |
-| **⌘0** | 將旋轉、轉軸角度、3D 鏡頭縮放、固定手指與凍結狀態重置為預設值 |
+| **右鍵拖移 · ⇧ 捲動** *（3D Duo）* | 以 1:1 自由移動 3D 裝置模型位置（或在底部 3D 列切換至 **位置移動** 模式直接拖移／捲動） |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** 在維持目前轉軸角度下將旋轉／移動後的 3D 視角回到正面中央；**⌘0** 將旋轉、轉軸（180°）、3D 視角與位置、固定手指及凍結狀態一併重置為預設值 |
 
 **Vision Pro**：點一下即凝視並捏合，⌥ 拖移為雙手捏合，⌘ 拖移環繞視角，⌘⌥ 拖移移動視角，捲動則轉動 Digital Crown。
 

@@ -48,7 +48,7 @@ GestureHub generaliza la misma vía de entrada que usa Xcode, elimina el límite
 | Servidor MCP para agentes de IA (árbol AX, WebInspector, relevo) | - | - | **✓** |
 | Congelación instantánea con 0 % de CPU (&lt;10 ms) · instantáneas APFS CoW · caché de instalación &lt;5 ms | - | - | **✓** |
 | OCR con Vision en 0,26 s · simulación de red `URLSession` sin proxy · perfilador de CPU | - | - | **✓** |
-| Escenario 3D con bisagra del iPhone Duo · Restablecer valores predeterminados (`⌘0`) · Captura dual | en parte | - | **✓** |
+| Escenario 3D con bisagra del iPhone Duo · Mover 1:1 · Vista frontal (`⌥⌘0`) · Restablecer (`⌘0`) | en parte | - | **✓** |
 | Web Hub y MCP remotos sin VM en Linux · Windows · navegador | - | - | **✓** |
 | Automatización en iPhone · iPad · Apple Watch físicos | - | ✓ | **✓** (HID · XCTest) |
 | Mirada, pellizco y pellizco a dos manos en Vision Pro | ✓ | en parte | **✓** |
@@ -78,7 +78,7 @@ Lee el árbol de accesibilidad del simulador con deltas compactos, acciones sobr
 Congelación instantánea con 0 % de CPU (`freeze`), instantáneas APFS Copy-on-Write (`saved`), caché de instalación Mach-O `LC_UUID` `<5 ms` (`app-cache`), toque por texto mediante OCR con Vision en 0,26 s (`ocr tap`), captura de red `URLSession` y simulación de fallos sin proxy (`net`), perfilador de CPU Speedscope (`profile`), auditorías de accesibilidad HIG (`ax audit`), JUnit, exportación a XCUITest y monkey tests con semilla.
 
 ### 🥽 Plegable 3D, Vision Pro, dispositivos físicos y Web Hub
-Escenario 3D con bisagra de 31 huesos para el iPhone Duo (pantallas en vivo sin copia en 0,05 ms, Captura dual, `⌘0` Restablecer valores predeterminados), botones de iPhone/iPad, corona y enlace del Watch, mando del TV, mirada y pellizco en Vision Pro, control físico mediante CoreDevice HID y runner XCTest cifrado, además de un Web Hub integrado (`serve`) y `gesturectl-remote` para Linux, Windows y navegadores.
+Escenario 3D con bisagra de 31 huesos para el iPhone Duo (pantallas en vivo sin copia en 0,05 ms, raycast 3D con skinning óseo, círculos multitáctiles `⌥`/`⌥⇧` proyectados, botones físicos 3D de titanio, movimiento 1:1 del dispositivo, `⌥⌘0` Vista frontal y `⌘0` Restablecer valores predeterminados, Captura dual), botones de iPhone/iPad, corona y enlace del Watch, mando del TV, mirada y pellizco en Vision Pro, control físico mediante CoreDevice HID y runner XCTest cifrado, además de un Web Hub integrado (`serve`) y `gesturectl-remote` para Linux, Windows y navegadores.
 
 ### 🤖 MCP v2 listo para agentes y presupuestos
 8 herramientas de dominio MCP v2 multiplexadas por acción (esquema de herramientas un 48 % menor, JSON estructurado + resúmenes compactos, capturas JPEG 1x, `--legacy-tools` para las 41 herramientas originales), presupuestos automáticos de arranque de RAM y disco del host, detección de herramientas externas y relevo cortés entre agentes.
@@ -104,7 +104,7 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. Un
 ¿Es tu primera vez con GestureHub? La [guía de uso](https://froloth.github.io/GestureHub/es/guide/) explica el control directo, los escenarios y cómo conectar `gesturectl` y MCP.
 
 > [!NOTE]
-> **Requisitos**: macOS 26 o posterior, un Mac con Apple Silicon, Xcode con runtimes de simulador (probado con Xcode 27.2).
+> **Requisitos**: macOS 26 o posterior, un Mac con Apple Silicon, Xcode con runtimes de simulador (probado con Xcode 27.3).
 > La app está firmada con un Developer ID y notarizada por Apple. Usa directamente los frameworks de simulador de Xcode, por eso se distribuye aquí y no en la App Store.
 > La app está disponible en 16 idiomas y sigue el idioma de tu Mac. También puedes elegirlo en Ajustes > General.
 
@@ -125,7 +125,8 @@ Usa el ratón o el trackpad sobre la pantalla central y el movimiento llega al s
 | Clic derecho | Fijar un dedo, tocar o mantener pulsado, definir el punto de inicio de un gesto, copiar coordenadas |
 | Teclado | Haz clic en la pantalla y escribe para enviar teclas al dispositivo (incluida la entrada en coreano) |
 | Esc | Quita todos los dedos fijados |
-| **⌘0** | Restablece la rotación, la bisagra, el zoom de la cámara 3D, los dedos fijados y el estado congelado a sus valores predeterminados |
+| **Arrastrar con clic derecho · ⇧ desplazamiento** *(3D Duo)* | Mueve la posición del modelo 3D a escala 1:1 (o selecciona el modo **Mover** en la barra 3D inferior) |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** devuelve la vista 3D girada/movida al centro frontal manteniendo la bisagra; **⌘0** restablece rotación, bisagra (180°), vista y posición 3D, dedos fijados y estado congelado a sus valores predeterminados |
 
 **Vision Pro**: el clic mira y pellizca, ⌥-arrastrar es un pellizco a dos manos, ⌘-arrastrar orbita el punto de vista, ⌘⌥-arrastrar desplaza el punto de vista y el desplazamiento gira la Digital Crown.
 

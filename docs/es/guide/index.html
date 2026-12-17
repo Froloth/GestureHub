@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guía de uso - GestureHub</title>
-  <meta name="description" content="Guía de uso de GestureHub 2.1. Recorre el hub unificado de simuladores, el control directo de 10 dedos, el escenario 3D de bisagra para iPhone Duo, la congelación al 0 % de CPU e instantáneas, Vision OCR, la simulación de red sin proxy, el Web Hub remoto para Linux y Windows y la automatización MCP v2.">
+  <meta name="description" content="Guía de uso de GestureHub 2.2. Recorre el hub unificado de simuladores, el control directo de 10 dedos, el escenario 3D de bisagra realista para iPhone Duo, la congelación al 0 % de CPU e instantáneas, Vision OCR, la simulación de red sin proxy, el Web Hub remoto para Linux y Windows y la automatización MCP v2.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -94,7 +94,7 @@
       <h1>Guía de uso de GestureHub</h1>
       <p class="lead">Paso a paso desde la instalación hasta el hub unificado de simuladores, gestos con varios dedos, escenario 3D de bisagra para iPhone Duo, congelación al 0 % de CPU, Vision OCR y simulación de red, Web Hub remoto en Linux y Windows y automatización MCP v2.</p>
       <ul class="hero-meta" aria-label="Versión de referencia de esta guía">
-        <li>Basado en GestureHub 2.1.0</li>
+        <li>Basado en GestureHub 2.2.0</li>
         <li>macOS 26 o posterior · Apple Silicon</li>
         <li>Gratis · GPL-3.0</li>
       </ul>
@@ -134,7 +134,7 @@
         <h3 id="requirements">Requisitos</h3>
         <dl class="defs">
           <dt>macOS</dt><dd>macOS 26 o posterior, Mac con Apple Silicon</dd>
-          <dt>Xcode</dt><dd>Necesitas Xcode y los runtimes del simulador instalados. Verificado con Xcode 27.2.</dd>
+          <dt>Xcode</dt><dd>Necesitas Xcode y los runtimes del simulador instalados. Verificado con Xcode 27.3.</dd>
           <dt>Dispositivos compatibles</dt><dd>Simuladores de iPhone, iPad, Apple Watch, Apple TV y Apple Vision Pro, además de iPhone, iPad y Apple Watch reales (mediante CLI y MCP <code>physical</code>).</dd>
         </dl>
 
@@ -292,8 +292,8 @@
         </div>
         <p>Si activas el marco del dispositivo <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, puedes hacer clic directamente en los botones laterales del marco: un clic pulsa volumen, encendido o acción, y mantenerlo equivale a una pulsación larga. Para copiar la captura al portapapeles en lugar de guardarla en archivo, elige <span class="ui">Dispositivo › Copiar captura de pantalla</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>. El botón de grabación del dock graba la pantalla del simulador directamente en vídeo MP4 (HEVC).</p>
 
-        <h3 id="reset-default">Restablecer al estado predeterminado (⌘0)</h3>
-        <p>Cuando hayas girado el dispositivo, ampliado o rotado la cámara 3D, plegado la bisagra y fijado dedos, pulsa el botón <span class="ui">Estado predeterminado</span> del dock flotante o <kbd class="kbd">⌘0</kbd> (<span class="ui">Dispositivo › Restablecer al estado predeterminado</span>) para volver al estado inicial al instante. Despierta un simulador congelado, vuelve a vertical, despliega el plegable a 180°, reinicia la vista y zoom 3D y suelta los dedos fijados de una sola vez.</p>
+        <h3 id="reset-default">Restablecer al estado predeterminado (⌘0) y Vista frontal 3D (⌥⌘0)</h3>
+        <p>Cuando hayas girado el dispositivo, rotado, movido o ampliado el modelo 3D, plegado la bisagra y fijado dedos, pulsa el botón <span class="ui">Estado predeterminado</span> en la barra superior, la barra de control 3D inferior o el dock flotante, o pulsa <kbd class="kbd">⌘0</kbd> (<span class="ui">Dispositivo › Restablecer al estado predeterminado</span>) para volver al estado inicial al instante. Despierta un simulador congelado, vuelve a vertical, despliega el plegable a 180°, reinicia la rotación, posición y zoom de la cámara 3D y suelta los dedos fijados de una sola vez. Para mantener el ángulo actual de la bisagra y devolver solo la vista y la posición 3D al centro frontal, pulsa <span class="ui">Vista frontal</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> o doble clic en el fondo vacío)</span>.</p>
 
         <h3 id="device-tab">Pestaña Dispositivo del inspector y herramientas de runtime</h3>
         <figure>
@@ -359,11 +359,12 @@
         </div>
         <p>El botón del estado actual aparece resaltado. Las mismas acciones están en el menú <span class="ui">Dispositivo › Plegado</span>, que solo aparece con un dispositivo plegable abierto.</p>
 
-        <h3 id="fold-3d-stage">Escenario 3D de bisagra y captura dual</h3>
-        <p>Al activar el marco del dispositivo o <span class="ui">Bisagra 3D</span> en la tarjeta Bisagra del inspector, los framebuffers Retina interior y exterior se proyectan en tiempo real en 0,05 ms sin copia sobre un modelo 3D de hardware OLED flexible articulado con 31 huesos.</p>
+        <h3 id="fold-3d-stage">Escenario 3D de bisagra · Mover posición · Multitáctil realista</h3>
+        <p>Al activar <span class="ui">Bisagra 3D</span> en la barra de herramientas o en la tarjeta Bisagra del inspector, los framebuffers Retina interior y exterior se proyectan en tiempo real en 0,05 ms sin copia sobre un modelo 3D de hardware OLED flexible articulado con 31 huesos, mientras la pantalla opuesta apagada se muestra oscura como el cristal OLED real.</p>
         <ul>
-          <li><strong>Toque directo en pantalla 3D y giro de cámara</strong>: al hacer clic o arrastrar sobre la pantalla encendida del modelo 3D, un raycast 3D calcula y envía las coordenadas táctiles exactas. Arrastra fuera de la pantalla o mantén <kbd class="kbd">⌥</kbd> al arrastrar para orbitar la cámara, y pellizca con dos dedos o desplázate en el trackpad para acercar o alejar.</li>
-          <li><strong>Reiniciar vista y Estado predeterminado</strong>: en la barra 3D inferior, <span class="ui">Reiniciar vista</span> devuelve solo el ángulo y zoom de la cámara, mientras que <span class="ui">Estado predeterminado</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> restablece a la vez la apertura a 180°, la orientación vertical y la cámara.</li>
+          <li><strong>Toque 3D realista, multitáctil y botones laterales físicos</strong>: el raycast 3D con skinning óseo en tiempo real toca con precisión solo la pantalla encendida desde cualquier ángulo e impide atravesar la parte trasera. Al mantener <kbd class="kbd">⌥</kbd> sobre una pantalla activa se proyectan al instante círculos multitáctiles simétricos punteados en la pantalla 3D para pellizcar/girar y trasladar en paralelo con <kbd class="kbd">⌥⇧</kbd>; el desplazamiento con dos dedos desplaza listas dentro de la app, y hacer clic o mantener pulsados los botones físicos de <strong>encendido, volumen y Control de Cámara</strong> en los cantos del modelo 3D acciona los botones de hardware reales.</li>
+          <li><strong>Mover posición del dispositivo 3D, girar vista y zoom</strong>: en la barra de control 3D inferior puedes elegir los modos <span class="ui">Táctil</span> · <span class="ui">Mover</span> · <span class="ui">Rotación</span>. Incluso sin cambiar de modo, usa <strong>arrastrar con clic derecho</strong>, <strong>arrastrar con la rueda</strong> o <kbd class="kbd">⇧</kbd> al arrastrar/desplazar para mover libremente la posición 3D a escala 1:1, arrastra o desplázate fuera de la pantalla para girar 360°, pellizca fuera de la pantalla o desplázate con <kbd class="kbd">⌘</kbd> para hacer zoom y desplázate con <kbd class="kbd">⌥</kbd> para ajustar el ángulo de la bisagra.</li>
+          <li><strong>Vista frontal y Estado predeterminado</strong>: al girar o mover el dispositivo, el botón <span class="ui">Vista frontal</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> · doble clic en el fondo vacío)</span> se resalta en la barra inferior para devolverlo suavemente al centro frontal manteniendo el ángulo actual de la bisagra, mientras que <span class="ui">Estado predeterminado</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> en la barra superior e inferior restablece a la vez la apertura a 180°, la orientación vertical y la vista y posición 3D.</li>
           <li><strong>Captura dual</strong>: guarda la pantalla exterior de cubierta y la pantalla principal interior juntas, una al lado de la otra, en una sola imagen de alta resolución.</li>
         </ul>
 
@@ -501,7 +502,8 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Alternar entre teclado del Mac y teclado en pantalla</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Girar a la izquierda · a la derecha</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Cerrado · medio abierto · abierto (plegables)</td></tr>
-              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Restablecer al estado predeterminado (rotación, bisagra, vista 3D, dedos fijados y congelación)</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘0</kbd></td><td class="wrap">Volver a la vista frontal 3D (mantiene el ángulo de la bisagra, o doble clic en el fondo vacío)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Restablecer al estado predeterminado (rotación, bisagra, vista y posición 3D, dedos fijados y congelación)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Guardar captura de pantalla directamente (en la ubicación de capturas de macOS, por omisión el Escritorio)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Guardar captura de pantalla como</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Copiar captura de pantalla</td></tr>
@@ -586,7 +588,7 @@
         </div>
 
         <h3 id="cli-turbo">Runtime de alta velocidad · Vision OCR · Mock de red sin proxy · Perfilador · Instantáneas</h3>
-        <p>GestureHub 2.1 incorpora comandos de runtime de alta velocidad para el ciclo de vida del simulador, el análisis de rendimiento y las pruebas de fallos de red.</p>
+        <p>GestureHub 2.2 incorpora comandos de runtime de alta velocidad para el ciclo de vida del simulador, el análisis de rendimiento y las pruebas de fallos de red.</p>
         <div class="terminal" role="group" aria-label="Ejemplos de comandos de runtime de alta velocidad">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="c"># Congelación instantánea al 0 % de CPU (despertar &lt;10 ms), telemetría y benchmark</span>

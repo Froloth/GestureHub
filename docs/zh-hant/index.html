@@ -20,7 +20,7 @@
   <meta name="twitter:title" content="GestureHub - Xcode 模擬器多點觸控與手勢操控 App (iOS Simulator multi-touch)">
   <meta name="twitter:description" content="Xcode 模擬器的多點觸控操控與測試自動化 App。免費、開放原始碼。">
   <meta name="twitter:image" content="https://froloth.github.io/GestureHub/assets/og.jpg">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "GestureHub", "alternateName": ["GestureHub for Xcode Simulator", "gesturectl", "gesturectl-remote"], "url": "https://froloth.github.io/GestureHub/zh-hant/", "image": "https://froloth.github.io/GestureHub/assets/og.jpg", "screenshot": "https://froloth.github.io/GestureHub/assets/og.jpg", "description": "免費的 macOS App，為 Xcode iOS 模擬器提供真正的多點觸控（最多 10 指）、整合模擬器中樞、0% CPU 即時凍結、iPhone Duo 3D 鉸鏈舞台、0.26 秒 Vision OCR、免代理網路模擬、輔助使用（AX）稽核、Web 檢閱器、實體裝置控制，以及 Linux 與 Windows 遠端 Web 中樞和 MCP v2 自動化。", "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS 26 或以上版本（Apple Silicon）", "softwareVersion": "2.1.0", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "downloadUrl": "https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg", "codeRepository": "https://github.com/Froloth/GestureHub", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "inLanguage": "zh-Hant", "author": {"@type": "Organization", "name": "Froloth", "url": "https://github.com/Froloth"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "GestureHub", "alternateName": ["GestureHub for Xcode Simulator", "gesturectl", "gesturectl-remote"], "url": "https://froloth.github.io/GestureHub/zh-hant/", "image": "https://froloth.github.io/GestureHub/assets/og.jpg", "screenshot": "https://froloth.github.io/GestureHub/assets/og.jpg", "description": "免費的 macOS App，為 Xcode iOS 模擬器提供真正的多點觸控（最多 10 指）、整合模擬器中樞、0% CPU 即時凍結、iPhone Duo 3D 鉸鏈舞台、0.26 秒 Vision OCR、免代理網路模擬、輔助使用（AX）稽核、Web 檢閱器、實體裝置控制，以及 Linux 與 Windows 遠端 Web 中樞和 MCP v2 自動化。", "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS 26 或以上版本（Apple Silicon）", "softwareVersion": "2.2.0", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "downloadUrl": "https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg", "codeRepository": "https://github.com/Froloth/GestureHub", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "inLanguage": "zh-Hant", "author": {"@type": "Organization", "name": "Froloth", "url": "https://github.com/Froloth"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "真的免費嗎？", "acceptedAnswer": {"@type": "Answer", "text": "是的。所有功能皆免費、沒有任何限制，原始碼以 GPL-3.0 授權公開於 GitHub。可嵌入 App 中的 SensorReplay SDK 採用獨立的 MIT 授權。"}}, {"@type": "Question", "name": "為什麼不在 App Store 上架？", "acceptedAnswer": {"@type": "Answer", "text": "GestureHub 直接呼叫 Xcode 的模擬器框架來傳送觸控。這種做法不符合 App Store 審查準則，因此改由網站發佈。App 以 Developer ID 簽署並經過 Apple 公證，下載後即可直接打開。"}}, {"@type": "Question", "name": "能用在實體 iPhone 上嗎？", "acceptedAnswer": {"@type": "Answer", "text": "是的。透過 gesturectl physical 與 MCP 的 physical 工具，支援實體 iPhone、iPad、Apple Watch 的截圖、CoreDevice HID 輸入與加密 XCTest 執行器控制。需要依工作階段明確允許 UUID，且裝置須處於解鎖狀態。"}}, {"@type": "Question", "name": "在 Linux、Windows 或網頁瀏覽器上也能使用嗎？", "acceptedAnswer": {"@type": "Answer", "text": "可以。在 Mac 上執行 gesturectl serve 或在檢閱器中開啟 Web 中樞，無需虛擬機，即可在任何桌面與平板瀏覽器以及 Linux、Windows 的 gesturectl-remote 指令碼中直接使用即時畫面串流、多點觸控、鉸鏈、OCR、網路模擬與遠端 MCP（/api/mcp）。"}}, {"@type": "Question", "name": "更新 Xcode 後會不會無法使用？", "acceptedAnswer": {"@type": "Answer", "text": "由於使用了非公開框架，Xcode 大幅變動時可能會受到影響。GestureHub 會在執行時尋找所需功能，找不到時會告訴你哪些功能無法使用。如果遇到問題，請在 GitHub 提出 issue。"}}, {"@type": "Question", "name": "和 XCUITest 有什麼不同？", "acceptedAnswer": {"@type": "Answer", "text": "XCUITest 的座標手勢最多只到雙指捏合與旋轉。GestureHub 沒有手指數量限制，也能傳送系統邊緣手勢。製作好的情境可輸出為 XCUITest 程式碼，兩者可以搭配使用。"}}, {"@type": "Question", "name": "可以交給 AI 代理程式操作嗎？", "acceptedAnswer": {"@type": "Answer", "text": "是的。透過 gesturectl mcp 啟動高 Token 效率的 MCP v2 伺服器（8 個領域工具，搭配 --legacy-tools 可相容舊版 41 個工具），代理程式就能租用裝置並安全地執行手勢、AX 樹、Web 檢閱器、日誌與實體裝置控制。主機資源預算、外部工具偵測、受保護裝置與協作交接機制可防止衝突。"}}]}</script>
   <link rel="icon" href="../assets/icon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="../assets/icon-256.png">
@@ -96,7 +96,7 @@
     <!-- 첫 화면 -->
     <section class="hero">
       <a class="pill" href="https://github.com/Froloth/GestureHub/releases/latest">
-        <span class="dot"></span> v2.1 · 免費 · 開放原始碼（GPL-3.0） · Apple Silicon<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M6 3l5 5-5 5-1-1 4-4-4-4z"/></svg>
+        <span class="dot"></span> v2.2 · 免費 · 開放原始碼（GPL-3.0） · Apple Silicon<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M6 3l5 5-5 5-1-1 4-4-4-4z"/></svg>
       </a>
       <h1>操控模擬器，<br><span class="gradient">就像用手指一樣。</span></h1>
       <p class="lead">為 Xcode 模擬器帶來<strong>真正的多點觸控</strong>，並透過<strong>整合模擬器中樞</strong>管理所有裝置。將 10 指手勢、iPhone Duo 3D 鉸鏈舞台、0% CPU 即時凍結、0.26 秒 Vision OCR、免代理網路模擬，以及瀏覽器與 Linux/Windows 遠端 CLI、MCP v2 自動化匯聚於一處。</p>
@@ -169,7 +169,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </div>
           <h3>iPhone Duo 3D 鉸鏈舞台</h3>
-          <p>在 31 骨骼可撓式 OLED 3D 模型上將鉸鏈從 0° 摺疊與展開至 180°，並以 0.05ms 零複製即時操控內外 Retina 畫面。支援觸控式軌跡板縮放、雙螢幕同步截圖，以及一鍵返回<strong>預設狀態</strong>（⌘0）。</p>
+          <p>在 31 骨骼可撓式 OLED 3D 模型上將鉸鏈從 0° 摺疊與展開至 180°，並以 0.05ms 零複製即時操控內外 Retina 畫面。透過骨骼蒙皮 3D 光線投射，支援 <code>⌥</code> 與 <code>⌥⇧</code> 多點觸控手指圓圈、App 內捲動、3D 實體側邊按鈕、1:1 <strong>位置移動</strong>、<strong>回到正面</strong>（⌥⌘0）以及<strong>預設狀態</strong>（⌘0）。</p>
         </article>
 
         <article class="card reveal">
@@ -272,7 +272,7 @@
           <li><span class="keys"><span class="kbd">⌥</span><span class="kbd">⇧</span><span class="kbd wide">拖移</span></span><span>多根手指平行移動</span></li>
           <li><span class="keys"><span class="kbd wide">邊緣</span></span><span>主畫面指示條、通知中心等系統手勢</span></li>
           <li><span class="keys"><span class="kbd wide">觸控式軌跡板</span></span><span>捏合與旋轉為雙指，捲動則轉為拖移</span></li>
-          <li><span class="keys"><span class="kbd">⌘</span><span class="kbd">0</span></span><span>將旋轉、鉸鏈、3D 縮放與固定手指立即還原至預設狀態</span></li>
+          <li><span class="keys"><span class="kbd">⌥</span><span class="kbd">⌘</span><span class="kbd">0</span> · <span class="kbd">⌘</span><span class="kbd">0</span></span><span>回到 3D 正面視角（⌥⌘0） · 將旋轉、鉸鏈、3D 位置與固定手指還原至預設狀態（⌘0）</span></li>
         </ul>
       </div>
       <figure class="split-shot reveal">

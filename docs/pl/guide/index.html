@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Instrukcja - GestureHub</title>
-  <meta name="description" content="Instrukcja GestureHub 2.1. Omawia zunifikowany hub symulatorów, bezpośrednie sterowanie 10 palcami, scenę zawiasu 3D iPhone’a Duo, zamrażanie do 0% CPU i migawki, Vision OCR, mockowanie sieci bez proxy, zdalny Web Hub dla Linuksa i Windowsa oraz automatyzację MCP v2.">
+  <meta name="description" content="Instrukcja GestureHub 2.2. Omawia zunifikowany hub symulatorów, bezpośrednie sterowanie 10 palcami, realistyczną scenę zawiasu 3D iPhone’a Duo, zamrażanie do 0% CPU i migawki, Vision OCR, mockowanie sieci bez proxy, zdalny Web Hub dla Linuksa i Windowsa oraz automatyzację MCP v2.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -94,7 +94,7 @@
       <h1>Instrukcja GestureHub</h1>
       <p class="lead">Krok po kroku: od instalacji, przez zunifikowany hub symulatorów, sterowanie wieloma palcami, scenę zawiasu 3D iPhone’a Duo, zamrażanie do 0% CPU oraz Vision OCR i mockowanie sieci, aż po zdalny Web Hub dla Linuksa i Windowsa i automatyzację MCP v2.</p>
       <ul class="hero-meta" aria-label="Wersja, której dotyczy instrukcja">
-        <li>Dla GestureHub 2.1.0</li>
+        <li>Dla GestureHub 2.2.0</li>
         <li>macOS 26 lub nowszy · Apple Silicon</li>
         <li>Za darmo · GPL-3.0</li>
       </ul>
@@ -134,7 +134,7 @@
         <h3 id="requirements">Wymagania</h3>
         <dl class="defs">
           <dt>macOS</dt><dd>macOS 26 lub nowszy, Mac z Apple Silicon</dd>
-          <dt>Xcode</dt><dd>Wymaga zainstalowanego Xcode i runtime’ów symulatora. Sprawdzono z Xcode 27.2.</dd>
+          <dt>Xcode</dt><dd>Wymaga zainstalowanego Xcode i runtime’ów symulatora. Sprawdzono z Xcode 27.3.</dd>
           <dt>Urządzenia</dt><dd>Symulatory iPhone, iPad, Apple Watch, Apple TV i Apple Vision Pro oraz fizyczne iPhone, iPad i Apple Watch (CLI i MCP <code>physical</code>).</dd>
         </dl>
 
@@ -292,8 +292,8 @@
         </div>
         <p>Gdy ramka urządzenia jest włączona <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, możesz klikać bezpośrednio przyciski na boku ramki. Kliknięcie naciska przycisk głośności, zasilania lub czynności, a przytrzymanie odpowiada długiemu naciśnięciu. Aby skopiować zrzut ekranu do schowka zamiast zapisywać plik, wybierz <span class="ui">Urządzenie › Kopiuj zrzut ekranu</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>. Przycisk nagrywania w doku od razu rejestruje ekran symulatora jako wideo MP4 (HEVC).</p>
 
-        <h3 id="reset-default">Przywróć stan domyślny (⌘0)</h3>
-        <p>Gdy obrócisz urządzenie, przybliżysz lub obrócisz widok 3D, złożysz zawias i przypniesz palce, a chcesz błyskawicznie wrócić do punktu wyjścia, naciśnij przycisk <span class="ui">Stan domyślny</span> w pływającym doku lub skrót <kbd class="kbd">⌘0</kbd> (<span class="ui">Urządzenie › Przywróć stan domyślny</span>). Jednocześnie wybudza zamrożony symulator, przywraca orientację pionową, rozkłada urządzenie składane do 180°, resetuje kamerę i zoom 3D oraz zwalnia przypięte palce.</p>
+        <h3 id="reset-default">Przywróć stan domyślny (⌘0) i widok 3D z przodu (⌥⌘0)</h3>
+        <p>Gdy obrócisz urządzenie, obrócisz, przesuniesz lub przybliżysz model 3D, złożysz zawias i przypniesz palce, a chcesz błyskawicznie wrócić do punktu wyjścia, naciśnij przycisk <span class="ui">Stan domyślny</span> na górnym pasku narzędzi, dolnym pasku 3D lub w pływającym doku albo skrót <kbd class="kbd">⌘0</kbd> (<span class="ui">Urządzenie › Przywróć stan domyślny</span>). Jednocześnie wybudza zamrożony symulator, przywraca orientację pionową, rozkłada urządzenie składane do 180°, resetuje obrót, pozycję i zoom kamery 3D oraz zwalnia przypięte palce. Aby zachować bieżący kąt zawiasu i przywrócić na środek z przodu wyłącznie widok oraz pozycję 3D, kliknij <span class="ui">Widok z przodu</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> lub dwukrotne kliknięcie pustego tła)</span>.</p>
 
         <h3 id="device-tab">Karta Urządzenie w Inspektorze i narzędzia runtime</h3>
         <figure>
@@ -359,11 +359,12 @@
         </div>
         <p>Przycisk bieżącego stanu jest wyróżniony kolorem akcentu. Te same polecenia są w menu <span class="ui">Urządzenie › Składanie</span>, które pojawia się tylko przy otwartym urządzeniu składanym.</p>
 
-        <h3 id="fold-3d-stage">Scena zawiasu 3D i podwójny zrzut</h3>
-        <p>Po włączeniu ramki urządzenia lub opcji <span class="ui">Zawias 3D</span> na karcie zawiasu w Inspektorze wewnętrzny i zewnętrzny bufor klatek Retina są mapowane na żywo w trybie zero-copy w 0,05 ms na sprzętowy model 3D elastycznego ekranu OLED napędzany 31 kośćmi.</p>
+        <h3 id="fold-3d-stage">Scena zawiasu 3D · Przesuwanie · Realistyczny multi-touch</h3>
+        <p>Po włączeniu opcji <span class="ui">Zawias 3D</span> na pasku narzędzi lub na karcie zawiasu w Inspektorze wewnętrzny i zewnętrzny bufor klatek Retina są mapowane na żywo w trybie zero-copy w 0,05 ms na sprzętowy model 3D elastycznego ekranu OLED napędzany 31 kośćmi, a wyłączony ekran po przeciwnej stronie pozostaje ciemny jak prawdziwe szkło OLED.</p>
         <ul>
-          <li><strong>Bezpośredni dotyk ekranu 3D i obrót kamery</strong>: klikanie i przeciąganie po aktywnym wyświetlaczu modelu 3D oblicza dokładne współrzędne dotyku przez raycasting 3D. Przeciąganie tła poza ekranem lub <kbd class="kbd">⌥</kbd> + przeciąganie obraca orbitę kamery, a szczypnięcie lub przewijanie dwoma palcami na gładziku przybliża i oddala widok.</li>
-          <li><strong>Reset widoku a Stan domyślny</strong>: na dolnym pasku 3D przycisk <span class="ui">Resetuj widok</span> cofa tylko kąt i powiększenie kamery, natomiast <span class="ui">Stan domyślny</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> resetuje naraz otwarcie zawiasu do 180°, orientację pionową i kamerę.</li>
+          <li><strong>Realistyczny dotyk ekranu 3D, multi-touch i fizyczne przyciski boczne</strong>: raycasting 3D w czasie rzeczywistym z bone skinningiem precyzyjnie trafia pod każdym kątem wyłącznie w aktywny ekran i zapobiega przebijaniu dotyku przez tył obudowy. Natychmiast po naciśnięciu <kbd class="kbd">⌥</kbd> nad włączonym ekranem na powierzchnię 3D rzutowany jest symetryczny przerywany okrąg multi-touch do szczypania, obracania oraz ruchu równoległego lub przesuwania środka z <kbd class="kbd">⌥⇧</kbd>; przewijanie dwoma palcami przewija listy wewnątrz aplikacji, a kliknięcia i długie naciśnięcia fizycznych przycisków <strong>zasilania, głośności i Sterowania aparatem</strong> na boku i górze modelu 3D działają jak prawdziwe przyciski sprzętowe.</li>
+          <li><strong>Przesuwanie urządzenia 3D oraz obrót i zoom widoku</strong>: na dolnym pasku sterowania 3D możesz wybrać tryby <span class="ui">Dotyk</span> · <span class="ui">Przesuwanie</span> · <span class="ui">Obrót</span>. Nawet bez zmiany trybu możesz swobodnie przesuwać pozycję urządzenia 3D w skali 1:1 przez <strong>przeciąganie prawym przyciskiem</strong>, <strong>przeciąganie kółkiem myszy</strong> albo przeciąganie i przewijanie z <kbd class="kbd">⇧</kbd>; przeciąganie lub przewijanie poza ekranem obraca widok o 360°, szczypnięcie poza ekranem lub przewijanie z <kbd class="kbd">⌘</kbd> przybliża i oddala, a przewijanie z <kbd class="kbd">⌥</kbd> reguluje kąt zawiasu.</li>
+          <li><strong>Widok z przodu a Stan domyślny</strong>: po obróceniu lub przesunięciu urządzenia przycisk <span class="ui">Widok z przodu</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> · dwukrotne kliknięcie pustego tła)</span> na dolnym pasku podświetla się i płynnie przywraca model na środek z przodu przy zachowaniu bieżącego kąta zawiasu, natomiast <span class="ui">Stan domyślny</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> na górnym pasku narzędzi i dolnym pasku resetuje naraz otwarcie zawiasu do 180°, orientację pionową oraz widok i pozycję 3D.</li>
           <li><strong>Podwójny zrzut</strong>: zapisuje zewnętrzny ekran okładki i wewnętrzny ekran główny obok siebie na jednym obrazie w wysokiej rozdzielczości.</li>
         </ul>
 
@@ -501,7 +502,8 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Przełącz pisanie na klawiaturze Maca lub ekranowej</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Obróć w lewo · w prawo</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Zamknięte · Półotwarte · Otwarte (urządzenia składane)</td></tr>
-              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Przywróć stan domyślny (resetuje obrót, zawias, widok 3D, przypięte palce i zamrożenie)</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘0</kbd></td><td class="wrap">Powrót do widoku 3D z przodu (zachowuje bieżący kąt zawiasu, dwukrotne kliknięcie pustego tła)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Przywróć stan domyślny (resetuje obrót, zawias, widok i pozycję 3D, przypięte palce i zamrożenie)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Zapisz zrzut ekranu od razu (w miejscu zrzutów ekranu macOS, domyślnie na biurku)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Zachowaj zrzut ekranu jako</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Kopiuj zrzut ekranu</td></tr>
@@ -586,7 +588,7 @@
         </div>
 
         <h3 id="cli-turbo">Szybki runtime · Vision OCR · Mockowanie sieci bez proxy · Profiler · Migawki</h3>
-        <p>GestureHub 2.1 ma wbudowane szybkie polecenia runtime do obsługi cyklu życia symulatora, analizy wydajności i testowania awarii sieci.</p>
+        <p>GestureHub 2.2 ma wbudowane szybkie polecenia runtime do obsługi cyklu życia symulatora, analizy wydajności i testowania awarii sieci.</p>
         <div class="terminal" role="group" aria-label="Przykłady szybkich poleceń runtime">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="c"># Natychmiastowe zamrożenie do 0% CPU (wybudzanie &lt;10ms), telemetria i benchmark</span>

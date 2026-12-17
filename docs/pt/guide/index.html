@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guia de uso - GestureHub</title>
-  <meta name="description" content="Guia de uso do GestureHub 2.1. Abrange o Hub Unificado de Simuladores, controle direto com 10 dedos, palco 3D de dobradiça do iPhone Duo, congelamento a 0% de CPU e snapshots, Vision OCR, mocking de rede sem proxy, Web Hub remoto para Linux e Windows e automação MCP v2.">
+  <meta name="description" content="Guia de uso do GestureHub 2.2. Abrange o Hub Unificado de Simuladores, controle direto com 10 dedos, palco 3D de dobradiça do iPhone Duo em nível de aparelho real, congelamento a 0% de CPU e snapshots, Vision OCR, mocking de rede sem proxy, Web Hub remoto para Linux e Windows e automação MCP v2.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -94,7 +94,7 @@
       <h1>Guia de uso do GestureHub</h1>
       <p class="lead">Um passo a passo da instalação ao Hub Unificado de Simuladores, controle com vários dedos, palco 3D de dobradiça do iPhone Duo, congelamento a 0% de CPU, Vision OCR e mocking de rede, Web Hub remoto para Linux e Windows e automação MCP v2.</p>
       <ul class="hero-meta" aria-label="Versão de referência deste guia">
-        <li>Baseado no GestureHub 2.1.0</li>
+        <li>Baseado no GestureHub 2.2.0</li>
         <li>macOS 26 ou posterior · Apple Silicon</li>
         <li>Grátis · GPL-3.0</li>
       </ul>
@@ -134,7 +134,7 @@
         <h3 id="requirements">Requisitos</h3>
         <dl class="defs">
           <dt>macOS</dt><dd>macOS 26 ou posterior, Mac com Apple Silicon</dd>
-          <dt>Xcode</dt><dd>É preciso ter o Xcode e os runtimes do simulador instalados. Verificado com o Xcode 27.2.</dd>
+          <dt>Xcode</dt><dd>É preciso ter o Xcode e os runtimes do simulador instalados. Verificado com o Xcode 27.3.</dd>
           <dt>Dispositivos compatíveis</dt><dd>Simuladores de iPhone, iPad, Apple Watch, Apple TV e Apple Vision Pro, além de iPhone, iPad e Apple Watch físicos (CLI e MCP <code>physical</code>).</dd>
         </dl>
 
@@ -292,8 +292,8 @@
         </div>
         <p>Com a moldura do dispositivo ativada <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, você pode clicar diretamente nos botões laterais da moldura. Um clique pressiona volume, energia ou o Botão de Ação; manter pressionado faz um toque longo. Para copiar a captura de tela para a área de transferência em vez de salvar em arquivo, escolha <span class="ui">Dispositivo › Copiar Captura de Tela</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>. O botão de gravação no dock grava a tela do simulador direto em vídeo MP4 (HEVC).</p>
 
-        <h3 id="reset-default">Voltar ao Estado Padrão (⌘0)</h3>
-        <p>Depois de girar o aparelho, ampliar ou orbitar a câmera 3D, dobrar a dobradiça ou fixar dedos, clique no botão <span class="ui">Estado Padrão</span> no dock flutuante ou pressione <kbd class="kbd">⌘0</kbd> (<span class="ui">Dispositivo › Voltar ao Estado Padrão</span>) para restaurar tudo na hora. Isso descongela o simulador se estiver congelado, volta à orientação retrato, abre dobráveis a 180°, redefine o ângulo e o zoom da câmera 3D e solta os dedos fixados de uma só vez.</p>
+        <h3 id="reset-default">Voltar ao Estado Padrão (⌘0) e Vista Frontal 3D (⌥⌘0)</h3>
+        <p>Depois de girar o aparelho, rotacionar, mover ou ampliar o modelo 3D, dobrar a dobradiça ou fixar dedos, clique no botão <span class="ui">Estado Padrão</span> na barra de ferramentas superior, na barra 3D inferior ou no dock flutuante, ou pressione <kbd class="kbd">⌘0</kbd> (<span class="ui">Dispositivo › Voltar ao Estado Padrão</span>) para restaurar tudo na hora. Isso descongela o simulador se estiver congelado, volta à orientação retrato, abre dobráveis a 180°, redefine rotação, posição e zoom da câmera 3D e solta os dedos fixados de uma só vez. Para trazer apenas a câmera e a posição 3D de volta ao centro frontal mantendo o ângulo atual da dobradiça, clique em <span class="ui">Vista Frontal</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> ou clique duplo no fundo vazio)</span>.</p>
 
         <h3 id="device-tab">Aba Dispositivo do Inspetor e ferramentas de runtime</h3>
         <figure>
@@ -359,11 +359,12 @@
         </div>
         <p>O botão do estado atual fica destacado. As mesmas ações estão no menu <span class="ui">Dispositivo › Dobra</span>, que só aparece com um aparelho dobrável aberto.</p>
 
-        <h3 id="fold-3d-stage">Palco 3D de dobradiça e captura dupla</h3>
-        <p>Ao ativar a moldura do dispositivo ou ligar <span class="ui">Dobradiça 3D</span> no cartão de dobradiça do Inspetor, os framebuffers Retina interno e externo são mapeados em tempo real via zero-copy em 0,05ms sobre o modelo 3D de hardware OLED flexível articulado por 31 ossos.</p>
+        <h3 id="fold-3d-stage">Palco 3D de dobradiça · Mover posição · Multitoque realista</h3>
+        <p>Ao ligar <span class="ui">Dobradiça 3D</span> na barra de ferramentas ou no cartão de dobradiça do Inspetor, os framebuffers Retina interno e externo são mapeados em tempo real via zero-copy em 0,05ms sobre o modelo 3D de hardware OLED flexível articulado por 31 ossos, enquanto a tela oposta desligada permanece escura como vidro OLED real.</p>
         <ul>
-          <li><strong>Toque direto na tela 3D e rotação de câmera</strong>: clicar e arrastar sobre o display ativo do modelo 3D calcula coordenadas exatas de toque por raycast 3D. Arrastar a área fora da tela ou usar <kbd class="kbd">⌥</kbd> + arrastar gira a órbita da câmera, enquanto o movimento de pinça ou rolagem com dois dedos no trackpad amplia e reduz.</li>
-          <li><strong>Redefinir câmera e Estado Padrão</strong>: na barra 3D inferior, <span class="ui">Redefinir Câmera</span> restaura apenas o ângulo e o zoom da câmera, enquanto <span class="ui">Estado Padrão</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> redefine de uma vez a abertura de 180° da dobradiça, a orientação retrato e a câmera.</li>
+          <li><strong>Toque na tela 3D, multitoque e botões laterais físicos em nível de aparelho real</strong>: o raycast 3D em tempo real com bone skinning toca com precisão apenas a tela acesa em qualquer ângulo e bloqueia toques que atravessem a traseira. Assim que você pressiona <kbd class="kbd">⌥</kbd> sobre a tela ativa, um círculo pontilhado simétrico de multitoque é projetado na superfície 3D para pinça, rotação e deslocamento paralelo ou do centro com <kbd class="kbd">⌥⇧</kbd>; a rolagem com dois dedos rola listas dentro do app, e cliques ou toques longos nos botões físicos de <strong>energia, volume e Controle da Câmera</strong> na lateral e no topo do modelo 3D são enviados como botões reais de hardware.</li>
+          <li><strong>Mover posição do aparelho 3D e girar/ampliar a câmera</strong>: na barra de controle 3D inferior você pode escolher os modos <span class="ui">Toque</span> · <span class="ui">Mover</span> · <span class="ui">Rotação</span>. Mesmo sem trocar de modo, use <strong>arrastar com botão direito</strong>, <strong>arrastar com botão do meio</strong> ou arrastar/rolar com <kbd class="kbd">⇧</kbd> para mover livremente a posição do aparelho 3D em 1:1; arraste ou role fora da tela para girar em 360°, faça pinça fora da tela ou role com <kbd class="kbd">⌘</kbd> para ampliar e reduzir, e role com <kbd class="kbd">⌥</kbd> para ajustar o ângulo da dobradiça.</li>
+          <li><strong>Vista Frontal e Estado Padrão</strong>: ao girar ou deslocar o aparelho, o botão <span class="ui">Vista Frontal</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> · clique duplo no fundo vazio)</span> na barra inferior fica destacado para trazê-lo suavemente de volta ao centro frontal mantendo o ângulo atual da dobradiça, enquanto <span class="ui">Estado Padrão</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> na barra de ferramentas superior e na barra inferior redefine de uma só vez a abertura de 180° da dobradiça, a orientação retrato e a vista e posição 3D.</li>
           <li><strong>Captura dupla</strong>: combina a tela externa da capa e a tela interna principal lado a lado em uma única imagem de alta resolução.</li>
         </ul>
 
@@ -501,7 +502,8 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Alternar entre teclado do Mac e teclado virtual</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Girar para a esquerda · para a direita</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Fechado · meio aberto · aberto (dobráveis)</td></tr>
-              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Voltar ao Estado Padrão (redefine rotação, dobradiça, câmera 3D, dedos fixados e congelamento)</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘0</kbd></td><td class="wrap">Voltar à vista frontal 3D (mantém o ângulo atual da dobradiça, clique duplo no fundo vazio)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Voltar ao Estado Padrão (redefine rotação, dobradiça, vista e posição 3D, dedos fixados e congelamento)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Salvar captura de tela direto (no local de capturas do macOS, por padrão a Mesa)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Salvar captura de tela como</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Copiar captura de tela</td></tr>
@@ -586,7 +588,7 @@
         </div>
 
         <h3 id="cli-turbo">Runtime de alta velocidade · Vision OCR · Mocking de rede sem proxy · Profiler · Snapshots</h3>
-        <p>O GestureHub 2.1 traz comandos integrados de runtime de alta velocidade para ciclo de vida do simulador, análise de desempenho e testes de falhas de rede.</p>
+        <p>O GestureHub 2.2 traz comandos integrados de runtime de alta velocidade para ciclo de vida do simulador, análise de desempenho e testes de falhas de rede.</p>
         <div class="terminal" role="group" aria-label="Exemplos de comandos de runtime de alta velocidade">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="c"># Congelamento instantâneo a 0% de CPU (&lt;10ms p/ acordar), telemetria e benchmark</span>

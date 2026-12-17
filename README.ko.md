@@ -48,7 +48,7 @@ GestureHub는 Xcode와 같은 입력 경로를 일반화해 손가락 수 제한
 | AI 에이전트용 MCP 서버(AX 트리·WebInspector·핸드오프) | - | - | **✓** |
 | CPU 0% 즉시 프리즈(&lt;10ms) · APFS 즉시 스냅샷 · 5ms 설치 캐시 | - | - | **✓** |
 | 0.26초 Vision OCR · 무프록시 `URLSession` 네트워크 모킹 · CPU 프로파일러 | - | - | **✓** |
-| iPhone Duo 3D 힌지 스테이지 · 기본 상태 복귀(⌘0) · 양면 캡처 | 일부 | - | **✓** |
+| iPhone Duo 3D 힌지 스테이지 · 위치 이동 · 정면 복귀(`⌥⌘0`) · 기본 상태(`⌘0`) | 일부 | - | **✓** |
 | 가상머신 없는 Linux · Windows · 웹 브라우저 원격 제어 &amp; MCP | - | - | **✓** |
 | 실제 iPhone · iPad · Apple Watch 자동화 | - | ✓ | **✓** (HID · XCTest) |
 | Vision Pro 시선·집기·양손 핀치 | ✓ | 일부 | **✓** |
@@ -78,7 +78,7 @@ GestureHub는 Xcode와 같은 입력 경로를 일반화해 손가락 수 제한
 CPU 0% 즉시 프리즈(`freeze`), APFS Copy-on-Write 스냅샷(`saved`), 5ms 미만 바이너리 지문 캐시(`app-cache`), 0.26초 Vision OCR 텍스트 탭(`ocr tap`), 프록시 없는 `URLSession` 네트워크 캡처·장애 모킹(`net`), Speedscope CPU 프로파일러(`profile`), HIG 접근성 자동 감사(`ax audit`), JUnit·XCUITest·몽키 테스트까지 한곳에 담았습니다.
 
 ### 🥽 3D 폴더블부터 Vision Pro·실기기·원격 웹 허브까지
-iPhone Duo 31-본 3D 힌지 스테이지(0.05ms 제로카피 화면, 양면 캡처, `⌘0` 기본 상태 복귀), iPhone·iPad 버튼, Watch 크라운·페어링, TV 리모컨, Vision Pro 시선·집기, 실기기 CoreDevice HID·암호화 XCTest 러너는 물론, 내장 웹 허브(`serve`)와 `gesturectl-remote`로 Linux·Windows·브라우저에서도 시뮬레이터를 바로 다룹니다.
+iPhone Duo 31-본 3D 힌지 스테이지(0.05ms 제로카피 화면, 본 스키닝 3D 레이캐스트, `⌥`·`⌥⇧` 멀티터치 손가락 원 투영, 3D 물리 측면 버튼, 1:1 기기 위치 이동, `⌥⌘0` 정면 복귀·`⌘0` 기본 상태 복귀, 양면 캡처), iPhone·iPad 버튼, Watch 크라운·페어링, TV 리모컨, Vision Pro 시선·집기, 실기기 CoreDevice HID·암호화 XCTest 러너는 물론, 내장 웹 허브(`serve`)와 `gesturectl-remote`로 Linux·Windows·브라우저에서도 시뮬레이터를 바로 다룹니다.
 
 ### 🤖 에이전트 친화 MCP v2와 자원 예산
 8개 도메인 도구 기반 MCP v2(스키마 48% 축소, 구조화 JSON+한 줄 요약, 1배 JPEG, `--legacy-tools`로 기존 41개 유지), 호스트 RAM·디스크 기반 부팅 예산, 외부 도구 감지, 협력 핸드오프를 제공합니다.
@@ -104,7 +104,7 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. �
 처음 쓰신다면 [사용 설명서](https://froloth.github.io/GestureHub/ko/guide/)에서 화면 조작부터 시나리오, `gesturectl`·MCP 연결까지 차례로 볼 수 있습니다.
 
 > [!NOTE]
-> **필요 환경**: macOS 26 이상, Apple Silicon Mac, Xcode와 시뮬레이터 런타임(Xcode 27.2에서 검증).
+> **필요 환경**: macOS 26 이상, Apple Silicon Mac, Xcode와 시뮬레이터 런타임(Xcode 27.3에서 검증).
 > 앱은 Developer ID로 서명하고 Apple 공증을 받았습니다. Xcode의 시뮬레이터 프레임워크를 직접 쓰기 때문에 App Store 대신 여기서 배포합니다.
 > 앱 화면은 16개 언어를 지원하고 Mac의 언어 설정을 따릅니다. 설정 > 일반에서 직접 고를 수도 있습니다.
 
@@ -125,7 +125,8 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. �
 | 우클릭 | 손가락 고정, 탭·길게 누르기, 제스처 시작점 지정, 좌표 복사 |
 | 키보드 | 화면을 클릭한 뒤 입력하면 기기로 전달(한글 포함) |
 | Esc | 고정 손가락 모두 지우기 |
-| **⌘0** | 기본 상태로 되돌리기(회전·힌지·3D 시점·고정 손가락·프리즈 일괄 초기화) |
+| **우클릭 드래그 · ⇧ 스크롤** *(3D Duo)* | 3D 기기 모델 위치를 1:1로 자유롭게 이동(하단 3D 바의 **위치 이동** 모드에서도 일반 드래그·스크롤로 이동) |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** 3D 정면 시점 복귀(현재 힌지 유지) · **⌘0** 기본 상태로 되돌리기(회전·힌지 180°·3D 시점과 위치·고정 손가락·프리즈 일괄 초기화) |
 
 **Vision Pro**: 클릭은 보고 집기, ⌥ 드래그는 양손 핀치, ⌘ 드래그는 시점 궤도 회전, ⌘⌥ 드래그는 시점 이동, 스크롤은 디지털 크라운입니다.
 

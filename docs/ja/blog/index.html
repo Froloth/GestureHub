@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
   <meta property="og:title" content="GestureHub エンジニアリングブログ">
-  <meta property="og:description" content="iOSシミュレータの限界を超えたGestureHub 2.1の技術ノートとリリース記録。">
+  <meta property="og:description" content="iOSシミュレータの限界を超えたGestureHub 2.2の技術ノートとリリース記録。">
   <meta property="og:image" content="https://froloth.github.io/GestureHub/assets/og.jpg">
   <meta property="og:type" content="blog">
   <meta name="twitter:card" content="summary_large_image">
@@ -106,7 +106,7 @@
       <nav aria-label="目次">
         <p class="toc-title">記事一覧</p>
         <ol>
-          <li><a href="#release-2-1">GestureHub 2.1 リリースノート</a></li>
+          <li><a href="#release-2-1">GestureHub 2.2 リリースノート</a></li>
           <li><a href="#foldable-3d">3D折りたたみステージとゼロコピー画面</a></li>
           <li><a href="#turbo-pro">0.26秒OCRとプロキシ不要ネットモック</a></li>
           <li><a href="#foundation-1-0">10本指入力とMCP v2の設計</a></li>
@@ -116,17 +116,17 @@
 
     <article class="doc" id="content" tabindex="-1">
 
-      <!-- 글 1: GestureHub 2.1 릴리스 노트 -->
+      <!-- 글 1: GestureHub 2.2 릴리스 노트 -->
       <section id="release-2-1" aria-labelledby="release-2-1-title">
-        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.1 - 統合シミュレータハブ、0% CPUフリーズ、そしてLinux・Windowsリモート制御</h2>
+        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.2 - 実機級3D折りたたみ操作、統合シミュレータハブ、0% CPUフリーズ、リモートWebハブ</h2>
         <p class="section-intro">単にタッチを代行送信する補助ツールを超え、複数のシミュレータとAIエージェント、リモートのチームメンバーがひとつのワークスペースで最速に連携する<strong>統合シミュレータハブ</strong>へと生まれ変わりました。</p>
 
-        <h3 id="hub-ui">ネイティブ3カラムLiquid Glassハブとデフォルト状態への復帰（⌘0）</h3>
-        <p>複数のシミュレータを立ち上げて開発するとき最も煩雑なのは、どのデバイスがどれだけメモリを使っているか、誰が占有中かを把握してウインドウを整理することです。GestureHub 2.1では、macOS 26ネイティブの<code>NavigationSplitView</code>に基づく3カラムワークスペースを導入しました。</p>
+        <h3 id="hub-ui">ネイティブ3カラムLiquid Glassハブと正面に戻す（⌥⌘0）・デフォルト状態（⌘0）</h3>
+        <p>複数のシミュレータを立ち上げて開発するとき最も煩雑なのは、どのデバイスがどれだけメモリを使っているか、誰が占有中かを把握してウインドウを整理することです。GestureHub 2.2では、macOS 26ネイティブの<code>NavigationSplitView</code>に基づく3カラムワークスペースと実機級の3Dステージ操作系を導入しました。</p>
         <ul>
           <li><strong>左シミュレータハブサイドバー</strong>: 起動中および停止中デバイスのリアルタイムメモリ・CPU合計を表示し、検索とワンクリックでの起動・フリーズ・再起動・終了に対応します。左サイドバーのウインドウ背景の透過と中央キャンバスの透明度を個別に設定できます。</li>
           <li><strong>ベゼル密着型2段フローティング操作ドックと5タブインスペクタ</strong>: デバイスの右横にぴったり寄り添うフローティングドックで視線移動を減らし、インスペクタにはリアルタイムの<strong>アクセシビリティ（AX）</strong>タブ<span class="nw">（<kbd class="kbd">⌥⌘5</kbd>）</span>を追加しました。</li>
-          <li><strong>デフォルト状態に戻す（<kbd class="kbd">⌘0</kbd>）</strong>: 横向き回転、折りたたんだヒンジ角度、拡大した3Dカメラ視点、固定したままの指、フリーズ中のプロセスまで、ボタンひとつで即座にクリーンな初期状態へ戻します。</li>
+          <li><strong>正面に戻す（<kbd class="kbd">⌥⌘0</kbd>）とデフォルト状態への復帰（<kbd class="kbd">⌘0</kbd>）</strong>: 3Dモデルを自在に回転・位置移動・拡大したあとでも、下部3D操作バーで強調表示される<strong>正面に戻す</strong>（または背景のダブルクリック）で現在のヒンジ角度のまま正面中央に戻り、上部ツールバーの<strong>デフォルト状態</strong>（<kbd class="kbd">⌘0</kbd>）で横向き回転・折りたたんだヒンジ・3D視点と位置・固定した指・フリーズまでボタンひとつでクリーンに初期化します。</li>
         </ul>
 
         <h3 id="zero-cpu-freeze">CPU 0.0%即時フリーズ、APFSスナップショット、5msバイナリキャッシュ</h3>
@@ -171,6 +171,9 @@
           <li><strong>0.047msゼロコピーCGImageラッパー</strong>: シミュレータのフレームバッファ<code>IOSurface</code>のベースアドレスのみを参照する<code>CGDataProvider</code>ベースの<code>CGImage</code>を生成し、<code>IOSurfaceGetSeed</code>が変化したときだけマテリアルを更新することで、6MBを超えるRetinaバッファをバイトコピーなしで1フレームあたり<strong>0.047ms</strong>で3D画面に投影します。</li>
           <li><strong>実機準拠の折りたたみトラックマッピング</strong>: 内蔵アニメーションクリップの<code>t = 11.0...16.0</code>ブックフォールド区間を0°〜180°のヒンジ角度へ正確にマッピングし、0°に完全閉じたときに外側のカバー画面が正面中央に来るようピボットを自動補正しました。</li>
         </ol>
+
+        <h3 id="skinned-raycast">ボーンスキニング3D解析的レイキャストと3D投影マルチタッチオーバーレイ</h3>
+        <p>3つ目の難題は、実際に手に持った端末のように操作できるようにすることでした。SceneKit標準の<code>SCNView.hitTest</code>は<code>SCNSkinner</code>による31ボーンの骨格変形を無視して静的なバインドポーズだけを判定するため、端末を折りたたんだり回転させたりするとタッチ座標がずれ、背面を貫通して反対側の画面が押されてしまう問題がありました。GestureHub 2.2では、毎フレーム各ウイングのリアルタイムなワールドスキニング行列を直接計算する解析的3DレイキャスタとチタンボディのOBB遮蔽判定を実装して背面貫通を根本から防ぎ、3D側面・上面の電源・音量・カメラコントロール物理ボタンのクリック、点灯画面上の60Hzアプリ内スクロール、右クリック・<kbd class="kbd">⇧</kbd>による1:1デバイス位置移動、そして3Dスキニング画面上にリアルタイム逆投影される<kbd class="kbd">⌥</kbd>・<kbd class="kbd">⌥⇧</kbd>マルチタッチ点線プレビュー円と番号付きタッチ円オーバーレイまで完成させました。</p>
       </section>
 
       <!-- 글 3: Vision OCR & 무프록시 네트워크 모킹 -->
@@ -183,7 +186,7 @@
         <p>単発呼び出しではグラフコンパイルのコストが推論の高速化メリットを100倍以上上回る点に着目し、演算デバイスをApple Siliconの高性能CPU・GPUパスに固定してゼロコピーのフレームバッファ画像を直接渡すように変更しました。その結果、多言語混在のRetina画面全体のテキスト抽出と座標計算が<strong>0.26秒</strong>（105倍短縮）で完了し、<code>gesturectl ocr tap "支払う"</code>の1行で見えている文字を即座にタップできるようになりました。</p>
 
         <h3 id="proxy-free-net">MITM証明書もプロキシも不要なURLSessionインターセプタ</h3>
-        <p>ネットワークエラーや503障害画面を検証するために外部HTTPプロキシを立ち上げ、シミュレータごとにルート証明書を導入する手順は手間がかかり、証明書ピニングにも阻まれがちです。GestureHub 2.1はシミュレータアプリのプロセスの起動時に軽量ランタイムライブラリ（<code>SimNetInterceptor.dylib</code>）を注入し、<code>URLSessionConfiguration</code>層で直接リクエストを捕捉します。</p>
+        <p>ネットワークエラーや503障害画面を検証するために外部HTTPプロキシを立ち上げ、シミュレータごとにルート証明書を導入する手順は手間がかかり、証明書ピニングにも阻まれがちです。GestureHub 2.2はシミュレータアプリのプロセスの起動時に軽量ランタイムライブラリ（<code>SimNetInterceptor.dylib</code>）を注入し、<code>URLSessionConfiguration</code>層で直接リクエストを捕捉します。</p>
         <div class="terminal" role="group" aria-label="プロキシ不要のネットワークモック例">
           <div class="term-bar"><i></i><i></i><i></i><span>ターミナル</span></div>
 <pre tabindex="0"><code><span class="c"># アプリの再起動とともにプロキシ不要のネットワークキャプチャをオンにする</span>

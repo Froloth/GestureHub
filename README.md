@@ -48,7 +48,7 @@ GestureHub generalizes the same input path Xcode uses, removes the finger limit,
 | MCP server for AI agents (AX tree, WebInspector, handoff) | - | - | **✓** |
 | 0% CPU instant freeze (&lt;10 ms) · APFS CoW snapshots · &lt;5 ms install cache | - | - | **✓** |
 | 0.26 s Vision OCR · proxy-free `URLSession` network mocking · CPU profiler | - | - | **✓** |
-| iPhone Duo 3D hinge stage · Reset to Default (`⌘0`) · Dual capture | partly | - | **✓** |
+| iPhone Duo 3D hinge stage · 1:1 Move · Front View (`⌥⌘0`) · Reset (`⌘0`) | partly | - | **✓** |
 | VM-free Linux · Windows · browser remote Web Hub &amp; MCP | - | - | **✓** |
 | Physical iPhone · iPad · Apple Watch automation | - | ✓ | **✓** (HID · XCTest) |
 | Vision Pro gaze, pinch, two-hand pinch | ✓ | partly | **✓** |
@@ -78,7 +78,7 @@ Read simulator Accessibility trees with compact deltas, element actions and numb
 0% CPU instant freeze (`freeze`), APFS Copy-on-Write snapshots (`saved`), `<5 ms` Mach-O `LC_UUID` install cache (`app-cache`), 0.26 s Vision OCR click-by-text (`ocr tap`), proxy-free `URLSession` network capture & failure mocking (`net`), Speedscope CPU profiler (`profile`), HIG accessibility audits (`ax audit`), JUnit, XCUITest export and seeded monkey tests.
 
 ### 🥽 3D foldable, Vision Pro, physical & Web Hub
-31-bone iPhone Duo 3D hinge stage (0.05 ms zero-copy live screens, Dual capture, `⌘0` Reset to Default), iPhone/iPad buttons, Watch crown & pairing, TV remote, Vision Pro gaze/pinch, physical CoreDevice HID & encrypted XCTest runner, plus a built-in Web Hub (`serve`) and `gesturectl-remote` for Linux, Windows and browsers.
+31-bone iPhone Duo 3D hinge stage (0.05 ms zero-copy live screens, bone-skinned 3D raycast, projected `⌥`/`⌥⇧` multi-touch circles, 3D physical titanium buttons, 1:1 device position move, `⌥⌘0` Front View & `⌘0` Reset to Default, Dual capture), iPhone/iPad buttons, Watch crown & pairing, TV remote, Vision Pro gaze/pinch, physical CoreDevice HID & encrypted XCTest runner, plus a built-in Web Hub (`serve`) and `gesturectl-remote` for Linux, Windows and browsers.
 
 ### 🤖 Agent-ready MCP v2 & budgets
 8 action-multiplexed MCP v2 domain tools (48% smaller tool schema, structured JSON + compact summaries, 1x JPEG screenshots, `--legacy-tools` for the original 41 tools), automatic host RAM/disk boot budgets, external-tool detection and polite agent handoff.
@@ -104,7 +104,7 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. A 
 New to GestureHub? The [user guide](https://froloth.github.io/GestureHub/guide/) walks through direct control, scenarios, and connecting `gesturectl` and MCP.
 
 > [!NOTE]
-> **Requirements**: macOS 26 or later, an Apple Silicon Mac, Xcode with simulator runtimes (tested with Xcode 27.2).
+> **Requirements**: macOS 26 or later, an Apple Silicon Mac, Xcode with simulator runtimes (tested with Xcode 27.3).
 > The app is signed with a Developer ID and notarized by Apple. It uses Xcode's simulator frameworks directly, so it is distributed here instead of the App Store.
 > The app is available in 16 languages and follows your Mac's language. You can also pick one in Settings > General.
 
@@ -125,7 +125,8 @@ Use the mouse or trackpad on the screen in the middle and the motion reaches the
 | Right-click | Pin a finger, tap or long press, set a gesture's start point, copy coordinates |
 | Keyboard | Click the screen, then type to send keys to the device (Korean input included) |
 | Esc | Clears all pinned fingers |
-| **⌘0** | Resets rotation, hinge, 3D camera zoom, pinned fingers and frozen state to defaults |
+| **Right-drag · ⇧ scroll** *(3D Duo)* | Moves the 3D device model position 1:1 (or select **Move** mode in the bottom 3D bar) |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** returns rotated/moved 3D view to front-center; **⌘0** resets rotation, hinge (180°), 3D view & position, pinned fingers and frozen state to defaults |
 
 **Vision Pro**: click looks and pinches, ⌥ drag is a two-hand pinch, ⌘ drag orbits the viewpoint, ⌘⌥ drag moves the viewpoint, and scrolling turns the Digital Crown.
 

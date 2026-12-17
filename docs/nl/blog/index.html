@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
   <meta property="og:title" content="GestureHub Engineeringblog">
-  <meta property="og:description" content="Technische notities en releaseverslagen van GestureHub 2.1 die voorbij de grenzen van de iOS-simulator gaan.">
+  <meta property="og:description" content="Technische notities en releaseverslagen van GestureHub 2.2 die voorbij de grenzen van de iOS-simulator gaan.">
   <meta property="og:image" content="https://froloth.github.io/GestureHub/assets/og.jpg">
   <meta property="og:type" content="blog">
   <meta name="twitter:card" content="summary_large_image">
@@ -106,7 +106,7 @@
       <nav aria-label="Inhoud">
         <p class="toc-title">Artikelen</p>
         <ol>
-          <li><a href="#release-2-1">Release-opmerkingen GestureHub 2.1</a></li>
+          <li><a href="#release-2-1">Release-opmerkingen GestureHub 2.2</a></li>
           <li><a href="#foldable-3d">3D-vouwbaar podium en zero-copy scherm</a></li>
           <li><a href="#turbo-pro">OCR in 0,26 s en proxyloze net-mock</a></li>
           <li><a href="#foundation-1-0">10-vinger-invoer en MCP v2-ontwerp</a></li>
@@ -116,17 +116,17 @@
 
     <article class="doc" id="content" tabindex="-1">
 
-      <!-- 글 1: GestureHub 2.1 릴리스 노트 -->
+      <!-- 글 1: GestureHub 2.2 릴리스 노트 -->
       <section id="release-2-1" aria-labelledby="release-2-1-title">
-        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.1 - Geïntegreerde simulatorhub, 0% CPU-freeze en bediening op afstand vanaf Linux · Windows</h2>
+        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.2 - Levensechte 3D-vouwbare bediening, geïntegreerde simulatorhub, 0% CPU-freeze en externe Web Hub</h2>
         <p class="section-intro">GestureHub is uitgegroeid van een hulpmiddel dat aanrakingen doorstuurt tot een <strong>geïntegreerde simulatorhub</strong> waarin meerdere simulators, AI-agents en externe teamleden op volle snelheid samenwerken in één werkruimte.</p>
 
-        <h3 id="hub-ui">Native driedelige Liquid Glass-hub en terug naar Standaardstaat (⌘0)</h3>
-        <p>Bij het ontwikkelen met meerdere geopende simulators is het lastigste om bij te houden welk apparaat hoeveel geheugen gebruikt, wie het bezet houdt en hoe je de vensters netjes ordent. GestureHub 2.1 introduceert een native driedelige werkruimte voor macOS 26 op basis van <code>NavigationSplitView</code>.</p>
+        <h3 id="hub-ui">Native driedelige Liquid Glass-hub, Vooraanzicht (⌥⌘0) · Standaardstaat (⌘0)</h3>
+        <p>Bij het ontwikkelen met meerdere geopende simulators is het lastigste om bij te houden welk apparaat hoeveel geheugen gebruikt, wie het bezet houdt en hoe je de vensters netjes ordent. GestureHub 2.2 introduceert een native driedelige werkruimte voor macOS 26 op basis van <code>NavigationSplitView</code> en een levensechte 3D-podiumbediening.</p>
         <ul>
           <li><strong>Zijbalk van de simulatorhub links</strong>: toont het live totaal aan geheugen en CPU van actieve en uitgeschakelde apparaten, met zoeken en één-klik-acties voor opstarten, bevriezen, herstarten en afsluiten. De doorkijk achter de linkerzijbalk en de transparantie van het middelste canvas zijn onafhankelijk instelbaar.</li>
           <li><strong>Tweegroeps zwevend bedieningsdock langs de rand en inspector met 5 tabbladen</strong>: een zwevend dock strak rechts naast het apparaat beperkt oogbewegingen, en de inspector heeft een live tabblad <strong>Toegankelijkheid (AX)</strong> <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span> gekregen.</li>
-          <li><strong>Herstel standaardstaat (<kbd class="kbd">⌘0</kbd>)</strong>: liggende rotatie, een gevouwen scharnierhoek, een ingezoomde 3D-camerahoek, vastgezette vingers en bevroren processen keren met één druk op de knop direct terug naar een schone standaardstaat.</li>
+          <li><strong>Vooraanzicht (<kbd class="kbd">⌥⌘0</kbd>) en terug naar Standaardstaat (<kbd class="kbd">⌘0</kbd>)</strong>: ook nadat je het 3D-model vrij hebt gedraaid, verplaatst en ingezoomd, brengt de gemarkeerde knop <strong>Vooraanzicht</strong> in de onderste 3D-bedieningsbalk (of dubbelklikken op de lege achtergrond) het apparaat met behoud van de huidige scharnierhoek terug naar het midden vooraan, terwijl <strong>Standaardstaat</strong> (<kbd class="kbd">⌘0</kbd>) in de bovenste werkbalk met één druk op de knop liggende rotatie, gevouwen scharnier, 3D-gezichtspunt en -positie, vastgezette vingers en freeze schoon reset.</li>
         </ul>
 
         <h3 id="zero-cpu-freeze">Directe freeze op 0,0% CPU, APFS-snapshots en binaire cache van 5 ms</h3>
@@ -171,6 +171,9 @@
           <li><strong>Zero-copy CGImage-wrapper van 0,047 ms</strong>: we bouwen een op <code>CGDataProvider</code> gebaseerde <code>CGImage</code> die alleen naar het basisadres van de simulator-framebuffer-<code>IOSurface</code> verwijst en werken het materiaal uitsluitend bij wanneer <code>IOSurfaceGetSeed</code> verandert, zodat Retina-buffers van ruim 6 MB zonder bytes te kopiëren in <strong>0,047 ms</strong> per frame op het 3D-scherm worden geprojecteerd.</li>
           <li><strong>Koppeling van het echte vouwspoor</strong>: het boekvouwtraject <code>t = 11.0...16.0</code> uit de ingesloten animatieclip is exact gekoppeld aan de scharnierhoek van 0° tot 180°, met automatische draaipuntcorrectie zodat het buitenste coverscherm bij volledig dichtklappen op 0° netjes midden voor staat.</li>
         </ol>
+
+        <h3 id="skinned-raycast">Analytische 3D-raycasting met bone skinning en 3D-geprojecteerde multitouch-overlay</h3>
+        <p>De derde uitdaging was om de bediening net zo te laten aanvoelen als een echt toestel in je hand. De standaard <code>SCNView.hitTest</code> van SceneKit negeert de skeletvervorming met 31 botten van <code>SCNSkinner</code> en controleert alleen de statische bind pose, waardoor aanraakcoördinaten bij het vouwen of draaien afweken en dwars door de achterkant heen op het tegenoverliggende scherm drukten. GestureHub 2.2 implementeert een analytische 3D-raycaster die elk frame live de world-skinningmatrices van elke vleugel berekent, gecombineerd met een OBB-occlusietest op de titanium behuizing die doorslaan door de achterkant volledig uitsluit, aangevuld met klikbare fysieke 3D-knoppen aan zij- en bovenkant (aan/uit, volume en Camerabediening), 60Hz-appscrolling op het ingeschakelde scherm, 1:1 verplaatsen met rechtsklik of <kbd class="kbd">⇧</kbd>, en realtime op het vervormde 3D-scherm teruggeprojecteerde <kbd class="kbd">⌥</kbd>- en <kbd class="kbd">⌥⇧</kbd>-multitouchcirkels en genummerde aanraakringen.</p>
       </section>
 
       <!-- 글 3: Vision OCR & 무프록시 네트워크 모킹 -->
@@ -183,7 +186,7 @@
         <p>Omdat bij een losse aanroep de grafiekcompilatie ruim honderd keer zwaarder weegt dan de inferentiewinst, hebben we het rekenpad vastgezet op de krachtige CPU en GPU van Apple Silicon en geven we het zero-copy framebufferbeeld rechtstreeks door. Daardoor duurt volledige meertalige tekstextractie en coördinaatberekening op Retina-schermen nog maar <strong>0,26 s</strong> (105x sneller) en tik je met één regel als <code>gesturectl ocr tap "Afrekenen"</code> direct op zichtbare tekst.</p>
 
         <h3 id="proxy-free-net">URLSession-interceptor zonder MITM-certificaat of proxy</h3>
-        <p>Een externe HTTP-proxy opzetten en in elke simulator rootcertificaten installeren om netwerkfouten of 503-schermen te testen is omslachtig en loopt snel vast op certificate pinning. GestureHub 2.1 injecteert bij het starten van het app-proces in de simulator een lichte runtimebibliotheek (<code>SimNetInterceptor.dylib</code>) die verzoeken rechtstreeks op de laag <code>URLSessionConfiguration</code> onderschept.</p>
+        <p>Een externe HTTP-proxy opzetten en in elke simulator rootcertificaten installeren om netwerkfouten of 503-schermen te testen is omslachtig en loopt snel vast op certificate pinning. GestureHub 2.2 injecteert bij het starten van het app-proces in de simulator een lichte runtimebibliotheek (<code>SimNetInterceptor.dylib</code>) die verzoeken rechtstreeks op de laag <code>URLSessionConfiguration</code> onderschept.</p>
         <div class="terminal" role="group" aria-label="Voorbeeld van netwerkmocking zonder proxy">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="c"># Netwerkopname zonder proxy aanzetten en de app herstarten</span>

@@ -48,7 +48,7 @@ GestureHub generaliseert hetzelfde invoerpad dat Xcode gebruikt, haalt de limiet
 | MCP-server voor AI-agents (AX-structuur, WebInspector, handoff) | - | - | **✓** |
 | Directe freeze met 0% CPU (&lt;10 ms) · APFS CoW-snapshots · installatiecache &lt;5 ms | - | - | **✓** |
 | Vision OCR in 0,26 s · proxyvrije `URLSession`-netwerkmocking · CPU-profiler | - | - | **✓** |
-| 3D-scharnierpodium voor iPhone Duo · Herstel standaardwaarden (`⌘0`) · Dubbele opname | deels | - | **✓** |
+| 3D-scharnierpodium voor iPhone Duo · 1:1 verplaatsen · Vooraanzicht (`⌥⌘0`) · Herstel (`⌘0`) | deels | - | **✓** |
 | VM-vrije externe Web Hub &amp; MCP voor Linux · Windows · browser | - | - | **✓** |
 | Automatisering voor fysieke iPhone · iPad · Apple Watch | - | ✓ | **✓** (HID · XCTest) |
 | Kijken, knijpen en knijpen met twee handen op Vision Pro | ✓ | deels | **✓** |
@@ -78,7 +78,7 @@ Lees de toegankelijkheidsstructuur van de simulator uit met compacte delta's, el
 Directe freeze met 0% CPU (`freeze`), APFS Copy-on-Write-snapshots (`saved`), `<5 ms` Mach-O `LC_UUID`-installatiecache (`app-cache`), tikken op tekst met Vision OCR in 0,26 s (`ocr tap`), proxyvrije `URLSession`-netwerkopname en foutsimulatie (`net`), Speedscope CPU-profiler (`profile`), HIG-toegankelijkheidsaudits (`ax audit`), JUnit, XCUITest-export en monkeytests met seed.
 
 ### 🥽 3D-vouwbaar, Vision Pro, fysiek en Web Hub
-3D-scharnierpodium met 31 botten voor iPhone Duo (0,05 ms zero-copy live schermen, dubbele opname, `⌘0` standaardwaarden herstellen), iPhone/iPad-knoppen, Watch-kroon en koppeling, TV-afstandsbediening, kijken/knijpen op Vision Pro, fysieke CoreDevice HID en versleutelde XCTest-runner, plus een ingebouwde Web Hub (`serve`) en `gesturectl-remote` voor Linux, Windows en browsers.
+3D-scharnierpodium met 31 botten voor iPhone Duo (0,05 ms zero-copy live schermen, 3D-raycasting met bone skinning, geprojecteerde `⌥`/`⌥⇧`-multitouchcirkels, fysieke 3D-knoppen van titanium, 1:1 verplaatsen van de apparaatpositie, `⌥⌘0` Vooraanzicht & `⌘0` standaardwaarden herstellen, dubbele opname), iPhone/iPad-knoppen, Watch-kroon en koppeling, TV-afstandsbediening, kijken/knijpen op Vision Pro, fysieke CoreDevice HID en versleutelde XCTest-runner, plus een ingebouwde Web Hub (`serve`) en `gesturectl-remote` voor Linux, Windows en browsers.
 
 ### 🤖 Agent-ready MCP v2 en budgetten
 8 actie-gemultiplexte MCP v2-domeintools (48% kleiner toolschema, gestructureerde JSON + compacte samenvattingen, 1x JPEG-screenshots, `--legacy-tools` voor de oorspronkelijke 41 tools), automatische opstartbudgetten voor RAM/schijf van de host, detectie van externe tools en beleefde agent-handoff.
@@ -104,7 +104,7 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. Ee
 Nieuw met GestureHub? De [gebruikershandleiding](https://froloth.github.io/GestureHub/nl/guide/) laat zien hoe directe bediening en scenario's werken en hoe je `gesturectl` en MCP koppelt.
 
 > [!NOTE]
-> **Vereisten**: macOS 26 of nieuwer, een Mac met Apple Silicon, Xcode met simulatorruntimes (getest met Xcode 27.2).
+> **Vereisten**: macOS 26 of nieuwer, een Mac met Apple Silicon, Xcode met simulatorruntimes (getest met Xcode 27.3).
 > De app is ondertekend met een Developer ID en genotariseerd door Apple. Omdat hij rechtstreeks de simulatorframeworks van Xcode gebruikt, wordt hij hier verspreid en niet via de App Store.
 > De app is beschikbaar in 16 talen en volgt de taal van je Mac. Je kunt ook een taal kiezen via Instellingen > Algemeen.
 
@@ -125,7 +125,8 @@ Gebruik de muis of het trackpad op het scherm in het midden, dan komt de bewegin
 | Rechtsklik | Vinger vastzetten, tikken of lang drukken, het startpunt van een gebaar instellen, coördinaten kopiëren |
 | Toetsenbord | Klik op het scherm en typ om toetsen naar het apparaat te sturen (Koreaanse invoer inbegrepen) |
 | Esc | Verwijdert alle vastgezette vingers |
-| **⌘0** | Herstelt rotatie, scharnier, 3D-camerazoom, vastgezette vingers en bevroren status naar de standaardwaarden |
+| **Rechtsslepen · ⇧ scrollen** *(3D Duo)* | Verplaatst de positie van het 3D-apparaatmodel 1:1 (of kies de modus **Verplaatsen** in de onderste 3D-balk) |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** zet een gedraaid/verplaatst 3D-aanzicht terug naar midden-voor; **⌘0** herstelt rotatie, scharnier (180°), 3D-aanzicht en -positie, vastgezette vingers en bevroren status naar de standaardwaarden |
 
 **Vision Pro**: klikken is kijken en knijpen, ⌥ slepen is knijpen met twee handen, ⌘ slepen draait om het gezichtspunt heen, ⌘⌥ slepen verplaatst het gezichtspunt en scrollen draait aan de Digital Crown.
 

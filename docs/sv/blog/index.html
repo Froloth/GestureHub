@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
   <meta property="og:title" content="GestureHubs teknikblogg">
-  <meta property="og:description" content="Tekniska artiklar och versionshistorik bakom GestureHub 2.1, bortom iOS-simulatorns gränser.">
+  <meta property="og:description" content="Tekniska artiklar och versionshistorik bakom GestureHub 2.2, bortom iOS-simulatorns gränser.">
   <meta property="og:image" content="https://froloth.github.io/GestureHub/assets/og.jpg">
   <meta property="og:type" content="blog">
   <meta name="twitter:card" content="summary_large_image">
@@ -106,7 +106,7 @@
       <nav aria-label="Innehåll">
         <p class="toc-title">Artiklar</p>
         <ol>
-          <li><a href="#release-2-1">Versionsnyheter för GestureHub 2.1</a></li>
+          <li><a href="#release-2-1">Versionsnyheter för GestureHub 2.2</a></li>
           <li><a href="#foldable-3d">Vikbar 3D-scen och zero-copy-skärm</a></li>
           <li><a href="#turbo-pro">OCR på 0,26 s och proxylös nätmockning</a></li>
           <li><a href="#foundation-1-0">Inmatning med 10 finger och MCP v2-design</a></li>
@@ -116,17 +116,17 @@
 
     <article class="doc" id="content" tabindex="-1">
 
-      <!-- 글 1: GestureHub 2.1 릴리스 노트 -->
+      <!-- 글 1: GestureHub 2.2 릴리스 노트 -->
       <section id="release-2-1" aria-labelledby="release-2-1-title">
-        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.1 - Samlad simulatorhubb, frysning med 0 % CPU och fjärrstyrning från Linux och Windows</h2>
+        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.2 - Verklighetstrogen vikbar 3D-styrning, samlad simulatorhubb, frysning med 0 % CPU och fjärrwebbhubb</h2>
         <p class="section-intro">GestureHub har tagit steget från ett hjälpverktyg som skickar beröringar till en <strong>samlad simulatorhubb</strong> där flera simulatorer, AI-agenter och distanskollegor arbetar blixtsnabbt i en gemensam arbetsyta.</p>
 
-        <h3 id="hub-ui">Inbyggd tredelad Liquid Glass-hubb och återställning till standardläge (⌘0)</h3>
-        <p>När du utvecklar med flera simulatorer igång är det ofta krångligast att hålla reda på hur mycket minne varje enhet drar, vem som använder vilken enhet och att ordna alla fönster. GestureHub 2.1 inför en tredelad arbetsyta byggd med inbyggda <code>NavigationSplitView</code> i macOS 26.</p>
+        <h3 id="hub-ui">Inbyggd tredelad Liquid Glass-hubb samt Framvy (⌥⌘0) · Standardläge (⌘0)</h3>
+        <p>När du utvecklar med flera simulatorer igång är det ofta krångligast att hålla reda på hur mycket minne varje enhet drar, vem som använder vilken enhet och att ordna alla fönster. GestureHub 2.2 inför en tredelad arbetsyta byggd med inbyggda <code>NavigationSplitView</code> i macOS 26 samt en 3D-scenstyrning i klass med en fysisk enhet.</p>
         <ul>
           <li><strong>Vänster sidofält för simulatorhubben</strong>: visar total minnes- och CPU-användning i realtid för startade och avstängda enheter, med sökning samt start, frysning, omstart och avstängning med ett klick. Fönstergenomskinlighet för sidofältet och transparens för arbetsytan i mitten ställs in oberoende av varandra.</li>
           <li><strong>Tvådelad flytande styrpanel vid ramen och inspektör med 5 flikar</strong>: den flytande styrpanelen tätt intill enhetens högra sida minskar blickförflyttningen, och inspektören har fått en ny flik för <strong>Tillgänglighet (AX)</strong> i realtid <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>.</li>
-          <li><strong>Återställ till standardläge (<kbd class="kbd">⌘0</kbd>)</strong>: liggande rotation, vikt gångjärnsvinkel, inzoomad 3D-kameravy, fästa finger och frysta processer nollställs direkt till ett rent standardläge med en enda knapp.</li>
+          <li><strong>Framvy (<kbd class="kbd">⌥⌘0</kbd>) och återställning till standardläge (<kbd class="kbd">⌘0</kbd>)</strong>: även när du har vridit, flyttat och zoomat 3D-modellen fritt tar den markerade knappen <strong>Framvy</strong> i det nedre 3D-styrfältet (eller ett dubbelklick på tom bakgrund) dig direkt tillbaka till mitten framifrån med samma gångjärnsvinkel, medan <strong>Standardläge</strong> (<kbd class="kbd">⌘0</kbd>) i det övre verktygsfältet med en enda knapp nollställer liggande rotation, vikt gångjärn, 3D-vy och position, fästa finger och frysning.</li>
         </ul>
 
         <h3 id="zero-cpu-freeze">Omedelbar frysning till 0.0% CPU, APFS-ögonblicksbilder och 5 ms binärcache</h3>
@@ -171,6 +171,9 @@
           <li><strong>Zero-copy CGImage-omslag på 0,047 ms</strong>: vi skapar en <code>CGDataProvider</code>-baserad <code>CGImage</code> som enbart refererar basadressen i simulatorns bildbuffert <code>IOSurface</code> och uppdaterar materialet endast när <code>IOSurfaceGetSeed</code> ändras, vilket projicerar Retina-buffertar på över 6 MB till 3D-skärmen utan bytekopiering på <strong>0,047 ms</strong> per bildruta.</li>
           <li><strong>Exakt mappning av vikningsspåret</strong>: bokvikningsintervallet <code>t = 11.0...16.0</code> i det inbyggda animationsklippet mappas exakt till gångjärnsvinkeln 0°-180°, och rotationspunkten justeras automatiskt så att den yttre täckskärmen hamnar exakt centrerad framifrån vid full vikning till 0°.</li>
         </ol>
+
+        <h3 id="skinned-raycast">Analytisk 3D-raycast med bone skinning och 3D-projicerat multitouch-överlägg</h3>
+        <p>Den tredje utmaningen var att få modellen att kännas som en riktig enhet i handen. SceneKits inbyggda <code>SCNView.hitTest</code> ignorerar skelettdeformationen med 31 ben i <code>SCNSkinner</code> och testar bara den statiska bind-posen, vilket gjorde att pekkoordinaterna hamnade fel när enheten vek sig eller roterades och trängde rakt igenom baksidan så att skärmen på motsatt sida trycktes ned. GestureHub 2.2 implementerar en analytisk 3D-raycaster som i varje bildruta beräknar världens skinningmatriser i realtid för varje halva tillsammans med OBB-ocklusionstestning mot titanchassit som helt stoppar genomslag via baksidan, kompletterat med klickbara fysiska 3D-knappar på sidan och ovansidan (ström, volym och Kamerareglage), 60 Hz apprullning på den aktiva skärmen, 1:1-förflyttning med högerklick eller <kbd class="kbd">⇧</kbd> samt streckade multitouch-förhandscirklar för <kbd class="kbd">⌥</kbd> · <kbd class="kbd">⌥⇧</kbd> och numrerade pekringar som återprojiceras i realtid på den deformerade 3D-skärmen.</p>
       </section>
 
       <!-- 글 3: Vision OCR & 무프록시 네트워크 모킹 -->
@@ -183,7 +186,7 @@
         <p>Eftersom grafkompileringen vid engångsanrop kostar över hundra gånger mer än tidsvinsten vid inferens låste vi beräkningsvägen till Apple Silicons högpresterande CPU och GPU och skickade in zero-copy-bildbufferten direkt. Därmed klaras fullständig textextraktion för flerspråkiga Retina-skärmar och koordinatberäkning av på <strong>0,26 sekunder</strong> (105 gånger snabbare), så att en enda rad som <code>gesturectl ocr tap "Betala"</code> trycker på synlig text omedelbart.</p>
 
         <h3 id="proxy-free-net">URLSession-interceptor utan MITM-certifikat eller proxy</h3>
-        <p>Att starta en extern HTTP-proxy och installera rotcertifikat i varje simulator för att testa nätverksfel eller en 503-vy är omständligt och stoppas lätt av certifikatpinning. GestureHub 2.1 injicerar ett lättviktigt körmiljöbibliotek (<code>SimNetInterceptor.dylib</code>) när simulatorappen startar och fångar upp anrop direkt i lagret <code>URLSessionConfiguration</code>.</p>
+        <p>Att starta en extern HTTP-proxy och installera rotcertifikat i varje simulator för att testa nätverksfel eller en 503-vy är omständligt och stoppas lätt av certifikatpinning. GestureHub 2.2 injicerar ett lättviktigt körmiljöbibliotek (<code>SimNetInterceptor.dylib</code>) när simulatorappen startar och fångar upp anrop direkt i lagret <code>URLSessionConfiguration</code>.</p>
         <div class="terminal" role="group" aria-label="Exempel på proxylös nätverksmockning">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="c"># Aktivera proxylös nätverksfångst med omstart av appen</span>

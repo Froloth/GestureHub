@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
   <meta property="og:title" content="GestureHub Engineering Blog">
-  <meta property="og:description" content="Technical deep dives and release notes for GestureHub 2.1, pushing past the limits of the iOS Simulator.">
+  <meta property="og:description" content="Technical deep dives and release notes for GestureHub 2.2, pushing past the limits of the iOS Simulator.">
   <meta property="og:image" content="https://froloth.github.io/GestureHub/assets/og.jpg">
   <meta property="og:type" content="blog">
   <meta name="twitter:card" content="summary_large_image">
@@ -107,7 +107,7 @@
       <nav aria-label="Contents">
         <p class="toc-title">Posts</p>
         <ol>
-          <li><a href="#release-2-1">GestureHub 2.1 Release Notes</a></li>
+          <li><a href="#release-2-1">GestureHub 2.2 Release Notes</a></li>
           <li><a href="#foldable-3d">3D Foldable Stage &amp; Zero-Copy Displays</a></li>
           <li><a href="#turbo-pro">0.26s OCR &amp; Proxy-Free Net Mocking</a></li>
           <li><a href="#foundation-1-0">10-Finger Input &amp; MCP v2 Design</a></li>
@@ -117,17 +117,17 @@
 
     <article class="doc" id="content" tabindex="-1">
 
-      <!-- 글 1: GestureHub 2.1 릴리스 노트 -->
+      <!-- 글 1: GestureHub 2.2 릴리스 노트 -->
       <section id="release-2-1" aria-labelledby="release-2-1-title">
-        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.1 - Unified Simulator Hub, 0% CPU Freeze, and Linux / Windows Remote Control</h2>
+        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.2 - Real-Device 3D Foldable Control, Unified Simulator Hub, 0% CPU Freeze, and Remote Web Hub</h2>
         <p class="section-intro">GestureHub has evolved past a helper that merely sends touches into a <strong>unified Simulator Hub</strong> where multiple simulators, AI agents, and remote teammates work in sync inside a single fast workspace.</p>
 
-        <h3 id="hub-ui">Native 3-column Liquid Glass Hub and Reset to Default State (⌘0)</h3>
-        <p>When developing across several booted simulators, the biggest friction is figuring out how much memory each device uses, who currently holds a lease, and keeping windows organized. GestureHub 2.1 introduces a 3-column workspace built on macOS 26 native <code>NavigationSplitView</code>.</p>
+        <h3 id="hub-ui">Native 3-column Liquid Glass Hub, Front View (⌥⌘0), and Default State (⌘0)</h3>
+        <p>When developing across several booted simulators, the biggest friction is figuring out how much memory each device uses, who currently holds a lease, and keeping windows organized. GestureHub 2.2 introduces a 3-column workspace built on macOS 26 native <code>NavigationSplitView</code> alongside real-device-grade 3D stage controls.</p>
         <ul>
           <li><strong>Left Simulator Hub sidebar</strong>: Displays live RAM and CPU totals across booted and shut-down devices, with search filtering and one-click boot, freeze, restart, and shut down. Behind-window blending on the left sidebar and translucency on the center canvas can be configured independently.</li>
           <li><strong>Bezel-hugging 2-group floating control dock and 5-tab Inspector</strong>: Keeps hardware controls tucked right beside the device to minimize eye movement, and adds a live <strong>Accessibility (AX)</strong> tab <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span> to the Inspector.</li>
-          <li><strong>Reset to Default State (<kbd class="kbd">⌘0</kbd>)</strong>: Restores landscape rotation, folded hinge angle, zoomed 3D camera orbit, pinned fingers, and frozen processes back to a clean default state in a single click.</li>
+          <li><strong>Front View (<kbd class="kbd">⌥⌘0</kbd>) and Reset to Default State (<kbd class="kbd">⌘0</kbd>)</strong>: After freely orbiting, moving, or zooming the 3D model, click the highlighted <strong>Front View</strong> button in the bottom 3D control bar (or double-click the empty background) to return straight to front-center at the current hinge angle, or hit <strong>Default State</strong> (<kbd class="kbd">⌘0</kbd>) in the top toolbar to reset landscape rotation, folded hinge, 3D view and position, pinned fingers, and frozen processes to a clean slate in one click.</li>
         </ul>
 
         <h3 id="zero-cpu-freeze">0.0% CPU instant freeze, APFS snapshots, and 5ms binary cache</h3>
@@ -172,6 +172,9 @@
           <li><strong>0.047ms zero-copy CGImage wrapper</strong>: By wrapping the simulator framebuffer <code>IOSurface</code> base address directly in a <code>CGDataProvider</code>-backed <code>CGImage</code> and updating the material only when <code>IOSurfaceGetSeed</code> changes, GestureHub projects 6MB+ Retina buffers onto the 3D displays in <strong>0.047ms</strong> per frame with zero byte copying.</li>
           <li><strong>Accurate folding track mapping</strong>: We map the embedded animation clip's <code>t = 11.0...16.0</code> book-fold segment onto the 0° to 180° hinge angle and auto-compensate the pivot so the outer cover display stays centered face-forward when folded shut to 0°.</li>
         </ol>
+
+        <h3 id="skinned-raycast">Bone-skinned analytical 3D raycasting and 3D-projected multi-touch overlays</h3>
+        <p>The third hurdle was making the model feel like a real device in your hand. Because SceneKit's built-in <code>SCNView.hitTest</code> ignores <code>SCNSkinner</code>'s 31-bone skeletal deformation and tests only the static bind pose, folding or orbiting the phone caused touch coordinates to miss and pierce right through the back chassis onto the opposite display. GestureHub 2.2 implements an analytical 3D raycaster that computes each wing's live world skinning matrix every frame together with titanium-body OBB occlusion to eliminate back-face bleed-through, adding clickable 3D Power, Volume, and Camera Control physical buttons, 60Hz in-app scrolling on active screens, right-drag and <kbd class="kbd">⇧</kbd> 1:1 device position move, and live <kbd class="kbd">⌥</kbd> / <kbd class="kbd">⌥⇧</kbd> dashed multi-touch preview rings and numbered finger overlays projected directly onto the deformed 3D display.</p>
       </section>
 
       <!-- 글 3: Vision OCR & 무프록시 네트워크 모킹 -->
@@ -184,7 +187,7 @@
         <p>Because graph compilation cost outweighs inference savings by over 100× in one-shot invocations, we pinned execution to Apple Silicon's high-performance CPU/GPU path and fed zero-copy framebuffer images directly. Full-screen mixed Korean and English Retina text extraction plus bounding-box coordinates now finish in <strong>0.26s</strong> (105× faster), enabling instant visible-text taps in one line like <code>gesturectl ocr tap "Pay Now"</code>.</p>
 
         <h3 id="proxy-free-net">URLSession interception with zero MITM certificates or proxies</h3>
-        <p>Spinning up an external HTTP proxy and installing root certificates into each simulator just to verify network errors or a 503 outage screen is tedious and breaks under certificate pinning. GestureHub 2.1 injects a lightweight runtime library (<code>SimNetInterceptor.dylib</code>) at simulator app launch to intercept requests directly at the <code>URLSessionConfiguration</code> layer.</p>
+        <p>Spinning up an external HTTP proxy and installing root certificates into each simulator just to verify network errors or a 503 outage screen is tedious and breaks under certificate pinning. GestureHub 2.2 injects a lightweight runtime library (<code>SimNetInterceptor.dylib</code>) at simulator app launch to intercept requests directly at the <code>URLSessionConfiguration</code> layer.</p>
         <div class="terminal" role="group" aria-label="Proxy-free network mocking examples">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="c"># Turn on proxy-free network capture while relaunching the app</span>

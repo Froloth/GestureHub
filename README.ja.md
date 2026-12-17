@@ -48,7 +48,7 @@ GestureHub は Xcode と同じ入力経路を汎用化して指の本数の制�
 | AI エージェント向け MCP サーバー (AX ツリー、WebInspector、ハンドオフ) | - | - | **✓** |
 | CPU 0% の瞬時フリーズ (&lt;10 ms) · APFS CoW スナップショット · &lt;5 ms インストールキャッシュ | - | - | **✓** |
 | 0.26 秒の Vision OCR · プロキシ不要の `URLSession` ネットワークモック · CPU プロファイラー | - | - | **✓** |
-| iPhone Duo 3D ヒンジステージ · デフォルトに戻す (`⌘0`) · 両面キャプチャ | 一部 | - | **✓** |
+| iPhone Duo 3D ヒンジステージ · 1:1 位置移動 · 正面に戻す (`⌥⌘0`) · デフォルトに戻す (`⌘0`) | 一部 | - | **✓** |
 | VM 不要の Linux · Windows · ブラウザ向けリモート Web Hub &amp; MCP | - | - | **✓** |
 | 実機 iPhone · iPad · Apple Watch の自動化 | - | ✓ | **✓** (HID · XCTest) |
 | Vision Pro の視線、ピンチ、両手ピンチ | ✓ | 一部 | **✓** |
@@ -78,7 +78,7 @@ GestureHub は Xcode と同じ入力経路を汎用化して指の本数の制�
 CPU 0% の瞬時フリーズ (`freeze`)、APFS Copy-on-Write スナップショット (`saved`)、`<5 ms` の Mach-O `LC_UUID` インストールキャッシュ (`app-cache`)、0.26 秒の Vision OCR テキスト指定タップ (`ocr tap`)、プロキシ不要の `URLSession` ネットワークキャプチャ・障害モック (`net`)、Speedscope CPU プロファイラー (`profile`)、HIG アクセシビリティ自動監査 (`ax audit`)、JUnit、XCUITest 書き出し、シード指定のモンキーテストに対応しています。
 
 ### 🥽 3D 折りたたみ、Vision Pro、実機、Web Hub
-31 ボーン構成の iPhone Duo 3D ヒンジステージ (0.05 ms ゼロコピーライブ画面、両面キャプチャ、`⌘0` デフォルトに戻す)、iPhone / iPad ボタン、Watch のクラウンとペアリング、TV リモコン、Vision Pro の視線・ピンチ、実機向け CoreDevice HID と暗号化 XCTest ランナーに加え、内蔵 Web Hub (`serve`) と `gesturectl-remote` で Linux、Windows、ブラウザからも操作できます。
+31 ボーン構成の iPhone Duo 3D ヒンジステージ (0.05 ms ゼロコピーライブ画面、ボーンスキニング 3D レイキャスト、`⌥` / `⌥⇧` マルチタッチ指サークルの投影、3D 物理チタンボタン、1:1 デバイス位置移動、`⌥⌘0` 正面に戻す・`⌘0` デフォルトに戻す、両面キャプチャ)、iPhone / iPad ボタン、Watch のクラウンとペアリング、TV リモコン、Vision Pro の視線・ピンチ、実機向け CoreDevice HID と暗号化 XCTest ランナーに加え、内蔵 Web Hub (`serve`) と `gesturectl-remote` で Linux、Windows、ブラウザからも操作できます。
 
 ### 🤖 エージェント向け MCP v2 とリソース予算
 8 個のアクション多重化 MCP v2 ドメインツール (ツールスキーマ 48% 削減、構造化 JSON + 1 行サマリー、1 倍 JPEG スクリーンショット、従来の 41 ツール互換の `--legacy-tools`)、ホストの RAM・ディスクに基づく自動起動予算、外部ツール検知、協調的なエージェントハンドオフを備えています。
@@ -104,7 +104,7 @@ Dracula、Nord、Tokyo Night、Catppuccin、Gruvbox、Solarized、One Dark、Git
 GestureHub を初めて使う方は、[ユーザーガイド](https://froloth.github.io/GestureHub/ja/guide/) で直接操作、シナリオ、`gesturectl` と MCP の接続方法を順に確認できます。
 
 > [!NOTE]
-> **動作要件**: macOS 26 以降、Apple Silicon 搭載 Mac、シミュレーターランタイムを含む Xcode (Xcode 27.2 で動作確認済み)。
+> **動作要件**: macOS 26 以降、Apple Silicon 搭載 Mac、シミュレーターランタイムを含む Xcode (Xcode 27.3 で動作確認済み)。
 > アプリは Developer ID で署名され、Apple の公証を受けています。Xcode のシミュレーターフレームワークを直接使うため、App Store ではなくここで配布しています。
 > アプリは16言語に対応し、Macの言語設定に従います。設定 > 一般 で言語を選ぶこともできます。
 
@@ -125,7 +125,8 @@ GestureHub を初めて使う方は、[ユーザーガイド](https://froloth.gi
 | 右クリック | 指の固定、タップや長押し、ジェスチャーの開始点の設定、座標のコピー |
 | キーボード | 画面をクリックしてから入力すると、キーがデバイスに送られる (韓国語入力にも対応) |
 | Esc | 固定した指をすべて解除 |
-| **⌘0** | 回転、ヒンジ、3D カメラのズーム、固定した指、フリーズ状態をデフォルトに戻す |
+| **右ドラッグ · ⇧ スクロール** *(3D Duo)* | 3D デバイスモデルの位置を 1:1 で自由に移動 (下部 3D バーの **位置移動** モードでも通常ドラッグ・スクロールで移動) |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** は回転・移動した 3D 視点を正面中央に戻す (ヒンジ角度は維持)。**⌘0** は回転、ヒンジ (180°)、3D 視点と位置、固定した指、フリーズ状態をデフォルトに戻す |
 
 **Vision Pro**: クリックで注視してピンチ、⌥ ドラッグで両手ピンチ、⌘ ドラッグで視点を周回、⌘⌥ ドラッグで視点を移動、スクロールで Digital Crown を回します。
 

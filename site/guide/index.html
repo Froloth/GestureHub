@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>사용 설명서 - GestureHub</title>
-  <meta name="description" content="GestureHub 2.1 사용 설명서. 통합 시뮬레이터 허브, 10손가락 직접 조작, iPhone Duo 3D 힌지 스테이지, 0% CPU 프리즈와 스냅샷, Vision OCR, 프록시 없는 네트워크 모킹, Linux·Windows 원격 웹 허브와 MCP v2 자동화까지 안내합니다.">
+  <meta name="description" content="GestureHub 2.2 사용 설명서. 통합 시뮬레이터 허브, 10손가락 직접 조작, iPhone Duo 실기기급 3D 힌지 스테이지, 0% CPU 프리즈와 스냅샷, Vision OCR, 프록시 없는 네트워크 모킹, Linux·Windows 원격 웹 허브와 MCP v2 자동화까지 안내합니다.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -56,7 +56,7 @@
       <h1>GestureHub 사용 설명서</h1>
       <p class="lead">설치부터 통합 시뮬레이터 허브, 여러 손가락 조작, iPhone Duo 3D 힌지 스테이지, 0% CPU 프리즈, Vision OCR·네트워크 모킹, Linux·Windows 원격 웹 허브와 MCP v2 자동화까지 차례로 안내합니다.</p>
       <ul class="hero-meta" aria-label="이 설명서의 기준">
-        <li>GestureHub 2.1.0 기준</li>
+        <li>GestureHub 2.2.0 기준</li>
         <li>macOS 26 이상 · Apple Silicon</li>
         <li>무료 · GPL-3.0</li>
       </ul>
@@ -96,7 +96,7 @@
         <h3 id="requirements">필요한 환경</h3>
         <dl class="defs">
           <dt>macOS</dt><dd>macOS 26 이상, Apple Silicon Mac</dd>
-          <dt>Xcode</dt><dd>Xcode와 시뮬레이터 런타임이 설치되어 있어야 합니다. Xcode 27.2에서 검증했습니다.</dd>
+          <dt>Xcode</dt><dd>Xcode와 시뮬레이터 런타임이 설치되어 있어야 합니다. Xcode 27.3에서 검증했습니다.</dd>
           <dt>대상 기기</dt><dd>iPhone, iPad, Apple Watch, Apple TV, Apple Vision Pro 시뮬레이터와 실제 iPhone, iPad, Apple Watch(CLI·MCP <code>physical</code>).</dd>
         </dl>
 
@@ -254,8 +254,8 @@
         </div>
         <p>기기 프레임을 켜 두면<span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span> 프레임 옆면의 버튼을 직접 클릭할 수 있습니다. 클릭하면 볼륨·전원·동작 버튼이 눌리고, 누르고 있으면 길게 누르기가 됩니다. 스크린샷을 파일 대신 클립보드로 받으려면 <span class="ui">기기 › 스크린샷 복사</span><span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>를 고릅니다. 조작 독의 녹화 단추를 누르면 시뮬레이터 화면을 MP4(HEVC) 비디오로 바로 녹화합니다.</p>
 
-        <h3 id="reset-default">기본 상태로 되돌리기(⌘0)</h3>
-        <p>기기를 여러 방향으로 돌리거나, 3D 시점을 확대·회전하거나, 힌지를 접고 손가락을 고정해 둔 뒤 처음 상태로 즉시 돌아가고 싶을 때는 플로팅 조작 독의 <span class="ui">기본 상태</span> 단추나 <kbd class="kbd">⌘0</kbd>(<span class="ui">기기 › 기본 상태로 되돌리기</span>)를 누릅니다. 프리즈된 시뮬레이터 깨우기, 세로 방향 복귀, 접는 기기 180° 펼침, 3D 카메라 시점·줌 초기화, 고정 손가락 해제까지 한 번에 처리됩니다.</p>
+        <h3 id="reset-default">기본 상태로 되돌리기(⌘0)와 3D 정면 복귀(⌥⌘0)</h3>
+        <p>기기를 여러 방향으로 돌리거나, 3D 기기 모델을 회전·위치 이동·확대하거나, 힌지를 접고 손가락을 고정해 둔 뒤 처음 상태로 즉시 돌아가고 싶을 때는 상단 툴바·하단 3D 조작 바·플로팅 조작 독의 <span class="ui">기본 상태</span> 단추나 <kbd class="kbd">⌘0</kbd>(<span class="ui">기기 › 기본 상태로 되돌리기</span>)를 누릅니다. 프리즈된 시뮬레이터 깨우기, 세로 방향 복귀, 접는 기기 180° 펼침, 3D 카메라 회전·위치·줌 초기화, 고정 손가락 해제까지 한 번에 처리됩니다. 현재 힌지 각도는 유지한 채 3D 시점과 위치만 정면 중앙으로 되돌리려면 <span class="ui">정면 복귀</span><span class="nw">(<kbd class="kbd">⌥⌘0</kbd> 또는 빈 배경 더블클릭)</span>를 누릅니다.</p>
 
         <h3 id="device-tab">인스펙터 기기 탭과 런타임 도구</h3>
         <figure>
@@ -321,11 +321,12 @@
         </div>
         <p>지금 상태의 단추는 강조색으로 표시됩니다. 같은 동작이 <span class="ui">기기 › 접기</span> 메뉴에도 있습니다. 이 메뉴는 접는 기기를 열었을 때만 나타납니다.</p>
 
-        <h3 id="fold-3d-stage">3D 힌지 스테이지와 듀얼 캡처</h3>
-        <p>기기 프레임을 켜거나 인스펙터 힌지 카드에서 <span class="ui">3D 힌지</span>를 켜면, 31개 골격으로 구동되는 유연 OLED 하드웨어 3D 모델 위에 안쪽·바깥쪽 Retina 프레임버퍼가 0.05ms 제로카피로 실시간 매핑됩니다.</p>
+        <h3 id="fold-3d-stage">3D 힌지 스테이지 · 위치 이동 · 실기기 멀티터치</h3>
+        <p>툴바나 인스펙터 힌지 카드에서 <span class="ui">3D 힌지</span>를 켜면, 31개 골격으로 구동되는 유연 OLED 하드웨어 3D 모델 위에 안쪽·바깥쪽 Retina 프레임버퍼가 0.05ms 제로카피로 실시간 매핑되며 꺼진 반대편 화면은 실제 OLED 유리처럼 어둡게 표시됩니다.</p>
         <ul>
-          <li><strong>3D 화면 직접 터치와 시점 회전</strong>: 3D 모델의 켜진 디스플레이 위를 클릭·드래그하면 3D 레이캐스트로 정확한 터치 좌표를 계산해 전달합니다. 화면 바깥 여백을 드래그하거나 <kbd class="kbd">⌥</kbd> 드래그하면 카메라 궤도를 회전하고, 트랙패드 두 손가락 핀치나 스크롤로 확대·축소합니다.</li>
-          <li><strong>시점 초기화와 기본 상태</strong>: 하단 3D 바의 <span class="ui">시점 초기화</span>는 카메라 각도와 줌만 되돌리고, <span class="ui">기본 상태</span><span class="nw">(<kbd class="kbd">⌘0</kbd>)</span>는 힌지 180° 펼침·세로 방향·카메라 시점을 한꺼번에 초기화합니다.</li>
+          <li><strong>실기기급 3D 화면 터치·멀티터치·물리 측면 버튼</strong>: 실시간 본 스키닝 3D 레이캐스트로 어떤 각도에서도 켜진 화면만 정확히 터치하며 뒷면 관통을 막습니다. 켜진 화면 위에서 <kbd class="kbd">⌥</kbd>를 누르는 즉시 대칭 멀티터치 점선 원이 3D 화면에 투영되어 핀치·회전과 <kbd class="kbd">⌥⇧</kbd> 평행·중심 이동이 동작하고, 두 손가락 스크롤은 앱 내부 목록 스크롤로, 3D 모델 옆면·윗면의 <strong>전원·볼륨·카메라 제어</strong> 물리 버튼 클릭·길게 누르기는 실제 하드웨어 버튼으로 전달됩니다.</li>
+          <li><strong>3D 기기 위치 이동과 시점 회전·줌</strong>: 하단 3D 조작 바에서 <span class="ui">터치</span> · <span class="ui">위치 이동</span> · <span class="ui">회전</span> 모드를 고를 수 있습니다. 모드 전환 없이도 <strong>우클릭 드래그</strong>, <strong>휠 드래그</strong>, <kbd class="kbd">⇧</kbd> 드래그·스크롤로 3D 기기 위치를 1:1로 자유롭게 옮기고, 화면 바깥 드래그·스크롤로 360° 회전하며, 화면 바깥 핀치나 <kbd class="kbd">⌘</kbd> 스크롤로 확대·축소, <kbd class="kbd">⌥</kbd> 스크롤로 힌지 각도를 조절합니다.</li>
+          <li><strong>정면 복귀와 기본 상태</strong>: 기기를 돌리거나 옮기면 하단 바의 <span class="ui">정면 복귀</span><span class="nw">(<kbd class="kbd">⌥⌘0</kbd> · 빈 배경 더블클릭)</span> 단추가 강조되어 현재 힌지 각도를 유지한 채 정면 중앙으로 부드럽게 되돌리고, 상단 툴바와 하단 바의 <span class="ui">기본 상태</span><span class="nw">(<kbd class="kbd">⌘0</kbd>)</span>는 힌지 180° 펼침·세로 방향·3D 시점과 위치를 한꺼번에 초기화합니다.</li>
           <li><strong>듀얼 캡처</strong>: 바깥 커버 화면과 안쪽 메인 화면을 나란히 한 장의 고해상도 이미지로 묶어 저장합니다.</li>
         </ul>
 
@@ -463,7 +464,8 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Mac 키보드로 입력 · 화면 키보드로 입력 전환</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">왼쪽으로 · 오른쪽으로 돌리기</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">닫힘 · 반쯤 펼침 · 펼침(접는 기기)</td></tr>
-              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">기본 상태로 되돌리기(회전·힌지·3D 시점·고정 손가락·프리즈 초기화)</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘0</kbd></td><td class="wrap">3D 정면 시점으로 복귀(현재 힌지 각도 유지, 빈 배경 더블클릭)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">기본 상태로 되돌리기(회전·힌지·3D 시점과 위치·고정 손가락·프리즈 초기화)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">스크린샷 바로 저장(macOS 스크린샷 저장 위치, 기본 데스크톱)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">스크린샷 다른 이름으로 저장</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">스크린샷 복사</td></tr>
@@ -548,7 +550,7 @@
         </div>
 
         <h3 id="cli-turbo">고속 런타임 · Vision OCR · 무프록시 네트워크 모킹 · 프로파일러 · 스냅샷</h3>
-        <p>GestureHub 2.1은 시뮬레이터 수명주기와 성능 분석, 네트워크 장애 테스트를 위한 고속 런타임 명령을 내장하고 있습니다.</p>
+        <p>GestureHub 2.2는 시뮬레이터 수명주기와 성능 분석, 네트워크 장애 테스트를 위한 고속 런타임 명령을 내장하고 있습니다.</p>
         <div class="terminal" role="group" aria-label="고속 런타임 명령 예시">
           <div class="term-bar"><i></i><i></i><i></i><span>터미널</span></div>
 <pre tabindex="0"><code><span class="c"># CPU 0% 즉시 프리즈(&lt;10ms 깨우기) 및 실시간 텔레메트리·벤치마크</span>

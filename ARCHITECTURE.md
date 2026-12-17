@@ -180,13 +180,16 @@ $G export-xctest lab.json --bundle com.example.App --out LabUITests.swift
 $G monkey --app com.example.App --count 200 --seed 42 --out repro.json
 ```
 
-## 고속 런타임 · 3D 폴더블 스테이지 · 원격 웹 허브 (v2.1)
+## 고속 런타임 · 실기기급 3D 폴더블 스테이지 · 원격 웹 허브 (v2.1~v2.2)
 
 1. **CPU 0.0% 즉시 프리즈(`SimulatorFreezeManager`)**: 부팅된 시뮬레이터의 `launchd_sim` 하위 프로세스 트리에 `SIGSTOP`/`SIGCONT`를 원자적으로 보내 메모리에 상주한 채 백그라운드 CPU 소모를 0.0%로 동결하고 10ms 안에 즉시 재개합니다. 종료 시나 조작 명령·기본 상태 복귀(`⌘0`) 실행 전에 자동으로 깨워 교착을 방지합니다.
 2. **0.26초 Vision OCR(`SimBridgeVision.m`)**: 단발 CLI 프로세스에서 `VNRecognizeTextRequest` 기본 설정을 쓰면 Apple Neural Engine 그래프 컴파일로 약 27.4초가 소요됩니다. 연산 경로를 CPU/GPU로 고정하고 제로카피 프레임버퍼 이미지를 직접 전달해 Retina 전체 화면 한글·영문 텍스트 추출과 탭 좌표 계산을 **0.26초**(105배 단축)에 수행합니다.
 3. **프록시 없는 인프로세스 네트워크 모킹(`SimNetInterceptor.dylib`)**: 외부 MITM 프록시나 루트 인증서 설치 없이 앱 실행 시 경량 인터셉터 dylib를 주입해 `URLSessionConfiguration`의 `protocolClasses` 앞에서 HTTP/HTTPS 요청·응답을 기록(`net log`)하고 상태 코드(503 등), 지연 시간(`--latency`), 네트워크 단절(`offline`·`timeout`·`dns`·`reset`·`tls`·`refused`)을 결정론적으로 시뮬레이션합니다.
 4. **APFS CoW 스냅샷과 Mach-O `LC_UUID` 설치 캐시**: `saved`는 APFS Copy-on-Write(`cp -cR`)로 수 GB짜리 시뮬레이터 데이터 볼륨을 추가 블록 복사 없이 즉시 복제·복원합니다. `app-cache`는 `.app` 실행 파일과 프레임워크의 Mach-O `LC_UUID` 명령을 5ms 안에 읽어 변경되지 않은 재설치를 건너뜁니다.
-5. **iPhone Duo 3D 폴더블 스테이지(`Foldable3DView.swift`)**: RealityKit용으로 제작된 `V68.usdz`를 SceneKit에서 결점 없이 렌더링하기 위해 (a) 단일 R 채널 마스크를 `.rgbZero` 투명도로 복원하고 다중 사파이어 렌즈 굴절과 포스트 스키닝 법선 오프셋으로 1.1 µm 카메라 섬 Z-파이팅을 제거했으며, (b) `SCNSkinner`의 31개 뼈대 가중치를 보존한 채 방사형 마스크 UV를 정규화 평면 `[0..1]×[0..1]` UV로 재구성하고 노드를 `.clone()` 없이 직접 이동했으며, (c) `SCNMaterialProperty`가 원시 `IOSurfaceRef`를 무시하는 문제를 `0.047ms` 제로카피 `CGDataProvider` `CGImage` 래퍼와 `IOSurfaceGetSeed` 변경 감지로 해결하고 `t = 11.0...16.0` 북 폴드 애니메이션 트랙을 0°~180° 힌지에 매핑했습니다.
+5. **iPhone Duo 실기기급 3D 폴더블 스테이지(`Foldable3DView.swift`)**:
+   - **렌더링·스키닝·제로카피 프레임버퍼**: RealityKit용 `V68.usdz`의 단일 R 채널 마스크를 `.rgbZero` 투명도로 복원하고 다중 사파이어 렌즈 굴절과 포스트 스키닝 법선 오프셋으로 1.1 µm 카메라 섬 Z-파이팅을 제거했습니다. `SCNSkinner`의 31개 뼈대 가중치를 보존한 채 평면 `[0..1]×[0..1]` UV를 재구성하고 노드를 `.clone()` 없이 직접 이동했으며, `0.047ms` 제로카피 `CGDataProvider` `CGImage` 래퍼와 `IOSurfaceGetSeed` 변경 감지로 내·외부 화면을 실시간 투사하고 꺼진 반대편 화면은 실제 다크 OLED 유리로 표시합니다.
+   - **실시간 골격 본 스키닝 3D 해석적 레이캐스터(`raycast3DDevice`)와 3D 물리 측면 버튼**: SceneKit 내장 `SCNView.hitTest`는 `SCNSkinner`의 뼈대 변형을 반영하지 않고 바인드 포즈 메시만 검사해 접힌 각도(`0°~180°`)에서 화면 히트가 빗나가거나 뒷면을 관통하는 문제가 있었습니다. GestureHub v2.2는 매 프레임 `baseGeometryBindTransform × boneInverseBindTransforms[i] × bones[i].presentation.worldTransform` 스키닝 행렬을 직접 계산해 좌·우 메인 화면 날개(본 21·22)와 바깥 커버 화면(본 0)의 앞면 법선 쿼드 교차, 티타늄 백플레이트 OBB 차폐(뒷면 관통 터치 원천 차단), 4개의 3D 물리 측면·상단 티타늄 버튼(전원·잠금 `12/48`, 볼륨+ `12/233`, 볼륨- `12/234`, 카메라 제어 `0xFF00/0x66`) 클릭·길게 누르기를 정밀 판정합니다.
+   - **3D 화면 투영 멀티터치 오버레이(`Fold3DTouchOverlayView`)와 1:1 위치 이동·정면 복귀**: 포커스 전에도 로컬 `.flagsChanged` 모니터로 `⌥` 키를 즉시 감지하고, 3D 스키닝 화면 표면을 `projectPoint`로 역투영해 `⌥` 대칭 점선 미리보기 원·핀치 중심점·`⌥⇧` 평행 이동 및 핀치 중심 이동·번호 터치 원(`1`, `2`, …)·궤적·고정 손가락(`model.pins`)·시스템 가장자리 하이라이트를 실시간으로 그립니다. 또한 켜진 화면 위 두 손가락 스크롤은 60Hz 앱 내부 스크롤로, 우클릭·휠·`⇧` 드래그/스크롤(및 하단 `위치 이동` 모드)은 카메라 FOV 기반 `worldUnitsPerPoint()` 1:1 기기 위치 이동으로 동작하며, **정면 복귀**(`⌥⌘0`·배경 더블클릭)와 **기본 상태**(`⌘0`)로 언제든 부드럽게 복귀합니다.
 6. **가상머신 없는 크로스플랫폼 웹 허브(`GestureWebHub` + `gesturectl-remote`)**: `gesturectl serve`가 내장 HTTP 서버에서 실시간 스트리밍 UI, 30분 만료형 읽기·조작 공유 토큰, REST `/api/v1/exec`, 원격 JSON-RPC `/api/mcp`를 함께 제공합니다. Linux·Windows·WSL·Docker 환경에서는 Python 표준 라이브러리만 쓰는 `scripts/gesturectl-remote`(Windows `.cmd` 포함)로 원격 시뮬레이터 조작과 stdio MCP 브리지를 그대로 실행합니다.
 
 ## 한계와 주의
