@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guide d’utilisation - GestureHub</title>
-  <meta name="description" content="Guide d’utilisation de GestureHub 2.1. Découvrez le hub de simulateurs unifié, le contrôle direct à 10 doigts, la scène de charnière 3D iPhone Duo, le gel à 0 % CPU et les instantanés, Vision OCR, la simulation réseau sans proxy, le Web Hub distant Linux/Windows et l’automatisation MCP v2.">
+  <meta name="description" content="Guide d’utilisation de GestureHub 2.2. Découvrez le hub de simulateurs unifié, le contrôle direct à 10 doigts, la scène de charnière 3D iPhone Duo ultra-réaliste, le gel à 0 % CPU et les instantanés, Vision OCR, la simulation réseau sans proxy, le Web Hub distant Linux/Windows et l’automatisation MCP v2.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -94,7 +94,7 @@
       <h1>Guide d’utilisation de GestureHub</h1>
       <p class="lead">De l’installation au hub de simulateurs unifié, en passant par les gestes à plusieurs doigts, la scène de charnière 3D iPhone Duo, le gel à 0 % CPU, Vision OCR et la simulation réseau, jusqu’au Web Hub distant Linux/Windows et l’automatisation MCP v2.</p>
       <ul class="hero-meta" aria-label="Version couverte par ce guide">
-        <li>Basé sur GestureHub 2.1.0</li>
+        <li>Basé sur GestureHub 2.2.0</li>
         <li>macOS 26 ou ultérieur · Apple Silicon</li>
         <li>Gratuit · GPL-3.0</li>
       </ul>
@@ -134,7 +134,7 @@
         <h3 id="requirements">Configuration requise</h3>
         <dl class="defs">
           <dt>macOS</dt><dd>macOS 26 ou ultérieur, Mac Apple Silicon</dd>
-          <dt>Xcode</dt><dd>Xcode et les runtimes du simulateur doivent être installés. Testé avec Xcode 27.2.</dd>
+          <dt>Xcode</dt><dd>Xcode et les runtimes du simulateur doivent être installés. Testé avec Xcode 27.3.</dd>
           <dt>Appareils cibles</dt><dd>Simulateurs iPhone, iPad, Apple Watch, Apple TV et Apple Vision Pro, ainsi que de vrais iPhone, iPad et Apple Watch (via CLI et MCP <code>physical</code>).</dd>
         </dl>
 
@@ -292,8 +292,8 @@
         </div>
         <p>Lorsque le cadre de l’appareil est affiché <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, cliquez directement sur les boutons situés sur sa tranche : un clic appuie sur Volume, Alimentation ou Action, et maintenir enfoncé effectue un appui prolongé. Pour copier une capture d’écran dans le presse-papiers au lieu d’un fichier, choisissez <span class="ui">Appareil › Copier la capture d’écran</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>. Le bouton d’enregistrement du dock capture l’écran du simulateur directement en vidéo MP4 (HEVC).</p>
 
-        <h3 id="reset-default">Rétablir l’état par défaut (⌘0)</h3>
-        <p>Après avoir tourné l’appareil, zoomé ou pivoté la caméra 3D, plié la charnière et fixé des doigts, cliquez sur <span class="ui">État par défaut</span> dans le dock flottant ou appuyez sur <kbd class="kbd">⌘0</kbd> (<span class="ui">Appareil › Rétablir l’état par défaut</span>) pour revenir aussitôt à l’état initial. Réveil d’un simulateur gelé, retour en portrait, ouverture à 180° des pliables, réinitialisation de la vue/zoom 3D et relâchement des doigts fixés s’exécutent d’un seul coup.</p>
+        <h3 id="reset-default">Rétablir l’état par défaut (⌘0) et Vue de face 3D (⌥⌘0)</h3>
+        <p>Après avoir tourné l’appareil, pivoté, déplacé ou zoomé le modèle 3D, plié la charnière et fixé des doigts, cliquez sur <span class="ui">État par défaut</span> dans la barre d’outils supérieure, la barre de contrôle 3D inférieure ou le dock flottant, ou appuyez sur <kbd class="kbd">⌘0</kbd> (<span class="ui">Appareil › Rétablir l’état par défaut</span>) pour revenir aussitôt à l’état initial. Réveil d’un simulateur gelé, retour en portrait, ouverture à 180° des pliables, réinitialisation de la rotation, de la position et du zoom 3D et relâchement des doigts fixés s’exécutent d’un seul coup. Pour conserver l’angle actuel de la charnière et ne recentrer que la vue et la position 3D de face, cliquez sur <span class="ui">Vue de face</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> ou double-clic sur l’arrière-plan vide)</span>.</p>
 
         <h3 id="device-tab">Onglet Appareil de l’inspecteur et outils runtime</h3>
         <figure>
@@ -359,11 +359,12 @@
         </div>
         <p>Le bouton de l’état actuel s’affiche avec la couleur d’accentuation. Les mêmes actions se trouvent dans le menu <span class="ui">Appareil › Pliage</span>, qui n’apparaît que lorsqu’un appareil pliable est ouvert.</p>
 
-        <h3 id="fold-3d-stage">Scène de charnière 3D et double capture</h3>
-        <p>Activez le cadre de l’appareil ou <span class="ui">Charnière 3D</span> dans la carte Charnière de l’inspecteur : les framebuffers Retina interne et externe sont projetés en temps réel en 0,05 ms sans copie sur un modèle matériel 3D OLED flexible animé par un squelette à 31 os.</p>
+        <h3 id="fold-3d-stage">Scène de charnière 3D · Déplacement · Multi-touch réaliste</h3>
+        <p>Activez <span class="ui">Charnière 3D</span> dans la barre d’outils ou la carte Charnière de l’inspecteur : les framebuffers Retina interne et externe sont projetés en temps réel en 0,05 ms sans copie sur un modèle matériel 3D OLED flexible animé par un squelette à 31 os, tandis que l’écran opposé éteint s’assombrit comme un véritable verre OLED.</p>
         <ul>
-          <li><strong>Toucher direct sur l’écran 3D et rotation de caméra</strong> : cliquez ou faites glisser sur l’écran allumé du modèle 3D pour calculer par raycast 3D les coordonnées tactiles exactes. Faites glisser en dehors de l’écran ou maintenez <kbd class="kbd">⌥</kbd> en glissant pour faire orbiter la caméra, et pincez à deux doigts ou défilez au trackpad pour zoomer.</li>
-          <li><strong>Réinitialiser la vue et État par défaut</strong> : dans la barre 3D inférieure, <span class="ui">Réinitialiser la vue</span> rétablit uniquement l’angle et le zoom de la caméra, tandis que <span class="ui">État par défaut</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> réinitialise d’un coup l’ouverture à 180°, l’orientation portrait et la caméra.</li>
+          <li><strong>Toucher 3D réaliste, multi-touch et boutons latéraux physiques</strong> : le raycast 3D à skinning osseux en temps réel cible avec précision uniquement l’écran allumé sous n’importe quel angle et bloque toute traversée par l’arrière. Maintenez <kbd class="kbd">⌥</kbd> au-dessus d’un écran actif pour projeter instantanément des cercles multi-touch symétriques en pointillés permettant de pincer/pivoter et de déplacer en parallèle avec <kbd class="kbd">⌥⇧</kbd> ; le défilement à deux doigts fait défiler les listes de l’app, et un clic ou appui long sur les boutons physiques <strong>Alimentation, Volume et Commande de l’appareil photo</strong> sur la tranche du modèle 3D actionne les vrais boutons matériels.</li>
+          <li><strong>Déplacement 3D de l’appareil, rotation de vue et zoom</strong> : la barre de contrôle 3D inférieure permet de choisir les modes <span class="ui">Toucher</span> · <span class="ui">Déplacer</span> · <span class="ui">Rotation</span>. Même sans changer de mode, utilisez le <strong>glisser clic droit</strong>, le <strong>glisser molette</strong> ou <kbd class="kbd">⇧</kbd> glisser/défiler pour déplacer librement le modèle 3D à l’échelle 1:1, glissez ou défilez hors de l’écran pour pivoter sur 360°, pincez hors de l’écran ou défilez avec <kbd class="kbd">⌘</kbd> pour zoomer, et défilez avec <kbd class="kbd">⌥</kbd> pour régler l’angle de la charnière.</li>
+          <li><strong>Vue de face et État par défaut</strong> : dès que vous pivotez ou déplacez l’appareil, le bouton <span class="ui">Vue de face</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> · double-clic sur l’arrière-plan vide)</span> s’illumine dans la barre inférieure pour le recentrer en douceur de face tout en conservant l’angle de charnière actuel, tandis que <span class="ui">État par défaut</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> dans la barre supérieure et inférieure réinitialise d’un coup l’ouverture à 180°, le mode portrait ainsi que la vue et la position 3D.</li>
           <li><strong>Double capture</strong> : assemble l’écran externe de couverture et l’écran principal interne côte à côte en une seule image haute résolution.</li>
         </ul>
 
@@ -501,7 +502,8 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Basculer entre saisie au clavier du Mac et clavier à l’écran</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Faire pivoter à gauche · à droite</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Fermé · Semi-ouvert · Ouvert (appareils pliables)</td></tr>
-              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Rétablir l’état par défaut (rotation, charnière, vue 3D, doigts fixés et gel)</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘0</kbd></td><td class="wrap">Revenir à la vue 3D de face (conserve l’angle de charnière, ou double-clic sur l’arrière-plan vide)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Rétablir l’état par défaut (rotation, charnière, vue et position 3D, doigts fixés et gel)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Enregistrer directement la capture d’écran (emplacement des captures de macOS, Bureau par défaut)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Enregistrer la capture d’écran sous…</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Copier la capture d’écran</td></tr>
@@ -586,7 +588,7 @@
         </div>
 
         <h3 id="cli-turbo">Runtime haute vitesse · Vision OCR · Mock réseau sans proxy · Profileur · Instantanés</h3>
-        <p>GestureHub 2.1 intègre des commandes runtime haute vitesse dédiées au cycle de vie des simulateurs, à l’analyse de performances et aux tests de pannes réseau.</p>
+        <p>GestureHub 2.2 intègre des commandes runtime haute vitesse dédiées au cycle de vie des simulateurs, à l’analyse de performances et aux tests de pannes réseau.</p>
         <div class="terminal" role="group" aria-label="Exemples de commandes runtime haute vitesse">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="c"># Gel instantané à 0 % CPU (réveil &lt;10 ms), télémétrie en direct et benchmark</span>

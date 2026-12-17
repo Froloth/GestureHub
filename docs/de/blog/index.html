@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
   <meta property="og:title" content="GestureHub Engineering-Blog">
-  <meta property="og:description" content="Technische Einblicke und Versionshistorie zu GestureHub 2.1 jenseits der Grenzen des iOS Simulators.">
+  <meta property="og:description" content="Technische Einblicke und Versionshistorie zu GestureHub 2.2 jenseits der Grenzen des iOS Simulators.">
   <meta property="og:image" content="https://froloth.github.io/GestureHub/assets/og.jpg">
   <meta property="og:type" content="blog">
   <meta name="twitter:card" content="summary_large_image">
@@ -106,7 +106,7 @@
       <nav aria-label="Inhalt">
         <p class="toc-title">Beiträge</p>
         <ol>
-          <li><a href="#release-2-1">GestureHub 2.1 Versionshinweise</a></li>
+          <li><a href="#release-2-1">GestureHub 2.2 Versionshinweise</a></li>
           <li><a href="#foldable-3d">3D-Faltbühne und Zero-Copy-Display</a></li>
           <li><a href="#turbo-pro">0,26 s OCR und proxyloses Net-Mocking</a></li>
           <li><a href="#foundation-1-0">10-Finger-Eingabe und MCP v2-Design</a></li>
@@ -116,17 +116,17 @@
 
     <article class="doc" id="content" tabindex="-1">
 
-      <!-- 글 1: GestureHub 2.1 릴리스 노트 -->
+      <!-- 글 1: GestureHub 2.2 릴리스 노트 -->
       <section id="release-2-1" aria-labelledby="release-2-1-title">
-        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.1 - Einheitlicher Simulator-Hub, 0-%-CPU-Freeze und Remote-Steuerung für Linux · Windows</h2>
+        <h2 id="release-2-1-title"><span class="num" aria-hidden="true">2026.12</span>GestureHub 2.2 - Realitätsnahe 3D-Foldable-Steuerung, einheitlicher Simulator-Hub, 0-%-CPU-Freeze und Remote-Web-Hub</h2>
         <p class="section-intro">Aus einem Hilfswerkzeug für Touch-Eingaben ist ein <strong>einheitlicher Simulator-Hub</strong> geworden, in dem mehrere Simulatoren, KI-Agenten und entfernte Teammitglieder in einem gemeinsamen Arbeitsbereich ohne Reibungsverluste zusammenarbeiten.</p>
 
-        <h3 id="hub-ui">Nativer dreispaltiger Liquid-Glass-Hub und Rückkehr in den Grundzustand (⌘0)</h3>
-        <p>Wer mit mehreren geöffneten Simulatoren entwickelt, verliert schnell den Überblick darüber, welches Gerät wie viel Arbeitsspeicher belegt, wer es gerade nutzt und wo welches Fenster liegt. GestureHub 2.1 führt einen dreispaltigen Arbeitsbereich auf Basis des nativen <code>NavigationSplitView</code> von macOS 26 ein.</p>
+        <h3 id="hub-ui">Nativer dreispaltiger Liquid-Glass-Hub mit Frontansicht (⌥⌘0) · Grundzustand (⌘0)</h3>
+        <p>Wer mit mehreren geöffneten Simulatoren entwickelt, verliert schnell den Überblick darüber, welches Gerät wie viel Arbeitsspeicher belegt, wer es gerade nutzt und wo welches Fenster liegt. GestureHub 2.2 führt einen dreispaltigen Arbeitsbereich auf Basis des nativen <code>NavigationSplitView</code> von macOS 26 sowie eine realitätsnahe 3D-Bühnensteuerung ein.</p>
         <ul>
           <li><strong>Linke Simulator-Hub-Seitenleiste</strong>: Zeigt die Live-Speicher- und CPU-Summe gestarteter wie ausgeschalteter Geräte und bietet Suche sowie Starten, Einfrieren, Neustarten und Ausschalten per Klick. Hintergrunddurchschein der linken Seitenleiste und Transparenz der mittleren Arbeitsfläche lassen sich unabhängig voneinander einstellen.</li>
           <li><strong>Rahmennahes zweigeteiltes Steuer-Dock und 5-Tab-Inspektor</strong>: Das direkt rechts am Gerät anliegende schwebende Dock verkürzt Blickwege, und der Inspektor erhält einen Live-Tab für <strong>Bedienungshilfen (AX)</strong> <span class="nw">(<kbd class="kbd">⌥⌘5</kbd>)</span>.</li>
-          <li><strong>Auf Grundzustand zurücksetzen (<kbd class="kbd">⌘0</kbd>)</strong>: Querformat-Drehung, gefalteter Scharnierwinkel, gezoomte 3D-Kameraperspektive, fixierte Finger und eingefrorene Prozesse kehren mit einem einzigen Tastendruck sofort in einen sauberen Ausgangszustand zurück.</li>
+          <li><strong>Frontansicht (<kbd class="kbd">⌥⌘0</kbd>) und Rückkehr in den Grundzustand (<kbd class="kbd">⌘0</kbd>)</strong>: Auch nachdem du das 3D-Modell frei gedreht, verschoben oder gezoomt hast, bringt dich die hervorgehobene Schaltfläche <strong>Frontansicht</strong> in der unteren 3D-Steuerleiste (oder ein Doppelklick auf den freien Hintergrund) beim aktuellen Scharnierwinkel direkt mittig nach vorn zurück, während <strong>Grundzustand</strong> (<kbd class="kbd">⌘0</kbd>) in der oberen Symbolleiste Querformat-Drehung, gefaltetes Scharnier, 3D-Ansicht und -Position, fixierte Finger und Freeze mit einem Klick sauber zurücksetzt.</li>
         </ul>
 
         <h3 id="zero-cpu-freeze">Sofortiger 0,0-%-CPU-Freeze, APFS-Snapshots und 5-ms-Binärcache</h3>
@@ -171,6 +171,9 @@
           <li><strong>0,047 ms Zero-Copy-CGImage-Wrapper</strong>: Ein auf <code>CGDataProvider</code> basierendes <code>CGImage</code> verweist lediglich auf die Basisadresse der Simulator-Framebuffer-<code>IOSurface</code> und aktualisiert das Material nur bei geändertem <code>IOSurfaceGetSeed</code>. So werden über 6 MB große Retina-Puffer ohne Byte-Kopie in <strong>0.047ms</strong> pro Frame auf das 3D-Display projiziert.</li>
           <li><strong>Exakte Abbildung der Faltspur</strong>: Der Buchfalt-Abschnitt <code>t = 11.0...16.0</code> des eingebetteten Animationsclips wird präzise auf den Scharnierwinkel von 0° bis 180° abgebildet, inklusive automatischer Pivot-Korrektur, damit das äußere Cover-Display im komplett geschlossenen 0°-Zustand exakt mittig ausgerichtet ist.</li>
         </ol>
+
+        <h3 id="skinned-raycast">Analytisches Bone-Skinned-3D-Raycasting und 3D-projizierte Multi-Touch-Overlays</h3>
+        <p>Die dritte Hürde bestand darin, das Modell wie ein echtes Gerät in der Hand bedienbar zu machen. Da SceneKits eingebautes <code>SCNView.hitTest</code> die 31-Bone-Skelettverformung des <code>SCNSkinner</code> ignoriert und nur die statische Bind-Pose prüft, gingen Berührungskoordinaten beim Falten oder Drehen daneben und durchstießen die Gehäuserückseite bis auf das gegenüberliegende Display. GestureHub 2.2 implementiert einen analytischen 3D-Raycaster, der pro Frame die aktuelle Welt-Skinning-Matrix jedes Flügels direkt berechnet, kombiniert mit einer OBB-Verdeckungsprüfung des Titangehäuses gegen Durchklicken, und ergänzt klickbare physische 3D-Tasten für Ein/Aus, Lautstärke und Kamerasteuerung, 60-Hz-In-App-Scrolling auf aktiven Displays, 1:1-Positionsverschiebung per Rechtsklick oder <kbd class="kbd">⇧</kbd> sowie live auf das verformte 3D-Display rückprojizierte gestrichelte <kbd class="kbd">⌥</kbd>- und <kbd class="kbd">⌥⇧</kbd>-Multi-Touch-Vorschaukreise samt nummerierten Berührungspunkten.</p>
       </section>
 
       <!-- 글 3: Vision OCR & 무프록시 네트워크 모킹 -->
@@ -183,7 +186,7 @@
         <p>Da bei Einzelaufrufen die Graph-Kompilierung mehr als hundertmal teurer ist als der Inferenzgewinn, haben wir die Ausführung fest auf den schnellen CPU-/GPU-Pfad von Apple Silicon gelegt und das Zero-Copy-Framebuffer-Bild direkt übergeben. Dadurch dauert die vollständige Textextraktion samt Koordinatenberechnung auf mehrsprachigen Retina-Bildschirmen nur noch <strong>0,26 Sekunden</strong> (105-mal schneller), und eine Zeile wie <code>gesturectl ocr tap "Bezahlen"</code> tippt sichtbaren Text sofort an.</p>
 
         <h3 id="proxy-free-net">URLSession-Interceptor ohne MITM-Zertifikate und ohne Proxy</h3>
-        <p>Einen externen HTTP-Proxy zu starten und in jedem Simulator Root-Zertifikate zu installieren, nur um Netzwerkfehler oder 503-Seiten zu prüfen, ist umständlich und scheitert oft an Certificate Pinning. GestureHub 2.1 injiziert beim Start des Simulator-App-Prozesses eine schlanke Laufzeitbibliothek (<code>SimNetInterceptor.dylib</code>) und fängt Anfragen direkt auf Ebene von <code>URLSessionConfiguration</code> ab.</p>
+        <p>Einen externen HTTP-Proxy zu starten und in jedem Simulator Root-Zertifikate zu installieren, nur um Netzwerkfehler oder 503-Seiten zu prüfen, ist umständlich und scheitert oft an Certificate Pinning. GestureHub 2.2 injiziert beim Start des Simulator-App-Prozesses eine schlanke Laufzeitbibliothek (<code>SimNetInterceptor.dylib</code>) und fängt Anfragen direkt auf Ebene von <code>URLSessionConfiguration</code> ab.</p>
         <div class="terminal" role="group" aria-label="Beispiel für Netzwerk-Mocking ohne Proxy">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="c"># Proxylosen Netzwerkmitschnitt samt App-Neustart aktivieren</span>

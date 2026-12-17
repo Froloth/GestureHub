@@ -48,7 +48,7 @@ GestureHub generalizza lo stesso percorso di input usato da Xcode, elimina il li
 | Server MCP per agenti IA (albero AX, WebInspector, passaggio) | - | - | **✓** |
 | Freeze istantaneo a 0% CPU (&lt;10 ms) · snapshot APFS CoW · cache installazione &lt;5 ms | - | - | **✓** |
 | Vision OCR in 0,26 s · mocking di rete `URLSession` senza proxy · profiler CPU | - | - | **✓** |
-| Scena 3D con cerniera per iPhone Duo · Ripristina predefiniti (`⌘0`) · Doppia acquisizione | in parte | - | **✓** |
+| Scena 3D con cerniera per iPhone Duo · Spostamento 1:1 · Vista frontale (`⌥⌘0`) · Ripristina (`⌘0`) | in parte | - | **✓** |
 | Web Hub remoto e MCP senza VM su Linux · Windows · browser | - | - | **✓** |
 | Automazione su iPhone · iPad · Apple Watch fisici | - | ✓ | **✓** (HID · XCTest) |
 | Sguardo, pinch e pinch a due mani su Vision Pro | ✓ | in parte | **✓** |
@@ -78,7 +78,7 @@ Leggi gli alberi di accessibilità del simulatore con delta compatti, azioni sug
 Freeze istantaneo a 0% CPU (`freeze`), snapshot APFS Copy-on-Write (`saved`), cache di installazione Mach-O `LC_UUID` `<5 ms` (`app-cache`), tocco su testo con Vision OCR in 0,26 s (`ocr tap`), cattura di rete e simulazione guasti `URLSession` senza proxy (`net`), profiler CPU Speedscope (`profile`), audit di accessibilità HIG (`ax audit`), JUnit, esportazione XCUITest e monkey test con seed.
 
 ### 🥽 Pieghevole 3D, Vision Pro, dispositivi fisici e Web Hub
-Scena 3D con cerniera a 31 ossa per iPhone Duo (schermi live zero-copy in 0,05 ms, doppia acquisizione, ripristino predefiniti con `⌘0`), tasti iPhone/iPad, corona e abbinamento Watch, telecomando TV, sguardo/pinch su Vision Pro, CoreDevice HID fisico e runner XCTest cifrato, oltre a un Web Hub integrato (`serve`) e `gesturectl-remote` per Linux, Windows e browser.
+Scena 3D con cerniera a 31 ossa per iPhone Duo (schermi live zero-copy in 0,05 ms, raycast 3D con bone skinning, cerchi multi-touch `⌥`/`⌥⇧` proiettati, tasti fisici 3D in titanio, spostamento 1:1 del dispositivo, `⌥⌘0` Vista frontale e `⌘0` Ripristina predefiniti, doppia acquisizione), tasti iPhone/iPad, corona e abbinamento Watch, telecomando TV, sguardo/pinch su Vision Pro, CoreDevice HID fisico e runner XCTest cifrato, oltre a un Web Hub integrato (`serve`) e `gesturectl-remote` per Linux, Windows e browser.
 
 ### 🤖 MCP v2 pronto per gli agenti e budget
 8 strumenti di dominio MCP v2 multiplexati per azione (schema degli strumenti ridotto del 48%, JSON strutturato + riepiloghi compatti, screenshot JPEG 1x, `--legacy-tools` per i 41 strumenti originali), budget automatici di avvio RAM/disco dell'host, rilevamento di strumenti esterni e passaggio di consegne cortese tra agenti.
@@ -104,7 +104,7 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. Un
 Prima volta con GestureHub? La [guida utente](https://froloth.github.io/GestureHub/it/guide/) illustra il controllo diretto, gli scenari e il collegamento di `gesturectl` e MCP.
 
 > [!NOTE]
-> **Requisiti**: macOS 26 o successivo, un Mac con Apple Silicon, Xcode con i runtime del simulatore (testato con Xcode 27.2).
+> **Requisiti**: macOS 26 o successivo, un Mac con Apple Silicon, Xcode con i runtime del simulatore (testato con Xcode 27.3).
 > L'app è firmata con un Developer ID e autenticata da Apple. Usa direttamente i framework del simulatore di Xcode, per questo è distribuita qui invece che sull'App Store.
 > L'app è disponibile in 16 lingue e segue la lingua del Mac. Puoi anche sceglierla in Impostazioni > Generali.
 
@@ -125,7 +125,8 @@ Usa il mouse o il trackpad sullo schermo al centro e il movimento arriva al simu
 | Clic destro | Fissa un dito, tap o pressione prolungata, imposta il punto di partenza di un gesto, copia le coordinate |
 | Tastiera | Fai clic sullo schermo, poi digita per inviare i tasti al dispositivo (input coreano incluso) |
 | Esc | Rimuove tutte le dita fissate |
-| **⌘0** | Ripristina rotazione, cerniera, zoom della fotocamera 3D, dita fissate e stato di freeze ai valori predefiniti |
+| **Trascinamento destro · ⇧-scorrimento** *(3D Duo)* | Sposta in 1:1 la posizione del modello 3D del dispositivo (oppure scegli la modalità **Sposta** nella barra 3D in basso) |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** riporta al centro frontale la vista 3D ruotata/spostata; **⌘0** ripristina rotazione, cerniera (180°), vista e posizione 3D, dita fissate e stato di freeze ai valori predefiniti |
 
 **Vision Pro**: il clic guarda e fa pinch, ⌥-trascina è un pinch a due mani, ⌘-trascina orbita attorno al punto di vista, ⌘⌥-trascina sposta il punto di vista e lo scorrimento ruota la Digital Crown.
 

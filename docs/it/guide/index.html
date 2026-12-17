@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Manuale d’uso - GestureHub</title>
-  <meta name="description" content="Manuale d’uso di GestureHub 2.1. Guida all’hub unificato dei simulatori, al controllo diretto a 10 dita, alla scena 3D della cerniera per iPhone Duo, al freeze allo 0% di CPU e snapshot, a Vision OCR, al mocking di rete senza proxy, al Web Hub remoto Linux/Windows e all’automazione MCP v2.">
+  <meta name="description" content="Manuale d’uso di GestureHub 2.2. Guida all’hub unificato dei simulatori, al controllo diretto a 10 dita, alla scena 3D della cerniera per iPhone Duo a livello di dispositivo reale, al freeze allo 0% di CPU e snapshot, a Vision OCR, al mocking di rete senza proxy, al Web Hub remoto Linux/Windows e all’automazione MCP v2.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -94,7 +94,7 @@
       <h1>Manuale d’uso di GestureHub</h1>
       <p class="lead">Dall’installazione all’hub unificato dei simulatori, gesti a più dita, scena 3D della cerniera per iPhone Duo, freeze allo 0% di CPU, Vision OCR e mocking di rete, fino al Web Hub remoto per Linux e Windows e all’automazione MCP v2.</p>
       <ul class="hero-meta" aria-label="Versione di riferimento di questo manuale">
-        <li>Basato su GestureHub 2.1.0</li>
+        <li>Basato su GestureHub 2.2.0</li>
         <li>macOS 26 o successivo · Apple Silicon</li>
         <li>Gratis · GPL-3.0</li>
       </ul>
@@ -134,7 +134,7 @@
         <h3 id="requirements">Requisiti</h3>
         <dl class="defs">
           <dt>macOS</dt><dd>macOS 26 o successivo, Mac con Apple Silicon</dd>
-          <dt>Xcode</dt><dd>Xcode e i runtime del simulatore devono essere installati. Verificato con Xcode 27.2.</dd>
+          <dt>Xcode</dt><dd>Xcode e i runtime del simulatore devono essere installati. Verificato con Xcode 27.3.</dd>
           <dt>Dispositivi di destinazione</dt><dd>Simulatori iPhone, iPad, Apple Watch, Apple TV e Apple Vision Pro, oltre a iPhone, iPad e Apple Watch reali (tramite CLI e MCP <code>physical</code>).</dd>
         </dl>
 
@@ -292,8 +292,8 @@
         </div>
         <p>Se attivi la cornice del dispositivo <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, puoi fare clic direttamente sui tasti laterali della cornice: un clic preme volume, alimentazione o Azione, mentre tenendo premuto esegui una pressione prolungata. Per copiare lo screenshot negli appunti invece di salvarlo su file, scegli <span class="ui">Dispositivo › Copia screenshot</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>. Il pulsante di registrazione nel dock registra lo schermo del simulatore direttamente in video MP4 (HEVC).</p>
 
-        <h3 id="reset-default">Ripristina stato predefinito (⌘0)</h3>
-        <p>Dopo aver ruotato il dispositivo, ingrandito o ruotato la visuale 3D, piegato la cerniera e fissato delle dita, premi il pulsante <span class="ui">Stato predefinito</span> nel dock flottante o <kbd class="kbd">⌘0</kbd> (<span class="ui">Dispositivo › Ripristina stato predefinito</span>) per tornare subito allo stato iniziale. Risveglio del simulatore congelato, ritorno in verticale, apertura a 180° dei pieghevoli, reset di camera e zoom 3D e rilascio delle dita fissate avvengono in un colpo solo.</p>
+        <h3 id="reset-default">Ripristina stato predefinito (⌘0) e vista frontale 3D (⌥⌘0)</h3>
+        <p>Dopo aver ruotato il dispositivo, ruotato, spostato o ingrandito il modello 3D, piegato la cerniera e fissato delle dita, premi il pulsante <span class="ui">Stato predefinito</span> nella barra degli strumenti superiore, nella barra 3D inferiore o nel dock flottante, oppure <kbd class="kbd">⌘0</kbd> (<span class="ui">Dispositivo › Ripristina stato predefinito</span>) per tornare subito allo stato iniziale. Risveglio del simulatore congelato, ritorno in verticale, apertura a 180° dei pieghevoli, reset di rotazione, posizione e zoom della camera 3D e rilascio delle dita fissate avvengono in un colpo solo. Per riportare solo visuale e posizione 3D al centro frontale mantenendo l’angolo attuale della cerniera, premi <span class="ui">Vista frontale</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> o doppio clic sullo sfondo vuoto)</span>.</p>
 
         <h3 id="device-tab">Scheda Dispositivo dell’Inspector e strumenti runtime</h3>
         <figure>
@@ -359,11 +359,12 @@
         </div>
         <p>Il pulsante dello stato attuale è evidenziato con il colore di accento. Le stesse azioni sono anche nel menu <span class="ui">Dispositivo › Piegatura</span>, che appare solo quando è aperto un dispositivo pieghevole.</p>
 
-        <h3 id="fold-3d-stage">Scena 3D della cerniera e doppia cattura</h3>
-        <p>Attivando la cornice del dispositivo o <span class="ui">Cerniera 3D</span> nella scheda Cerniera dell’Inspector, i framebuffer Retina interno ed esterno vengono mappati in tempo reale in 0,05 ms zero-copy su un modello hardware 3D OLED flessibile animato da uno scheletro a 31 ossa.</p>
+        <h3 id="fold-3d-stage">Scena 3D della cerniera · Spostamento · Multitouch realistico</h3>
+        <p>Attivando <span class="ui">Cerniera 3D</span> dalla barra degli strumenti o dalla scheda Cerniera dell’Inspector, i framebuffer Retina interno ed esterno vengono mappati in tempo reale in 0,05 ms zero-copy su un modello hardware 3D OLED flessibile animato da 31 ossa, mentre il display spento sul lato opposto resta scuro come vero vetro OLED.</p>
         <ul>
-          <li><strong>Tocco diretto sullo schermo 3D e rotazione della visuale</strong>: facendo clic o trascinando sul display acceso del modello 3D, un raycast 3D calcola e invia le coordinate esatte del tocco. Trascina fuori dallo schermo o tieni premuto <kbd class="kbd">⌥</kbd> trascinando per ruotare l’orbita della telecamera, e pizzica con due dita o scorri sul trackpad per ingrandire o ridurre.</li>
-          <li><strong>Reimposta visuale e Stato predefinito</strong>: nella barra 3D inferiore, <span class="ui">Reimposta visuale</span> ripristina solo angolo e zoom della telecamera, mentre <span class="ui">Stato predefinito</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> reimposta insieme apertura a 180°, orientamento verticale e visuale della telecamera.</li>
+          <li><strong>Tocco sullo schermo 3D, multitouch e tasti laterali fisici come su un dispositivo reale</strong>: il raycast 3D in tempo reale con bone skinning tocca con precisione solo lo schermo acceso da qualsiasi angolazione e impedisce il tocco attraverso il retro. Appena premi <kbd class="kbd">⌥</kbd> sopra lo schermo acceso, un cerchio tratteggiato multitouch simmetrico viene proiettato sulla superficie 3D per pinch, rotazione e movimento parallelo o del centro con <kbd class="kbd">⌥⇧</kbd>; lo scorrimento a due dita scorre gli elenchi interni dell’app, mentre clic e pressione prolungata sui tasti fisici di <strong>alimentazione, volume e Controllo fotocamera</strong> lungo i bordi del modello 3D vengono inviati come veri tasti hardware.</li>
+          <li><strong>Spostamento del dispositivo 3D, rotazione e zoom della visuale</strong>: nella barra di controllo 3D inferiore puoi scegliere le modalità <span class="ui">Tocco</span> · <span class="ui">Sposta</span> · <span class="ui">Rotazione</span>. Anche senza cambiare modalità, usa <strong>trascinamento con tasto destro</strong>, <strong>trascinamento con rotellina</strong> o trascinamento/scorrimento con <kbd class="kbd">⇧</kbd> per spostare liberamente la posizione del dispositivo 3D in rapporto 1:1; trascina o scorri fuori dallo schermo per ruotare a 360°, pizzica fuori dallo schermo o scorri con <kbd class="kbd">⌘</kbd> per ingrandire e ridurre, e scorri con <kbd class="kbd">⌥</kbd> per regolare l’angolo della cerniera.</li>
+          <li><strong>Vista frontale e Stato predefinito</strong>: quando ruoti o sposti il dispositivo, il pulsante <span class="ui">Vista frontale</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> · doppio clic sullo sfondo vuoto)</span> nella barra inferiore si evidenzia per riportarlo dolcemente al centro frontale mantenendo l’angolo attuale della cerniera, mentre <span class="ui">Stato predefinito</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> nella barra degli strumenti superiore e nella barra inferiore ripristina insieme apertura a 180°, orientamento verticale e visuale e posizione 3D.</li>
           <li><strong>Doppia cattura</strong>: salva lo schermo esterno di copertura e lo schermo principale interno affiancati in un’unica immagine ad alta risoluzione.</li>
         </ul>
 
@@ -501,7 +502,8 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Passa dalla tastiera del Mac alla tastiera su schermo e viceversa</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Ruota a sinistra · a destra</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Chiuso · Semiaperto · Aperto (dispositivi pieghevoli)</td></tr>
-              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Ripristina stato predefinito (rotazione, cerniera, visuale 3D, dita fissate e freeze)</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘0</kbd></td><td class="wrap">Torna alla vista frontale 3D (mantiene l’angolo della cerniera, doppio clic sullo sfondo vuoto)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Ripristina stato predefinito (rotazione, cerniera, visuale e posizione 3D, dita fissate e freeze)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Salva subito lo screenshot (posizione degli screenshot di macOS, Scrivania per impostazione predefinita)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Salva screenshot con nome…</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Copia screenshot</td></tr>
@@ -586,7 +588,7 @@
         </div>
 
         <h3 id="cli-turbo">Runtime ad alta velocità · Vision OCR · Mock di rete senza proxy · Profiler · Snapshot</h3>
-        <p>GestureHub 2.1 integra comandi runtime ad alta velocità per il ciclo di vita dei simulatori, l’analisi delle prestazioni e il test dei guasti di rete.</p>
+        <p>GestureHub 2.2 integra comandi runtime ad alta velocità per il ciclo di vita dei simulatori, l’analisi delle prestazioni e il test dei guasti di rete.</p>
         <div class="terminal" role="group" aria-label="Esempi di comandi runtime ad alta velocità">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminale</span></div>
 <pre tabindex="0"><code><span class="c"># Freeze istantaneo allo 0% di CPU (risveglio &lt;10 ms), telemetria e benchmark</span>

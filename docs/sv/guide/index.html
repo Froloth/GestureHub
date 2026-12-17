@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Användarhandbok - GestureHub</title>
-  <meta name="description" content="Användarhandbok för GestureHub 2.1. Går igenom samlad simulatorhubb, direkt styrning med 10 finger, 3D-gångjärnsscen för iPhone Duo, frysning med 0 % CPU och ögonblicksbilder, Vision OCR, proxylös nätverksmockning, fjärrwebbhubb för Linux och Windows samt automatisering med MCP v2.">
+  <meta name="description" content="Användarhandbok för GestureHub 2.2. Går igenom samlad simulatorhubb, direkt styrning med 10 finger, verklighetstrogen 3D-gångjärnsscen för iPhone Duo, frysning med 0 % CPU och ögonblicksbilder, Vision OCR, proxylös nätverksmockning, fjärrwebbhubb för Linux och Windows samt automatisering med MCP v2.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -94,7 +94,7 @@
       <h1>Användarhandbok för GestureHub</h1>
       <p class="lead">Steg för steg från installation till samlad simulatorhubb, styrning med flera finger, 3D-gångjärnsscen för iPhone Duo, frysning med 0 % CPU, Vision OCR och nätverksmockning, fjärrwebbhubb för Linux och Windows samt automatisering med MCP v2.</p>
       <ul class="hero-meta" aria-label="Vad handboken gäller">
-        <li>Gäller GestureHub 2.1.0</li>
+        <li>Gäller GestureHub 2.2.0</li>
         <li>macOS 26 eller senare · Apple Silicon</li>
         <li>Gratis · GPL-3.0</li>
       </ul>
@@ -134,7 +134,7 @@
         <h3 id="requirements">Systemkrav</h3>
         <dl class="defs">
           <dt>macOS</dt><dd>macOS 26 eller senare, Mac med Apple Silicon</dd>
-          <dt>Xcode</dt><dd>Xcode och simulatorns körmiljöer måste vara installerade. Testat med Xcode 27.2.</dd>
+          <dt>Xcode</dt><dd>Xcode och simulatorns körmiljöer måste vara installerade. Testat med Xcode 27.3.</dd>
           <dt>Målenheter</dt><dd>Simulatorer för iPhone, iPad, Apple Watch, Apple TV och Apple Vision Pro samt fysiska iPhone, iPad och Apple Watch (CLI och MCP <code>physical</code>).</dd>
         </dl>
 
@@ -292,8 +292,8 @@
         </div>
         <p>När enhetsramen är aktiverad <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span> kan du klicka direkt på knapparna längs ramens sidor. Ett klick trycker på volym-, ström- eller åtgärdsknappen, och håller du ned blir det ett långt tryck. Välj <span class="ui">Enhet › Kopiera skärmbild</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span> om du vill kopiera skärmbilden till urklipp i stället för att spara en fil. Inspelningsknappen på styrpanelen spelar direkt in simulatorskärmen som MP4-video (HEVC).</p>
 
-        <h3 id="reset-default">Återställ till standardläge (⌘0)</h3>
-        <p>När du har roterat enheten, zoomat eller vridit 3D-vyn, vikt gångjärnet och fäst finger på skärmen och vill återgå direkt till utgångsläget klickar du på <span class="ui">Standardläge</span> i den flytande styrpanelen eller trycker <kbd class="kbd">⌘0</kbd> (<span class="ui">Enhet › Återställ till standardläge</span>). Det väcker en fryst simulator, återställer stående läge, fäller ut vikbara enheter till 180°, nollställer 3D-kamerans vinkel och zoom samt släpper alla fästa finger på en gång.</p>
+        <h3 id="reset-default">Återställ till standardläge (⌘0) och 3D-framvy (⌥⌘0)</h3>
+        <p>När du har roterat enheten, vridit, flyttat eller zoomat 3D-modellen, vikt gångjärnet och fäst finger på skärmen och vill återgå direkt till utgångsläget klickar du på <span class="ui">Standardläge</span> i det övre verktygsfältet, det nedre 3D-styrfältet eller den flytande styrpanelen, eller trycker <kbd class="kbd">⌘0</kbd> (<span class="ui">Enhet › Återställ till standardläge</span>). Det väcker en fryst simulator, återställer stående läge, fäller ut vikbara enheter till 180°, nollställer 3D-kamerans rotation, position och zoom samt släpper alla fästa finger på en gång. Vill du behålla aktuell gångjärnsvinkel och bara återställa 3D-vyn och positionen rakt framifrån i mitten klickar du på <span class="ui">Framvy</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> eller dubbelklick på tom bakgrund)</span>.</p>
 
         <h3 id="device-tab">Fliken Enhet i inspektören och körmiljöverktyg</h3>
         <figure>
@@ -359,11 +359,12 @@
         </div>
         <p>Knappen för aktuellt läge visas i accentfärgen. Samma åtgärder finns i menyn <span class="ui">Enhet › Vikning</span>, som bara visas när en vikbar enhet är öppen.</p>
 
-        <h3 id="fold-3d-stage">3D-gångjärnsscen och dubbelfångst</h3>
-        <p>När enhetsramen är på eller <span class="ui">3D-gångjärn</span> aktiveras i gångjärnskortet i inspektören mappas den inre och yttre Retina-bildbufferten i realtid med zero-copy på 0,05 ms ovanpå den flexibla OLED-3D-modellen som drivs av 31 skelettben.</p>
+        <h3 id="fold-3d-stage">3D-gångjärnsscen · Flytta position · Verklighetstrogen multitouch</h3>
+        <p>När <span class="ui">3D-gångjärn</span> aktiveras från verktygsfältet eller gångjärnskortet i inspektören mappas den inre och yttre Retina-bildbufferten i realtid med zero-copy på 0,05 ms ovanpå den flexibla OLED-3D-modellen som drivs av 31 skelettben, medan den släckta skärmen på motsatt sida visas mörk precis som riktigt OLED-glas.</p>
         <ul>
-          <li><strong>Direktpek på 3D-skärmen och kamerarotation</strong>: klicka eller dra på den aktiva skärmen på 3D-modellen så beräknas exakta pekkoordinater med 3D-raycast. Dra utanför skärmen eller <kbd class="kbd">⌥</kbd>-dra för att rotera kamerans bana, och nyp med två finger på styrplattan eller rulla för att zooma in och ut.</li>
-          <li><strong>Återställ vy och standardläge</strong>: <span class="ui">Återställ vy</span> i det nedre 3D-fältet nollställer bara kameravinkel och zoom, medan <span class="ui">Standardläge</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> återställer 180° utfällt gångjärn, stående läge och kameravy på samma gång.</li>
+          <li><strong>Verklighetstrogen 3D-skärmpek, multitouch och fysiska sidoknappar</strong>: 3D-raycast i realtid med bone skinning träffar exakt bara den tända skärmen ur alla vinklar och förhindrar genomslag via baksidan. Så fort du håller ned <kbd class="kbd">⌥</kbd> över den aktiva skärmen projiceras en symmetrisk streckad multitouch-cirkel på 3D-ytan för nyp, rotation samt parallell- och centrumförflyttning med <kbd class="kbd">⌥⇧</kbd>; rullning med två finger rullar listor inne i appen, och klick eller långt tryck på de fysiska knapparna för <strong>ström, volym och Kamerareglage</strong> längs 3D-modellens sida och ovankant skickas som riktiga hårdvaruknappar.</li>
+          <li><strong>Flytta 3D-enheten samt rotera och zooma vyn</strong>: i det nedre 3D-styrfältet kan du välja lägena <span class="ui">Beröring</span> · <span class="ui">Flytta</span> · <span class="ui">Rotation</span>. Även utan att byta läge flyttar du 3D-enhetens position fritt i skala 1:1 med <strong>högerklick-dra</strong>, <strong>mushjul-dra</strong> eller dra och rulla med <kbd class="kbd">⇧</kbd>; dra eller rulla utanför skärmen för att rotera 360°, nyp utanför skärmen eller rulla med <kbd class="kbd">⌘</kbd> för att zooma in och ut, och rulla med <kbd class="kbd">⌥</kbd> för att justera gångjärnsvinkeln.</li>
+          <li><strong>Framvy och Standardläge</strong>: när du roterar eller flyttar enheten framhävs knappen <span class="ui">Framvy</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> · dubbelklick på tom bakgrund)</span> i det nedre fältet och för mjukt tillbaka modellen till mitten framifrån med bibehållen gångjärnsvinkel, medan <span class="ui">Standardläge</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> i det övre verktygsfältet och nedre fältet återställer 180° utfällt gångjärn, stående läge samt 3D-vy och position på samma gång.</li>
           <li><strong>Dubbelfångst</strong>: sparar den yttre täckskärmen och den inre huvudskärmen sida vid sida i en enda högupplöst bild.</li>
         </ul>
 
@@ -501,7 +502,8 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Växla mellan Skriv med Macens tangentbord · Skriv med skärmtangentbordet</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Rotera åt vänster · Rotera åt höger</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Stängd · Halvöppen · Öppen (vikbara enheter)</td></tr>
-              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Återställ till standardläge (nollställ rotation, gångjärn, 3D-vy, fästa finger och frysning)</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘0</kbd></td><td class="wrap">Återgå till 3D-framvy (behåller aktuell gångjärnsvinkel, dubbelklick på tom bakgrund)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Återställ till standardläge (nollställ rotation, gångjärn, 3D-vy och position, fästa finger och frysning)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Spara skärmbild direkt (platsen för skärmbilder i macOS, skrivbordet som standard)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Spara skärmbild som</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Kopiera skärmbild</td></tr>
@@ -586,7 +588,7 @@
         </div>
 
         <h3 id="cli-turbo">Snabb körmiljö · Vision OCR · proxylös nätverksmockning · profilerare · ögonblicksbilder</h3>
-        <p>GestureHub 2.1 har inbyggda höghastighetskommandon för simulatorns livscykel, prestandaanalys och testning av nätverksstörningar.</p>
+        <p>GestureHub 2.2 har inbyggda höghastighetskommandon för simulatorns livscykel, prestandaanalys och testning av nätverksstörningar.</p>
         <div class="terminal" role="group" aria-label="Exempel på snabba körmiljökommandon">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="c"># Omedelbar frysning med 0 % CPU (&lt;10 ms väckning) samt telemetri och prestandatest</span>

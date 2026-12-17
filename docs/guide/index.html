@@ -5,7 +5,7 @@
   <script>(function(){try{if(localStorage.getItem('gh-lang'))return;var m={"ko": "ko/", "ja": "ja/", "zh-hans": "zh-hans/", "zh-hant": "zh-hant/", "ar": "ar/", "de": "de/", "fr": "fr/", "es": "es/", "it": "it/", "pt": "pt/", "nl": "nl/", "pl": "pl/", "ru": "ru/", "uk": "uk/", "sv": "sv/"};var L=navigator.languages||[navigator.language];for(var i=0;i<L.length;i++){var l=(L[i]||'').toLowerCase();if(l.indexOf('en')===0)return;var k=/^zh-(hant|tw|hk|mo)/.test(l)?'zh-hant':l.indexOf('zh')===0?'zh-hans':l.split('-')[0];if(m[k]){location.replace('../'+m[k]+'guide/'+location.hash);return;}}}catch(e){}})();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>User guide - GestureHub</title>
-  <meta name="description" content="GestureHub 2.1 User Guide. Covers the unified Simulator Hub, 10-finger direct control, iPhone Duo 3D hinge stage, 0% CPU freeze and snapshots, Vision OCR, proxy-free network mocking, the remote Web Hub for Linux and Windows, and MCP v2 automation.">
+  <meta name="description" content="GestureHub 2.2 User Guide. Covers the unified Simulator Hub, 10-finger direct control, realistic iPhone Duo 3D hinge stage, 0% CPU freeze and snapshots, Vision OCR, proxy-free network mocking, the remote Web Hub for Linux and Windows, and MCP v2 automation.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -95,7 +95,7 @@
       <h1>GestureHub user guide</h1>
       <p class="lead">Walks you step by step from installation to the unified Simulator Hub, multi-finger control, the iPhone Duo 3D hinge stage, 0% CPU freeze, Vision OCR and network mocking, the remote Web Hub for Linux and Windows, and MCP v2 automation.</p>
       <ul class="hero-meta" aria-label="What this guide covers">
-        <li>Covers GestureHub 2.1.0</li>
+        <li>Covers GestureHub 2.2.0</li>
         <li>macOS 26 or later · Apple Silicon</li>
         <li>Free · GPL-3.0</li>
       </ul>
@@ -135,7 +135,7 @@
         <h3 id="requirements">Requirements</h3>
         <dl class="defs">
           <dt>macOS</dt><dd>macOS 26 or later, Apple Silicon Mac</dd>
-          <dt>Xcode</dt><dd>Xcode and simulator runtimes must be installed. Tested with Xcode 27.2.</dd>
+          <dt>Xcode</dt><dd>Xcode and simulator runtimes must be installed. Tested with Xcode 27.3.</dd>
           <dt>Target devices</dt><dd>iPhone, iPad, Apple Watch, Apple TV and Apple Vision Pro simulators, plus physical iPhone, iPad and Apple Watch devices (CLI and MCP <code>physical</code>).</dd>
         </dl>
 
@@ -293,8 +293,8 @@
         </div>
         <p>When the device frame is turned on <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, you can click physical buttons directly on the side of the frame. Click to press Volume, Power, or Action, or hold for a long press. To copy a screenshot to the clipboard instead of saving a file, choose <span class="ui">Device › Copy Screenshot</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>. Click the record button on the control dock to record the simulator screen straight to MP4 (HEVC) video.</p>
 
-        <h3 id="reset-default">Reset to Default State (⌘0)</h3>
-        <p>Whenever you've rotated the device, zoomed or orbited the 3D view, folded the hinge, or pinned fingers and want to return to a clean starting state right away, click <span class="ui">Default State</span> on the floating control dock or press <kbd class="kbd">⌘0</kbd> (<span class="ui">Device › Reset to Default State</span>). In a single action it wakes a frozen simulator, restores portrait orientation, unfolds foldables to 180°, resets the 3D camera orbit and zoom, and clears all pinned fingers.</p>
+        <h3 id="reset-default">Reset to Default State (⌘0) and 3D Front View (⌥⌘0)</h3>
+        <p>Whenever you've rotated the device, orbited, moved, or zoomed the 3D device model, folded the hinge, or pinned fingers and want to return to a clean starting state right away, click <span class="ui">Default State</span> in the top toolbar, bottom 3D control bar, or floating control dock, or press <kbd class="kbd">⌘0</kbd> (<span class="ui">Device › Reset to Default State</span>). In a single action it wakes a frozen simulator, restores portrait orientation, unfolds foldables to 180°, resets 3D camera rotation, position, and zoom, and clears all pinned fingers. To keep the current hinge angle and return only the 3D view and position to front-center, click <span class="ui">Front View</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> or double-click the empty background)</span>.</p>
 
         <h3 id="device-tab">Inspector Device tab and runtime tools</h3>
         <figure>
@@ -360,11 +360,12 @@
         </div>
         <p>The button for the current state is shown in the accent color. The same actions are in the <span class="ui">Device › Fold</span> menu, which appears only when a foldable device is open.</p>
 
-        <h3 id="fold-3d-stage">3D Hinge Stage and Dual Capture</h3>
-        <p>Enable the device frame or turn on <span class="ui">3D Hinge</span> in the Inspector's Hinge card to map inner and outer Retina framebuffers live at 0.05ms zero-copy speed onto a flexible OLED hardware 3D model driven by a 31-bone skeleton.</p>
+        <h3 id="fold-3d-stage">3D Hinge Stage · Position Move · Real-Device Multi-Touch</h3>
+        <p>Turn on <span class="ui">3D Hinge</span> in the toolbar or the Inspector's Hinge card to map inner and outer Retina framebuffers live at 0.05ms zero-copy speed onto a flexible OLED hardware 3D model driven by a 31-bone skeleton, while the inactive opposite display dims like real OLED glass.</p>
         <ul>
-          <li><strong>Direct 3D screen touch and camera orbit</strong>: Click and drag on an active display of the 3D model to raycast exact touch coordinates onto the screen. Drag outside the display or <kbd class="kbd">⌥</kbd>-drag to orbit the camera, and pinch with two fingers or scroll on a trackpad to zoom in and out.</li>
-          <li><strong>Reset View vs. Default State</strong>: <span class="ui">Reset View</span> in the bottom 3D bar resets only the camera angle and zoom, whereas <span class="ui">Default State</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> resets the hinge to 180° unfolded, portrait orientation, and the camera view all at once.</li>
+          <li><strong>Real-device 3D screen touch, multi-touch, and physical side buttons</strong>: Live bone-skinned 3D raycasting hits only active displays at any hinge or camera angle while blocking back-face bleed-through. Hold <kbd class="kbd">⌥</kbd> over an active screen to project symmetric dashed multi-touch circles right onto the 3D display for pinch/rotate and <kbd class="kbd">⌥⇧</kbd> parallel translation, use two-finger scrolling for in-app lists, and click or long-press the 3D model's <strong>Power, Volume, and Camera Control</strong> physical buttons to trigger the real hardware buttons.</li>
+          <li><strong>3D device position move, camera orbit, and zoom</strong>: Switch between <span class="ui">Touch</span>, <span class="ui">Move</span>, and <span class="ui">Rotate</span> modes in the bottom 3D control bar. Even without switching modes, use <strong>right-drag</strong>, <strong>middle-drag</strong>, or <kbd class="kbd">⇧</kbd>-drag / scroll to move the 3D device position 1:1, drag or scroll outside the display to orbit 360°, pinch outside the display or <kbd class="kbd">⌘</kbd>-scroll to zoom, and <kbd class="kbd">⌥</kbd>-scroll to adjust the hinge angle.</li>
+          <li><strong>Front View vs. Default State</strong>: Whenever you rotate or move the model, <span class="ui">Front View</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> · double-click empty background)</span> highlights in the bottom bar to smoothly return the model to front-center while keeping the current hinge angle, whereas <span class="ui">Default State</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> in the top toolbar and bottom bar resets the 180° unfolded hinge, portrait orientation, and 3D view and position all at once.</li>
           <li><strong>Dual Capture</strong>: Saves both the outer cover display and the inner main display side by side in a single high-resolution image.</li>
         </ul>
 
@@ -502,7 +503,8 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Switch between Type with Mac Keyboard and Type with Software Keyboard</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Rotate Left · Right</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Closed · Half Open · Open (foldable devices)</td></tr>
-              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Reset to Default State (resets rotation, hinge, 3D view, pinned fingers, and freeze)</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘0</kbd></td><td class="wrap">Return to 3D Front View (keeps current hinge angle; or double-click empty background)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Reset to Default State (resets rotation, hinge, 3D view and position, pinned fingers, and freeze)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Save screenshot right away (to the macOS screenshot location, Desktop by default)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Save Screenshot As</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Copy Screenshot</td></tr>
@@ -587,7 +589,7 @@
         </div>
 
         <h3 id="cli-turbo">High-speed runtime · Vision OCR · Proxy-free network mocking · Profiler · Snapshots</h3>
-        <p>GestureHub 2.1 builds in high-speed runtime commands for simulator lifecycle control, performance analysis, and network fault testing.</p>
+        <p>GestureHub 2.2 builds in high-speed runtime commands for simulator lifecycle control, performance analysis, and network fault testing.</p>
         <div class="terminal" role="group" aria-label="High-speed runtime command examples">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="c"># 0% CPU instant freeze (&lt;10ms wake), live telemetry &amp; benchmarks</span>

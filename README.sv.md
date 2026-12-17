@@ -48,7 +48,7 @@ GestureHub generaliserar samma indataväg som Xcode använder, tar bort gränsen
 | MCP-server för AI-agenter (AX-träd, WebInspector, överlämning) | - | - | **✓** |
 | Omedelbar frysning med 0 % CPU (&lt;10 ms) · APFS CoW-ögonblicksbilder · installationscache &lt;5 ms | - | - | **✓** |
 | Vision OCR på 0,26 s · proxyfri `URLSession`-nätverksmockning · CPU-profilerare | - | - | **✓** |
-| 3D-gångjärnsscen för iPhone Duo · Återställ till standard (`⌘0`) · Dubbel skärmbild | delvis | - | **✓** |
+| 3D-gångjärnsscen för iPhone Duo · 1:1-flytt · Framvy (`⌥⌘0`) · Återställ (`⌘0`) | delvis | - | **✓** |
 | VM-fri fjärrstyrd Web Hub &amp; MCP för Linux · Windows · webbläsare | - | - | **✓** |
 | Automatisering av fysiska iPhone · iPad · Apple Watch | - | ✓ | **✓** (HID · XCTest) |
 | Blick, nyp och tvåhandsnyp på Vision Pro | ✓ | delvis | **✓** |
@@ -78,7 +78,7 @@ Läs simulatorns tillgänglighetsträd med kompakta deltan, elementåtgärder oc
 Omedelbar frysning med 0 % CPU (`freeze`), APFS Copy-on-Write-ögonblicksbilder (`saved`), `<5 ms` Mach-O `LC_UUID`-installationscache (`app-cache`), tryck på text via Vision OCR på 0,26 s (`ocr tap`), proxyfri `URLSession`-nätverksinspelning och felsimulering (`net`), Speedscope CPU-profilerare (`profile`), HIG-tillgänglighetsgranskning (`ax audit`), JUnit, XCUITest-export och seedade monkey-tester.
 
 ### 🥽 Vikbar 3D, Vision Pro, fysiska enheter och Web Hub
-3D-gångjärnsscen med 31 ben för iPhone Duo (0,05 ms zero-copy liveskärmar, dubbel skärmbild, `⌘0` återställer till standard), knappar på iPhone/iPad, Watch-krona och parkoppling, TV-fjärrkontroll, blick/nyp på Vision Pro, fysisk CoreDevice HID och krypterad XCTest-körare samt en inbyggd Web Hub (`serve`) och `gesturectl-remote` för Linux, Windows och webbläsare.
+3D-gångjärnsscen med 31 ben för iPhone Duo (0,05 ms zero-copy liveskärmar, skelettanpassad 3D-raycast, projicerade `⌥`/`⌥⇧`-multitouchcirklar, fysiska 3D-knappar i titan, 1:1-flytt av enhetens position, `⌥⌘0` Framvy och `⌘0` återställ till standard, dubbel skärmbild), knappar på iPhone/iPad, Watch-krona och parkoppling, TV-fjärrkontroll, blick/nyp på Vision Pro, fysisk CoreDevice HID och krypterad XCTest-körare samt en inbyggd Web Hub (`serve`) och `gesturectl-remote` för Linux, Windows och webbläsare.
 
 ### 🤖 Agentklar MCP v2 och budgetar
 8 åtgärdsmultiplexade domänverktyg i MCP v2 (48 % mindre verktygsschema, strukturerad JSON med korta sammanfattningar, 1x JPEG-skärmbilder, `--legacy-tools` för de ursprungliga 41 verktygen), automatiska startbudgetar för värdens RAM och disk, identifiering av externa verktyg och artig överlämning mellan agenter.
@@ -104,7 +104,7 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. Et
 Ny med GestureHub? [Användarguiden](https://froloth.github.io/GestureHub/sv/guide/) går igenom direktstyrning, scenarier och hur du kopplar in `gesturectl` och MCP.
 
 > [!NOTE]
-> **Krav**: macOS 26 eller senare, en Mac med Apple Silicon, Xcode med simulatorkörmiljöer (testat med Xcode 27.2).
+> **Krav**: macOS 26 eller senare, en Mac med Apple Silicon, Xcode med simulatorkörmiljöer (testat med Xcode 27.3).
 > Appen är signerad med Developer ID och notariserad av Apple. Den använder Xcodes simulatorramverk direkt och distribueras därför här i stället för i App Store.
 > Appen finns på 16 språk och följer språket på din Mac. Du kan också välja språk under Inställningar > Allmänt.
 
@@ -125,7 +125,8 @@ Använd musen eller styrplattan på skärmen i mitten så når rörelsen simulat
 | Högerklick | Fäst ett finger, tryck eller långt tryck, ange en gests startpunkt, kopiera koordinater |
 | Tangentbord | Klicka på skärmen och skriv för att skicka tangenter till enheten (koreansk inmatning ingår) |
 | Esc | Tar bort alla fästa fingrar |
-| **⌘0** | Återställer rotation, gångjärn, 3D-kamerazoom, fästa fingrar och fryst läge till standardvärdena |
+| **Högerdra · ⇧-rullning** *(3D Duo)* | Flyttar 3D-enhetsmodellens position 1:1 (eller välj läget **Flytta** i det nedre 3D-fältet) |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** återställer en roterad/flyttad 3D-vy rakt framifrån i mitten; **⌘0** återställer rotation, gångjärn (180°), 3D-vy och position, fästa fingrar och fryst läge till standardvärdena |
 
 **Vision Pro**: klick tittar och nyper, ⌥-dra är ett tvåhandsnyp, ⌘-dra kretsar runt synvinkeln, ⌘⌥-dra flyttar synvinkeln och rullning vrider Digital Crown.
 

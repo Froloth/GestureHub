@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Handleiding - GestureHub</title>
-  <meta name="description" content="Handleiding voor GestureHub 2.1. Behandelt de geïntegreerde simulatorhub, directe bediening met 10 vingers, het iPhone Duo 3D-scharnierpodium, 0% CPU-freeze en snapshots, Vision OCR, netwerkmocking zonder proxy, de externe Web Hub voor Linux en Windows en MCP v2-automatisering.">
+  <meta name="description" content="Handleiding voor GestureHub 2.2. Behandelt de geïntegreerde simulatorhub, directe bediening met 10 vingers, het levensechte iPhone Duo 3D-scharnierpodium, 0% CPU-freeze en snapshots, Vision OCR, netwerkmocking zonder proxy, de externe Web Hub voor Linux en Windows en MCP v2-automatisering.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#07080d" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
@@ -94,7 +94,7 @@
       <h1>Handleiding GestureHub</h1>
       <p class="lead">Stap voor stap van installatie tot de geïntegreerde simulatorhub, bediening met meerdere vingers, het iPhone Duo 3D-scharnierpodium, 0% CPU-freeze, Vision OCR en netwerkmocking, de externe Web Hub voor Linux en Windows en MCP v2-automatisering.</p>
       <ul class="hero-meta" aria-label="Uitgangspunt van deze handleiding">
-        <li>Gebaseerd op GestureHub 2.1.0</li>
+        <li>Gebaseerd op GestureHub 2.2.0</li>
         <li>macOS 26 of nieuwer · Apple Silicon</li>
         <li>Gratis · GPL-3.0</li>
       </ul>
@@ -134,7 +134,7 @@
         <h3 id="requirements">Systeemvereisten</h3>
         <dl class="defs">
           <dt>macOS</dt><dd>macOS 26 of nieuwer, Mac met Apple Silicon</dd>
-          <dt>Xcode</dt><dd>Xcode en simulatorruntimes moeten geïnstalleerd zijn. Getest met Xcode 27.2.</dd>
+          <dt>Xcode</dt><dd>Xcode en simulatorruntimes moeten geïnstalleerd zijn. Getest met Xcode 27.3.</dd>
           <dt>Doelapparaten</dt><dd>Simulators voor iPhone, iPad, Apple Watch, Apple TV en Apple Vision Pro, plus fysieke iPhone, iPad en Apple Watch (CLI en MCP <code>physical</code>).</dd>
         </dl>
 
@@ -292,8 +292,8 @@
         </div>
         <p>Staat het apparaatframe aan <span class="nw">(<kbd class="kbd">⇧⌘F</kbd>)</span>, dan kun je rechtstreeks op de knoppen aan de zijkant van het frame klikken. Eén klik drukt op volume, aan/uit of de actieknop; ingedrukt houden is lang drukken. Wil je een screenshot op het klembord in plaats van als bestand, kies dan <span class="ui">Apparaat › Kopieer schermafbeelding</span> <span class="nw">(<kbd class="kbd">⇧⌘C</kbd>)</span>. Met de opnameknop in het bedieningsdock neem je het simulatorscherm direct op als MP4-video (HEVC).</p>
 
-        <h3 id="reset-default">Herstel standaardstaat (⌘0)</h3>
-        <p>Heb je het apparaat gedraaid, het 3D-gezichtspunt ingezoomd of geroteerd, het scharnier gevouwen en vingers vastgezet, en wil je meteen terug naar de begintoestand? Klik dan op <span class="ui">Standaardstaat</span> in het zwevende bedieningsdock of druk op <kbd class="kbd">⌘0</kbd> (<span class="ui">Apparaat › Herstel standaardstaat</span>). Een bevroren simulator wekken, terugkeren naar staande weergave, een vouwbaar apparaat tot 180° openen, de 3D-camerahoek en -zoom resetten en vastgezette vingers loslaten gebeuren allemaal in één keer.</p>
+        <h3 id="reset-default">Herstel standaardstaat (⌘0) en 3D-vooraanzicht (⌥⌘0)</h3>
+        <p>Heb je het apparaat gedraaid, het 3D-model geroteerd, verplaatst of ingezoomd, het scharnier gevouwen en vingers vastgezet, en wil je meteen terug naar de begintoestand? Klik dan op <span class="ui">Standaardstaat</span> in de bovenste werkbalk, de onderste 3D-bedieningsbalk of het zwevende bedieningsdock, of druk op <kbd class="kbd">⌘0</kbd> (<span class="ui">Apparaat › Herstel standaardstaat</span>). Een bevroren simulator wekken, terugkeren naar staande weergave, een vouwbaar apparaat tot 180° openen, de 3D-camerarotatie, -positie en -zoom resetten en vastgezette vingers loslaten gebeuren allemaal in één keer. Wil je de huidige scharnierhoek behouden en alleen het 3D-gezichtspunt en de positie terug naar het midden vooraan zetten, klik dan op <span class="ui">Vooraanzicht</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> of dubbelklik op de lege achtergrond)</span>.</p>
 
         <h3 id="device-tab">Tabblad Apparaat in de inspector en runtimetools</h3>
         <figure>
@@ -359,11 +359,12 @@
         </div>
         <p>De knop van de huidige stand heeft de accentkleur. Dezelfde handelingen staan in het menu <span class="ui">Apparaat › Vouwen</span>. Dat menu verschijnt alleen als je een vouwbaar apparaat hebt geopend.</p>
 
-        <h3 id="fold-3d-stage">3D-scharnierpodium en dubbele opname</h3>
-        <p>Zet je het apparaatframe aan of schakel je <span class="ui">3D-scharnier</span> in op de scharnierkaart van de inspector, dan worden de binnenste en buitenste Retina-framebuffers met 0,05 ms zero-copy live op het door 31 botten aangestuurde flexibele OLED-3D-model geprojecteerd.</p>
+        <h3 id="fold-3d-stage">3D-scharnierpodium · Verplaatsen · Levensechte multitouch</h3>
+        <p>Schakel je <span class="ui">3D-scharnier</span> in via de werkbalk of op de scharnierkaart van de inspector, dan worden de binnenste en buitenste Retina-framebuffers met 0,05 ms zero-copy live op het door 31 botten aangestuurde flexibele OLED-3D-model geprojecteerd, terwijl het uitgeschakelde scherm aan de achterzijde donker blijft zoals echt OLED-glas.</p>
         <ul>
-          <li><strong>Direct aanraken op het 3D-scherm en camerabaan draaien</strong>: klik en sleep op het actieve display van het 3D-model om via 3D-raycasting exacte aanraakcoördinaten door te sturen. Sleep buiten het scherm of gebruik <kbd class="kbd">⌥</kbd>-slepen om de camera te laten cirkelen, en knijp of scroll met twee vingers op het trackpad om in en uit te zoomen.</li>
-          <li><strong>Reset gezichtspunt en Standaardstaat</strong>: in de onderste 3D-balk zet <span class="ui">Reset gezichtspunt</span> alleen de camerahoek en zoom terug, terwijl <span class="ui">Standaardstaat</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> tegelijk het scharnier op 180° openvouwt, de staande richting herstelt en de camera reset.</li>
+          <li><strong>Levensechte 3D-schermaanraking, multitouch en fysieke zijknoppen</strong>: realtime 3D-raycasting met bone skinning raakt vanuit elke hoek uitsluitend het ingeschakelde scherm nauwkeurig aan en voorkomt dat aanrakingen door de achterkant heen dringen. Zodra je boven het actieve scherm <kbd class="kbd">⌥</kbd> indrukt, wordt een symmetrische gestippelde multitouchcirkel op het 3D-scherm geprojecteerd voor knijpen, draaien en parallel of vanuit het midden verplaatsen met <kbd class="kbd">⌥⇧</kbd>; scrollen met twee vingers scrolt door lijsten in de app, en klikken of lang drukken op de fysieke knoppen voor <strong>aan/uit, volume en Camerabediening</strong> op de zij- en bovenkant van het 3D-model wordt doorgestuurd als echte hardwareknoppen.</li>
+          <li><strong>3D-apparaat verplaatsen en gezichtspunt draaien of zoomen</strong>: in de onderste 3D-bedieningsbalk kies je tussen de modi <span class="ui">Aanraking</span> · <span class="ui">Verplaatsen</span> · <span class="ui">Draaien</span>. Ook zonder van modus te wisselen verplaats je de 3D-apparaatpositie vrij en 1:1 via <strong>rechtsklik-slepen</strong>, <strong>muiswiel-slepen</strong> of slepen en scrollen met <kbd class="kbd">⇧</kbd>; sleep of scroll buiten het scherm om 360° te draaien, knijp buiten het scherm of scroll met <kbd class="kbd">⌘</kbd> om in en uit te zoomen, en scroll met <kbd class="kbd">⌥</kbd> om de scharnierhoek aan te passen.</li>
+          <li><strong>Vooraanzicht en Standaardstaat</strong>: zodra je het apparaat draait of verplaatst, licht de knop <span class="ui">Vooraanzicht</span> <span class="nw">(<kbd class="kbd">⌥⌘0</kbd> · dubbelklik op de lege achtergrond)</span> in de onderste balk op om het vloeiend terug naar het midden vooraan te brengen met behoud van de huidige scharnierhoek, terwijl <span class="ui">Standaardstaat</span> <span class="nw">(<kbd class="kbd">⌘0</kbd>)</span> in de bovenste werkbalk en onderste balk tegelijk het scharnier op 180° openvouwt, de staande richting herstelt en het 3D-gezichtspunt en de positie reset.</li>
           <li><strong>Dubbele opname</strong>: slaat het buitenste coverscherm en het binnenste hoofdscherm naast elkaar op in één afbeelding met hoge resolutie.</li>
         </ul>
 
@@ -501,7 +502,8 @@
               <tr><td><kbd class="kbd">⇧⌘K</kbd></td><td class="wrap">Wisselen tussen typen met Mac-toetsenbord en schermtoetsenbord</td></tr>
               <tr><td><kbd class="kbd">⌘←</kbd> · <kbd class="kbd">⌘→</kbd></td><td class="wrap">Draai naar links · rechts</td></tr>
               <tr><td><kbd class="kbd">⌃⌘1</kbd> · <kbd class="kbd">⌃⌘2</kbd> · <kbd class="kbd">⌃⌘3</kbd></td><td class="wrap">Dichtgevouwen · Half open · Opengevouwen (vouwbare apparaten)</td></tr>
-              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Herstel standaardstaat (reset rotatie, scharnier, 3D-camera, vastgezette vingers en freeze)</td></tr>
+              <tr><td><kbd class="kbd">⌥⌘0</kbd></td><td class="wrap">Terug naar 3D-vooraanzicht (behoudt huidige scharnierhoek, dubbelklik op lege achtergrond)</td></tr>
+              <tr><td><kbd class="kbd">⌘0</kbd></td><td class="wrap">Herstel standaardstaat (reset rotatie, scharnier, 3D-gezichtspunt en -positie, vastgezette vingers en freeze)</td></tr>
               <tr><td><kbd class="kbd">⌘S</kbd></td><td class="wrap">Screenshot direct bewaren (bewaarlocatie voor screenshots van macOS, standaard het bureaublad)</td></tr>
               <tr><td><kbd class="kbd">⇧⌘S</kbd></td><td class="wrap">Bewaar screenshot als</td></tr>
               <tr><td><kbd class="kbd">⇧⌘C</kbd></td><td class="wrap">Kopieer screenshot</td></tr>
@@ -586,7 +588,7 @@
         </div>
 
         <h3 id="cli-turbo">Snelle runtime · Vision OCR · Netwerkmocking zonder proxy · Profiler · Snapshots</h3>
-        <p>GestureHub 2.1 heeft ingebouwde snelle runtime-opdrachten voor simulatorlevenscyclus, prestatieanalyse en testen van netwerkstoringen.</p>
+        <p>GestureHub 2.2 heeft ingebouwde snelle runtime-opdrachten voor simulatorlevenscyclus, prestatieanalyse en testen van netwerkstoringen.</p>
         <div class="terminal" role="group" aria-label="Voorbeelden van snelle runtime-opdrachten">
           <div class="term-bar"><i></i><i></i><i></i><span>Terminal</span></div>
 <pre tabindex="0"><code><span class="c"># Directe 0% CPU-freeze (&lt;10ms wekken), live telemetrie en benchmark</span>

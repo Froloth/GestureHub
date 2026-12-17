@@ -41,6 +41,9 @@ sign() { codesign --force --options runtime --timestamp --sign "$IDENTITY" "$@";
 SIM_ENTITLEMENTS="$ROOT/scripts/simulator-entitlements.plist"
 sign --entitlements "$SIM_ENTITLEMENTS" "$APP/Contents/Resources/GestureLab.app"
 sign --entitlements "$SIM_ENTITLEMENTS" "$APP/Contents/Resources/GestureHubSimHelper"
+if [[ -f "$APP/Contents/Resources/SimNetInterceptor.dylib" ]]; then
+  sign "$APP/Contents/Resources/SimNetInterceptor.dylib"
+fi
 for bin in "$APP/Contents/Resources/GestureLab.app" "$APP/Contents/Resources/GestureHubSimHelper"; do
   codesign -d --entitlements - "$bin" 2>/dev/null | grep -q allow-dyld-environment-variables \
     || { echo "✗ 시뮬레이터 권한이 빠졌습니다: $bin" >&2; exit 1; }

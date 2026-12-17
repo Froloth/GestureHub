@@ -48,7 +48,7 @@ GestureHub 将 Xcode 使用的同一条输入通路通用化，去掉了手指�
 | 面向 AI 智能体的 MCP 服务器（AX 树、WebInspector、交接） | - | - | **✓** |
 | 0% CPU 瞬时冻结（&lt;10 ms） · APFS 写时复制快照 · &lt;5 ms 安装缓存 | - | - | **✓** |
 | 0.26 秒 Vision OCR · 免代理 `URLSession` 网络模拟 · CPU 性能分析器 | - | - | **✓** |
-| iPhone Duo 3D 铰链舞台 · 恢复默认状态（`⌘0`） · 双屏同时截取 | 部分支持 | - | **✓** |
+| iPhone Duo 3D 铰链舞台 · 1:1 位置移动 · 返回正面（`⌥⌘0`） · 恢复默认状态（`⌘0`） | 部分支持 | - | **✓** |
 | 免虚拟机的 Linux · Windows · 浏览器远程 Web Hub &amp; MCP | - | - | **✓** |
 | 真机 iPhone · iPad · Apple Watch 自动化 | - | ✓ | **✓**（HID · XCTest） |
 | Vision Pro 注视、捏合、双手捏合 | ✓ | 部分支持 | **✓** |
@@ -78,7 +78,7 @@ GestureHub 将 Xcode 使用的同一条输入通路通用化，去掉了手指�
 0% CPU 瞬时冻结（`freeze`）、APFS 写时复制快照（`saved`）、`<5 ms` Mach-O `LC_UUID` 安装缓存（`app-cache`）、0.26 秒 Vision OCR 按文本轻点（`ocr tap`）、免代理 `URLSession` 网络抓包与故障模拟（`net`）、Speedscope CPU 性能分析器（`profile`）、HIG 辅助功能审计（`ax audit`）、JUnit、XCUITest 导出与带种子的 monkey 测试。
 
 ### 🥽 3D 折叠屏、Vision Pro、真机与 Web Hub
-31 骨骼 iPhone Duo 3D 铰链舞台（0.05 ms 零拷贝实时画面、双屏同时截取、`⌘0` 恢复默认状态）、iPhone/iPad 按钮、Watch 表冠与配对、TV 遥控器、Vision Pro 注视/捏合、真机 CoreDevice HID 与加密 XCTest 运行器，以及内置 Web Hub（`serve`）和面向 Linux、Windows 与浏览器的 `gesturectl-remote`。
+31 骨骼 iPhone Duo 3D 铰链舞台（0.05 ms 零拷贝实时画面、骨骼蒙皮 3D 射线投射、`⌥`/`⌥⇧` 多点触控手指圆圈投射、3D 物理钛金属按钮、1:1 设备位置移动、`⌥⌘0` 返回正面与 `⌘0` 恢复默认状态、双屏同时截取）、iPhone/iPad 按钮、Watch 表冠与配对、TV 遥控器、Vision Pro 注视/捏合、真机 CoreDevice HID 与加密 XCTest 运行器，以及内置 Web Hub（`serve`）和面向 Linux、Windows 与浏览器的 `gesturectl-remote`。
 
 ### 🤖 面向智能体的 MCP v2 与资源预算
 8 个动作复用的 MCP v2 域工具（工具 Schema 缩减 48%、结构化 JSON + 紧凑摘要、1 倍 JPEG 截屏、可用 `--legacy-tools` 兼容原有 41 个工具），以及自动主机 RAM/磁盘启动预算、外部工具检测和礼貌的智能体交接。
@@ -104,7 +104,7 @@ Dracula、Nord、Tokyo Night、Catppuccin、Gruvbox、Solarized、One Dark、Git
 第一次使用 GestureHub？[用户指南](https://froloth.github.io/GestureHub/zh-hans/guide/)会逐步介绍直接控制、场景，以及如何连接 `gesturectl` 和 MCP。
 
 > [!NOTE]
-> **系统要求**：macOS 26 或更高版本、Apple 芯片 Mac、包含模拟器运行时的 Xcode（已在 Xcode 27.2 上测试）。
+> **系统要求**：macOS 26 或更高版本、Apple 芯片 Mac、包含模拟器运行时的 Xcode（已在 Xcode 27.3 上测试）。
 > 应用使用 Developer ID 签名并经过 Apple 公证。由于直接使用 Xcode 的模拟器框架，因此在这里分发，而不是通过 App Store。
 > 应用支持 16 种语言，并跟随 Mac 的语言设置。你也可以在“设置 > 通用”中选择语言。
 
@@ -125,7 +125,8 @@ Dracula、Nord、Tokyo Night、Catppuccin、Gruvbox、Solarized、One Dark、Git
 | 右键点按 | 固定手指、轻点或长按、设置手势起点、复制坐标 |
 | 键盘 | 先点按屏幕，再输入即可把按键发送到设备（支持韩文输入） |
 | Esc | 清除所有固定的手指 |
-| **⌘0** | 将旋转、铰链角度、3D 镜头缩放、固定手指与冻结状态恢复为默认值 |
+| **右键拖动 · ⇧ 滚动** *（3D Duo）* | 以 1:1 自由移动 3D 设备模型位置（或在底部 3D 栏切换到 **位置移动** 模式直接拖动/滚动） |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** 在保留当前铰链角度的同时将旋转/移动后的 3D 视角还原至正面中央；**⌘0** 将旋转、铰链（180°）、3D 视角与位置、固定手指及冻结状态一并恢复为默认值 |
 
 **Vision Pro**：点按即注视并捏合，⌥ 拖动为双手捏合，⌘ 拖动环绕视角，⌘⌥ 拖动移动视角，滚动则旋转 Digital Crown。
 

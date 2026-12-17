@@ -48,7 +48,7 @@ GestureHub verallgemeinert denselben Eingabeweg, den Xcode nutzt, hebt die Finge
 | MCP-Server für KI-Agenten (AX-Baum, WebInspector, Handoff) | - | - | **✓** |
 | Sofortiges Einfrieren mit 0 % CPU (&lt;10 ms) · APFS-CoW-Snapshots · &lt;5 ms Installations-Cache | - | - | **✓** |
 | Vision-OCR in 0,26 s · proxyfreies `URLSession`-Netzwerk-Mocking · CPU-Profiler | - | - | **✓** |
-| iPhone Duo 3D-Scharnierbühne · Auf Standard zurücksetzen (`⌘0`) · Dual-Aufnahme | teilweise | - | **✓** |
+| iPhone Duo 3D-Scharnierbühne · 1:1-Verschieben · Frontansicht (`⌥⌘0`) · Zurücksetzen (`⌘0`) | teilweise | - | **✓** |
 | VM-freies Remote-Web-Hub &amp; MCP für Linux · Windows · Browser | - | - | **✓** |
 | Automatisierung für physische iPhone · iPad · Apple Watch | - | ✓ | **✓** (HID · XCTest) |
 | Blick, Pinch und beidhändiger Pinch auf der Vision Pro | ✓ | teilweise | **✓** |
@@ -78,7 +78,7 @@ Lies Simulator-Bedienungshilfen-Bäume (AX) mit kompakten Deltas, Elementaktione
 Sofortiges Einfrieren mit 0 % CPU (`freeze`), APFS-Copy-on-Write-Snapshots (`saved`), `<5 ms` Mach-O-`LC_UUID`-Installations-Cache (`app-cache`), Vision-OCR-Klick per Text in 0,26 s (`ocr tap`), proxyfreie `URLSession`-Netzwerkaufzeichnung & Fehler-Mocking (`net`), Speedscope-CPU-Profiler (`profile`), HIG-Barrierefreiheits-Audits (`ax audit`), JUnit, XCUITest-Export und Monkey-Tests mit festem Seed.
 
 ### 🥽 3D-Foldable, Vision Pro, physische Geräte & Web Hub
-3D-Scharnierbühne mit 31 Knochen fürs iPhone Duo (0,05 ms Zero-Copy-Live-Bildschirme, Dual-Aufnahme, `⌘0` Auf Standard zurücksetzen), iPhone-/iPad-Tasten, Watch-Krone & Kopplung, TV-Fernbedienung, Blick/Pinch auf der Vision Pro, physische Steuerung per CoreDevice HID & verschlüsseltem XCTest-Runner sowie ein integriertes Web Hub (`serve`) und `gesturectl-remote` für Linux, Windows und Browser.
+3D-Scharnierbühne mit 31 Knochen fürs iPhone Duo (0,05 ms Zero-Copy-Live-Bildschirme, Bone-Skinned-3D-Raycasting, projizierte `⌥`/`⌥⇧`-Multi-Touch-Kreise, physische 3D-Titantasten, 1:1-Geräteverschiebung, `⌥⌘0` Frontansicht & `⌘0` Auf Standard zurücksetzen, Dual-Aufnahme), iPhone-/iPad-Tasten, Watch-Krone & Kopplung, TV-Fernbedienung, Blick/Pinch auf der Vision Pro, physische Steuerung per CoreDevice HID & verschlüsseltem XCTest-Runner sowie ein integriertes Web Hub (`serve`) und `gesturectl-remote` für Linux, Windows und Browser.
 
 ### 🤖 Agentenbereites MCP v2 & Budgets
 8 aktionsgemultiplexte MCP v2-Domänenwerkzeuge (48 % kleineres Tool-Schema, strukturiertes JSON + kompakte Zusammenfassungen, 1x-JPEG-Bildschirmfotos, `--legacy-tools` für die ursprünglichen 41 Werkzeuge), automatische Host-RAM-/Speicherbudgets fürs Starten, Erkennung externer Werkzeuge und kooperatives Agent-Handoff.
@@ -104,7 +104,7 @@ Dracula, Nord, Tokyo Night, Catppuccin, Gruvbox, Solarized, One Dark, GitHub. Ei
 Neu bei GestureHub? Die [Anleitung](https://froloth.github.io/GestureHub/de/guide/) führt durch die direkte Steuerung, Szenarien und die Anbindung von `gesturectl` und MCP.
 
 > [!NOTE]
-> **Voraussetzungen**: macOS 26 oder neuer, ein Mac mit Apple Silicon, Xcode mit Simulator-Runtimes (getestet mit Xcode 27.2).
+> **Voraussetzungen**: macOS 26 oder neuer, ein Mac mit Apple Silicon, Xcode mit Simulator-Runtimes (getestet mit Xcode 27.3).
 > Die App ist mit einer Developer ID signiert und von Apple notarisiert. Sie nutzt die Simulator-Frameworks von Xcode direkt und wird deshalb hier statt im App Store verteilt.
 > Die App gibt es in 16 Sprachen, sie folgt der Sprache deines Mac. Du kannst die Sprache auch unter Einstellungen > Allgemein wählen.
 
@@ -125,7 +125,8 @@ Bedienst du den Bildschirm in der Mitte mit Maus oder Trackpad, kommt die Bewegu
 | Rechtsklick | Finger festsetzen, Tippen oder langes Drücken, Startpunkt einer Geste festlegen, Koordinaten kopieren |
 | Tastatur | Klick auf den Bildschirm, dann gehen Tastatureingaben an das Gerät (inklusive koreanischer Eingabe) |
 | Esc | Entfernt alle festgesetzten Finger |
-| **⌘0** | Setzt Drehung, Scharnier, 3D-Kamerazoom, festgesetzte Finger und Einfrierzustand auf Standard zurück |
+| **Rechtsklick-Ziehen · ⇧-Scrollen** *(3D Duo)* | Verschiebt die Position des 3D-Gerätemodells frei im Verhältnis 1:1 (oder wähle **Verschieben** in der unteren 3D-Leiste) |
+| **⌥⌘0 · ⌘0** | **⌥⌘0** richtet die gedrehte/verschobene 3D-Ansicht unter Beibehaltung des Scharnierwinkels wieder mittig nach vorn aus; **⌘0** setzt Drehung, Scharnier (180°), 3D-Ansicht & -Position, festgesetzte Finger und Einfrierzustand auf Standard zurück |
 
 **Vision Pro**: Klicken blickt und macht Pinch, ⌥-Ziehen ist ein beidhändiger Pinch, ⌘-Ziehen kreist um den Blickpunkt, ⌘⌥-Ziehen verschiebt den Blickpunkt, und Scrollen dreht die Digital Crown.
 
