@@ -180,11 +180,28 @@ final class ScreenNSView: NSView, NSMenuDelegate {
         }
     }
 
+    private var flagsMonitor: Any?
+
     override func viewWillMove(toWindow newWindow: NSWindow?) {
         super.viewWillMove(toWindow: newWindow)
         if let old = window { NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: old) }
+        if let flagsMonitor {
+            NSEvent.removeMonitor(flagsMonitor)
+            self.flagsMonitor = nil
+        }
         if let newWindow {
             NotificationCenter.default.addObserver(self, selector: #selector(windowDidResignKey), name: NSWindow.didResignKeyNotification, object: newWindow)
+            flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+                guard let self, let win = self.window, win.isKeyWindow, win.firstResponder !== self else { return event }
+                self.flags = event.modifierFlags.intersection([.shift, .option, .command, .control])
+                let pt = self.convert(win.mouseLocationOutsideOfEventStream, from: nil)
+                if self.bounds.contains(pt) {
+                    self.mouseInView = pt
+                }
+                self.refreshOverlay()
+                self.updateHint()
+                return event
+            }
         }
     }
 
@@ -199,6 +216,7 @@ final class ScreenNSView: NSView, NSMenuDelegate {
     required init?(coder: NSCoder) { fatalError() }
 
     deinit {
+        if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
         refreshTimer?.invalidate()
         session?.stopScreenUpdates()
     }

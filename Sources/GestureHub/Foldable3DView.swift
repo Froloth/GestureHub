@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Combine
 import SceneKit
 import QuartzCore
 import CoreImage
@@ -75,18 +76,30 @@ final class Foldable3DSceneView: SCNView {
         case chassis
     }
 
+    private enum TouchKind3D {
+        case row(count: Int)
+        case optionMultiTouch(count: Int)
+        case movePin(index: Int, moved: Bool)
+        case pinsTranslate(base: [NPoint], startVisual: NPoint)
+        case pinsTransform(base: [NPoint], startVisual: NPoint, centroidVisual: NPoint)
+        case pinsPlusCursor(base: [NPoint])
+    }
+
     private enum ActiveDrag {
         case none
         case orbit(last: NSPoint)
         case pan(last: NSPoint)
         case hardwareButton(HardwareButton3D)
-        case touch(screenID: UInt32?, nativeRotation: Int, centerPinch: Bool)
+        case touch(screenID: UInt32?, nativeRotation: Int, kind: TouchKind3D)
     }
 
     private weak var model: AppModel?
     private weak var attachedSession: GHDeviceSession?
     private var refreshTimer: Timer?
     private var trackingAreaRef: NSTrackingArea?
+    private var flagsMonitor: Any?
+    private var cancellables: Set<AnyCancellable> = []
+    private let touchOverlay = Fold3DTouchOverlayView()
 
     private var pitchNode = SCNNode()
     private var rigNode = SCNNode()
@@ -134,7 +147,19 @@ final class Foldable3DSceneView: SCNView {
     private var rightDragLast: NSPoint?
     private var rightDidPan = false
     private var hoveredHit: Hit3D?
+    private var lastHoverVisual: NPoint?
     private var flags: NSEvent.ModifierFlags = []
+
+    // ⌥ / ⌥⇧ 멀티터치 핀치·회전 및 평행 이동 상태 (Xcode Simulator + GestureHub 2D 완전 호환)
+    private var optionPinchCenter = NPoint(0.5, 0.5)
+    private var lastOptionCursorVisual: NPoint?
+
+    // 트랙패드 2손가락 핀치·회전 상태
+    private var trackpadTouchActive = false
+    private var trackpadCenterVisual: NPoint?
+    private var trackpadRadius: Double = 0.08
+    private var trackpadAngle: Double = 0
+    private var trackpadScreenHit: ScreenHit?
 
     // 가장자리 시스템 제스처 판별 (탭과 가장자리 스와이프 구분)
     private var downEdge: ScreenEdge?
@@ -192,7 +217,33 @@ final class Foldable3DSceneView: SCNView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        if let old = window {
+            NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: old)
+        }
+        if let flagsMonitor {
+            NSEvent.removeMonitor(flagsMonitor)
+            self.flagsMonitor = nil
+        }
+        if let newWindow {
+            NotificationCenter.default.addObserver(self, selector: #selector(windowDidResignKey), name: NSWindow.didResignKeyNotification, object: newWindow)
+            // 화면을 아직 클릭해 First Responder가 되기 전이라도 ⌥(Option) 키를 누르는 즉시
+            // 화면 위에 두 손가락 점선 원 미리보기와 안내 칩이 뜨도록 로컬 모니터로 감지한다.
+            flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+                guard let self, let win = self.window, win.isKeyWindow, win.firstResponder !== self else { return event }
+                self.applyModifierChange(event.modifierFlags)
+                return event
+            }
+        }
+    }
+
+    @objc private func windowDidResignKey() {
+        cancelActiveTouchIfNeeded()
+    }
+
     deinit {
+        if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
         refreshTimer?.invalidate()
         pendingEdgeTimer?.invalidate()
         scrollWheelTimer?.invalidate()
@@ -298,7 +349,17 @@ final class Foldable3DSceneView: SCNView {
         } else {
             installProceduralFallback()
         }
-        applyCameraAndPose()
+
+        touchOverlay.frame = bounds
+        touchOverlay.autoresizingMask = [.width, .height]
+        touchOverlay.host = self
+        addSubview(touchOverlay)
+
+        NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.cancelActiveTouchIfNeeded() }
+        }
+
+        applyCameraAndPose(publishState: false)
     }
 
     private func installV68(_ loaded: SCNScene) {
@@ -371,6 +432,16 @@ final class Foldable3DSceneView: SCNView {
         case 90: return NPoint(1.0 - dy, dx).clamped
         case 180: return NPoint(1.0 - dx, 1.0 - dy).clamped
         default: return NPoint(dx, dy).clamped
+        }
+    }
+
+    static func mapFramebufferToVisual(fb: NPoint, nativeRotation: Int) -> NPoint {
+        let normRot = ((nativeRotation % 360) + 360) % 360
+        switch normRot {
+        case 270: return NPoint(1.0 - fb.y, fb.x).clamped
+        case 90: return NPoint(fb.y, 1.0 - fb.x).clamped
+        case 180: return NPoint(1.0 - fb.x, 1.0 - fb.y).clamped
+        default: return fb.clamped
         }
     }
 
@@ -634,6 +705,8 @@ final class Foldable3DSceneView: SCNView {
 
     func configure(model: AppModel) {
         self.model = model
+        touchOverlay.model = model
+        observeModel(model)
         attachedSession = model.controller?.session
         resolveScreenIDs()
         let deg = inferredHingeDegrees(for: model)
@@ -644,8 +717,34 @@ final class Foldable3DSceneView: SCNView {
         sync(model: model)
     }
 
+    private func observeModel(_ model: AppModel) {
+        cancellables.removeAll()
+        model.live.$touches.sink { [weak self] points in
+            DispatchQueue.main.async {
+                self?.touchOverlay.recordTouches(points)
+            }
+        }.store(in: &cancellables)
+        Publishers.MergeMany(
+            model.live.$hoverEdge.map { _ in () }.eraseToAnyPublisher(),
+            model.$pins.map { _ in () }.eraseToAnyPublisher(),
+            model.$pointerMode.map { _ in () }.eraseToAnyPublisher(),
+            model.$directFingers.map { _ in () }.eraseToAnyPublisher(),
+            model.$showTouches.map { _ in () }.eraseToAnyPublisher(),
+            model.$showTrails.map { _ in () }.eraseToAnyPublisher(),
+            model.$fold3DMode.map { _ in () }.eraseToAnyPublisher()
+        ).sink { [weak self] in
+            DispatchQueue.main.async {
+                self?.touchOverlay.needsDisplay = true
+            }
+        }.store(in: &cancellables)
+    }
+
     func sync(model: AppModel) {
-        self.model = model
+        if self.model !== model {
+            self.model = model
+            touchOverlay.model = model
+            observeModel(model)
+        }
         if model.controller?.session !== attachedSession {
             attachedSession = model.controller?.session
             lastInnerSurfaceID = 0
@@ -844,6 +943,7 @@ final class Foldable3DSceneView: SCNView {
         if publishState {
             syncDisplacedFlag()
         }
+        touchOverlay.needsDisplay = true
     }
 
     @discardableResult
@@ -1141,12 +1241,177 @@ final class Foldable3DSceneView: SCNView {
         return nil
     }
 
-    // MARK: - Cursor & Live Hover Feedback
+    // MARK: - 3D Screen -> 2D Overlay Projection (손가락 점선 미리보기·멀티터치 원·궤적·고정 손가락 투영)
+
+    fileprivate var currentLitNativeRotation: Int {
+        isOuterScreenLit ? outerNativeRotation : innerNativeRotation
+    }
+
+    private var currentLitWidthAspect: Double {
+        isOuterScreenLit ? 0.689 : 1.425
+    }
+
+    fileprivate func projectFramebufferToView(_ fb: NPoint) -> CGPoint? {
+        let vis = Self.mapFramebufferToVisual(fb: fb, nativeRotation: currentLitNativeRotation)
+        return projectVisualToView(vis)
+    }
+
+    fileprivate func projectVisualToView(_ visual: NPoint) -> CGPoint? {
+        let vx = min(max(visual.x, 0), 1)
+        let vy = min(max(visual.y, 0), 1)
+
+        if usesV68Model, let innerSk = innerNode?.skinner, innerSk.bones.count >= 23 {
+            let worldPt: SIMD3<Float>
+            let worldNormal: SIMD3<Float>
+
+            if !isOuterScreenLit {
+                if vx <= 0.5 {
+                    guard let lm = Self.skinMatrix(for: innerSk, boneIndex: 21) else { return nil }
+                    let u = Float(vx * 2.0)
+                    let v = Float(vy)
+                    let local = SIMD3<Float>(-7.8986, 0.253, -5.5412) + u * SIMD3<Float>(7.8986, 0, 0) + v * SIMD3<Float>(0, 0, 11.0824)
+                    worldPt = Self.mulPoint(local, lm)
+                    worldNormal = Self.mulDir(SIMD3<Float>(0, 1, 0), lm)
+                } else {
+                    guard let rm = Self.skinMatrix(for: innerSk, boneIndex: 22) else { return nil }
+                    let u = Float((vx - 0.5) * 2.0)
+                    let v = Float(vy)
+                    let local = SIMD3<Float>(0.0, 0.253, -5.5412) + u * SIMD3<Float>(7.8986, 0, 0) + v * SIMD3<Float>(0, 0, 11.0824)
+                    worldPt = Self.mulPoint(local, rm)
+                    worldNormal = Self.mulDir(SIMD3<Float>(0, 1, 0), rm)
+                }
+            } else {
+                let om = outerNode?.skinner.flatMap { Self.skinMatrix(for: $0, boneIndex: 0) }
+                    ?? Self.skinMatrix(for: innerSk, boneIndex: 21)
+                guard let mat = om else { return nil }
+                let u = Float(vx)
+                let v = Float(vy)
+                let local = SIMD3<Float>(-0.2339, -0.279, -5.6150) + u * SIMD3<Float>(-7.7386, 0, 0) + v * SIMD3<Float>(0, 0, 11.2300)
+                worldPt = Self.mulPoint(local, mat)
+                worldNormal = Self.mulDir(SIMD3<Float>(0, -1, 0), mat)
+            }
+
+            let camPos = cameraNode.presentation.worldPosition
+            let toCam = SIMD3<Float>(Float(camPos.x), Float(camPos.y), Float(camPos.z)) - worldPt
+            guard simd_dot(toCam, worldNormal) > 0.01 else { return nil }
+
+            let p = projectPoint(SCNVector3(worldPt.x, worldPt.y, worldPt.z))
+            guard p.z >= 0, p.z <= 1 else { return nil }
+            return CGPoint(x: CGFloat(p.x), y: CGFloat(p.y))
+        }
+
+        // 폴백 프로시저럴 3D 모델 투영
+        if !isOuterScreenLit {
+            let node = vx <= 0.5 ? fallbackInnerLeftNode : fallbackInnerRightNode
+            guard let node else { return nil }
+            let u = vx <= 0.5 ? (vx * 2.0) : ((vx - 0.5) * 2.0)
+            let local = SCNVector3((-0.5 + u) * 7.9, (0.5 - vy) * 11.4, 0.185)
+            let world = node.presentation.convertPosition(local, to: nil)
+            let p = projectPoint(world)
+            guard p.z >= 0, p.z <= 1 else { return nil }
+            return CGPoint(x: CGFloat(p.x), y: CGFloat(p.y))
+        } else if let node = fallbackOuterNode {
+            let local = SCNVector3((0.5 - vx) * 7.9, (0.5 - vy) * 11.4, -0.185)
+            let world = node.presentation.convertPosition(local, to: nil)
+            let p = projectPoint(world)
+            guard p.z >= 0, p.z <= 1 else { return nil }
+            return CGPoint(x: CGFloat(p.x), y: CGFloat(p.y))
+        }
+        return nil
+    }
+
+    /// 지금 누르면 닿을 손가락들의 프레임버퍼 좌표(⌥ 키 미리보기 점선 원 등).
+    fileprivate func currentGhostFramebufferPoints() -> [NPoint] {
+        guard let model, model.controller != nil, !model.isRunning,
+              model.fold3DMode == .touch,
+              model.live.touches.isEmpty else { return [] }
+        if case .none = activeDrag {} else { return [] }
+        guard case .screen(let sHit) = hoveredHit else { return [] }
+
+        switch model.pointerMode {
+        case .pick:
+            return []
+        case .pin:
+            return pinIndex(nearVisual: sHit.visual, nativeRotation: sHit.nativeRotation) == nil ? [sHit.framebuffer] : []
+        case .touch:
+            if flags.contains(.shift) && !flags.contains(.option) {
+                return []
+            }
+            if !model.pins.isEmpty {
+                return flags.contains(.command) ? [sHit.framebuffer] : []
+            }
+            if flags.contains(.option) {
+                let count = max(2, model.directFingers)
+                return circleFramebufferPoints(around: sHit.visual, center: optionPinchCenter, count: count, nativeRotation: sHit.nativeRotation)
+            }
+            return model.directFingers > 1
+                ? rowFramebufferPoints(around: sHit.visual, count: model.directFingers, nativeRotation: sHit.nativeRotation)
+                : []
+        }
+    }
+
+    fileprivate var shouldDrawOptionPinchCenter: (show: Bool, visual: NPoint) {
+        guard let model, model.controller != nil, model.fold3DMode == .touch, model.pins.isEmpty else {
+            return (false, optionPinchCenter)
+        }
+        if case .touch(_, _, .optionMultiTouch) = activeDrag {
+            return (true, optionPinchCenter)
+        }
+        if case .screen = hoveredHit, flags.contains(.option), model.pointerMode == .touch {
+            return (true, optionPinchCenter)
+        }
+        return (false, optionPinchCenter)
+    }
+
+    // MARK: - Cursor, Option Modifier & Live Hover Feedback
+
+    private func applyModifierChange(_ rawModifiers: NSEvent.ModifierFlags) {
+        let nextFlags = rawModifiers.intersection([.shift, .option, .command, .control])
+        let wasOption = flags.contains(.option)
+        flags = nextFlags
+
+        var inOptionDrag = false
+        if case .touch(_, _, .optionMultiTouch) = activeDrag { inOptionDrag = true }
+        if wasOption && !nextFlags.contains(.option) && !inOptionDrag {
+            optionPinchCenter = NPoint(0.5, 0.5)
+            lastOptionCursorVisual = nil
+        }
+
+        if let win = window {
+            let pt = convert(win.mouseLocationOutsideOfEventStream, from: nil)
+            if bounds.contains(pt) {
+                updateHoverAndCursor(at: pt, modifiers: rawModifiers)
+            }
+        }
+        touchOverlay.needsDisplay = true
+    }
+
+    private func updateOptionHoverCenterIfNeeded(for visual: NPoint) {
+        if flags.contains(.option) {
+            if flags.contains(.shift), let prev = lastOptionCursorVisual {
+                let dx = visual.x - prev.x
+                let dy = visual.y - prev.y
+                optionPinchCenter = NPoint(
+                    min(max(optionPinchCenter.x + dx, 0.04), 0.96),
+                    min(max(optionPinchCenter.y + dy, 0.04), 0.96)
+                )
+            }
+            lastOptionCursorVisual = visual
+        } else {
+            var inOptionDrag = false
+            if case .touch(_, _, .optionMultiTouch) = activeDrag { inOptionDrag = true }
+            if !inOptionDrag {
+                optionPinchCenter = NPoint(0.5, 0.5)
+                lastOptionCursorVisual = nil
+            }
+        }
+    }
 
     private func updateHoverAndCursor(at point: NSPoint, modifiers: NSEvent.ModifierFlags) {
         flags = modifiers.intersection([.shift, .option, .command, .control])
         let hit = raycast3DDevice(at: point)
         hoveredHit = hit
+        defer { touchOverlay.needsDisplay = true }
         guard let model else { return }
 
         // 드래그 중 커서
@@ -1181,7 +1446,8 @@ final class Foldable3DSceneView: SCNView {
             break
         }
 
-        if flags.contains(.shift) {
+        // ⇧ 단독(⌥ 없이) → 기기 위치 이동 안내 (⌥⇧는 멀티터치 두 손가락 평행 이동!)
+        if flags.contains(.shift) && !flags.contains(.option) {
             NSCursor.openHand.set()
             model.live.hint = String(localized: "⇧ 드래그·스크롤: 기기 위치 이동")
             return
@@ -1194,26 +1460,53 @@ final class Foldable3DSceneView: SCNView {
             model.live.hoverEdge = nil
             let holdNote = btn == .power ? String(localized: " · 길게 누르기: Siri / 전원 메뉴") : ""
             model.live.hint = String(localized: "클릭: \(btn.title) 버튼\(holdNote)")
+
         case .screen(let sHit):
-            if flags.contains(.command) {
+            if flags.contains(.command) && model.pins.isEmpty {
                 NSCursor.openHand.set()
                 model.live.hint = String(localized: "⌘ 드래그: 시점 회전 · ⌘ 스크롤: 확대·축소")
             } else {
                 ScreenNSView.touchCursor.set()
-                model.live.hover = sHit.visual
+                lastHoverVisual = sHit.visual
+                model.live.hover = sHit.framebuffer
+                updateOptionHoverCenterIfNeeded(for: sHit.visual)
+
                 let aspect = isOuterScreenLit ? 1.45 : 0.71
-                let edge = (model.edgeGestures && flags.isDisjoint(with: [.control, .option]) && model.directFingers == 1)
+                let edge = (model.pointerMode == .touch && model.pins.isEmpty && model.edgeGestures
+                            && flags.isDisjoint(with: [.control, .option, .shift]) && model.directFingers == 1)
                     ? Self.framebufferEdge(for: sHit.framebuffer, aspect: aspect)
                     : nil
                 if model.live.hoverEdge != edge { model.live.hoverEdge = edge }
-                if flags.contains(.option) {
-                    model.live.hint = String(localized: "⌥ 드래그: 화면 핀치·회전 · ⌥ 스크롤: 힌지 각도 조절")
+
+                let k = model.pins.count
+                if model.pointerMode == .pin {
+                    model.live.hint = k == 0
+                        ? String(localized: "클릭해서 손가락을 놓으세요 · 놓은 손가락은 드래그로 옮기고 클릭으로 뺍니다")
+                        : String(localized: "손가락 \(k)개 배치됨 · 클릭: 추가 · 드래그: 옮기기 · 손가락 클릭: 빼기 · Esc: 모두 지우기")
+                } else if k > 0 {
+                    if flags.contains(.option) {
+                        model.live.hint = String(localized: "⌥ 드래그: 고정 손가락 \(k)개를 중심 기준으로 핀치·회전")
+                    } else if flags.contains(.command) {
+                        model.live.hint = String(localized: "⌘ 드래그: 고정 손가락 \(k)개는 누른 채, 커서 손가락 하나만 움직임")
+                    } else {
+                        model.live.hint = String(localized: "고정 손가락 \(k)개 · 클릭: \(k)손가락 탭 · 드래그: 함께 이동 · ⌥ 핀치·회전 · ⌘ 손가락 추가 · Esc 지우기")
+                    }
+                } else if flags.contains(.option) && flags.contains(.shift) {
+                    let n = max(2, model.directFingers)
+                    model.live.hint = String(localized: "⌥⇧ 이동: 핀치 중심 옮기기 · ⌥⇧ 드래그: \(n)손가락 평행 이동")
+                } else if flags.contains(.option) {
+                    let n = max(2, model.directFingers)
+                    model.live.hint = String(localized: "⌥ 드래그: \(n)손가락 핀치·회전 · ⌥⇧: 평행·중심 이동 · ⌥ 스크롤: 힌지 각도")
+                } else if model.directFingers > 1 {
+                    model.live.hint = String(localized: "드래그: \(model.directFingers)손가락 터치 · ⌥: 핀치·회전 · ⌥⇧: 평행 이동")
                 } else {
                     model.live.hint = ""
                 }
             }
+
         case .chassis, nil:
             NSCursor.openHand.set()
+            lastOptionCursorVisual = nil
             if model.live.hover != nil { model.live.hover = nil }
             if model.live.hoverEdge != nil { model.live.hoverEdge = nil }
             model.live.hint = ""
@@ -1227,21 +1520,18 @@ final class Foldable3DSceneView: SCNView {
 
     override func mouseExited(with event: NSEvent) {
         hoveredHit = nil
+        lastOptionCursorVisual = nil
         model?.live.hover = nil
         model?.live.hoverEdge = nil
         if model?.fold3DMode == .touch {
             model?.live.hint = ""
         }
+        touchOverlay.needsDisplay = true
         NSCursor.arrow.set()
     }
 
     override func flagsChanged(with event: NSEvent) {
-        if let win = window {
-            let pt = convert(win.mouseLocationOutsideOfEventStream, from: nil)
-            if bounds.contains(pt) {
-                updateHoverAndCursor(at: pt, modifiers: event.modifierFlags)
-            }
-        }
+        applyModifierChange(event.modifierFlags)
         let isCapsLock = event.keyCode == 57
         if !(isCapsLock && model?.syncInputSource == true), model?.ax.picking != true {
             _ = forwardKey(event)
@@ -1250,30 +1540,48 @@ final class Foldable3DSceneView: SCNView {
         super.flagsChanged(with: event)
     }
 
-    // MARK: - Multi-Finger & Edge Touch Helpers
+    // MARK: - Multi-Finger (⌥ Pinch, ⌥⇧ Parallel, ⌘1~⌘5 Row, Pinned Fingers) & Edge Helpers
 
-    private func touchPoints(for hit: ScreenHit, centerPinch: Bool) -> [NPoint] {
-        let count = max(1, model?.directFingers ?? 1)
-        if centerPinch {
-            let n = max(2, count)
-            let cx = 0.5, cy = 0.5
-            let dx = hit.visual.x - cx, dy = hit.visual.y - cy
-            let radius = max(0.03, hypot(dx, dy))
-            let baseAngle = atan2(dy, dx)
-            return (0..<n).map { i in
-                let theta = baseAngle + Double(i) * 2.0 * .pi / Double(n)
-                let vx = min(max(cx + cos(theta) * radius, 0), 1)
-                let vy = min(max(cy + sin(theta) * radius, 0), 1)
-                return Self.mapVisualToFramebuffer(dx: vx, dy: vy, nativeRotation: hit.nativeRotation)
-            }
+    private func rowFramebufferPoints(around visual: NPoint, count: Int, nativeRotation: Int) -> [NPoint] {
+        guard count > 1 else {
+            return [Self.mapVisualToFramebuffer(dx: visual.x, dy: visual.y, nativeRotation: nativeRotation)]
         }
-        guard count > 1 else { return [hit.framebuffer] }
-        let spacing = model?.directSpacing ?? 0.10
+        let spacing = model?.directSpacing ?? 0.12
         return (0..<count).map { i in
             let offset = (Double(i) - Double(count - 1) * 0.5) * spacing
-            let vx = min(max(hit.visual.x + offset, 0), 1)
-            return Self.mapVisualToFramebuffer(dx: vx, dy: hit.visual.y, nativeRotation: hit.nativeRotation)
+            let vx = min(max(visual.x + offset, 0), 1)
+            return Self.mapVisualToFramebuffer(dx: vx, dy: visual.y, nativeRotation: nativeRotation)
         }
+    }
+
+    private func circleFramebufferPoints(around visual: NPoint, center: NPoint, count: Int, nativeRotation: Int) -> [NPoint] {
+        let n = max(2, count)
+        let aspectW = currentLitWidthAspect
+        let cx = center.x * aspectW, cy = center.y
+        let px = visual.x * aspectW, py = visual.y
+        let dx = px - cx, dy = py - cy
+        let radius = max(0.024, hypot(dx, dy))
+        let baseAngle = atan2(dy, dx)
+        return (0..<n).map { i in
+            let theta = baseAngle + Double(i) * 2.0 * .pi / Double(n)
+            let vx = min(max((cx + cos(theta) * radius) / aspectW, 0), 1)
+            let vy = min(max(cy + sin(theta) * radius, 0), 1)
+            return Self.mapVisualToFramebuffer(dx: vx, dy: vy, nativeRotation: nativeRotation)
+        }
+    }
+
+    private func pinIndex(nearVisual vis: NPoint, nativeRotation: Int) -> Int? {
+        guard let pins = model?.pins, !pins.isEmpty else { return nil }
+        let aspectW = currentLitWidthAspect
+        var best: (Int, Double)?
+        for (i, fb) in pins.enumerated() {
+            let pv = Self.mapFramebufferToVisual(fb: fb, nativeRotation: nativeRotation)
+            let dist = hypot((pv.x - vis.x) * aspectW, pv.y - vis.y)
+            if dist <= 0.048, dist < (best?.1 ?? .infinity) {
+                best = (i, dist)
+            }
+        }
+        return best?.0
     }
 
     private func selectScreenIfNeeded(_ screenID: UInt32?) {
@@ -1289,11 +1597,32 @@ final class Foldable3DSceneView: SCNView {
         pendingEdgeStart = nil
         if !asEdge { downEdge = nil }
         selectScreenIfNeeded(pending.hit.screenID)
-        let pts = touchPoints(for: pending.hit, centerPinch: false)
+        let pts = rowFramebufferPoints(around: pending.hit.visual, count: pending.count, nativeRotation: pending.hit.nativeRotation)
         model?.submit3DTouches(phase: .began, points: pts, edge: downEdge)
     }
 
-    // MARK: - Mouse Down / Drag / Up (Touch, 3D Buttons, Pan & Orbit)
+    private func cancelActiveTouchIfNeeded() {
+        pendingEdgeTimer?.invalidate()
+        pendingEdgeTimer = nil
+        pendingEdgeStart = nil
+        switch activeDrag {
+        case .hardwareButton(let btn):
+            model?.sendHID(page: btn.usagePage, usage: btn.usage, down: false)
+        case .touch:
+            model?.releaseActiveTouch()
+        default:
+            break
+        }
+        if trackpadTouchActive, let model {
+            trackpadTouchActive = false
+            model.releaseActiveTouch()
+        }
+        activeDrag = .none
+        downEdge = nil
+        touchOverlay.needsDisplay = true
+    }
+
+    // MARK: - Mouse Down / Drag / Up (Touch, Option Multi-Touch, Pins, 3D Buttons, Pan & Orbit)
 
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
@@ -1310,7 +1639,7 @@ final class Foldable3DSceneView: SCNView {
 
         // 빈 공간(또는 바디) 더블클릭 → 정면 시점으로 부드럽게 복귀 (⌥ 더블클릭은 기본 상태 전체 초기화)
         if event.clickCount == 2 {
-            let isScreenTouch = (model.fold3DMode == .touch && !mods.contains(.command) && !mods.contains(.shift))
+            let isScreenTouch = (model.fold3DMode == .touch && !(mods.contains(.command) && model.pins.isEmpty) && !(mods.contains(.shift) && !mods.contains(.option)))
                 && ({ if case .screen = hit { return true } else { return false } }())
                 && ({ if case .hardwareButton = hit { return false } else { return true } }())
             if !isScreenTouch {
@@ -1341,15 +1670,15 @@ final class Foldable3DSceneView: SCNView {
             break
         }
 
-        // ⇧ 드래그 → 어디서든 즉시 기기 위치 이동 (Pan)
+        // ⇧ 단독 드래그(⌥ 없이) → 어디서든 즉시 기기 위치 이동 (Pan). ⌥⇧는 화면 멀티터치 평행 이동으로 통과시킨다!
         if mods.contains(.shift) && !mods.contains(.option) {
             activeDrag = .pan(last: pt)
             NSCursor.closedHand.set()
             return
         }
 
-        // ⌘ 드래그 → 시점 회전 (Orbit)
-        if mods.contains(.command) {
+        // 고정 손가락이 없을 때 ⌘ 드래그 → 시점 회전 (Orbit)
+        if mods.contains(.command) && model.pins.isEmpty {
             activeDrag = .orbit(last: pt)
             NSCursor.closedHand.set()
             return
@@ -1364,10 +1693,70 @@ final class Foldable3DSceneView: SCNView {
 
         case .screen(let sHit):
             selectScreenIfNeeded(sHit.screenID)
-            let usePinch = mods.contains(.option)
-            activeDrag = .touch(screenID: sHit.screenID, nativeRotation: sHit.nativeRotation, centerPinch: usePinch)
+            lastHoverVisual = sHit.visual
+            model.live.hover = sHit.framebuffer
+            ScreenNSView.touchCursor.set()
+
+            if model.pointerMode == .pick {
+                if mods.contains(.shift) && model.spec.kind.usesEndPoint {
+                    model.spec.end = sHit.framebuffer
+                } else {
+                    model.spec.center = sHit.framebuffer
+                }
+                touchOverlay.needsDisplay = true
+                return
+            }
+
+            if model.pointerMode == .pin {
+                if let idx = pinIndex(nearVisual: sHit.visual, nativeRotation: sHit.nativeRotation) {
+                    activeDrag = .touch(screenID: sHit.screenID, nativeRotation: sHit.nativeRotation, kind: .movePin(index: idx, moved: false))
+                } else if model.pins.count < 10 {
+                    model.pins.append(sHit.framebuffer)
+                    activeDrag = .touch(screenID: sHit.screenID, nativeRotation: sHit.nativeRotation, kind: .movePin(index: model.pins.count - 1, moved: true))
+                } else {
+                    model.showToast(String(localized: "손가락은 10개까지 놓을 수 있습니다"), error: true)
+                }
+                touchOverlay.needsDisplay = true
+                return
+            }
+
+            // 고정 손가락(model.pins)이 있을 때: 평행 이동 / ⌥ 핀치·회전 / ⌘ 손가락 하나 추가
+            if !model.pins.isEmpty {
+                let base = model.pins
+                if mods.contains(.command) {
+                    activeDrag = .touch(screenID: sHit.screenID, nativeRotation: sHit.nativeRotation, kind: .pinsPlusCursor(base: base))
+                    model.submit3DTouches(phase: .began, points: base + [sHit.framebuffer], edge: nil)
+                } else if mods.contains(.option) {
+                    let visBase = base.map { Self.mapFramebufferToVisual(fb: $0, nativeRotation: sHit.nativeRotation) }
+                    let centroid = NPoint(
+                        visBase.map(\.x).reduce(0, +) / Double(visBase.count),
+                        visBase.map(\.y).reduce(0, +) / Double(visBase.count)
+                    )
+                    activeDrag = .touch(screenID: sHit.screenID, nativeRotation: sHit.nativeRotation, kind: .pinsTransform(base: base, startVisual: sHit.visual, centroidVisual: centroid))
+                    model.submit3DTouches(phase: .began, points: base, edge: nil)
+                } else {
+                    activeDrag = .touch(screenID: sHit.screenID, nativeRotation: sHit.nativeRotation, kind: .pinsTranslate(base: base, startVisual: sHit.visual))
+                    model.submit3DTouches(phase: .began, points: base, edge: nil)
+                }
+                touchOverlay.needsDisplay = true
+                return
+            }
+
+            // ⌥ 또는 ⌥⇧ 멀티터치 (2~5손가락 대칭 핀치·회전 및 ⌥⇧ 평행 이동·중심 이동)
+            if mods.contains(.option) {
+                let count = max(2, model.directFingers)
+                lastOptionCursorVisual = sHit.visual
+                activeDrag = .touch(screenID: sHit.screenID, nativeRotation: sHit.nativeRotation, kind: .optionMultiTouch(count: count))
+                let pts = circleFramebufferPoints(around: sHit.visual, center: optionPinchCenter, count: count, nativeRotation: sHit.nativeRotation)
+                model.submit3DTouches(phase: .began, points: pts, edge: nil)
+                touchOverlay.needsDisplay = true
+                return
+            }
+
+            // 일반 1~5손가락 직접 터치 + 가장자리 시스템 제스처
             let count = max(1, model.directFingers)
-            if !usePinch && count == 1 && model.edgeGestures && !mods.contains(.control) {
+            activeDrag = .touch(screenID: sHit.screenID, nativeRotation: sHit.nativeRotation, kind: .row(count: count))
+            if count == 1 && model.edgeGestures && !mods.contains(.control) {
                 let aspect = isOuterScreenLit ? 1.45 : 0.71
                 downEdge = Self.framebufferEdge(for: sHit.framebuffer, aspect: aspect)
             }
@@ -1379,9 +1768,10 @@ final class Foldable3DSceneView: SCNView {
                 RunLoop.main.add(timer, forMode: .common)
                 pendingEdgeTimer = timer
             } else {
-                model.submit3DTouches(phase: .began, points: touchPoints(for: sHit, centerPinch: usePinch), edge: nil)
+                let pts = rowFramebufferPoints(around: sHit.visual, count: count, nativeRotation: sHit.nativeRotation)
+                model.submit3DTouches(phase: .began, points: pts, edge: nil)
             }
-            ScreenNSView.touchCursor.set()
+            touchOverlay.needsDisplay = true
 
         case .chassis, nil:
             activeDrag = .orbit(last: pt)
@@ -1391,6 +1781,9 @@ final class Foldable3DSceneView: SCNView {
 
     override func mouseDragged(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
+        let mods = event.modifierFlags.intersection([.shift, .option, .command, .control])
+        flags = mods
+
         switch activeDrag {
         case .none, .hardwareButton:
             return
@@ -1416,29 +1809,86 @@ final class Foldable3DSceneView: SCNView {
             applyCameraAndPose()
             needsDisplay = true
 
-        case .touch(let screenID, let nativeRot, let centerPinch):
+        case .touch(let screenID, let nativeRot, let kind):
             if let pending = pendingEdgeStart {
                 guard hypot(pt.x - pending.view.x, pt.y - pending.view.y) >= Self.edgeDragThreshold else { return }
                 startPendingEdgeTouch(asEdge: true)
             }
-            if case .screen(let sHit) = raycast3DDevice(at: pt) {
-                model?.live.hover = sHit.visual
-                model?.submit3DTouches(phase: .moved, points: touchPoints(for: sHit, centerPinch: centerPinch), edge: downEdge)
-            } else if let lastVis = model?.live.hover {
-                // 드래그 중 화면 모서리 밖으로 살짝 나가도 가장자리 클램프 좌표로 끊김 없이 이어 준다(홈 바 스와이프 등).
-                let clampedHit = ScreenHit(
-                    screenID: screenID,
-                    visual: lastVis.clamped,
-                    framebuffer: Self.mapVisualToFramebuffer(dx: lastVis.x, dy: lastVis.y, nativeRotation: nativeRot),
-                    nativeRotation: nativeRot
-                )
-                model?.submit3DTouches(phase: .moved, points: touchPoints(for: clampedHit, centerPinch: centerPinch), edge: downEdge)
+
+            let resolvedHit: ScreenHit? = {
+                if case .screen(let sHit) = raycast3DDevice(at: pt) {
+                    lastHoverVisual = sHit.visual
+                    model?.live.hover = sHit.framebuffer
+                    return sHit
+                } else if let lastVis = lastHoverVisual {
+                    let fb = Self.mapVisualToFramebuffer(dx: lastVis.x, dy: lastVis.y, nativeRotation: nativeRot)
+                    return ScreenHit(screenID: screenID, visual: lastVis.clamped, framebuffer: fb, nativeRotation: nativeRot)
+                }
+                return nil
+            }()
+            guard let curHit = resolvedHit, let model else { return }
+
+            switch kind {
+            case .movePin(let idx, _):
+                if idx < model.pins.count {
+                    model.pins[idx] = curHit.framebuffer
+                    activeDrag = .touch(screenID: screenID, nativeRotation: nativeRot, kind: .movePin(index: idx, moved: true))
+                }
+
+            case .row(let count):
+                let pts = rowFramebufferPoints(around: curHit.visual, count: count, nativeRotation: nativeRot)
+                model.submit3DTouches(phase: .moved, points: pts, edge: downEdge)
+
+            case .optionMultiTouch(let count):
+                // 드래그 도중 ⇧를 함께 누르면(⌥⇧) 핀치 중심과 모든 손가락이 나란히 평행 이동하고, ⇧를 떼면 그 자리 기준으로 계속 핀치·회전한다!
+                if mods.contains(.shift), let prev = lastOptionCursorVisual {
+                    let dx = curHit.visual.x - prev.x
+                    let dy = curHit.visual.y - prev.y
+                    optionPinchCenter = NPoint(
+                        min(max(optionPinchCenter.x + dx, 0.04), 0.96),
+                        min(max(optionPinchCenter.y + dy, 0.04), 0.96)
+                    )
+                }
+                lastOptionCursorVisual = curHit.visual
+                let pts = circleFramebufferPoints(around: curHit.visual, center: optionPinchCenter, count: count, nativeRotation: nativeRot)
+                model.submit3DTouches(phase: .moved, points: pts, edge: nil)
+
+            case .pinsTranslate(let base, let startVis):
+                let dv = curHit.visual - startVis
+                let pts = base.map { fb -> NPoint in
+                    let v = (Self.mapFramebufferToVisual(fb: fb, nativeRotation: nativeRot) + dv).clamped
+                    return Self.mapVisualToFramebuffer(dx: v.x, dy: v.y, nativeRotation: nativeRot)
+                }
+                model.submit3DTouches(phase: .moved, points: pts, edge: nil)
+
+            case .pinsTransform(let base, let startVis, let centroidVis):
+                let aspectW = currentLitWidthAspect
+                let cx = centroidVis.x * aspectW, cy = centroidVis.y
+                let m0x = startVis.x * aspectW, m0y = startVis.y
+                let m1x = curHit.visual.x * aspectW, m1y = curHit.visual.y
+                let r0 = max(0.005, hypot(m0x - cx, m0y - cy))
+                let scale = hypot(m1x - cx, m1y - cy) / r0
+                let rotation = atan2(m1y - cy, m1x - cx) - atan2(m0y - cy, m0x - cx)
+                let pts = base.map { fb -> NPoint in
+                    let pv = Self.mapFramebufferToVisual(fb: fb, nativeRotation: nativeRot)
+                    let dx = (pv.x * aspectW - cx) * scale
+                    let dy = (pv.y - cy) * scale
+                    let qx = (cx + dx * cos(rotation) - dy * sin(rotation)) / aspectW
+                    let qy = cy + dx * sin(rotation) + dy * cos(rotation)
+                    return Self.mapVisualToFramebuffer(dx: min(max(qx, 0), 1), dy: min(max(qy, 0), 1), nativeRotation: nativeRot)
+                }
+                model.submit3DTouches(phase: .moved, points: pts, edge: nil)
+
+            case .pinsPlusCursor(let base):
+                model.submit3DTouches(phase: .moved, points: base + [curHit.framebuffer], edge: nil)
             }
+            touchOverlay.needsDisplay = true
         }
     }
 
     override func mouseUp(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
+        let mods = event.modifierFlags.intersection([.shift, .option, .command, .control])
         switch activeDrag {
         case .none, .pan, .orbit:
             break
@@ -1446,17 +1896,44 @@ final class Foldable3DSceneView: SCNView {
         case .hardwareButton(let btn):
             model?.sendHID(page: btn.usagePage, usage: btn.usage, down: false)
 
-        case .touch(_, let nativeRot, let centerPinch):
+        case .touch(_, let nativeRot, let kind):
             if pendingEdgeStart != nil {
                 startPendingEdgeTouch(asEdge: false)
             }
-            if case .screen(let sHit) = raycast3DDevice(at: pt) {
-                model?.submit3DTouches(phase: .ended, points: touchPoints(for: sHit, centerPinch: centerPinch), edge: downEdge)
-            } else if let lastTouches = model?.live.touches, !lastTouches.isEmpty {
-                model?.submit3DTouches(phase: .ended, points: lastTouches, edge: downEdge)
-            } else {
-                let mid = Self.mapVisualToFramebuffer(dx: 0.5, dy: 0.5, nativeRotation: nativeRot)
-                model?.submit3DTouch(phase: .ended, point: mid, edge: downEdge)
+            switch kind {
+            case .movePin(let idx, let moved):
+                if !moved, let model, idx < model.pins.count {
+                    model.pins.remove(at: idx)
+                }
+            case .row(let count):
+                if case .screen(let sHit) = raycast3DDevice(at: pt) {
+                    let pts = rowFramebufferPoints(around: sHit.visual, count: count, nativeRotation: nativeRot)
+                    model?.submit3DTouches(phase: .ended, points: pts, edge: downEdge)
+                } else if let lastTouches = model?.live.touches, !lastTouches.isEmpty {
+                    model?.submit3DTouches(phase: .ended, points: lastTouches, edge: downEdge)
+                } else {
+                    let mid = Self.mapVisualToFramebuffer(dx: 0.5, dy: 0.5, nativeRotation: nativeRot)
+                    model?.submit3DTouch(phase: .ended, point: mid, edge: downEdge)
+                }
+            case .optionMultiTouch(let count):
+                if let lastTouches = model?.live.touches, !lastTouches.isEmpty {
+                    model?.submit3DTouches(phase: .ended, points: lastTouches, edge: nil)
+                } else {
+                    let vis = lastHoverVisual ?? NPoint(0.5, 0.5)
+                    let pts = circleFramebufferPoints(around: vis, center: optionPinchCenter, count: count, nativeRotation: nativeRot)
+                    model?.submit3DTouches(phase: .ended, points: pts, edge: nil)
+                }
+                if !mods.contains(.option) {
+                    optionPinchCenter = NPoint(0.5, 0.5)
+                    lastOptionCursorVisual = nil
+                }
+            case .pinsTranslate, .pinsTransform, .pinsPlusCursor:
+                if let model {
+                    let endPts = model.live.touches.isEmpty ? model.pins : model.live.touches
+                    if !endPts.isEmpty {
+                        model.submit3DTouches(phase: .ended, points: endPts, edge: nil)
+                    }
+                }
             }
         }
         activeDrag = .none
@@ -1522,14 +1999,85 @@ final class Foldable3DSceneView: SCNView {
         }
     }
 
-    // MARK: - Pinch Zoom & Smart Two-Finger Scroll (In-App Scroll vs Pan vs Orbit vs Hinge)
+    // MARK: - Trackpad 2-Finger Multi-Touch Pinch/Rotate (화면 위) & 3D Camera Zoom (화면 바깥 / ⌘)
+
+    private func trackpadFramebufferPoints(for hit: ScreenHit, center: NPoint) -> [NPoint] {
+        let aspectW = currentLitWidthAspect
+        let cx = center.x * aspectW, cy = center.y
+        return (0..<2).map { i in
+            let theta = trackpadAngle + Double(i) * .pi - .pi / 4.0
+            let vx = min(max((cx + cos(theta) * trackpadRadius) / aspectW, 0), 1)
+            let vy = min(max(cy + sin(theta) * trackpadRadius, 0), 1)
+            return Self.mapVisualToFramebuffer(dx: vx, dy: vy, nativeRotation: hit.nativeRotation)
+        }
+    }
+
+    private func handleTrackpadScreenGesture(phase: NSEvent.Phase, hit: ScreenHit) {
+        guard let model, model.controller != nil, !model.isRunning else { return }
+        selectScreenIfNeeded(hit.screenID)
+        if phase.contains(.began) && !trackpadTouchActive {
+            trackpadTouchActive = true
+            trackpadScreenHit = hit
+            trackpadCenterVisual = hit.visual.clamped
+            trackpadRadius = 0.08
+            trackpadAngle = 0
+            if let center = trackpadCenterVisual {
+                model.submit3DTouches(phase: .began, points: trackpadFramebufferPoints(for: hit, center: center), edge: nil)
+            }
+        } else if trackpadTouchActive && (phase.contains(.ended) || phase.contains(.cancelled)) {
+            let activeHit = trackpadScreenHit ?? hit
+            if let center = trackpadCenterVisual {
+                model.submit3DTouches(phase: .ended, points: trackpadFramebufferPoints(for: activeHit, center: center), edge: nil)
+            }
+            trackpadTouchActive = false
+            trackpadCenterVisual = nil
+            trackpadScreenHit = nil
+        } else if trackpadTouchActive, let center = trackpadCenterVisual {
+            let activeHit = trackpadScreenHit ?? hit
+            model.submit3DTouches(phase: .moved, points: trackpadFramebufferPoints(for: activeHit, center: center), edge: nil)
+        }
+        touchOverlay.needsDisplay = true
+    }
 
     override func magnify(with event: NSEvent) {
+        let pt = convert(event.locationInWindow, from: nil)
+        let mods = event.modifierFlags.intersection([.shift, .option, .command, .control])
+        if model?.fold3DMode == .touch, model?.pointerMode == .touch, !mods.contains(.command) {
+            if trackpadTouchActive, let hit = trackpadScreenHit {
+                trackpadRadius = min(0.65, max(0.02, trackpadRadius * (1.0 + Double(event.magnification))))
+                handleTrackpadScreenGesture(phase: event.phase, hit: hit)
+                return
+            }
+            if case .screen(let sHit) = raycast3DDevice(at: pt) {
+                handleTrackpadScreenGesture(phase: event.phase, hit: sHit)
+                if trackpadTouchActive {
+                    trackpadRadius = min(0.65, max(0.02, trackpadRadius * (1.0 + Double(event.magnification))))
+                }
+                return
+            }
+        }
         isAnimatingCameraReset = false
         cameraZoom = max(0.45, min(2.8, cameraZoom * (1.0 + event.magnification)))
         targetZoom = cameraZoom
         applyCameraAndPose()
         needsDisplay = true
+    }
+
+    override func rotate(with event: NSEvent) {
+        let pt = convert(event.locationInWindow, from: nil)
+        let mods = event.modifierFlags.intersection([.shift, .option, .command, .control])
+        guard model?.fold3DMode == .touch, model?.pointerMode == .touch, !mods.contains(.command) else { return }
+        if trackpadTouchActive, let hit = trackpadScreenHit {
+            trackpadAngle -= Double(event.rotation) * .pi / 180.0
+            handleTrackpadScreenGesture(phase: event.phase, hit: hit)
+            return
+        }
+        if case .screen(let sHit) = raycast3DDevice(at: pt) {
+            handleTrackpadScreenGesture(phase: event.phase, hit: sHit)
+            if trackpadTouchActive {
+                trackpadAngle -= Double(event.rotation) * .pi / 180.0
+            }
+        }
     }
 
     override func scrollWheel(with event: NSEvent) {
@@ -1755,7 +2303,11 @@ final class Foldable3DSceneView: SCNView {
 
         if case .screen(let sHit) = raycast3DDevice(at: point) {
             contextMenuScreenHit = sHit
-            addItem(String(localized: "여기를 탭"), "hand.tap", #selector(ctxTapHere))
+            addItem(String(localized: "여기에 손가락 고정"), "plus.circle", #selector(ctxPinHere))
+            addItem(String(localized: "고정 손가락 모두 지우기"), "xmark.circle", #selector(ctxClearPins), enabled: !model.pins.isEmpty)
+            menu.addItem(.separator())
+            let tapFingers = max(1, model.pins.isEmpty ? model.directFingers : model.pins.count)
+            addItem(String(localized: "여기를 \(tapFingers)손가락으로 탭"), "hand.tap", #selector(ctxTapHere))
             addItem(String(localized: "여기를 두 번 탭"), "hand.tap.fill", #selector(ctxDoubleTapHere))
             addItem(String(localized: "여기를 길게 누르기"), "hand.point.up.braille", #selector(ctxLongPressHere))
             addItem(String(localized: "좌표 복사"), "doc.on.doc", #selector(ctxCopyCoord))
@@ -1779,10 +2331,23 @@ final class Foldable3DSceneView: SCNView {
         var spec = GestureSpec(kind: kind)
         spec.center = hit.framebuffer
         spec.taps = taps
-        spec.fingers = max(1, model.directFingers)
+        spec.fingers = max(1, model.pins.isEmpty ? model.directFingers : model.pins.count)
         model.runGesture(spec)
     }
 
+    @objc private func ctxPinHere() {
+        guard let model, let hit = contextMenuScreenHit else { return }
+        guard model.pins.count < 10 else {
+            model.showToast(String(localized: "손가락은 10개까지 놓을 수 있습니다"), error: true)
+            return
+        }
+        model.pins.append(hit.framebuffer)
+        touchOverlay.needsDisplay = true
+    }
+    @objc private func ctxClearPins() {
+        model?.clearPins()
+        touchOverlay.needsDisplay = true
+    }
     @objc private func ctxTapHere() { runContextGesture(.tap) }
     @objc private func ctxDoubleTapHere() { runContextGesture(.tap, taps: 2) }
     @objc private func ctxLongPressHere() { runContextGesture(.longPress) }
@@ -1797,4 +2362,209 @@ final class Foldable3DSceneView: SCNView {
     @objc private func ctxHingeOpen() { model?.setHinge(1.0) }
     @objc private func ctxHingeBook() { model?.setHinge(100.0 / 180.0) }
     @objc private func ctxHingeClosed() { model?.setHinge(0.0) }
+}
+
+// MARK: - 3D Screen Multi-Touch Overlay (⌥ 점선 미리보기 원 · 번호 손가락 원 · 꼬리 · 고정 손가락 · 가장자리 강조)
+
+@MainActor
+private final class Fold3DTouchOverlayView: NSView {
+    weak var host: Foldable3DSceneView?
+    weak var model: AppModel?
+    private var trails: [[NPoint]] = []
+    private var fadeStart: Date?
+    private var fadeTimer: Timer?
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    func recordTouches(_ points: [NPoint]) {
+        if points.isEmpty {
+            if !trails.isEmpty, fadeStart == nil {
+                fadeStart = Date()
+                fadeTimer?.invalidate()
+                fadeTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] t in
+                    MainActor.assumeIsolated {
+                        guard let self else { t.invalidate(); return }
+                        if let start = self.fadeStart, Date().timeIntervalSince(start) > 0.35 {
+                            self.trails.removeAll()
+                            self.fadeStart = nil
+                            t.invalidate()
+                        }
+                        self.needsDisplay = true
+                    }
+                }
+            }
+        } else {
+            fadeTimer?.invalidate()
+            fadeStart = nil
+            if trails.count != points.count {
+                trails = points.map { [$0] }
+            } else {
+                for i in points.indices {
+                    trails[i].append(points[i])
+                    if trails[i].count > 36 { trails[i].removeFirst(trails[i].count - 36) }
+                }
+            }
+        }
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let host, let model, model.controller != nil,
+              let ctx = NSGraphicsContext.current?.cgContext else { return }
+        let touching = !model.live.touches.isEmpty
+
+        if let edge = model.live.hoverEdge, !touching {
+            drawEdgeHint(ctx, host: host, edge: edge)
+        }
+
+        if model.showTouches && model.showTrails {
+            drawTrails(ctx, host: host)
+        }
+
+        if !touching {
+            for (i, fb) in model.pins.enumerated() {
+                if let pt = host.projectFramebufferToView(fb) {
+                    drawPin(ctx, at: pt, index: i)
+                }
+            }
+            let centerInfo = host.shouldDrawOptionPinchCenter
+            if centerInfo.show, let centerPt = host.projectVisualToView(centerInfo.visual) {
+                drawPinchPivot(ctx, at: centerPt)
+            }
+            for fb in host.currentGhostFramebufferPoints() {
+                if let pt = host.projectFramebufferToView(fb) {
+                    drawGhost(ctx, at: pt)
+                }
+            }
+        } else {
+            let centerInfo = host.shouldDrawOptionPinchCenter
+            if centerInfo.show, let centerPt = host.projectVisualToView(centerInfo.visual) {
+                drawPinchPivot(ctx, at: centerPt)
+            }
+        }
+
+        if model.showTouches {
+            let total = model.live.touches.count
+            for (i, fb) in model.live.touches.enumerated() {
+                if let pt = host.projectFramebufferToView(fb) {
+                    drawTouch(ctx, at: pt, index: i, showNumber: total > 1)
+                }
+            }
+        }
+    }
+
+    private func drawTrails(_ ctx: CGContext, host: Foldable3DSceneView) {
+        let fade = fadeStart.map { max(0, 1 - Date().timeIntervalSince($0) / 0.35) } ?? 1
+        guard fade > 0 else { return }
+        ctx.saveGState()
+        ctx.setLineCap(.round)
+        ctx.setLineJoin(.round)
+        for trail in trails where trail.count > 1 {
+            let tail = trail.suffix(14).compactMap { host.projectFramebufferToView($0) }
+            guard tail.count > 1 else { continue }
+            for i in 1..<tail.count {
+                let t = CGFloat(i) / CGFloat(tail.count - 1)
+                ctx.setStrokeColor((ThemeStore.drawing.touchMarkColor ?? .white).withAlphaComponent(0.75 * t * fade).cgColor)
+                ctx.setLineWidth(2 + 7 * t)
+                ctx.move(to: tail[i - 1])
+                ctx.addLine(to: tail[i])
+                ctx.strokePath()
+            }
+        }
+        ctx.restoreGState()
+    }
+
+    private func drawTouch(_ ctx: CGContext, at v: CGPoint, index: Int, showNumber: Bool) {
+        let r: CGFloat = 19
+        let rect = CGRect(x: v.x - r, y: v.y - r, width: r * 2, height: r * 2)
+        ctx.saveGState()
+        ctx.setShadow(offset: CGSize(width: 0, height: 1), blur: 6, color: NSColor.black.withAlphaComponent(0.38).cgColor)
+        ctx.setFillColor((ThemeStore.drawing.touchMarkColor?.withAlphaComponent(0.45) ?? NSColor.white.withAlphaComponent(0.58)).cgColor)
+        ctx.fillEllipse(in: rect)
+        ctx.restoreGState()
+        ctx.setStrokeColor((ThemeStore.drawing.touchMarkColor ?? NSColor.black.withAlphaComponent(0.28)).cgColor)
+        ctx.setLineWidth(1.2)
+        ctx.strokeEllipse(in: rect.insetBy(dx: 0.5, dy: 0.5))
+        if showNumber {
+            drawLabel("\(index + 1)", at: v, color: NSColor.black.withAlphaComponent(0.75), size: 12)
+        }
+    }
+
+    private func drawGhost(_ ctx: CGContext, at v: CGPoint) {
+        let r: CGFloat = 18
+        let rect = CGRect(x: v.x - r, y: v.y - r, width: r * 2, height: r * 2)
+        ctx.saveGState()
+        ctx.setShadow(offset: .zero, blur: 4, color: NSColor.black.withAlphaComponent(0.55).cgColor)
+        ctx.setFillColor(NSColor.white.withAlphaComponent(0.16).cgColor)
+        ctx.fillEllipse(in: rect)
+        ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.92).cgColor)
+        ctx.setLineWidth(2)
+        ctx.setLineDash(phase: 0, lengths: [4, 3])
+        ctx.strokeEllipse(in: rect.insetBy(dx: 1, dy: 1))
+        ctx.restoreGState()
+    }
+
+    private func drawPinchPivot(_ ctx: CGContext, at v: CGPoint) {
+        let r: CGFloat = 4.5
+        let rect = CGRect(x: v.x - r, y: v.y - r, width: r * 2, height: r * 2)
+        ctx.saveGState()
+        ctx.setShadow(offset: .zero, blur: 3, color: NSColor.black.withAlphaComponent(0.6).cgColor)
+        ctx.setFillColor(NSColor.white.withAlphaComponent(0.85).cgColor)
+        ctx.fillEllipse(in: rect)
+        ctx.restoreGState()
+    }
+
+    private func drawPin(_ ctx: CGContext, at v: CGPoint, index: Int) {
+        let accent = ThemeStore.drawing.accentNSColor
+        let r: CGFloat = 18
+        let rect = CGRect(x: v.x - r, y: v.y - r, width: r * 2, height: r * 2)
+        ctx.saveGState()
+        ctx.setShadow(offset: CGSize(width: 0, height: 1), blur: 6, color: NSColor.black.withAlphaComponent(0.35).cgColor)
+        ctx.setFillColor(NSColor.white.withAlphaComponent(0.35).cgColor)
+        ctx.fillEllipse(in: rect)
+        ctx.restoreGState()
+        ctx.setStrokeColor(accent.cgColor)
+        ctx.setLineWidth(2.5)
+        ctx.strokeEllipse(in: rect.insetBy(dx: 1.25, dy: 1.25))
+        let badge = CGRect(x: v.x + 9, y: v.y - 23, width: 17, height: 17)
+        ctx.setFillColor(accent.cgColor)
+        ctx.fillEllipse(in: badge)
+        drawLabel("\(index + 1)", at: CGPoint(x: badge.midX, y: badge.midY), color: .white, size: 10)
+    }
+
+    private func drawEdgeHint(_ ctx: CGContext, host: Foldable3DSceneView, edge: ScreenEdge) {
+        let steps = 6
+        var samples: [NPoint] = []
+        for i in 0...steps {
+            let t = Double(i) / Double(steps)
+            switch edge {
+            case .top: samples.append(NPoint(0.2 + 0.6 * t, 0.005))
+            case .bottom: samples.append(NPoint(0.2 + 0.6 * t, 0.995))
+            case .left: samples.append(NPoint(0.005, 0.25 + 0.5 * t))
+            case .right: samples.append(NPoint(0.995, 0.25 + 0.5 * t))
+            }
+        }
+        let pts = samples.compactMap { host.projectFramebufferToView($0) }
+        guard pts.count >= 2 else { return }
+        ctx.saveGState()
+        ctx.setLineCap(.round)
+        ctx.setLineJoin(.round)
+        ctx.setStrokeColor(ThemeStore.drawing.accentNSColor.withAlphaComponent(0.9).cgColor)
+        ctx.setShadow(offset: .zero, blur: 10, color: ThemeStore.drawing.accentNSColor.cgColor)
+        ctx.setLineWidth(5.5)
+        ctx.move(to: pts[0])
+        for p in pts.dropFirst() { ctx.addLine(to: p) }
+        ctx.strokePath()
+        ctx.restoreGState()
+    }
+
+    private func drawLabel(_ text: String, at p: CGPoint, color: NSColor, size: CGFloat) {
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: size, weight: .bold),
+            .foregroundColor: color
+        ]
+        let s = text as NSString
+        let sz = s.size(withAttributes: attrs)
+        s.draw(at: CGPoint(x: p.x - sz.width / 2, y: p.y - sz.height / 2), withAttributes: attrs)
+    }
 }
