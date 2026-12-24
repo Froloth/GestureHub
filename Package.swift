@@ -33,7 +33,7 @@ let gestureKit = resolveDependency(
     envKey: "GESTUREKIT_PATH",
     siblingName: "GestureKit",
     url: "https://github.com/Froloth/GestureKit.git",
-    from: "2.3.0"
+    from: "2.3.1"
 )
 
 let gestureStageKit = resolveDependency(

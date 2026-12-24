@@ -1,6 +1,6 @@
 cask "gesturehub" do
-  version "2.3.0"
-  sha256 "5e9f75f134b4e78f63a562e1c24774ea52ee59764a249ebf19cbadf2b5709124"
+  version "2.3.1"
+  sha256 "REPLACE_WITH_NOTARIZED_DMG_SHA256"
 
   url "https://github.com/Froloth/GestureHub/releases/download/v#{version}/GestureHub-#{version}.dmg"
   name "GestureHub"
