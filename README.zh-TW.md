@@ -145,8 +145,8 @@ gesturectl freeze && gesturectl thaw                     # 0% CPU 瞬間凍結�
 gesturectl saved save clean-auth                         # APFS Copy-on-Write 瞬間模擬器快照
 gesturectl net mock-add "/api/pay" --status 503          # 免代理程序內 URLSession 網路錯誤模擬
 gesturectl profile com.example.App --secs 5 --out p.json # 相容 Speedscope 的 CPU 取樣效能分析器
-gesturectl serve --port 8080 --lan                       # 即時 Web Hub + 分享連結 + 遠端 /api/mcp
-scripts/gesturectl-remote --url http://mac:8080 list     # Linux、Windows 與 WSL 上的遠端 CLI 與 MCP 橋接
+gesturectl serve --port 8080 --lan --token T             # 即時 Web Hub + 分享連結 + 遠端 /api/mcp
+scripts/gesturectl-remote --url http://mac:8080 --token T list # Linux、Windows 與 WSL 上的遠端 CLI 與 MCP 橋接
 gesturectl logs com.example.App --seconds 5              # 串流 App 統一日誌
 gesturectl webinspector list                             # 無需 Safari 的 WKWebView 目標（模擬器與 USB）
 gesturectl budget --json                                 # 主機模擬器開機預算與持有者

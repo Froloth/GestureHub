@@ -145,8 +145,8 @@ gesturectl freeze && gesturectl thaw                     # omedelbar frysning me
 gesturectl saved save clean-auth                         # omedelbar ögonblicksbild av simulatorn med APFS Copy-on-Write
 gesturectl net mock-add "/api/pay" --status 503          # proxyfri URLSession-felmockning direkt i processen
 gesturectl profile com.example.App --secs 5 --out p.json # Speedscope-kompatibel samplande CPU-profilerare
-gesturectl serve --port 8080 --lan                       # live Web Hub + delningslänkar + fjärråtkomst till /api/mcp
-scripts/gesturectl-remote --url http://mac:8080 list     # fjärrbrygga för CLI och MCP på Linux, Windows och WSL
+gesturectl serve --port 8080 --lan --token T             # live Web Hub + delningslänkar + fjärråtkomst till /api/mcp
+scripts/gesturectl-remote --url http://mac:8080 --token T list # fjärrbrygga för CLI och MCP på Linux, Windows och WSL
 gesturectl logs com.example.App --seconds 5              # strömma appens enhetliga loggar
 gesturectl webinspector list                             # WKWebView-mål utan Safari (simulator och USB)
 gesturectl budget --json                                 # värdens startbudget för simulatorer och ägare

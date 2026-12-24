@@ -149,8 +149,8 @@ gesturectl freeze && gesturectl thaw                     # تجميد فوري �
 gesturectl saved save clean-auth                         # لقطة فورية للمحاكي بتقنية APFS Copy-on-Write
 gesturectl net mock-add "/api/pay" --status 503          # محاكاة أعطال شبكة URLSession داخل العملية دون وكيل
 gesturectl profile com.example.App --secs 5 --out p.json # محلل عينات المعالج متوافق مع Speedscope
-gesturectl serve --port 8080 --lan                       # Web Hub مباشر + روابط مشاركة + /api/mcp عن بُعد
-scripts/gesturectl-remote --url http://mac:8080 list     # جسر CLI و MCP عن بُعد على Linux و Windows و WSL
+gesturectl serve --port 8080 --lan --token T             # Web Hub مباشر + روابط مشاركة + /api/mcp عن بُعد
+scripts/gesturectl-remote --url http://mac:8080 --token T list # جسر CLI و MCP عن بُعد على Linux و Windows و WSL
 gesturectl logs com.example.App --seconds 5              # بث سجلات التطبيق الموحّدة
 gesturectl webinspector list                             # أهداف WKWebView دون Safari (محاكي وUSB)
 gesturectl budget --json                                 # ميزانية إقلاع محاكيات المضيف والمالكون

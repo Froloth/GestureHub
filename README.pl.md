@@ -145,8 +145,8 @@ gesturectl freeze && gesturectl thaw                     # natychmiastowe zamro�
 gesturectl saved save clean-auth                         # błyskawiczna migawka symulatora APFS Copy-on-Write
 gesturectl net mock-add "/api/pay" --status 503          # mockowanie błędów URLSession w procesie bez proxy
 gesturectl profile com.example.App --secs 5 --out p.json # próbkowany profiler CPU zgodny ze Speedscope
-gesturectl serve --port 8080 --lan                       # Web Hub na żywo + linki do udostępniania + zdalne /api/mcp
-scripts/gesturectl-remote --url http://mac:8080 list     # zdalny mostek CLI i MCP na Linuxie, Windowsie i WSL
+gesturectl serve --port 8080 --lan --token T             # Web Hub na żywo + linki do udostępniania + zdalne /api/mcp
+scripts/gesturectl-remote --url http://mac:8080 --token T list # zdalny mostek CLI i MCP na Linuxie, Windowsie i WSL
 gesturectl logs com.example.App --seconds 5              # strumieniowanie zunifikowanych logów aplikacji
 gesturectl webinspector list                             # cele WKWebView bez Safari (symulator i USB)
 gesturectl budget --json                                 # budżet uruchamiania symulatorów i właściciele na hoście

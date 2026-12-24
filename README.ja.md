@@ -145,8 +145,8 @@ gesturectl freeze && gesturectl thaw                     # CPU 0% の瞬時フ�
 gesturectl saved save clean-auth                         # APFS Copy-on-Write による瞬時シミュレータースナップショット
 gesturectl net mock-add "/api/pay" --status 503          # プロキシ不要のインプロセス URLSession 障害モック
 gesturectl profile com.example.App --secs 5 --out p.json # Speedscope 互換の CPU サンプリングプロファイラー
-gesturectl serve --port 8080 --lan                       # ライブ Web Hub + 共有リンク + リモート /api/mcp
-scripts/gesturectl-remote --url http://mac:8080 list     # Linux、Windows、WSL からのリモート CLI & MCP ブリッジ
+gesturectl serve --port 8080 --lan --token T             # ライブ Web Hub + 共有リンク + リモート /api/mcp
+scripts/gesturectl-remote --url http://mac:8080 --token T list # Linux、Windows、WSL からのリモート CLI & MCP ブリッジ
 gesturectl logs com.example.App --seconds 5              # アプリの統合ログをストリーミング
 gesturectl webinspector list                             # Safari 不要の WKWebView 対象 (シミュレーター・USB)
 gesturectl budget --json                                 # ホストのシミュレーター起動予算と所有者一覧

@@ -145,8 +145,8 @@ gesturectl freeze && gesturectl thaw                     # миттєве зам
 gesturectl saved save clean-auth                         # миттєвий знімок симулятора через APFS Copy-on-Write
 gesturectl net mock-add "/api/pay" --status 503          # внутрішньопроцесний мокінг збоїв URLSession без проксі
 gesturectl profile com.example.App --secs 5 --out p.json # семплювальний профайлер CPU, сумісний зі Speedscope
-gesturectl serve --port 8080 --lan                       # живий Web Hub + посилання для доступу + віддалений /api/mcp
-scripts/gesturectl-remote --url http://mac:8080 list     # віддалений міст CLI та MCP для Linux, Windows і WSL
+gesturectl serve --port 8080 --lan --token T             # живий Web Hub + посилання для доступу + віддалений /api/mcp
+scripts/gesturectl-remote --url http://mac:8080 --token T list # віддалений міст CLI та MCP для Linux, Windows і WSL
 gesturectl logs com.example.App --seconds 5              # потоковий вивід логів програми
 gesturectl webinspector list                             # цілі WKWebView без Safari (симулятор і USB)
 gesturectl budget --json                                 # бюджет запуску симуляторів на хості й власники
