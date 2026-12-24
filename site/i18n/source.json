@@ -525,7 +525,7 @@
    "index.html:274"
   ]
  },
- "<code><span class=\"c\"># Claude Code에 GestureHub MCP v2(도메인 도구 8개) 붙이기</span>\n<span class=\"p\">$</span> claude mcp add gesturehub -- \\\n    /Applications/GestureHub.app/Contents/MacOS/gesturectl \\\n    --owner my-agent mcp\n\n<span class=\"c\"># Mac에서 웹 허브를 열고 Linux · Windows에서 원격 조작 및 MCP 브리지</span>\n<span class=\"p\">$</span> gesturectl serve --port 8080 --lan\n<span class=\"p\">$</span> gesturectl-remote --url http://mac-host:8080 list\n<span class=\"p\">$</span> gesturectl-remote --url http://mac-host:8080 mcp</code>": {
+ "<code><span class=\"c\"># Claude Code에 GestureHub MCP v2(도메인 도구 8개) 붙이기</span>\n<span class=\"p\">$</span> claude mcp add gesturehub -- \\\n    /Applications/GestureHub.app/Contents/MacOS/gesturectl \\\n    --owner my-agent mcp\n\n<span class=\"c\"># Mac에서 웹 허브를 열고 Linux · Windows에서 원격 조작 및 MCP 브리지</span>\n<span class=\"p\">$</span> gesturectl serve --port 8080 --lan --token T\n<span class=\"p\">$</span> gesturectl-remote --url http://mac-host:8080 --token T list\n<span class=\"p\">$</span> gesturectl-remote --url http://mac-host:8080 --token T mcp</code>": {
   "where": [
    "index.html:275"
   ]

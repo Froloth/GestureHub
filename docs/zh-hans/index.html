@@ -311,9 +311,9 @@
     --owner my-agent mcp
 
 <span class="c"># 在 Mac 上开启 Web 中心，并从 Linux · Windows 远程操控及桥接 MCP</span>
-<span class="p">$</span> gesturectl serve --port 8080 --lan
-<span class="p">$</span> gesturectl-remote --url http://mac-host:8080 list
-<span class="p">$</span> gesturectl-remote --url http://mac-host:8080 mcp</code></pre>
+<span class="p">$</span> gesturectl serve --port 8080 --lan --token T
+<span class="p">$</span> gesturectl-remote --url http://mac-host:8080 --token T list
+<span class="p">$</span> gesturectl-remote --url http://mac-host:8080 --token T mcp</code></pre>
         </div>
       </div>
 
