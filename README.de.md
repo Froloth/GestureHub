@@ -145,8 +145,8 @@ gesturectl freeze && gesturectl thaw                     # sofortiges Einfrieren
 gesturectl saved save clean-auth                         # sofortiger APFS-Copy-on-Write-Simulator-Snapshot
 gesturectl net mock-add "/api/pay" --status 503          # proxyfreies In-Process-URLSession-Fehler-Mocking
 gesturectl profile com.example.App --secs 5 --out p.json # Speedscope-kompatibler CPU-Sampling-Profiler
-gesturectl serve --port 8080 --lan                       # Live-Web-Hub + Freigabelinks + Remote-/api/mcp
-scripts/gesturectl-remote --url http://mac:8080 list     # Remote-CLI- & MCP-Brücke unter Linux, Windows und WSL
+gesturectl serve --port 8080 --lan --token T             # Live-Web-Hub + Freigabelinks + Remote-/api/mcp
+scripts/gesturectl-remote --url http://mac:8080 --token T list # Remote-CLI- & MCP-Brücke unter Linux, Windows und WSL
 gesturectl logs com.example.App --seconds 5              # vereinheitlichte App-Protokolle streamen
 gesturectl webinspector list                             # WKWebView-Ziele ohne Safari (Simulator & USB)
 gesturectl budget --json                                 # Host-Simulator-Startbudget & Eigentümer

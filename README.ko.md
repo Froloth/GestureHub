@@ -145,8 +145,8 @@ gesturectl freeze && gesturectl thaw                     # CPU 0% 즉시 프리�
 gesturectl saved save clean-auth                         # APFS Copy-on-Write 즉시 상태 스냅샷 저장
 gesturectl net mock-add "/api/pay" --status 503          # 프록시·인증서 없는 인프로세스 네트워크 장애 모킹
 gesturectl profile com.example.App --secs 5 --out p.json # Speedscope 호환 CPU 샘플링 프로파일링
-gesturectl serve --port 8080 --lan                       # 내장 라이브 웹 허브 + 공유 링크 + 원격 /api/mcp
-scripts/gesturectl-remote --url http://mac:8080 list     # Linux · Windows · WSL에서 원격 CLI 및 MCP 브리지
+gesturectl serve --port 8080 --lan --token T             # 내장 라이브 웹 허브 + 공유 링크 + 원격 /api/mcp
+scripts/gesturectl-remote --url http://mac:8080 --token T list # Linux · Windows · WSL에서 원격 CLI 및 MCP 브리지
 gesturectl logs com.example.App --seconds 5              # 앱 통합 로그 스트리밍
 gesturectl webinspector list                             # Safari 없는 WKWebView 대상(시뮬레이터·USB)
 gesturectl budget --json                                 # 호스트 시뮬레이터 부팅 예산·점유 현황

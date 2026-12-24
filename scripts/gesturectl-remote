@@ -6,7 +6,7 @@ Connects to a GestureHub Web Hub host (`gesturectl serve --lan` or GestureHub.ap
 
 Environment variables:
   GESTUREHUB_URL    Base URL of GestureHub Web Hub (default: http://127.0.0.1:8080)
-  GESTUREHUB_TOKEN  Access token or expiring share link token (optional on loopback)
+  GESTUREHUB_TOKEN  Access token or expiring share link token (optional only on a local hub without a token)
   GESTUREHUB_UDID   Default target simulator UDID or device name
   GESTUREHUB_AGENT  Agent/owner identifier for MCP leases
 """
