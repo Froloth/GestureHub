@@ -73,6 +73,10 @@ private struct RecordCipher: Sendable {
     let key: SymmetricKey
     private var counter: UInt64 = 0
 
+    init(key: SymmetricKey) {
+        self.key = key
+    }
+
     mutating func seal(_ plaintext: [UInt8]) -> [UInt8]? {
         guard counter != .max else { return nil }
         defer { counter += 1 }
