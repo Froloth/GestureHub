@@ -23,9 +23,11 @@ struct HeldScrollTests {
         override func currentDisplayUniqueID() -> String? { nil }
     }
 
-    private final class Host: SimulatorStageHost {
+    final class Host: SimulatorStageHost {
         let controller: DeviceController? = DeviceController(session: NoDevice(), developerDir: "", sink: nil)
         var isRunning = false
+        var trackpadModeRawValue = "off"
+        func exitTrackpadFocus() { trackpadModeRawValue = "seamless" }
         var touches: [TouchPhase] = []
         let live = LiveState()
         let ax = AXInspectorModel()

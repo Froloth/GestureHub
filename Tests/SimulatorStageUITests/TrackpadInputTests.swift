@@ -1,8 +1,60 @@
+import AppKit
 import XCTest
 import GestureStageKit
 @testable import SimulatorStageUI
 
 final class TrackpadInputTests: XCTestCase {
+    @MainActor
+    func testEscapeReleasesFocusBeforeClearingPins() throws {
+        let host = HeldScrollTests.Host()
+        let view = ScreenNSView(frame: .zero)
+        view.model = host
+        let foldable = Foldable3DSceneView(frame: NSRect(x: 0, y: 0, width: 800, height: 700))
+        foldable.configure(model: host)
+        let escape = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+            context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53
+        ))
+        for stage in [view, foldable] as [NSView] {
+            host.pins = [NPoint(0.5, 0.5)]
+            host.trackpadModeRawValue = "focus"
+            stage.keyDown(with: escape)
+            XCTAssertEqual(host.trackpadModeRawValue, "seamless")
+            XCTAssertEqual(host.pins.count, 1)
+            stage.keyDown(with: escape)
+            XCTAssertTrue(host.pins.isEmpty)
+        }
+    }
+
+    @MainActor
+    func testDeactivationCancelsFocusBeforeTheNextViewUpdate() {
+        let host = HeldScrollTests.Host()
+        let view = ScreenNSView(frame: .zero)
+        view.model = host
+        for name in [NSApplication.willResignActiveNotification, NSApplication.didResignActiveNotification] {
+            host.trackpadModeRawValue = "focus"
+            NotificationCenter.default.post(name: name, object: nil)
+            XCTAssertEqual(host.trackpadModeRawValue, "seamless")
+        }
+    }
+
+    @MainActor
+    func testOnlyTheStageWindowResigningKeyCancelsFocus() {
+        _ = NSApplication.shared
+        let host = HeldScrollTests.Host()
+        let view = ScreenNSView(frame: .zero)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 500),
+                              styleMask: .titled, backing: .buffered, defer: true)
+        window.contentView = view
+        view.model = host
+        host.trackpadModeRawValue = "focus"
+        let otherWindow = NSWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true)
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: otherWindow)
+        XCTAssertEqual(host.trackpadModeRawValue, "focus")
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
+        XCTAssertEqual(host.trackpadModeRawValue, "seamless")
+    }
+
     func testFocusMapsWholePadAndUsesCurrentDisplayRotation() {
         let padTopLeft = NPoint(0, 1)
         let padBottomRight = NPoint(1, 0)

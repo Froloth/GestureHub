@@ -197,15 +197,15 @@ final class StageTrackpadInput {
         self.prepare = prepare
         for name in [NSApplication.willResignActiveNotification, NSApplication.didResignActiveNotification,
                      NSApplication.willTerminateNotification] {
-            observe(NotificationCenter.default, name: name) { $0.interrupt() }
+            observe(NotificationCenter.default, name: name) { $0.interrupt(releasePendingFocus: true) }
         }
         let workspace = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.willSleepNotification,
                      NSWorkspace.screensDidSleepNotification] {
-            observe(workspace, name: name) { $0.interrupt() }
+            observe(workspace, name: name) { $0.interrupt(releasePendingFocus: true) }
         }
         observe(DistributedNotificationCenter.default(), name: Notification.Name("com.apple.screenIsLocked")) {
-            $0.interrupt()
+            $0.interrupt(releasePendingFocus: true)
         }
         observe(NotificationCenter.default, name: NSWindow.didBecomeKeyNotification) { input in
             input.update()
@@ -304,12 +304,18 @@ final class StageTrackpadInput {
         if mode == .seamless { cancelContacts() }
     }
 
-    func interrupt() {
+    /// Deactivation also cancels Focus selected before the next view update installs cursor capture.
+    func interrupt(releasePendingFocus: Bool = false) {
         cancelContacts()
-        if capture != nil {
-            releaseFocus()
-            if mode == .focus { host?.exitTrackpadFocus() }
-        }
+        guard capture != nil || releasePendingFocus else { return }
+        releaseFocus()
+        if mode == .focus { host?.exitTrackpadFocus() }
+    }
+
+    func handleFocusEscape(_ event: NSEvent) -> Bool {
+        guard event.type == .keyDown, event.keyCode == 53, mode == .focus else { return false }
+        interrupt(releasePendingFocus: true)
+        return true
     }
 
     private func cancelContacts() {
@@ -339,11 +345,7 @@ final class StageTrackpadInput {
             guard let self else { return event }
             if self.mode != .focus { self.update() }
             guard self.capture != nil else { return event }
-            if event.type == .keyDown {
-                guard event.keyCode == 53 else { return event }
-                self.interrupt()
-                return nil
-            }
+            if event.type == .keyDown { return self.handleFocusEscape(event) ? nil : event }
             return event.window === self.view?.window ? nil : event
         }
         guard localMonitor != nil else {

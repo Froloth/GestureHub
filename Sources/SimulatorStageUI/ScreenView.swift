@@ -289,7 +289,7 @@ public final class ScreenNSView: NSView, NSMenuDelegate {
     }
 
     @objc private func windowDidResignKey() {
-        trackpadInput.interrupt()
+        trackpadInput.interrupt(releasePendingFocus: true)
         endSimulatedInputForTrackpad()
         model?.releaseForwardedKeys()
     }
@@ -1411,6 +1411,7 @@ public final class ScreenNSView: NSView, NSMenuDelegate {
     // MARK: Keyboard
 
     public override func keyDown(with event: NSEvent) {
+        if trackpadInput.handleFocusEscape(event) { return }
         if let model, model.ax.picking {
             if event.keyCode == 53 { model.ax.picking = false } else { super.keyDown(with: event) }
             return
