@@ -23,6 +23,7 @@ import tempfile
 from pathlib import Path
 
 TARGET = "GestureHubRunner"
+EXECUTION_ALLOWANCE = 14_400  # Also applied to cached configurations by PhysicalRunnerRegistration.inject.
 HERE = Path(__file__).resolve().parent
 RUNNER_SOURCE = HERE / "Runner" / "Runner.swift"
 
@@ -247,16 +248,22 @@ def run(*cmd, **kw):
     return subprocess.run(cmd, check=True, **kw)
 
 
-def runner_target(xctestrun):
-    """Returns the runner's test-target dictionary from a format 1 or 2 .xctestrun."""
+def configure_runner(xctestrun):
+    """Set the allowance on the generated format 1 or 2 targets and return the first runner."""
+    # build-for-testing can emit the Xcode defaults even with explicit timeout arguments.
     plist = plistlib.loads(xctestrun.read_bytes())
     if isinstance(plist.get(TARGET), dict):
-        return plist[TARGET]
-    for configuration in plist.get("TestConfigurations", []):
-        for target in configuration.get("TestTargets", []):
-            if target.get("BlueprintName") == TARGET:
-                return target
-    raise RuntimeError(f"{xctestrun} has no {TARGET} test target")
+        targets = [plist[TARGET]]
+    else:
+        targets = [target for config in plist.get("TestConfigurations", [])
+                   for target in config.get("TestTargets", []) if target.get("BlueprintName") == TARGET]
+    if not targets:
+        raise RuntimeError(f"{xctestrun} has no {TARGET} test target")
+    for target in targets:
+        target.update(TestTimeoutsEnabled=True, DefaultTestExecutionTimeAllowance=EXECUTION_ALLOWANCE,
+                      MaximumTestExecutionTimeAllowance=EXECUTION_ALLOWANCE)
+    xctestrun.write_bytes(plistlib.dumps(plist, sort_keys=False))
+    return targets[0]
 
 
 def default_registration(platform):
@@ -321,7 +328,7 @@ def main():
     if len(configs) != 1:
         raise RuntimeError(f"expected one .xctestrun under {build / 'Build/Products'}, found {len(configs)}")
     xctestrun = configs[0]
-    target = runner_target(xctestrun)
+    target = configure_runner(xctestrun)
     host = Path(target["TestHostPath"].replace("__TESTROOT__", str(xctestrun.parent)))
     summary = {"configuration": str(xctestrun), "runner": str(host), "platform": args.platform,
                "hostBundleIdentifier": target.get("TestHostBundleIdentifier")}

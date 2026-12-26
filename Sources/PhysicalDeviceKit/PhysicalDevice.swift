@@ -389,6 +389,9 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
 
     // MARK: devicectl
 
+    // A background file exchange has one deadline across both copies and all reply polls.
+    @TaskLocal static var devicectlDeadline: Double?
+
     /// devicectl 자체 `--timeout` 뒤에 더 기다리는 시간. 이 시간이 지나면 프로세스를 끝낸다.
     static let devicectlGraceSeconds: Double = 10
     /// devicectl은 `--timeout`이 5 미만이면 기기에 묻지도 않고 사용법 오류(exit 64)로 끝난다.
@@ -398,14 +401,16 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
     /// 한 번도 기기에 닿지 못한다. 넘치는 시간은 몇 초이고, 벽시계 시한과 physical 호출 상한(60초)이 여전히 끝을 보장한다.
     static func devicectlCommand(_ arguments: [String], json: String, timeoutSeconds: Int) -> (arguments: [String], wallClock: Double) {
         let seconds = max(devicectlMinimumTimeout, timeoutSeconds)
-        return (["devicectl"] + arguments + ["--json-output", json, "--quiet", "--timeout", "\(seconds)"],
-                Double(seconds) + devicectlGraceSeconds)
+        let normal = Double(seconds) + devicectlGraceSeconds
+        let wallClock = devicectlDeadline.map { max(0, min(normal, $0 - PhysicalClock.now)) } ?? normal
+        return (["devicectl"] + arguments + ["--json-output", json, "--quiet", "--timeout", "\(seconds)"], wallClock)
     }
 
     public static func runDevicectl(_ arguments: [String], timeoutSeconds: Int) throws -> [String: Any] {
         let json = FileManager.default.temporaryDirectory.appendingPathComponent("gesturehub-devicectl-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: json) }
         let command = devicectlCommand(arguments, json: json.path, timeoutSeconds: timeoutSeconds)
+        guard command.wallClock > 0 else { throw PhysicalDeviceError.unreachable("The device copy deadline expired.") }
         var failure: Error?
         do {
             // devicectl의 --timeout은 터널·CoreDeviceService 대기를 다 덮지 못한다. 벽시계 시한을 따로 둔다.

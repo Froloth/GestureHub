@@ -13,7 +13,8 @@ extension AuditRow {
         .init("device-H3", "restore snapshot", "device saved", ["to_udid", "overwrite:true", "lease blocks restore"]),
         .init("device-H4", "pool down", "device pool", ["delete", "lease", "Without explicit deletion"]),
         .init("device-H5", "prewarm pool", "device pool", ["pool_size", "Total matching devices", "boot budget"]),
-        .init("device-H7", "xctest start", "physical xctest_start", ["120", "900", "90", "240"]),
+        .init("device-H7", "xctest start", "physical xctest_start", ["1800", "14400", "90", "240",
+            "automatic keep-alive ping on USB: 20 s", "automatic keep-alive ping on Watch or network: 120 s"]),
         .init("device-H10", "Return my warm simulator", "gesturectl pool release", ["--force", "--udid"]),
         .init("device-H11", "xctest type", "physical xctest_type", ["xctest_activate", "secure", "identifier", "label"]),
         .init("device-H12", "physical tap", "physical tap", ["seconds", "0.02", "10"]),
@@ -69,7 +70,11 @@ struct DeviceAuditTests {
     }
 
     @Test("device-F04 text") func ready() {
-        #expect(page("physical xctest_status").contains("Only status moves"))
+        let status = page("physical xctest_status")
+        #expect(status.contains("Only status moves"))
+        #expect(status.contains("automatically sends keep-alive pings"))
+        #expect(status.contains("Polling xctest_status does not postpone them"))
+        #expect(status.contains("14400 s"))
         #expect(page("physical xctest_ping").contains("Does not advance startup"))
     }
 

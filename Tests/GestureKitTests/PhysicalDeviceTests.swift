@@ -356,6 +356,7 @@ private final class FakeRunnerTransport: PhysicalXCTestTransport {
     var elements: [PhysicalXCTestElement]
     var coordinateReply = #"{"frame":{"width":1180,"height":820}}"#
     var closed = false
+    var beforeReply: ((String) throws -> Void)?
 
     init(key: SymmetricKey, session: UUID, elements: [PhysicalXCTestElement]) throws {
         codec = try EncryptedRunnerFrame(key: key, session: session, sending: .serverToClient)
@@ -379,8 +380,211 @@ private final class FakeRunnerTransport: PhysicalXCTestTransport {
         }
         replies[sequence] = try codec.seal(JSONEncoder().encode(reply))
     }
-    func receive(sequence: UInt64, deadline: Double) throws -> Data? { replies[sequence] }
+    func receive(sequence: UInt64, deadline: Double) throws -> Data? {
+        if let action = requests.last?.action { try beforeReply?(action) }
+        return replies[sequence]
+    }
     func close() { closed = true }
+}
+
+struct PhysicalKeepAliveTests {
+    private let id = UUID()
+    private let key = EncryptedRunnerFrame.makeKey()
+
+    private func session(_ runner: FakeRunnerTransport, timer: DispatchSourceTimer, interval: TimeInterval = 0.01,
+                         process: Process? = nil, work: URL? = nil) throws -> PhysicalXCTestSession {
+        let allowance = PhysicalDeviceAllowanceStore()
+        try allowance.allow(deviceID: padID.uuidString, in: [pad])
+        return try PhysicalXCTestSession(device: pad, sessionID: id, key: key, target: "org.example", transport: runner,
+                                  accessCheck: {}, process: process, work: work,
+                                  configuration: work?.appendingPathComponent("private.xctestrun"),
+                                  allowance: allowance, keepAliveInterval: interval, keepAlive: timer)
+    }
+
+    @Test func pingsOnlyAfterReadyAndStopsCleanly() throws {
+        let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
+        let ping = DispatchSemaphore(value: 0)
+        runner.beforeReply = { if $0 == "ping" { ping.signal() } }
+        let timer = DispatchSource.makeTimerSource()
+        let session = try session(runner, timer: timer)
+        #expect(ping.wait(timeout: .now() + 0.03) == .timedOut)
+        #expect(try session.status() == .ready)
+        for _ in 0..<2 {
+            let deadline = DispatchTime.now() + 0.3
+            while ping.wait(timeout: .now() + 0.002) == .timedOut {
+                try #require(DispatchTime.now() < deadline)
+                #expect(try session.status() == .ready)
+            }
+        }
+        #expect(session.stop())
+        #expect(timer.isCancelled)
+        #expect(!session.stop())
+        #expect(runner.requests.prefix(2).map(\.action) == ["ping", "ping"])
+        #expect(runner.requests.last?.action == "stop")
+    }
+
+    @Test func idlePingChecksAllowanceWithoutLockStateAndBoundsFileCopies() throws {
+        #expect(PhysicalXCTestTransportKind.usbLoopback.keepAliveInterval == 20)
+        #expect(PhysicalXCTestTransportKind.containerFiles.keepAliveInterval == 120)
+        var probes = 0
+        let manager = PhysicalDeviceManager { args, _ in
+            #expect(args.prefix(3) == ["device", "info", "lockState"])
+            probes += 1
+            return ["passcodeRequired": true]
+        }
+        try manager.allowance.allow(deviceID: padID.uuidString, in: [pad])
+        let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
+        let ping = DispatchSemaphore(value: 0), cancelled = DispatchSemaphore(value: 0)
+        runner.beforeReply = { action in
+            guard action == "ping" else { return }
+            let command = PhysicalDeviceManager.devicectlCommand(["device", "copy", "from"], json: "out", timeoutSeconds: 45)
+            #expect(command.wallClock > 0 && command.wallClock <= 10)
+            ping.signal()
+        }
+        let timer = DispatchSource.makeTimerSource()
+        timer.setCancelHandler { cancelled.signal() }
+        let session = try PhysicalXCTestSession(device: pad, sessionID: id, key: key, target: "org.example",
+            transport: runner, accessCheck: { try PhysicalXCTestSession.checkForegroundAccess(padID, manager: manager) },
+            allowance: manager.allowance, keepAliveInterval: 0.02, keepAlive: timer)
+        #expect(try session.status() == .ready)
+        try #require(ping.wait(timeout: .now() + 0.4) == .success)
+        #expect(throws: PhysicalDeviceError.locked) { try session.ping() }
+        #expect(throws: PhysicalDeviceError.locked) { try session.describe() }
+        manager.allowance.releaseAll()
+        try #require(cancelled.wait(timeout: .now() + 0.4) == .success)
+        #expect(throws: PhysicalDeviceError.notAllowed(padID)) { try session.ping() }
+        #expect(probes == 2)
+        #expect(runner.requests.allSatisfy { $0.action == "ping" })
+        #expect(PhysicalDeviceManager.devicectlDeadline == nil)
+    }
+
+    @Test func foregroundWaitsForPingReply() throws {
+        let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
+        let ping = DispatchSemaphore(value: 0), release = DispatchSemaphore(value: 0)
+        let started = DispatchSemaphore(value: 0), done = DispatchSemaphore(value: 0)
+        runner.beforeReply = { action in
+            if action == "ping" {
+                ping.signal()
+                try #require(release.wait(timeout: .now() + 0.5) == .success)
+            }
+        }
+        let timer = DispatchSource.makeTimerSource()
+        let session = try session(runner, timer: timer, interval: 0.04)
+        #expect(try session.status() == .ready)
+        try #require(ping.wait(timeout: .now() + 0.4) == .success)
+        DispatchQueue.global().async {
+            defer { session.stop(); done.signal() }
+            started.signal()
+            do {
+                _ = try session.describe()
+                _ = try session.tap(x: 0.2, y: 0.8)
+                _ = try session.swipe(x: 0, y: 1, x2: 0, y2: 0)
+            } catch { Issue.record(error) }
+        }
+        #expect(started.wait(timeout: .now() + 0.2) == .success)
+        #expect(done.wait(timeout: .now() + 0.02) == .timedOut)
+        release.signal()
+        try #require(done.wait(timeout: .now() + 0.4) == .success)
+        #expect(runner.requests.map(\.action) == ["ping", "describe", "tap", "swipe", "stop"])
+        #expect(timer.isCancelled)
+    }
+
+    @Test func timerDoesNotRetainSession() throws {
+        let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
+        let timer = DispatchSource.makeTimerSource()
+        var owner: PhysicalXCTestSession? = try session(runner, timer: timer, interval: 20)
+        let weakSession = { [weak owner] in owner }
+        #expect(try owner?.status() == .ready)
+        owner = nil
+        #expect(weakSession() == nil)
+        #expect(timer.isCancelled)
+        #expect(runner.requests.map(\.action) == ["stop"])
+    }
+
+    @Test func pingFailureRemainsVisibleToStatus() throws {
+        let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
+        runner.beforeReply = { _ in throw PhysicalXCTestError.transport("No reply") }
+        let cancelled = DispatchSemaphore(value: 0)
+        let timer = DispatchSource.makeTimerSource()
+        timer.setCancelHandler { cancelled.signal() }
+        let session = try session(runner, timer: timer)
+        #expect(try session.status() == .ready)
+        try #require(cancelled.wait(timeout: .now() + 0.4) == .success)
+        #expect(throws: PhysicalXCTestError.self) { try session.status() }
+        #expect { try session.status() } throws: { error in
+            error.localizedDescription.contains("ping failed") && error.localizedDescription.contains("xctest_start")
+        }
+        #expect(runner.requests.map(\.action) == ["ping"])
+    }
+
+    @Test(arguments: [false, true]) func processExitCancelsTimerAndPreservesDiagnosis(afterEOF: Bool) throws {
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent(id.uuidString)
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: work) }
+        let diagnosis = "CoreDeviceCLISupport.DiagnoseError error 0"
+        let log = "error: " + diagnosis + "\nerror: Test failed\n"
+        let configuration = work.appendingPathComponent("private.xctestrun")
+        try Data().write(to: configuration)
+        let process = Process(), input = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", "read line; exit 65"]
+        process.standardInput = input
+        try process.run()
+        defer { if process.isRunning { process.terminate() } }
+        let cancelled = DispatchSemaphore(value: 0)
+        let timer = DispatchSource.makeTimerSource()
+        timer.setCancelHandler { cancelled.signal() }
+        let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
+        if afterEOF { runner.beforeReply = { _ in throw PhysicalXCTestError.transport("EOF") } }
+        let interval = afterEOF ? 0.01 : 20.0
+        let session = try session(runner, timer: timer, interval: interval, process: process, work: work)
+        #expect(try session.status() == .ready)
+        if afterEOF {
+            try #require(cancelled.wait(timeout: .now() + 0.4) == .success)
+            #expect(process.isRunning)
+            #expect { try session.status() } throws: { $0.localizedDescription.contains("ping failed") }
+        }
+        try Data(log.utf8).write(to: work.appendingPathComponent("xcodebuild.log"))
+        try input.fileHandleForWriting.close()
+        if afterEOF {
+            process.waitUntilExit()
+        } else {
+            try #require(cancelled.wait(timeout: .now() + 0.5) == .success)
+        }
+        #expect(!FileManager.default.fileExists(atPath: configuration.path))
+        #expect(session.state == .stopped)
+        for _ in 0..<2 {
+            #expect { try session.status() } throws: { error in
+                let message = error.localizedDescription
+                return message.contains("xcodebuild exit 65") && message.contains("CoreDevice tunnel disconnect")
+                    && message.contains(diagnosis) && message.contains("call xctest_start to reconnect; signed runner remains cached")
+            }
+        }
+        #expect(runner.requests.map(\.action) == (afterEOF ? ["ping"] : []))
+    }
+
+    @Test func exitLogNeverEchoesKeyLines() throws {
+        let log = "error: normal failure\nerror: GESTUREHUB_KEY=secret\nCoreDeviceCLISupport.DiagnoseError GESTUREHUB_KEY=secret"
+        let message = PhysicalRunnerExit.description(status: 65, log: log)
+        #expect(message.contains("normal failure") && message.contains("CoreDevice tunnel"))
+        #expect(!message.contains("GESTUREHUB_KEY") && !message.contains("secret"))
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent(id.uuidString)
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: work) }
+        let long = "GESTUREHUB_KEY=" + String(repeating: "x", count: 65_536) + "secret\nsafe"
+        try Data(long.utf8).write(to: work.appendingPathComponent("xcodebuild.log"))
+        #expect(PhysicalRunnerExit.tail(in: work) == "\nsafe")
+    }
+
+    @Test func distinguishesCleanExitFromOtherTestFailures() {
+        let idle = PhysicalRunnerExit.description(status: 0, log: "GestureHub runner idle timeout")
+        #expect(idle.contains("xcodebuild exit 0") && idle.contains("idle timeout"))
+        #expect(idle.contains("call xctest_start to reconnect; signed runner remains cached"))
+        let closed = PhysicalRunnerExit.description(status: 0, log: "GestureHub runner connection closed")
+        #expect(closed.contains("connection closed") && !closed.contains("idle"))
+        let other = PhysicalRunnerExit.description(status: 65, log: "error: enabling automation mode")
+        #expect(other.contains("Enable UI Automation") && !other.contains("tunnel disconnect"))
+    }
 }
 
 struct PhysicalDeviceTests {
@@ -550,7 +754,10 @@ struct PhysicalDeviceTests {
     #expect(ContainerFileTransport.remoteDirectory(session: phoneID) == "Library/Caches/gesturehub-\(phoneID.uuidString)")
 
     let env = ["GESTUREHUB_SESSION": "S", "GESTUREHUB_KEY": "K"]
-    let v1: [String: Any] = ["GestureHubRunner": ["TestHostBundleIdentifier": "com.example.GestureHubRunner.xctrunner",
+    let v1: [String: Any] = ["GestureHubRunner": ["TestTimeoutsEnabled": false,
+                                                  "DefaultTestExecutionTimeAllowance": 60,
+                                                  "MaximumTestExecutionTimeAllowance": 960,
+                                                  "TestHostBundleIdentifier": "com.example.GestureHubRunner.xctrunner",
                                                   "EnvironmentVariables": ["KEEP": "1"]],
                              "__xctestrun_metadata__": ["FormatVersion": 1]]
     let (p1, host1) = try PhysicalRunnerRegistration.inject(environment: env, into: v1)
@@ -566,6 +773,18 @@ struct PhysicalDeviceTests {
     #expect(host2 == "com.example.host")
     let targets = ((p2["TestConfigurations"] as! [[String: Any]])[0]["TestTargets"] as! [[String: Any]])
     #expect(targets[0]["EnvironmentVariables"] == nil)
+    #expect(targets[0]["TestTimeoutsEnabled"] == nil)
+    let allowance = PhysicalRunnerRegistration.executionAllowance
+    #expect(allowance >= 7_200)
+    for target in [t1, targets[1]] {
+        #expect(target["TestTimeoutsEnabled"] as? Bool == true)
+        #expect(target["DefaultTestExecutionTimeAllowance"] as? Int == allowance)
+        #expect(target["MaximumTestExecutionTimeAllowance"] as? Int == allowance)
+    }
+    #expect(PhysicalRunnerRegistration.timeoutArguments == [
+        "-test-timeouts-enabled", "YES", "-default-test-execution-time-allowance", String(allowance),
+        "-maximum-test-execution-time-allowance", String(allowance)
+    ])
     #expect((targets[1]["TestingEnvironmentVariables"] as! [String: String])["GESTUREHUB_KEY"] == "K")
 
     #expect(throws: PhysicalXCTestError.self) { try PhysicalRunnerRegistration.inject(environment: env, into: ["Other": [:]]) }
@@ -676,8 +895,10 @@ private enum WireVector {
     for n in 1...4 {
         let request = Data(#"{"action":"describe","n":\#(n)}"#.utf8)
         let wire = try host.seal(request)
-        #expect(wire.prefix(4) == withUnsafeBytes(of: UInt32(wire.count - 4).bigEndian) { Data($0) })
-        #expect(wire.dropFirst(4).prefix(8) == withUnsafeBytes(of: UInt64(n).bigEndian) { Data($0) })
+        let length = withUnsafeBytes(of: UInt32(wire.count - 4).bigEndian) { Data($0) }
+        let sequence = withUnsafeBytes(of: UInt64(n).bigEndian) { Data($0) }
+        #expect(wire.prefix(4) == length)
+        #expect(wire.dropFirst(4).prefix(8) == sequence)
         #expect(try runner.open(wire) == request)
         let reply = Data("{\"elements\":[],\"truncated\":false,\"n\":\(n)}".utf8)
         #expect(try host.open(runner.seal(reply)) == reply)

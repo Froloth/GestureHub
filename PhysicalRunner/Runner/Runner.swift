@@ -196,6 +196,7 @@ private struct LoopbackSocket {
 #endif
 
 final class GestureHubRunnerTests: XCTestCase {
+    private static let idleTimeout: TimeInterval = 1_800
     private let issueLock = NSLock()
     private var issueCount = 0
 
@@ -278,7 +279,7 @@ final class GestureHubRunnerTests: XCTestCase {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(listener, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
         try check(bound == 0 && listen(listener, 1) == 0, "Cannot listen on the runner loopback port.")
-        try LoopbackSocket(fd: listener).wait(Int16(POLLIN), until: now + 90)
+        try LoopbackSocket(fd: listener).wait(Int16(POLLIN), until: now + Self.idleTimeout)
         let fd = accept(listener, nil, nil)
         try check(fd >= 0, "Cannot accept the USB connection.")
         defer { close(fd) }
@@ -305,10 +306,17 @@ final class GestureHubRunnerTests: XCTestCase {
             try reply(codec.seal(JSONSerialization.data(withJSONObject: payload)), seq)
         }
         try send(["state": "ready"])
-        let expiry = now + 900
-        while now < expiry {
+        while true {
             let data: Data
-            do { data = try await receive(min(expiry, now + 120)) } catch RunnerFailure.closed, RunnerFailure.timeout { return }
+            do {
+                data = try await receive(now + Self.idleTimeout)
+            } catch RunnerFailure.timeout {
+                print("GestureHub runner idle timeout")
+                return
+            } catch RunnerFailure.closed {
+                print("GestureHub runner connection closed")
+                return
+            }
             let request = try JSONDecoder().decode(Request.self, from: data)
             if request.action == "stop" { return }
             var result: [String: Any]

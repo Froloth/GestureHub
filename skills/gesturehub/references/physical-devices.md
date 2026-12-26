@@ -71,5 +71,10 @@ are separate. Press Ctrl-C in the first terminal to stop the runner and release 
 - `gesturectl physical xctest_tap <session> --label Next`
 - `gesturectl physical xctest_swipe <session> 0.5 0.8 0.5 0.2 --seconds 0.05`
 
-The runner ends after a short rest and after its total time. When a call says that the session ended, do not repeat the input:
-look at the screen, then start again. A new start ends the runner of another agent on the same device.
+Once ready, CLI and MCP sessions send a keep-alive ping after 20 s of idle time on USB or 120 s on Apple Watch and
+network connections. Polling `xctest_status` does not postpone the next ping. The runner exits after 30 minutes
+(1800 s) without a request. XCTest allows up to 4 hours (14400 s) in total.
+
+Rebuild a cached runner with the old 900 s limit once using `PhysicalRunner/prepare.py`. Later reconnects reuse
+the signed runner. If the session ends, check the screen before repeating any input. Call `xctest_start` to
+reconnect. A new start ends the runner of another agent on the same device.

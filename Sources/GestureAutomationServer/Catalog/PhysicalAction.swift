@@ -32,7 +32,7 @@ enum PhysicalAction: String, CaseIterable, Sendable {
         + "Multiply the screenshot x coordinate in pixels by the screen width in points and divide by the picture width. "
         + "Use the heights for y."
     private static let lineBreak = " A line break presses Return and can send a message."
-    private static let lifetime = 900.0
+    private static let lifetime = Double(PhysicalRunnerRegistration.executionAllowance)
 
     private var simulatorAction: String? {
         switch self {
@@ -173,14 +173,17 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     + "person can approve a first request to enable UI Automation. Then call xctest_start again. "
                     + "The result names the transport, usbLoopback or containerFiles. Poll xctest_status until ready, "
                     + "then xctest_activate to bring the app forward.", unproved: "readiness or foreground state")
-                $0.limits += [Limit("idle between runner requests", 120, "s"), Limit("runner lifetime", Self.lifetime, "s"),
+                $0.limits += [Limit("idle between runner requests", 1_800, "s"), Limit("runner lifetime", Self.lifetime, "s"),
+                              Limit("automatic keep-alive ping on USB", PhysicalXCTestTransportKind.usbLoopback.keepAliveInterval, "s"),
+                              Limit("automatic keep-alive ping on Watch or network", PhysicalXCTestTransportKind.containerFiles.keepAliveInterval, "s"),
                               Limit("USB iPhone or iPad startup", 90, "s"), Limit("Watch or network file transport startup", 240, "s")]
             }
         case .status:
             own = runner("Poll after xctest_start. Only status moves the session from starting to ready",
                          words: ["progress", "poll", "ready", "startup"], ready: false).with {
                 $0.effect = Effect(proves: "starting or ready. An ended runner gives an error. Then call xctest_start again. "
-                    + "This call does not keep a ready runner alive. xctest_ping does, up to the total lifetime.")
+                    + "A ready session automatically sends keep-alive pings when idle, up to the total runner lifetime. "
+                    + "Polling xctest_status does not postpone them.")
                 $0.limits.append(Limit("total runner lifetime", Self.lifetime, "s"))
             }
         case .ping:

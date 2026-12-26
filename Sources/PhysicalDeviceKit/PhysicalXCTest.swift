@@ -139,6 +139,8 @@ public enum PhysicalXCTestTransportKind: String, Codable, Sendable {
     /// 네트워크 iPhone·iPad와 Apple Watch: 러너 앱 컨테이너의 Library/Caches/gesturehub-<session>/ 파일을 주고받는다.
     case containerFiles
 
+    package var keepAliveInterval: TimeInterval { self == .usbLoopback ? 20 : 120 }
+
     public static func select(for device: PhysicalDeviceInfo) -> PhysicalXCTestTransportKind {
         device.isAppleWatch || !device.isWired ? .containerFiles : .usbLoopback
     }
@@ -524,6 +526,12 @@ public enum PhysicalXCTestPolicy {
 /// prepare.py가 남긴 등록 정보. `~/Library/Application Support/GestureHub/physical-runner-<platform>.json`.
 public struct PhysicalRunnerRegistration: Codable, Hashable, Sendable {
     public static let runnerTarget = "GestureHubRunner"
+    package static let executionAllowance = 14_400
+    static let timeoutArguments = [
+        "-test-timeouts-enabled", "YES",
+        "-default-test-execution-time-allowance", String(executionAllowance),
+        "-maximum-test-execution-time-allowance", String(executionAllowance)
+    ]
     public var configuration: String
     public var platform: String
     public var runner: String?
@@ -582,6 +590,9 @@ public struct PhysicalRunnerRegistration: Codable, Hashable, Sendable {
             testEnv.merge(environment) { $1 }
             t["TestingEnvironmentVariables"] = testEnv
             t["SystemAttachmentLifetime"] = "keepNever"
+            t["TestTimeoutsEnabled"] = true
+            t["DefaultTestExecutionTimeAllowance"] = executionAllowance
+            t["MaximumTestExecutionTimeAllowance"] = executionAllowance
             return t
         }
         var plist = plist
@@ -622,6 +633,8 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
     private let transport: PhysicalXCTestTransport
     private var codec: EncryptedRunnerFrame
     private let accessCheck: () throws -> Void
+    private let allowance: PhysicalDeviceAllowanceStore
+    private static let pingWait: TimeInterval = 10
     private let process: Process?
     private let work: URL?
     private let configuration: URL?
@@ -631,10 +644,17 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
     private let started = PhysicalClock.now
     private let lock = NSLock()
     private var ready = false, finished = false, cleaned = false
+    private var failure: PhysicalXCTestError?
+    private var recordedExit = false
+    private let keepAlive: DispatchSourceTimer
+    private let keepAliveInterval: TimeInterval
+    private var nextPing = DispatchTime.distantFuture
 
     init(device: PhysicalDeviceInfo, sessionID: UUID, key: SymmetricKey, target: String?, transport: PhysicalXCTestTransport,
          accessCheck: @escaping () throws -> Void, process: Process? = nil, work: URL? = nil, configuration: URL? = nil,
-         startupLimit: Double = 90, commandWait: Double = 20, runners: PhysicalRunnerProcesses = .shared) throws {
+         startupLimit: Double = 90, commandWait: Double = 20, runners: PhysicalRunnerProcesses = .shared,
+         allowance: PhysicalDeviceAllowanceStore = PhysicalDeviceAllowanceStore(), keepAliveInterval: TimeInterval? = nil,
+         keepAlive: DispatchSourceTimer? = nil) throws {
         self.device = device
         self.sessionID = sessionID
         self.targetBundleID = target
@@ -647,6 +667,15 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         self.startupLimit = startupLimit
         self.commandWait = commandWait
         self.runners = runners
+        self.allowance = allowance
+        self.keepAliveInterval = keepAliveInterval ?? transport.kind.keepAliveInterval
+        self.keepAlive = keepAlive ?? DispatchSource.makeTimerSource(queue: .global(qos: .utility))
+        self.keepAlive.setEventHandler { [weak self] in self?.pingIfIdle() }
+        self.keepAlive.activate()
+        process?.terminationHandler = { [weak self] _ in
+            guard let self else { return }
+            self.lock.withLock { self.recordExitIfNeeded() }
+        }
     }
 
     deinit {
@@ -671,6 +700,14 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         }
     }
 
+    static func checkForegroundAccess(_ id: UUID, manager: PhysicalDeviceManager) throws {
+        let current = try manager.allowance.requireAllowed(id)
+        guard current.isWired || current.pairingState == "paired" else {
+            throw PhysicalXCTestError.refused("Select a paired Apple Watch, or an iPhone or iPad over USB or paired on the network, for XCTest.")
+        }
+        guard try !manager.isPasscodeRequired(id) else { throw PhysicalDeviceError.locked }
+    }
+
     /// 허용된 기기에서 러너를 띄운다. 기기가 잠겨 있으면 거부한다.
     public static func start(device: PhysicalDeviceInfo, manager: PhysicalDeviceManager, target: String?,
                              registration: PhysicalRunnerRegistration? = nil,
@@ -678,13 +715,7 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
                              runners: PhysicalRunnerProcesses = .shared) throws -> PhysicalXCTestSession {
         try PhysicalXCTestPolicy.checkTarget(target, additionalProtected: additionalProtectedBundleIDs)
         let allowed = try manager.allowance.requireAllowed(device.identifier)
-        let access: () throws -> Void = {
-            let current = try manager.allowance.requireAllowed(allowed.identifier)
-            guard current.isWired || current.pairingState == "paired" else {
-                throw PhysicalXCTestError.refused("Select a paired Apple Watch, or an iPhone or iPad over USB or paired on the network, for XCTest.")
-            }
-            guard try !manager.isPasscodeRequired(allowed.identifier) else { throw PhysicalDeviceError.locked }
-        }
+        let access = { try checkForegroundAccess(allowed.identifier, manager: manager) }
         try access()
         guard let udid = allowed.hardwareUDID, !udid.isEmpty,
               udid.range(of: #"^[A-Za-z0-9-]+$"#, options: .regularExpression) != nil else {
@@ -727,16 +758,16 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
             process.arguments = [
                 "test-without-building", "-xctestrun", config.path, "-destination", "id=\(udid)",
                 "-parallel-testing-enabled", "NO", "-destination-timeout", files ? "120" : "30",
-                "-test-timeouts-enabled", "YES", "-maximum-test-execution-time-allowance", "960",
                 "-resultBundlePath", work.appendingPathComponent("test.xcresult").path,
-            ]
+            ] + PhysicalRunnerRegistration.timeoutArguments
             (process.standardOutput, process.standardError, process.standardInput) = (log, log, FileHandle.nullDevice)
             try process.runTool()
             launchedProcess = process
             runners.add(process)
             return try PhysicalXCTestSession(device: allowed, sessionID: session, key: key, target: target, transport: transport,
                                              accessCheck: access, process: process, work: work, configuration: config,
-                                             startupLimit: files ? 240 : 90, commandWait: files ? 45 : 20, runners: runners)
+                                             startupLimit: files ? 240 : 90, commandWait: files ? 45 : 20, runners: runners,
+                                             allowance: manager.allowance)
         } catch {
             if let launchedProcess {
                 Shell.terminate(launchedProcess, grace: 2)
@@ -750,32 +781,33 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
 
     public var state: State { lock.withLock { finished ? .stopped : ready ? .ready : .starting } }
 
-    private var exitDescription: String {
-        guard let process else { return "XCTest session ended." }
-        let exit = "XCTest session ended (xcodebuild exit \(process.terminationStatus))."
-        guard process.terminationStatus != 0, let work,
-              let tail = try? String(contentsOf: work.appendingPathComponent("xcodebuild.log"), encoding: .utf8).suffix(8192) else { return exit }
-        let lines = tail.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        var detail = (lines.last { $0.contains(": error: -[") } ?? lines.last { $0.localizedCaseInsensitiveContains("error:") } ?? lines.last)
-            .map { exit + " " + $0.suffix(400) } ?? exit
-        if tail.localizedCaseInsensitiveContains("enabling automation mode") {
-            detail += " Approve the 'Enable UI Automation' prompt on the device (or enable Settings > Developer > Enable UI Automation), then start again."
-        }
-        return detail
+    // Called under the request lock, including from the process termination callback.
+    private func recordExitIfNeeded() {
+        guard !cleaned, !recordedExit, let process, !process.isRunning else { return }
+        recordedExit = true
+        if let configuration { try? FileManager.default.removeItem(at: configuration) }
+        let log = PhysicalRunnerExit.tail(in: work)
+        let status = process.terminationStatus
+        // EOF may arrive before xcodebuild writes its tunnel diagnosis. Never replace the
+        // original error with a generic SIGTERM from our own abort.
+        guard !finished || status == 65 || PhysicalRunnerExit.hasTunnelDiagnosis(log) else { return }
+        let detail = PhysicalRunnerExit.description(status: status, log: log)
+        if case .unconfirmed = failure { failure = .unconfirmed(detail) }
+        else { failure = .ended(detail) }
+        if !finished { interrupt() }
     }
 
     private func checkAlive() throws {
+        recordExitIfNeeded()
+        if let failure { throw failure }
         guard !finished else { throw PhysicalXCTestError.ended("The XCTest session has stopped. Start a new session.") }
-        // terminationStatus는 실행 중에 읽으면 예외가 난다. 끝난 뒤에만 읽는다.
-        if let process, !process.isRunning {
-            let desc = exitDescription
-            interrupt()
-            throw PhysicalXCTestError.ended(desc)
-        }
     }
 
     private func abort(_ error: PhysicalXCTestError) -> PhysicalXCTestError {
-        interrupt()
+        recordExitIfNeeded()
+        if let failure { return failure }
+        failure = error
+        interrupt(allowExitReport: ready)
         if let configuration { try? FileManager.default.removeItem(at: configuration) }
         return error
     }
@@ -799,6 +831,7 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
             let reply = try JSONDecoder().decode(RunnerReply.self, from: codec.open(frame))
             guard reply.state == "ready" else { throw RunnerFrameError.malformed }
             ready = true
+            schedulePing()
         } catch let e as PhysicalXCTestError {
             throw abort(e)
         } catch {
@@ -806,27 +839,64 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         }
     }
 
-    private func command(_ request: RunnerRequest, needsAccess: Bool = true) throws -> RunnerReply {
+    // One shot after each completed exchange. Status polling must not postpone the ping.
+    private func schedulePing() {
+        nextPing = .now() + keepAliveInterval
+        keepAlive.schedule(deadline: nextPing)
+    }
+
+    private func pingIfIdle() {
+        lock.withLock {
+            guard ready, !finished else { return }
+            // A foreground request may have reset the deadline while this callback waited for the lock.
+            guard DispatchTime.now() >= nextPing else {
+                keepAlive.schedule(deadline: nextPing)
+                return
+            }
+            // Runner ping never touches the app. Check revocation without spawning a lockState process.
+            do {
+                try checkAlive()
+                try allowance.requireAllowed(device.identifier)
+            } catch {
+                keepAlive.cancel()
+                return
+            }
+            let deadline = PhysicalClock.now + Self.pingWait
+            PhysicalDeviceManager.$devicectlDeadline.withValue(deadline) {
+                _ = try? exchangeLocked(RunnerRequest(action: "ping"), deadline: deadline)
+            }
+        }
+    }
+
+    private func command(_ request: RunnerRequest) throws -> RunnerReply {
         try lock.withLock {
             try checkAlive()
             guard ready else { throw PhysicalXCTestError.refused("Poll physical xctest_status until ready.") }
-            if needsAccess { try accessCheck() }
-            let reply: RunnerReply
-            do {
-                let deadline = PhysicalClock.now + commandWait
-                let sequence = codec.nextSendSequence
-                let frame = try codec.seal(JSONEncoder().encode(request))
-                try transport.send(frame, sequence: sequence, deadline: deadline)
-                guard let answer = try transport.receive(sequence: sequence, deadline: deadline) else {
-                    throw PhysicalXCTestError.transport("No runner reply in time.")
-                }
-                reply = try JSONDecoder().decode(RunnerReply.self, from: codec.open(answer))
-            } catch {
-                throw abort(.unconfirmed(error.localizedDescription))
-            }
-            if let message = reply.error { throw PhysicalXCTestError.runner(message) }
-            return reply
+            try accessCheck()
+            return try exchangeLocked(request, deadline: PhysicalClock.now + commandWait)
         }
+    }
+
+    private func exchangeLocked(_ request: RunnerRequest, deadline: Double) throws -> RunnerReply {
+        defer { if !finished { schedulePing() } }
+        let reply: RunnerReply
+        do {
+            let sequence = codec.nextSendSequence
+            let frame = try codec.seal(JSONEncoder().encode(request))
+            try transport.send(frame, sequence: sequence, deadline: deadline)
+            guard PhysicalClock.now < deadline, let answer = try transport.receive(sequence: sequence, deadline: deadline) else {
+                throw PhysicalXCTestError.transport("No runner reply in time.")
+            }
+            reply = try JSONDecoder().decode(RunnerReply.self, from: codec.open(answer))
+        } catch {
+            let reason = error.localizedDescription + " To resume, " + PhysicalRunnerExit.reconnect + "."
+            if request.action == "ping" { throw abort(.ended("XCTest ping failed. " + reason)) }
+            let failure = abort(.unconfirmed(reason))
+            if case .ended(let exit) = failure { throw PhysicalXCTestError.unconfirmed(exit) }
+            throw failure
+        }
+        if let message = reply.error { throw PhysicalXCTestError.runner(message) }
+        return reply
     }
 
     public func ping() throws -> String {
@@ -899,10 +969,16 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         _ = try command(r)
     }
 
-    private func interrupt() {
+    private func interrupt(allowExitReport: Bool = false) {
         finished = true
+        keepAlive.cancel()
         transport.close()
-        if let process, process.isRunning { process.terminate() }
+        guard let process, process.isRunning else { return }
+        guard allowExitReport else { process.terminate(); return }
+        // Let xcodebuild flush its own exit status after transport EOF, without holding the request lock.
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2) { [weak process] in
+            if let process, process.isRunning { process.terminate() }
+        }
     }
 
     private func waitForExit(_ seconds: Double) {
@@ -916,6 +992,7 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
     public func stop() -> Bool {
         lock.withLock {
             guard !cleaned else { return false }
+            keepAlive.cancel()
             let files = transport.kind == .containerFiles
             if ready, !finished, process?.isRunning ?? true {
                 let sequence = codec.nextSendSequence

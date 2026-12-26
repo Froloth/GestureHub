@@ -27,6 +27,10 @@ public enum Shell {
         task.standardError = err
         let inPipe = input.map { _ in Pipe() }
         if let inPipe { task.standardInput = inPipe }
+        // A child can close both pipes before exiting. A timed call must bound both waits.
+        let exited = DispatchSemaphore(value: 0)
+        let deadline = timeout.map { DispatchTime.now() + max(0, $0) }
+        if deadline != nil { task.terminationHandler = { _ in exited.signal() } }
         try task.runTool()
         if let input, let inPipe {
             inPipe.fileHandleForWriting.write(input)
@@ -37,7 +41,8 @@ public enum Shell {
         for (pipe, box) in [(out, outBox), (err, errBox)] {
             DispatchQueue.global(qos: .userInitiated).async(group: reads) { box.data = pipe.fileHandleForReading.readDataToEndOfFile() }
         }
-        if let timeout, reads.wait(timeout: .now() + max(0, timeout)) == .timedOut {
+        if let timeout, let deadline,
+           reads.wait(timeout: deadline) == .timedOut || exited.wait(timeout: deadline) == .timedOut {
             // 손자 프로세스가 파이프를 쥐고 있을 수 있으므로 읽기 완료는 기다리지 않는다.
             terminate(task, grace: 2)
             throw ShellTimeout(command: ([path] + args).joined(separator: " "), seconds: timeout)
