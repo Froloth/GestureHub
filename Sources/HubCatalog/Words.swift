@@ -42,15 +42,16 @@ enum Words {
     /// Words of a direction. A name with the other one is no answer.
     static let opposites = ["up": "down", "down": "up", "in": "out", "out": "in", "on": "off", "off": "on"]
 
-    /// They carry no intent. `not`, `no` and `without` do.
-    static let function = Set("""
+    private static let functionWords = """
         a about after again all also am an and any are as at be been before being but by can could did do does doing
         during each either every few for from had has have having he her here hers him his how i if into is it its
         itself just let like may me might mine more most must my of once one only onto or other our over own per please
         shall she should so some such than that the their them then there these they this those through to too under
         until upon us very was we were what when where whether which while who whom whose why will with within would you
         your yours
-        """.split { $0 == " " || $0 == "\n" }.map(String.init))
+        """
+    /// They carry no intent. `not`, `no` and `without` do.
+    static let function: Set<String> = Set(functionWords.split(whereSeparator: \.isWhitespace).map(String.init))
 
     /// Words that go with every feature: take a screenshot, simulate a swipe, on the phone. They count only for the
     /// order.

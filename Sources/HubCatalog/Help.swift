@@ -226,16 +226,20 @@ extension Catalog {
         let simulatorOnly = list == .simulator || list == .legacy
             || (list == .new && offered.contains { $0.0.tool == "device" }
                 && !offered.contains { ["act", "browser"].contains($0.0.tool) })
-        let lines = [
-            "No entry covers: " + (unknown.isEmpty ? "all of these words together" : unknown.joined(separator: ", ")),
+        let missing: String = unknown.isEmpty ? "all of these words together" : unknown.joined(separator: ", ")
+        let nearest: String = near.map { line($0, on: list, style: .closest) }.joined(separator: "\n")
+        let allActions: String = actions.isEmpty ? "" : "All actions of these tools:\n" + Self.names(actions)
+        let scopeNote: String = simulatorOnly
+            ? "This server serves simulator tools only. For Mac and browser tools, run the app’s gesturectl mcp "
+                + "without --no-app or --areas simulator."
+            : "help {} lists every action on this server."
+        let lines: [String] = [
+            "No entry covers: " + missing,
             isEnglish ? "" : "search uses English words",
             near.isEmpty ? "" : "Closest entries:",
-            near.map { line($0, on: list, style: .closest) }.joined(separator: "\n"),
-            actions.isEmpty ? "" : "All actions of these tools:\n" + Self.names(actions),
-            simulatorOnly
-                ? "This server serves simulator tools only. For Mac and browser tools, run the app’s gesturectl mcp "
-                    + "without --no-app or --areas simulator."
-                : "help {} lists every action on this server."
+            nearest,
+            allActions,
+            scopeNote
         ]
         return lines.filter { !$0.isEmpty }.joined(separator: "\n")
     }

@@ -314,16 +314,21 @@ private struct Weights {
 private struct ProperNames {
     /// Words that some text has in lower case. They have a capital letter only as a title: Settings, New.
     private let ordinary: Set<String>
-    /// Programs and formats that everyone writes in lower case.
-    private static let lower = Set("""
+    private static let lowerWords = """
         avfoundation bmp csv curl devicectl dmg ffmpeg gif har heic hevc html ipa jpeg jpg json junit lldb lsappinfo
         m4a mov mp4 ndjson osascript pbcopy pbpaste pbsync pcm pdf plist png screencapture simctl speedscope svg tiff
         vcf wav xcodebuild xcrun xctest xctrace xml
-        """.split { $0 == " " || $0 == "\n" }.map(String.init))
+        """
+    /// Programs and formats that everyone writes in lower case.
+    private static let lower: Set<String> = Set(lowerWords.split(whereSeparator: \.isWhitespace).map(String.init))
 
     init(_ entries: [Entry]) {
-        let texts = entries.flatMap { entry in
-            [entry.purpose] + entry.prose + entry.shape.nested.flatMap(\.prose) + entry.shape.variants.map(\.purpose)
+        var texts: [String] = []
+        for entry in entries {
+            texts.append(entry.purpose)
+            texts += entry.prose
+            texts += entry.shape.nested.flatMap(\.prose)
+            texts += entry.shape.variants.map(\.purpose)
         }
         ordinary = Set(texts.flatMap(Self.tokens).map(\.word).filter { $0 == $0.lowercased() })
     }

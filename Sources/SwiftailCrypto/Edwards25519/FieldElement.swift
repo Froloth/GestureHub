@@ -33,12 +33,12 @@ struct FieldElement: Equatable {
     var bytes: [UInt8] {
         var t = self
         t.reduce()
-        return [
-            t.l1 << 51 | t.l0,
-            t.l2 << (102 - 64) | t.l1 >> (64 - 51),
-            t.l3 << (153 - 128) | t.l2 >> (128 - 102),
-            t.l4 << (204 - 192) | t.l3 >> (192 - 153),
-        ].flatMap(\.littleEndianBytes)
+        let w0: UInt64 = (t.l1 << 51) | t.l0
+        let w1: UInt64 = (t.l2 << (102 - 64)) | (t.l1 >> (64 - 51))
+        let w2: UInt64 = (t.l3 << (153 - 128)) | (t.l2 >> (128 - 102))
+        let w3: UInt64 = (t.l4 << (204 - 192)) | (t.l3 >> (192 - 153))
+        let words: [UInt64] = [w0, w1, w2, w3]
+        return words.flatMap(\.littleEndianBytes)
     }
 
     var isNegative: Bool { bytes[0] & 1 == 1 }

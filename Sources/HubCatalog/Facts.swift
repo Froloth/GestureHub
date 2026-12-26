@@ -69,12 +69,14 @@ struct Subject {
         let common = ([shape.selecting(on: list)].compactMap(\.self) + shape.fields).filter(isTaken)
         let own = common.flatMap { facts(of: $0, among: common, isInWord) }
             + shape.groups.flatMap { facts(of: $0, among: common) }
-        return own + shape.variants(on: list).flatMap { variant in
+        return own + shape.variants(on: list).flatMap { variant -> [Fact] in
             let fields = variant.fields.filter(isTaken), known = common + fields
-            return needs(variant.needs)
-                + [Fact(kind: .purpose, text: variant.purpose), Fact(kind: .note, text: variant.notes[list] ?? "")]
-                + fields.flatMap { facts(of: $0, among: known, isInWord) }
-                + variant.groups.flatMap { facts(of: $0, among: known) }
+            var result: [Fact] = needs(variant.needs)
+            result.append(Fact(kind: .purpose, text: variant.purpose))
+            result.append(Fact(kind: .note, text: variant.notes[list] ?? ""))
+            result += fields.flatMap { facts(of: $0, among: known, isInWord) }
+            result += variant.groups.flatMap { facts(of: $0, among: known) }
+            return result
         }
     }
 
