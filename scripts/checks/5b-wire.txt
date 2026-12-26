@@ -1,0 +1,82 @@
+# One connection for each successful command, with --session work and --json.
+open http://127.0.0.1/form --tab t1 --timeout-ms 5000
+snapshot --tab t1 --mode full --scope @e1 --depth 3 --viewport --max-tokens 500
+snapshot --diff
+click @e1 --button right --double --tab t1 --gen 2 --snapshot --timeout-ms 1000
+fill @e2 sample --tab t1 --gen 2 --snapshot --timeout-ms 1000
+fill @e2 --secret-env FIXTURE
+fill @e2 --secret-stdin
+type @e2 sample --tab t1 --gen 2 --snapshot --timeout-ms 1000
+press Enter --target @e2 --tab t1 --gen 2 --snapshot --timeout-ms 1000
+hover @e1 --tab t1 --gen 2 --snapshot --timeout-ms 1000
+select @e2 one two --tab t1 --gen 2 --snapshot --timeout-ms 1000
+drag @e1 @e2 --tab t1 --gen 2 --snapshot --timeout-ms 1000
+scroll @e1 --dx 5 --dy 10 --tab t1 --gen 2 --snapshot --timeout-ms 1000
+scroll --x 40 --y 60 --dy 20
+wait css=input --state hidden --tab t1 --text Done --url form --load --fn true --main-world --timeout-ms 5000
+wait --download --save-as out.txt --tab t1 --timeout-ms 5000
+wait --for human-done --timeout-ms 5000
+eval document.title --main-world --tab t1 --timeout-ms 5000
+screenshot --full --output shot.png --tab t1
+screenshot --inline
+get attr @e1 name --tab t1 --gen 2
+get attr @e1 --attr name
+back --tab t1 --timeout-ms 5000
+forward --tab t1 --timeout-ms 5000
+reload --tab t1 --timeout-ms 5000
+tab list
+tab new about:blank --timeout-ms 5000
+tab switch t1
+tab close t2
+dialog status --tab t1
+dialog accept --text yes --tab t1 --timeout-ms 5000
+dialog dismiss --tab t1
+cookie list --show-values --domain localhost --tab t1
+cookie set lang en --domain localhost --path / --secure --http-only --same-site Lax --tab t1
+cookie set lang en --url http://127.0.0.1/
+cookie delete lang --domain localhost --path / --tab t1
+cookie delete lang --url http://127.0.0.1/
+cookie clear --tab t1
+storage list --session-storage --tab t1
+storage get lang --session-storage --tab t1
+storage set lang en --session-storage --tab t1
+storage delete lang --session-storage --tab t1
+storage clear --session-storage --tab t1
+download list --tab t1
+upload @e1 input.txt --tab t1 --gen 2 --timeout-ms 1000
+pdf --output page.pdf --landscape --background --tab t1
+pdf --inline
+network list --status 200 --url form --limit 5 --show-sensitive --tab t1
+network clear --tab t1
+network har --path test.har --show-sensitive --tab t1
+console list --level info --limit 5 --tab t1
+console clear --tab t1
+console capture on --tab t1
+route add '*api*' --action mock --status 200 --body ok --content-type text/plain --header X-Test:yes --tab t1
+route list --tab t1
+route remove r1 --tab t1
+route clear --tab t1
+emulate viewport 800 600 --scale 2 --mobile --tab t1
+emulate ua Fixture --tab t1
+emulate reset --tab t1
+events --since 1 --limit 3 --kinds navigated
+events --watch --since 1 --kinds navigated --max-events 2 --timeout-ms 1000
+request-human --reason fixture
+takeover --owner terminal --headed
+handback --owner terminal --force
+session open --headed --profile home --allow-domain localhost --deny-domain example.org --no-eval
+session resume work --headed
+session relaunch --headless
+session relaunch --headed
+connect http://127.0.0.1:9222 --allow-domain localhost --deny-domain example.org --no-eval
+trace start --categories devtools.timeline
+trace stop --path trace.json
+record start
+record stop --path record.json
+record status
+replay record.json
+wait --load
+wait --download
+wait --for human-done
+click @e1 --timeout-ms=123
+type @e2 -- -hello

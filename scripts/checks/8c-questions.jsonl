@@ -1,0 +1,227 @@
+{"name": "gesture tap", "query": "tap the login button on the simulator"}
+{"name": "gesture tap", "query": "double tap a photo in the simulator"}
+{"name": "gesture long_press", "query": "press and hold an icon on the iPhone simulator"}
+{"name": "gesture drag", "query": "drag a card from one column to another in the simulator"}
+{"name": "gesture drag", "query": "move the slider to the middle"}
+{"name": "gesture swipe", "query": "scroll down the list in my app"}
+{"name": "gesture swipe", "query": "swipe left on a table row"}
+{"name": "gesture pinch", "query": "zoom in on the map in the simulator"}
+{"name": "gesture rotate", "query": "rotate the image with two fingers"}
+{"name": "gesture edge_swipe", "query": "go back to the home screen with a gesture"}
+{"name": "gesture edge_swipe", "query": "open control center on the iPhone simulator"}
+{"name": "input button", "query": "show the app switcher"}
+{"name": "gesture touch", "query": "draw a signature with my finger"}
+{"name": "gesture touch", "query": "tap with three fingers at once"}
+{"name": "gesture vision_tap", "query": "look at a button and pinch on Vision Pro"}
+{"name": "gesture vision_drag", "query": "move a window in Vision Pro"}
+{"name": "gesture vision_camera", "query": "walk around the room in Vision Pro"}
+{"name": "input button", "query": "press the volume up button on the simulator"}
+{"name": "input button", "query": "turn off the screen of the simulator"}
+{"name": "input button", "query": "ask Siri on the simulator"}
+{"name": "input control", "query": "turn the digital crown"}
+{"name": "input control", "query": "fold the iPhone Duo halfway"}
+{"name": "input control", "query": "use the Apple TV remote"}
+{"name": "input control", "query": "press the action button"}
+{"name": "input type", "query": "fill in the search field on the iPhone simulator"}
+{"name": "input type", "query": "type Korean text in the simulator"}
+{"name": "input type", "query": "type an emoji in the simulator"}
+{"name": "input toggle_keyboard", "query": "hide the on-screen keyboard"}
+{"name": "input hardware_keyboard", "query": "the software keyboard does not show up"}
+{"name": "input input_language", "query": "switch the keyboard to Japanese"}
+{"name": "input add_keyboard", "query": "add a French keyboard"}
+{"name": "input keyboard_status", "query": "which keyboards are installed on the simulator"}
+{"name": "input orientation", "query": "turn the simulator to landscape"}
+{"name": "input shake", "query": "shake the phone to undo"}
+{"name": "input biometric", "query": "pass the Face ID prompt"}
+{"name": "input biometric", "query": "make the fingerprint fail"}
+{"name": "input trackpad", "query": "use the Mac mouse as a pointer in the iPad simulator"}
+{"name": "input pointer_hover", "query": "hover the mouse over a button on the iPad simulator"}
+{"name": "input key_shortcut", "query": "press command s in the simulator"}
+{"name": "input clear_text", "query": "clear the text field in the simulator"}
+{"name": "input clipboard", "query": "paste the clipboard into the simulator"}
+{"name": "inspect screenshot", "query": "take a screenshot of the simulator"}
+{"name": "inspect long_picture", "query": "one long screenshot of the whole scrolling screen"}
+{"name": "inspect describe", "query": "which buttons are on the screen"}
+{"name": "inspect describe", "query": "read the accessibility tree of the simulator"}
+{"name": "inspect wait", "query": "wait until the Done button shows up"}
+{"name": "inspect wait_gone", "query": "wait until the spinner disappears"}
+{"name": "inspect ax_action", "query": "increase a stepper without touching it"}
+{"name": "inspect logs", "query": "show the print output of my app"}
+{"name": "inspect crash_reports", "query": "why did my app crash"}
+{"name": "inspect ocr", "query": "read the text in a game screen"}
+{"name": "inspect audit", "query": "check my app for accessibility problems"}
+{"name": "inspect audit", "query": "is VoiceOver label missing on buttons"}
+{"name": "inspect ps", "query": "how much memory does my app use in the simulator"}
+{"name": "inspect ps", "query": "is my app running in the simulator"}
+{"name": "inspect profile", "query": "find out which function uses the CPU"}
+{"name": "inspect profile", "query": "make a flame graph of the app"}
+{"name": "inspect instruments", "query": "find memory leaks in my app"}
+{"name": "inspect instruments", "query": "measure frames per second"}
+{"name": "inspect compare", "query": "did the screen change since the last release"}
+{"name": "inspect compare", "query": "visual regression with a golden image"}
+{"name": "inspect view_hierarchy", "query": "show the view hierarchy with constraints"}
+{"name": "inspect app_audio", "query": "check that the app plays a sound"}
+{"name": "app launch", "query": "open my app in the simulator"}
+{"name": "app launch_arguments", "query": "start the app with an environment variable"}
+{"name": "app terminate", "query": "force quit the app"}
+{"name": "app install", "query": "put my build on the simulator"}
+{"name": "app uninstall", "query": "remove an app from the simulator"}
+{"name": "app list_apps", "query": "which apps are installed on the simulator"}
+{"name": "app clear_data", "query": "start over with an empty app container"}
+{"name": "app open_url", "query": "open a deep link in the simulator"}
+{"name": "app location", "query": "fake the GPS position"}
+{"name": "app location_route", "query": "drive along a route in the simulator"}
+{"name": "app location_route", "query": "play a GPX file"}
+{"name": "app location_clear", "query": "stop faking the location"}
+{"name": "app push", "query": "send a push notification to the simulator"}
+{"name": "app privacy", "query": "allow the camera for my app"}
+{"name": "app permission_reset", "query": "ask for the photo permission again"}
+{"name": "app status_bar", "query": "clean status bar for App Store screenshots"}
+{"name": "app status_bar_values", "query": "show a low battery in the status bar"}
+{"name": "app ui_appearance", "query": "switch the simulator to dark mode"}
+{"name": "app ui_get", "query": "is dark mode on"}
+{"name": "app ui_content_size", "query": "make the text larger in the simulator"}
+{"name": "app ui_contrast", "query": "turn on increase contrast"}
+{"name": "app accessibility_settings", "query": "turn on VoiceOver in the simulator"}
+{"name": "app accessibility_settings", "query": "bold text setting"}
+{"name": "app photos", "query": "add pictures to the camera roll"}
+{"name": "app contacts", "query": "add a contact to the address book"}
+{"name": "app scenario", "query": "run a file with test steps"}
+{"name": "app sensor_replay", "query": "fake my heart rate"}
+{"name": "app sensor_replay", "query": "simulate a workout with step count"}
+{"name": "app net", "query": "see the API calls of my app"}
+{"name": "app net", "query": "mock a 500 error from the server"}
+{"name": "app throttle", "query": "simulate no internet connection"}
+{"name": "app throttle", "query": "slow network like 3G"}
+{"name": "app root_certificate", "query": "trust the mitmproxy certificate"}
+{"name": "app net_bodies", "query": "read the body of a response"}
+{"name": "app env", "query": "change the language of the simulator to German"}
+{"name": "app date_time", "query": "set the time zone to Tokyo"}
+{"name": "app date_time", "query": "set the clock to tomorrow"}
+{"name": "app fidelity", "query": "turn off animations"}
+{"name": "app app_cache", "query": "skip the install when nothing changed"}
+{"name": "app build_test", "query": "run my unit tests"}
+{"name": "app build_test", "query": "attach a debugger to the app"}
+{"name": "app apple_account", "query": "sign in with an Apple ID"}
+{"name": "app apple_account", "query": "test an in-app purchase"}
+{"name": "app camera_feed", "query": "scan a QR code with the simulator camera"}
+{"name": "app incoming_call", "query": "simulate an incoming phone call"}
+{"name": "app memory_warning", "query": "trigger a low memory warning"}
+{"name": "app app_files", "query": "copy a file into the app sandbox"}
+{"name": "app app_files", "query": "read the SQLite database of my app"}
+{"name": "device list", "query": "which simulators can I use"}
+{"name": "device acquire", "query": "get a simulator for myself"}
+{"name": "device release", "query": "I am done with the simulator"}
+{"name": "device lease_status", "query": "who is using this simulator"}
+{"name": "device budget", "query": "how many simulators can I run at once"}
+{"name": "device handoff_request", "query": "ask the other agent to give me the simulator"}
+{"name": "device handoff_decline", "query": "say no to a request for my simulator"}
+{"name": "device displays", "query": "what is the screen resolution of the simulator"}
+{"name": "device freeze", "query": "pause the simulator to save CPU"}
+{"name": "device thaw", "query": "continue a paused simulator"}
+{"name": "device telemetry", "query": "how much RAM do all simulators use"}
+{"name": "device saved", "query": "save the state of the simulator and go back later"}
+{"name": "device boot", "query": "start the simulator"}
+{"name": "device shutdown", "query": "turn off the simulator"}
+{"name": "device restart", "query": "reboot the simulator"}
+{"name": "device delete", "query": "delete an old simulator"}
+{"name": "device clone", "query": "duplicate a simulator with its data"}
+{"name": "device other_systems", "query": "control an Android emulator"}
+{"name": "library runtimes", "query": "which iOS versions do I have"}
+{"name": "library install_runtime", "query": "download an older iOS version"}
+{"name": "library job_status", "query": "is the iOS download finished"}
+{"name": "library cancel_job", "query": "stop the iOS download"}
+{"name": "library create_device", "query": "make a new iPad simulator"}
+{"name": "library device_types", "query": "which iPhone models are available"}
+{"name": "library pair", "query": "connect a watch simulator to a phone simulator"}
+{"name": "library delete_runtime", "query": "free disk space by removing an iOS runtime"}
+{"name": "webinspector eval", "query": "run JavaScript in the web view of my app"}
+{"name": "webinspector console", "query": "console errors of the web view"}
+{"name": "webinspector network", "query": "requests of the web view in my app"}
+{"name": "webinspector reload", "query": "reload the web view"}
+{"name": "webinspector list", "query": "which web views can be debugged"}
+{"name": "webinspector screenshot", "query": "picture of only the web view"}
+{"name": "webinspector cookies", "query": "cookies in the web view of my app"}
+{"name": "webinspector change_cookies", "query": "delete a cookie in the web view"}
+{"name": "physical allow", "query": "use my real iPhone"}
+{"name": "physical list", "query": "which real devices are connected"}
+{"name": "physical screenshot", "query": "screenshot of a real iPhone"}
+{"name": "physical tap", "query": "tap on a real iPhone"}
+{"name": "physical swipe", "query": "scroll on a real iPhone"}
+{"name": "physical button", "query": "press home on a real iPhone"}
+{"name": "physical type", "query": "type on a real iPhone"}
+{"name": "physical xctest_tap", "query": "tap a button on a real iPad by its label"}
+{"name": "physical xctest_describe", "query": "read the elements on a real iPad"}
+{"name": "physical xctest_start", "query": "start a UI test session on a real device"}
+{"name": "physical app_control", "query": "install an app on a real iPhone"}
+{"name": "physical app_control", "query": "restart a real iPhone"}
+{"name": "physical unlock", "query": "unlock a real iPhone"}
+{"name": "physical device_location", "query": "fake the location of a real iPhone"}
+{"name": "physical device_settings", "query": "dark mode on a real iPhone"}
+{"name": "physical multi_touch", "query": "turn a real iPhone to landscape"}
+{"name": "physical device_logs", "query": "record a video of a real iPhone"}
+{"name": "physical device_logs", "query": "crash log of a real iPhone"}
+{"name": "physical device_files", "query": "copy a file from a real iPhone"}
+{"name": "physical device_events", "query": "Face ID on a real iPhone"}
+{"name": "physical device_permissions", "query": "allow the camera on a real iPhone"}
+{"name": "gesturectl record", "query": "record a video of the simulator"}
+{"name": "gesturectl hid", "query": "press the escape key in the simulator"}
+{"name": "gesturectl monkey", "query": "random taps to find crashes"}
+{"name": "gesturectl export-xctest", "query": "turn my scenario into Swift test code"}
+{"name": "gesturectl serve link", "query": "share the simulator screen with a colleague"}
+{"name": "gesturectl serve start", "query": "watch the simulator in a web browser from another computer"}
+{"name": "gesturectl protect", "query": "keep agents away from my simulator"}
+{"name": "gesturectl lease renew", "query": "I need the simulator for longer"}
+{"name": "gesturectl queue", "query": "how long do I have to wait for a simulator"}
+{"name": "act", "query": "click a button in a Mac app"}
+{"name": "act", "query": "choose a menu item in a Mac app"}
+{"name": "act", "query": "type into a Mac app"}
+{"name": "act", "query": "scroll in a Mac window"}
+{"name": "act", "query": "quit a Mac app"}
+{"name": "act", "query": "right click in Finder"}
+{"name": "get_app_state", "query": "what is in the front window of a Mac app"}
+{"name": "get_app_state", "query": "screenshot of a Mac window"}
+{"name": "get_app_state whole_display", "query": "screenshot of the whole Mac desktop"}
+{"name": "get_app_state list_apps", "query": "which Mac apps are running"}
+{"name": "get_app_state choose_window", "query": "pick the second window of a Mac app"}
+{"name": "act modifier_click", "query": "shift click several files on the Mac"}
+{"name": "act between_apps", "query": "drag a file from Finder to Mail"}
+{"name": "act hover", "query": "show the tooltip of a Mac button"}
+{"name": "act wait_for", "query": "wait until a Mac app has finished"}
+{"name": "act clipboard", "query": "read the clipboard of the Mac"}
+{"name": "get_app_state video", "query": "record a video of the Mac screen"}
+{"name": "act window_frame", "query": "make a Mac window bigger"}
+{"name": "act open_file", "query": "open a PDF file in a Mac app"}
+{"name": "act system_settings", "query": "turn on dark mode on the Mac"}
+{"name": "act audio", "query": "change the volume of the Mac"}
+{"name": "act credentials", "query": "type my password into a Mac dialog"}
+{"name": "act credentials", "query": "lock the Mac"}
+{"name": "act trackpad_gestures", "query": "pinch to zoom in a Mac app"}
+{"name": "act macro", "query": "record my steps in a Mac app and repeat them"}
+{"name": "act system_ui", "query": "open Spotlight on the Mac"}
+{"name": "get_app_state app_diagnostics", "query": "crash reports of a Mac app"}
+{"name": "tutor start", "query": "show a person step by step where to click"}
+{"name": "tutor next", "query": "go to the next step of the walkthrough"}
+{"name": "tutor stop", "query": "end the walkthrough"}
+{"name": "mac-cu --mode", "query": "let me work without the agent taking the front of my Mac"}
+{"name": "mac-cu --status", "query": "which agents use the Mac right now"}
+{"name": "browserctl tab new", "query": "open a web page in a new browser tab"}
+{"name": "browser click", "query": "click a link in Chrome"}
+{"name": "browser tabs", "query": "chrome profile"}
+{"name": "browser fill", "query": "fill in a web form in Chrome"}
+{"name": "browser js", "query": "run a script in the browser page"}
+{"name": "browser page", "query": "read the text of a web page"}
+{"name": "browser screenshot", "query": "screenshot of a web page in the browser"}
+{"name": "browser tabs", "query": "list the open tabs of Chrome"}
+{"name": "browser wait", "query": "wait until the web page is loaded in the browser"}
+{"name": "browser back", "query": "go back in the browser history"}
+{"name": "browser cookies", "query": "which cookies does the web site set in Chrome"}
+{"name": "browserctl pdf", "query": "save a web page as PDF"}
+{"name": "browserctl upload", "query": "upload a file in the browser"}
+{"name": "browserctl route add", "query": "mock an API answer in Chromium"}
+{"name": "browserctl network har", "query": "export the browser traffic as a HAR file"}
+{"name": "browserctl emulate viewport", "query": "pretend to be a phone in the browser"}
+{"name": "browserctl trace start", "query": "record a performance trace of a web page"}
+{"name": "browserctl storage get", "query": "read local storage in Chromium"}
+{"name": "browserctl screenshot", "query": "full page screenshot in Chromium"}
+{"name": "browserctl request-human", "query": "let a person solve a captcha"}

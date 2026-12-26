@@ -1,12 +1,15 @@
 import AppKit
+import BrowserPanel
 import Foundation
 import GestureKit
+import MacPanel
 import SimBridge
+import SimulatorPanel
 import SwiftUI
 
 /// 앱 전체의 메뉴바 상주, 열린 시뮬레이터 창, 에이전트 세션·임대·대기열 감시를 한 곳에서 조율한다.
 @MainActor
-final class WorkspaceCoordinator: ObservableObject {
+final class WorkspaceCoordinator: ObservableObject, SimulatorWindows {
     static let shared = WorkspaceCoordinator()
 
     let leaseStore = LeaseStore.shared
@@ -16,6 +19,9 @@ final class WorkspaceCoordinator: ObservableObject {
 
     private(set) var hub: SimulatorHub?
 
+    /// Why there are no simulators, for the menu.
+    @Published private(set) var simulatorProblem: String?
+    private var lastConnection = Date.distantPast
     @Published private(set) var devices: [GHSimDeviceInfo] = []
     @Published private(set) var leasesByDevice: [String: DeviceLease] = [:]
     @Published private(set) var queuesByDevice: [String: [LeaseQueueEntry]] = [:]
@@ -26,14 +32,21 @@ final class WorkspaceCoordinator: ObservableObject {
         didSet { UserDefaults.standard.set(autoOpenOnAgentLease, forKey: "autoOpenOnAgentLease") }
     }
 
-    struct ManagedWindow {
-        let id: UUID
-        weak var window: NSWindow?
-        weak var model: AppModel?
+    /// 설정 창의 탭. 설정 창이 이미 있어도 바로 바뀌도록 `@AppStorage` 대신 여기에 두고, 값만 저장한다.
+    @Published var selectedSettingsTab: SettingsTab {
+        didSet { defaults.set(selectedSettingsTab.rawValue, forKey: SettingsTab.storageKey) }
     }
 
-    private var windows: [UUID: ManagedWindow] = [:]
-    private var windowOrder: [UUID] = []
+    /// Mac 창과 메뉴의 Mac 구역이 함께 읽는다.
+    let mac = HubLaunch.makeMacPanel()
+    /// 설정의 권한 탭, Mac 창, 메뉴가 함께 읽는다.
+    let permissions: PermissionsModel
+    /// 브라우저 창과 메뉴의 브라우저 구역이 함께 읽는다.
+    let browser = HubLaunch.makeBrowserWindows()
+    /// 마지막으로 앞에 있던 창의 종류. Dock에서 다시 열 때와 창 메뉴가 이 종류를 쓴다.
+    @Published private(set) var lastUsedKind = WindowKind.lastUsed()
+    private let controllers = Dictionary(uniqueKeysWithValues: WindowKind.allCases.map { ($0, WindowKindController(kind: $0)) })
+    private var simulatorWindows: [WindowKindController.Entry] { controllers[.simulator]?.entries ?? [] }
     private var started = false
     private var hasSeededLeases = false
     private var knownLeasedUDIDs: Set<String> = []
@@ -45,18 +58,51 @@ final class WorkspaceCoordinator: ObservableObject {
     private var coordinationScanQueued = false
     private static let coordinationIOQueue = DispatchQueue(label: "gesturehub.coordination.io", qos: .utility)
 
-    var openWindowHandler: ((String) -> Void)?
+    private var presentWindow: ((WindowKind, String) -> Void)?
+    private var presentSettings: (() -> Void)?
+    private var wantsPermissions = false
+    private let defaults: UserDefaults
+    private let activation: Activation
     var developerDir: String { hub?.developerDir ?? "-" }
 
-    private init() {
+    /// 앱을 Dock에 보이고 앞으로 가져오는 일. 검사는 사람의 화면을 바꾸지 않도록 바꿔 끼운다.
+    struct Activation {
+        var show: () -> Void = { NSApp.setActivationPolicy(.regular) }
+        var bringToFront: () -> Void = { NSApp.activate(ignoringOtherApps: true) }
+    }
+
+    private convenience init() {
+        self.init(permissions: HubLaunch.makePermissions(), defaults: .standard, activation: Activation())
+        connectSimulators()
+    }
+
+    /// 시뮬레이터에는 붙지 않는다.
+    init(permissions: PermissionsModel, defaults: UserDefaults, activation: Activation) {
+        self.permissions = permissions
+        self.defaults = defaults
+        self.activation = activation
+        selectedSettingsTab = defaults.string(forKey: SettingsTab.storageKey).flatMap(SettingsTab.init) ?? .general
         autoOpenOnAgentLease = UserDefaults.standard.bool(forKey: "autoOpenOnAgentLease")
-        hub = try? SimulatorHub()
+    }
+
+    /// Xcode can come while the app runs. Without a simulator window one look in a minute is enough.
+    private func connectSimulators() {
+        guard hub == nil, Date().timeIntervalSince(lastConnection) >= (hasAnyVisibleSimulatorWindow ? 4 : 60) else { return }
+        lastConnection = Date()
+        do {
+            hub = try SimulatorHub()
+            simulatorProblem = nil
+            guard started else { return }
+            DeviceLibraryModel.shared.connect(hub)
+            handleDeviceLibraryChange()
+        } catch {
+            simulatorProblem = SimulatorConnection.problem(error)
+        }
     }
 
     func start() {
         guard !started else { return }
         started = true
-        if hub == nil { hub = try? SimulatorHub() }
         devices = hub?.devices() ?? []
 
         // 기기 세트·런타임 감시는 앱 전역에서 한 번만 등록하고 모든 창 모델에 전파한다.
@@ -70,7 +116,7 @@ final class WorkspaceCoordinator: ObservableObject {
             exempt: { [weak self] in
                 guard let self else { return [] }
                 var udids = Set<String>()
-                for entry in self.windows.values {
+                for entry in self.simulatorWindows {
                     if let udid = entry.model?.selectedUDID { udids.insert(udid) }
                     if let reconnect = entry.model?.reconnectTargetUDID { udids.insert(reconnect) }
                 }
@@ -81,12 +127,21 @@ final class WorkspaceCoordinator: ObservableObject {
 
         refreshCoordination(allowAutoOpen: false)
         startCoordinationWatcher()
+        mac.start()
+        permissions.start()
+        browser.open = { [weak self] place, activate in self?.openBrowserWindow(place, activate: activate) ?? false }
+        browser.close = { [weak self] id in
+            self?.controller(.browser).entries.first { $0.id == id }?.window?.close()
+        }
+        browser.panel.start()
 
         // 파일 변경은 dirWatcher가 즉시 감지하므로, 주기적 타이머는 TTL 만료 정리용(5초)으로만 가볍게 돈다.
         let timer = Timer(timeInterval: 5.0, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.refreshActivationPolicy()
+                self.permissions.refresh()
+                self.connectSimulators()
                 if self.hasAnyVisibleSimulatorWindow || !self.leasesByDevice.isEmpty || !self.activeSessions.isEmpty || !self.pendingHandoffs.isEmpty {
                     self.refreshCoordination(allowAutoOpen: true)
                 }
@@ -99,12 +154,18 @@ final class WorkspaceCoordinator: ObservableObject {
         windowCloseObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            DispatchQueue.main.async { self?.refreshActivationPolicy() }
+            DispatchQueue.main.async {
+                self?.objectWillChange.send()
+                self?.refreshActivationPolicy()
+            }
         }
         windowKeyObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshActivationPolicy() }
+        ) { [weak self] note in
+            MainActor.assumeIsolated {
+                if let window = note.object as? NSWindow { self?.windowBecameKey(window) }
+                self?.refreshActivationPolicy()
+            }
         }
     }
 
@@ -137,7 +198,7 @@ final class WorkspaceCoordinator: ObservableObject {
     }
 
     var hasAnyVisibleSimulatorWindow: Bool {
-        for entry in windows.values {
+        for entry in simulatorWindows {
             if let win = entry.window, win.isVisible, win.occlusionState.contains(.visible) {
                 return true
             }
@@ -146,17 +207,21 @@ final class WorkspaceCoordinator: ObservableObject {
     }
 
     func isWindowVisible(for model: AppModel) -> Bool {
-        guard !windows.isEmpty else { return true }
-        for entry in windows.values where entry.model === model {
+        guard !simulatorWindows.isEmpty else { return true }
+        for entry in simulatorWindows where entry.model === model {
             guard let win = entry.window else { return true }
             return win.isVisible && win.occlusionState.contains(.visible)
         }
         return true
     }
 
+    func isKeyWindow(for model: AppModel) -> Bool {
+        simulatorWindows.contains { $0.model === model && $0.window?.isKeyWindow == true }
+    }
+
     func handleDeviceLibraryChange() {
         devices = hub?.devices() ?? []
-        for entry in windows.values {
+        for entry in simulatorWindows {
             entry.model?.refreshDeviceListLive()
         }
         syncOpenWindowUDIDs()
@@ -193,7 +258,7 @@ final class WorkspaceCoordinator: ObservableObject {
                 if handoffs != self.pendingHandoffs {
                     self.pendingHandoffs = handoffs
                 }
-                for entry in self.windows.values {
+                for entry in self.simulatorWindows {
                     entry.model?.applyCoordinationSnapshot(byDevice: byDevice, protected: protected, queues: queues)
                 }
 
@@ -214,22 +279,115 @@ final class WorkspaceCoordinator: ObservableObject {
 
     // MARK: - Window lifecycle & activation policy
 
-    func registerWindow(id: UUID, window: NSWindow, model: AppModel) {
-        let existing = windows[id]
-        windows[id] = ManagedWindow(id: id, window: window, model: model)
-        if existing == nil && !windowOrder.contains(id) {
-            windowOrder.append(id)
-        }
+    func controller(_ kind: WindowKind) -> WindowKindController {
+        guard let controller = controllers[kind] else { preconditionFailure("Every window kind has a controller.") }
+        return controller
+    }
+
+    func registerWindow(kind: WindowKind, id: UUID, window: NSWindow, model: AppModel?) {
+        objectWillChange.send()
+        controller(kind).register(id: id, window: window, model: model)
+        // 창이 등록되기 전에 이미 앞에 왔을 수 있다.
+        if window.isKeyWindow { windowBecameKey(window) }
         syncOpenWindowUDIDs()
         refreshActivationPolicy()
     }
 
-    func unregisterWindow(id: UUID) {
-        windows.removeValue(forKey: id)
-        windowOrder.removeAll { $0 == id }
+    func unregisterWindow(kind: WindowKind, id: UUID) {
+        objectWillChange.send()
+        controller(kind).unregister(id: id)
         syncOpenWindowUDIDs()
         DispatchQueue.main.async { [weak self] in
             self?.refreshActivationPolicy()
+        }
+    }
+
+    private func windowBecameKey(_ window: NSWindow) {
+        adoptWebKitWindows()
+        guard let kind = controllers.values.first(where: { $0.owns(window) })?.kind else { return }
+        guard kind != lastUsedKind else { return }
+        lastUsedKind = kind
+        kind.saveAsLastUsed()
+    }
+
+    /// 창을 여는 SwiftUI 동작을 받는다. 메뉴 막대 항목은 늘 있으므로 앱이 뜰 때 받고, 창과 메뉴도 자기 것을 준다.
+    func use(_ openWindow: OpenWindowAction) {
+        presentWindow = { kind, value in
+            switch kind {
+            case .simulator: openWindow(id: kind.sceneID, value: value)
+            case .mac: openWindow(id: kind.sceneID)
+            case .browser: openWindow(id: kind.sceneID, value: value)
+            }
+        }
+    }
+
+    /// 설정 창을 여는 SwiftUI 동작도 메뉴 막대 항목이 앱이 뜰 때 주고, Mac 창도 자기 것을 준다.
+    func use(_ openSettings: OpenSettingsAction) { use(settings: { openSettings() }) }
+
+    func use(settings present: @escaping () -> Void) {
+        presentSettings = present
+        if wantsPermissions { openPermissions() }
+    }
+
+    /// 설정의 권한 탭을 연다. 앱이 막 떠서 설정을 열 수 없으면 열 수 있을 때 연다.
+    func openPermissions() {
+        selectedSettingsTab = .permissions
+        permissions.refresh(.everything)
+        wantsPermissions = presentSettings == nil
+        guard let presentSettings else { return }
+        activation.show()
+        DispatchQueue.main.async { [activation] in
+            // 메뉴 막대로만 뜬 앱은 창이 생긴 다음에 앞으로 와야 그 창이 키 창이 된다.
+            presentSettings()
+            activation.bringToFront()
+        }
+    }
+
+    func openWindow(_ kind: WindowKind, activate: Bool = true) {
+        switch kind {
+        case .simulator: openSimulatorWindow(udid: nil, activate: activate)
+        case .mac: present(kind, value: "", activate: activate)
+        case .browser: openBrowserWindow(nil, activate: activate)
+        }
+    }
+
+    /// 한 세션에 창 하나다. 세션을 고르지 않으면 열린 창을 앞으로 가져오고, 없으면 첫 세션을 보여 준다.
+    @discardableResult
+    func openBrowserWindow(_ place: BrowserPlace?, activate: Bool = true) -> Bool {
+        guard presentWindow != nil else { return false }
+        // 사람이 시키지 않았으면 이미 열린 창을 움직이지 않는다.
+        if !activate, place.map({ browser.window(showing: $0) != nil }) ?? !controller(.browser).ownVisible.isEmpty { return true }
+        if place == nil, let window = controller(.browser).ownVisible.last?.window {
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return true
+        }
+        let wanted = place ?? browser.panel.state?.sessions.first.map { .session($0.id) }
+        present(.browser, value: wanted?.value ?? "", activate: activate)
+        return true
+    }
+
+    /// 보이는 WebKit 세션의 창도 브라우저 창이다: Dock 아이콘, 창 수, 정렬, 모두 닫기에 든다.
+    private func adoptWebKitWindows() {
+        controller(.browser).adopt(NSApp.windows.filter { $0.isVisible && WebKitWindow.owns($0) })
+    }
+
+    private func present(_ kind: WindowKind, value: String, activate: Bool) {
+        let used = NSApp.keyWindow
+        NSApp.setActivationPolicy(.regular)
+        presentWindow?(kind, value)
+        guard activate else {
+            // SwiftUI는 연 창을 앞의 키 창으로 만든다. 사람이 시키지 않았으면 쓰던 창의 뒤로 보내고 키보드를 돌려준다.
+            guard let used else { return }
+            DispatchQueue.main.async {
+                if let opened = NSApp.keyWindow, opened !== used { opened.order(.below, relativeTo: used.windowNumber) }
+                used.makeKey()
+            }
+            return
+        }
+        DispatchQueue.main.async {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
         }
     }
 
@@ -239,8 +397,8 @@ final class WorkspaceCoordinator: ObservableObject {
 
     private func syncOpenWindowUDIDs() {
         var result: [String] = []
-        for id in windowOrder {
-            if let udid = windows[id]?.model?.selectedUDID, !result.contains(udid) {
+        for entry in simulatorWindows {
+            if let udid = entry.model?.selectedUDID, !result.contains(udid) {
                 result.append(udid)
             }
         }
@@ -248,7 +406,11 @@ final class WorkspaceCoordinator: ObservableObject {
     }
 
     func refreshActivationPolicy() {
+        mac.setShown(openWindowCount(.mac) > 0)
+        adoptWebKitWindows()
+        browser.panel.setShown(openWindowCount(.browser) > 0)
         let hasVisibleAppWindow = NSApp.windows.contains { window in
+            guard window.identifier?.rawValue != "GestureHub.MacApproval" else { return false }
             guard window.isVisible, window.styleMask.contains(.titled) else { return false }
             let className = NSStringFromClass(type(of: window))
             if className.contains("StatusBar") || className.contains("MenuBarExtra") { return false }
@@ -260,9 +422,8 @@ final class WorkspaceCoordinator: ObservableObject {
         }
     }
 
-    var openWindowCount: Int {
-        windowOrder.compactMap { windows[$0]?.window }.filter(\.isVisible).count
-    }
+    func openWindowCount(_ kind: WindowKind) -> Int { controller(kind).visible.count }
+    var openWindowCount: Int { WindowKind.allCases.reduce(0) { $0 + openWindowCount($1) } }
 
     // MARK: - Multi-simulator opening & layout
 
@@ -272,7 +433,7 @@ final class WorkspaceCoordinator: ObservableObject {
         if let requested, !requested.isEmpty, devices.contains(where: { $0.udid == requested }) {
             return requested
         }
-        let alreadyOpen = Set(windows.values.compactMap { $0.model?.selectedUDID })
+        let alreadyOpen = Set(simulatorWindows.compactMap { $0.model?.selectedUDID })
         if alreadyOpen.isEmpty {
             let envPreferred = [ProcessInfo.processInfo.environment["GESTUREHUB_UDID"],
                                 UserDefaults.standard.string(forKey: "lastUDID")]
@@ -289,7 +450,7 @@ final class WorkspaceCoordinator: ObservableObject {
     func openSimulatorWindow(udid: String?, activate: Bool = true) {
         devices = hub?.devices() ?? devices
         if let udid, !udid.isEmpty,
-           let existing = windows.values.first(where: { $0.model?.selectedUDID == udid }),
+           let existing = simulatorWindows.first(where: { $0.model?.selectedUDID == udid }),
            let window = existing.window {
             NSApp.setActivationPolicy(.regular)
             window.makeKeyAndOrderFront(nil)
@@ -297,14 +458,7 @@ final class WorkspaceCoordinator: ObservableObject {
             return
         }
         let target = (udid?.isEmpty == false) ? udid! : (preferredInitialUDID(requested: nil) ?? "")
-        NSApp.setActivationPolicy(.regular)
-        openWindowHandler?(target)
-        if activate {
-            DispatchQueue.main.async {
-                NSApp.setActivationPolicy(.regular)
-                NSApp.activate(ignoringOtherApps: true)
-            }
-        }
+        present(.simulator, value: target, activate: activate)
     }
 
     func openAllBootedWindows() {
@@ -314,53 +468,12 @@ final class WorkspaceCoordinator: ObservableObject {
             openSimulatorWindow(udid: nil, activate: true)
             return
         }
-        let openSet = Set(windows.values.compactMap { $0.model?.selectedUDID })
+        let openSet = Set(simulatorWindows.compactMap { $0.model?.selectedUDID })
         for device in booted where !openSet.contains(device.udid) {
             openSimulatorWindow(udid: device.udid, activate: true)
         }
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
-    }
-
-    func arrangeWindows(_ mode: SimulatorWindowArrangement) {
-        let managed = windowOrder.compactMap { id -> (window: NSWindow, aspect: CGFloat)? in
-            guard let entry = windows[id], let window = entry.window, window.isVisible else { return nil }
-            let aspect = CGFloat(entry.model?.geometry.aspect ?? 0.85)
-            return (window, aspect)
-        }
-        guard !managed.isEmpty,
-              let screen = managed.first?.window.screen ?? NSScreen.main ?? NSScreen.screens.first else { return }
-        let visibleFrame = screen.visibleFrame
-        let frames: [CGRect]
-        switch mode {
-        case .tile:
-            frames = WindowArranger.tileFrames(
-                count: managed.count,
-                aspectRatios: managed.map(\.aspect),
-                in: visibleFrame
-            )
-        case .cascade:
-            let baseSize = managed.first?.window.frame.size ?? CGSize(width: 900, height: 760)
-            frames = WindowArranger.cascadeFrames(
-                count: managed.count,
-                windowSize: baseSize,
-                in: visibleFrame
-            )
-        }
-        NSApp.setActivationPolicy(.regular)
-        for (entry, frame) in zip(managed, frames) {
-            entry.window.setFrame(frame, display: true, animate: true)
-            entry.window.orderFrontRegardless()
-        }
-        managed.last?.window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-    }
-
-    func closeAllSimulatorWindows() {
-        let list = windowOrder.compactMap { windows[$0]?.window }
-        for window in list {
-            window.close()
-        }
     }
 
     // MARK: - Menu-bar lease, handoff & device actions
@@ -369,10 +482,16 @@ final class WorkspaceCoordinator: ObservableObject {
         devices.first { $0.udid == udid }?.name ?? udid
     }
 
+    /// 앱 동작이 도는 사람 임대는 동작이 끝날 때까지 풀거나 넘기지 않는다.
+    func isActing(udid: String) -> Bool {
+        leasesByDevice[udid].map { HumanLeaseHold.shared.isRunning($0.token) } ?? false
+    }
+
     func forceRelease(udid: String) {
+        if let lease = leaseStore.lease(for: udid), HumanLeaseHold.shared.isRunning(lease.token) { return }
         _ = try? leaseStore.forceRelease(udid: udid)
         refreshCoordination(allowAutoOpen: false)
-        for entry in windows.values { entry.model?.refreshLeasesNow() }
+        for entry in simulatorWindows { entry.model?.refreshLeasesNow() }
     }
 
     func requestHandoff(udid: String) {
@@ -381,19 +500,25 @@ final class WorkspaceCoordinator: ObservableObject {
     }
 
     func yieldHandoff(request: HandoffRequest) {
-        if let entry = windows.values.first(where: { $0.model?.selectedUDID == request.udid }),
+        if let entry = simulatorWindows.first(where: { $0.model?.selectedUDID == request.udid }),
            let model = entry.model {
             model.yieldHandoff()
             refreshCoordination(allowAutoOpen: false)
             return
         }
-        if let lease = leaseStore.lease(for: request.udid), lease.kind == .human {
-            _ = try? handoffStore.releaseTo(token: lease.token, recipientOwner: request.from.sessionID, store: leaseStore)
-        } else {
-            _ = try? leaseStore.forceRelease(udid: request.udid)
-        }
+        Self.yield(request, leases: leaseStore, handoffs: handoffStore)
         refreshCoordination(allowAutoOpen: false)
     }
+
+    /// 사람은 자기 임대만 양보한다. 에이전트가 쥔 기기는 그대로 둔다.
+    static func yield(_ request: HandoffRequest, leases: LeaseStore, handoffs: HandoffStore) {
+        guard let lease = leases.lease(for: request.udid), lease.kind == .human,
+              !HumanLeaseHold.shared.isRunning(lease.token) else { return }
+        _ = try? handoffs.releaseTo(token: lease.token, recipientOwner: request.from.sessionID, store: leases)
+    }
+
+    /// 사람이 쥔 기기만 양보할 수 있다.
+    func canYield(_ request: HandoffRequest) -> Bool { leasesByDevice[request.udid]?.kind == .human }
 
     func declineHandoff(request: HandoffRequest, reason: String) {
         let note = reason.trimmingCharacters(in: .whitespacesAndNewlines)

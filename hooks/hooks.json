@@ -1,0 +1,17 @@
+{
+  "modules": ["./register.tsx"],
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "mcp__(mac-cu|gesturehub|plugin_gesturehub_gesturehub)__(act|get_app_state|browser|tutor)",
+        "hooks": [{ "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/focus.py\" post", "timeout": 5 }]
+      }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/focus.py\" stop", "timeout": 5 }] }
+    ],
+    "SubagentStop": [
+      { "hooks": [{ "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/focus.py\" subagent-stop", "timeout": 5 }] }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+version: 1
+builder:
+  configs:
+    - platform: macos-xcodebuild
+      documentation_targets:
+        - GestureCore
+        - SimulatorEngine
+        - SimulatorCoordination
+        - SimulatorTurbo
+        - PhysicalDeviceKit
+        - WebInspectorKit
+        - GestureAutomationServer
+        - GestureKit

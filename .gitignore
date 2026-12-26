@@ -9,3 +9,4 @@ _context/
 
 __pycache__/
 *.pyc
+docs/menu-design/.design-env/review-session.json

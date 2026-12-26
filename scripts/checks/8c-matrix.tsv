@@ -1,0 +1,391 @@
+need	area	state	entry	query
+tap or click	simulator	exists	gesture tap	tap a button in the simulator
+tap or click	device	exists	physical tap	tap a button on a real iPhone
+tap or click	mac	exists	act	tap a button on the Mac
+tap or click	chromium	exists	browser click	click a button in Chromium
+tap or click	personal	exists	browser click	click a button in Safari
+double tap	simulator	exists	gesture tap	double tap an item in the simulator
+double tap	device	missing	physical multi_touch	double tap an item on a real iPhone
+double tap	mac	exists	act	double tap an item on the Mac
+double tap	chromium	exists	browserctl click	double click an item in Chromium
+double tap	personal	missing	browser personal_pointer	double tap an item in Safari
+long press	simulator	exists	gesture long_press	press and hold an item in the simulator
+long press	device	exists	physical tap	press and hold an item on a real iPhone
+long press	mac	missing	act hold	press and hold an item on the Mac
+long press	chromium	missing	browser touch	long tap on a page in Chromium
+long press	personal	missing	browser touch	long tap on a page in Safari
+context menu	simulator	exists	gesture long_press	open the context menu with a right click in the simulator
+context menu	device	exists	physical tap	open the context menu with a right click on a real iPhone
+context menu	mac	exists	act	open the context menu with a right click on the Mac
+context menu	chromium	exists	browserctl click	right click an item in Chromium
+context menu	personal	missing	browser personal_pointer	open the context menu with a right click in Safari
+drag	simulator	exists	gesture drag	drag an item to another place in the simulator
+drag	device	exists	physical swipe	drag an item to another place on a real iPhone
+drag	mac	exists	act	drag an item to another place on the Mac
+drag	chromium	exists	browserctl drag	drag an item to another place in Chromium
+drag	personal	missing	browser personal_pointer	drag with the mouse in Safari
+scroll	simulator	exists	gesture swipe	scroll down in the simulator
+scroll	device	exists	physical swipe	scroll down on a real iPhone
+scroll	mac	exists	act	scroll down on the Mac
+scroll	chromium	exists	browserctl scroll	scroll down in Chromium
+scroll	personal	missing	browser personal_pointer	scroll down in Safari
+pinch	simulator	exists	gesture pinch	pinch to zoom in the simulator
+pinch	device	missing	physical multi_touch	pinch to zoom on a real iPhone
+pinch	mac	missing	act trackpad_gestures	pinch to zoom on the Mac
+pinch	chromium	missing	browser touch	pinch to zoom in Chromium
+pinch	personal	missing	browser touch	pinch to zoom in Safari
+two finger rotation	simulator	exists	gesture rotate	rotate with two fingers in the simulator
+two finger rotation	device	missing	physical multi_touch	rotate with two fingers on a real iPhone
+two finger rotation	mac	missing	act trackpad_gestures	rotate with two fingers on the Mac
+two finger rotation	chromium	missing	browser touch	rotate a page with a touch gesture in Chromium
+two finger rotation	personal	missing	browser touch	rotate a page with a touch gesture in Safari
+hover	simulator	missing	input pointer_hover	hover the mouse over a button in the simulator
+hover	device	missing	input pointer_hover	hover the mouse over a button on a real iPhone
+hover	mac	missing	act hover	hover the mouse over a button on the Mac
+hover	chromium	exists	browserctl hover	hover the mouse over a button in Chromium
+hover	personal	missing	browser personal_pointer	hover the mouse over a button in Safari
+type text	simulator	exists	input type	type text into a field in the simulator
+type text	device	exists	physical type	type text into a field on a real iPhone
+type text	mac	exists	act	type text into a field on the Mac
+type text	chromium	exists	browser fill	enter text in a form field in Chromium
+type text	personal	exists	browser fill	type text into a field in Safari
+shortcut	simulator	missing	input key_shortcut	press a keyboard shortcut in the simulator
+shortcut	device	missing	input key_shortcut	press a keyboard shortcut on a real iPhone
+shortcut	mac	exists	act	press a keyboard shortcut on the Mac
+shortcut	chromium	exists	browser key	press a keyboard shortcut in Chromium
+shortcut	personal	exists	browser key	press a keyboard shortcut in Safari
+modifier click	simulator	missing	input key_shortcut	shift click several items in the simulator
+modifier click	device	missing	physical multi_touch	shift click several items on a real iPhone
+modifier click	mac	missing	act modifier_click	shift click several items on the Mac
+modifier click	chromium	missing	browser modifier_click	shift click several items in Chromium
+modifier click	personal	missing	browser modifier_click	shift click several items in Safari
+clear a field	simulator	missing	input clear_text	clear the text field in the simulator
+clear a field	device	missing	input clear_text	empty the text field on a real iPhone
+clear a field	mac	exists	act	clear the text field on the Mac
+clear a field	chromium	exists	browser fill	clear the text field in Chromium
+clear a field	personal	exists	browser fill	clear the text field in Safari
+hardware button	simulator	exists	input button	press the home button in the simulator
+hardware button	device	exists	physical button	press the home button on a real iPhone
+hardware button	mac	none		
+hardware button	chromium	none		
+hardware button	personal	none		
+volume	simulator	exists	input button	change the volume in the simulator
+volume	device	exists	physical button	change the volume on a real iPhone
+volume	mac	missing	act audio	change the volume on the Mac
+volume	chromium	none		
+volume	personal	none		
+screen orientation	simulator	exists	input orientation	rotate to landscape in the simulator
+screen orientation	device	missing	physical multi_touch	rotate to landscape on a real iPhone
+screen orientation	mac	missing	act orientation	rotate to landscape on the Mac
+screen orientation	chromium	exists	browserctl emulate viewport	show a page in the size of a phone in Chromium
+screen orientation	personal	none		
+screenshot	simulator	exists	inspect screenshot	take a screenshot in the simulator
+screenshot	device	exists	physical screenshot	take a screenshot on a real iPhone
+screenshot	mac	exists	get_app_state	take a screenshot on the Mac
+screenshot	chromium	exists	browser screenshot	take a screenshot in Chromium
+screenshot	personal	exists	browser screenshot	take a screenshot in Safari
+long screenshot	simulator	missing	inspect long_picture	take a full page screenshot in the simulator
+long screenshot	device	missing	inspect long_picture	take a full page screenshot on a real iPhone
+long screenshot	mac	missing	get_app_state whole_display	take a full page screenshot on the Mac
+long screenshot	chromium	exists	browserctl screenshot	take a full page screenshot in Chromium
+long screenshot	personal	missing	browser personal_image	take a full page screenshot in Safari
+video	simulator	exists	gesturectl record	record a video in the simulator
+video	device	missing	physical device_logs	record a video on a real iPhone
+video	mac	missing	get_app_state video	record a video on the Mac
+video	chromium	missing	browser video	record a video in Chromium
+video	personal	missing	browser video	record a video in Safari
+read the screen	simulator	exists	inspect describe	read the elements on the screen in the simulator
+read the screen	device	exists	physical xctest_describe	read the elements on the screen on a real iPhone
+read the screen	mac	exists	get_app_state	read the elements on the screen on the Mac
+read the screen	chromium	exists	browser page	read the elements on the screen in Chromium
+read the screen	personal	exists	browser page	read the elements on the screen in Safari
+text in a picture	simulator	exists	inspect ocr	read the text in a picture in the simulator
+text in a picture	device	missing	physical device_compare	read the text in a picture on a real iPhone
+text in a picture	mac	missing	get_app_state compare_pictures	read the text in a picture on the Mac
+text in a picture	chromium	missing	browser ocr	read the text in a picture in Chromium
+text in a picture	personal	missing	browser ocr	read the text in a picture in Safari
+wait for something	simulator	exists	inspect wait	wait until a button appears in the simulator
+wait for something	device	exists	physical xctest_wait	wait until a button appears on a real iPhone
+wait for something	mac	missing	act wait_for	wait until a button appears on the Mac
+wait for something	chromium	exists	browserctl wait	wait for a page condition in Chromium
+wait for something	personal	exists	browser wait	wait until a button appears in Safari
+wait until gone	simulator	missing	inspect wait_gone	wait until the spinner disappears in the simulator
+wait until gone	device	missing	inspect wait_gone	wait until the spinner disappears on a real iPhone
+wait until gone	mac	missing	act wait_for	wait until the spinner disappears on the Mac
+wait until gone	chromium	exists	browserctl wait	wait until the spinner disappears in Chromium
+wait until gone	personal	missing	browser personal_wait	wait until the spinner disappears in Safari
+compare pictures	simulator	exists	inspect compare	compare the screen with a saved picture in the simulator
+compare pictures	device	missing	physical device_compare	compare the screen with a saved picture on a real iPhone
+compare pictures	mac	missing	get_app_state compare_pictures	compare the screen with a saved picture on the Mac
+compare pictures	chromium	missing	browser compare_pages	compare the screen with a saved picture in Chromium
+compare pictures	personal	missing	browser compare_pages	compare the screen with a saved picture in Safari
+start an app	simulator	exists	app launch	start an app in the simulator
+start an app	device	exists	physical xctest_activate	start an app on a real iPhone
+start an app	mac	exists	act	start an app on the Mac
+start an app	chromium	none		
+start an app	personal	none		
+quit an app	simulator	exists	app terminate	quit an app in the simulator
+quit an app	device	missing	physical app_control	quit an app on a real iPhone
+quit an app	mac	exists	act	quit an app on the Mac
+quit an app	chromium	exists	browser quit	quit an app in Chromium
+quit an app	personal	exists	browser quit	quit an app in Safari
+install an app	simulator	exists	app install	install an app in the simulator
+install an app	device	missing	physical app_control	install an app on a real iPhone
+install an app	mac	missing	act open_file	install an app on the Mac
+install an app	chromium	none		
+install an app	personal	none		
+uninstall an app	simulator	missing	app uninstall	uninstall an app in the simulator
+uninstall an app	device	missing	physical app_control	uninstall an app on a real iPhone
+uninstall an app	mac	missing	act open_file	uninstall an app on the Mac
+uninstall an app	chromium	none		
+uninstall an app	personal	none		
+list apps	simulator	missing	app list_apps	list the installed apps in the simulator
+list apps	device	missing	physical app_control	list the installed apps on a real iPhone
+list apps	mac	missing	get_app_state list_apps	list the installed apps on the Mac
+list apps	chromium	none		
+list apps	personal	none		
+open an address	simulator	exists	app open_url	open a URL in the simulator
+open an address	device	missing	physical app_control	open a URL on a real iPhone
+open an address	mac	missing	act open_file	open a URL on the Mac
+open an address	chromium	exists	browser open	open a URL in Chromium
+open an address	personal	exists	browser open	open a URL in Safari
+clear data	simulator	missing	app clear_data	clear the data of an app in the simulator
+clear data	device	missing	physical app_control	clear the data of an app on a real iPhone
+clear data	mac	missing	act app_conditions	clear the data of an app on the Mac
+clear data	chromium	exists	browserctl storage clear	clear the local storage in Chromium
+clear data	personal	missing	browser personal_storage	clear the local storage in Safari
+launch arguments	simulator	missing	app launch_arguments	start an app with launch arguments in the simulator
+launch arguments	device	missing	physical app_control	start an app with launch arguments on a real iPhone
+launch arguments	mac	missing	act open_file	start an app with launch arguments on the Mac
+launch arguments	chromium	none		
+launch arguments	personal	none		
+logs	simulator	exists	inspect logs	read the log of an app in the simulator
+logs	device	missing	physical device_logs	read the log of an app on a real iPhone
+logs	mac	missing	get_app_state app_diagnostics	read the log of an app on the Mac
+logs	chromium	exists	browserctl console list	read the log of an app in Chromium
+logs	personal	missing	browser signed_in_console	read the console log in Safari
+crash reports	simulator	missing	inspect crash_reports	read a crash report in the simulator
+crash reports	device	missing	physical device_logs	read a crash report on a real iPhone
+crash reports	mac	missing	get_app_state app_diagnostics	read a crash report on the Mac
+crash reports	chromium	none		
+crash reports	personal	none		
+network log	simulator	exists	app net	see the network requests in the simulator
+network log	device	missing	physical device_network	see the network requests on a real iPhone
+network log	mac	missing	get_app_state app_diagnostics	see the network requests on the Mac
+network log	chromium	exists	browser network	see the network requests in Chromium
+network log	personal	exists	browser network	see the network requests in Safari
+fake answers	simulator	exists	app net	mock an API response in the simulator
+fake answers	device	missing	physical device_network	mock an API response on a real iPhone
+fake answers	mac	missing	act app_conditions	mock an API response on the Mac
+fake answers	chromium	exists	browserctl route add	mock an API response in Chromium
+fake answers	personal	missing	browser personal_interception	mock an API response in Safari
+slow network	simulator	missing	app throttle	make the network slow in the simulator
+slow network	device	missing	physical device_network	make the network slow on a real iPhone
+slow network	mac	missing	act app_conditions	make the network slow on the Mac
+slow network	chromium	missing	browser network_settings	make the network slow in Chromium
+slow network	personal	missing	browser network_settings	make the network slow in Safari
+request body	simulator	missing	app net_bodies	read the body of a network response in the simulator
+request body	device	missing	physical device_network	read the body of a network response on a real iPhone
+request body	mac	missing	get_app_state app_diagnostics	read the body of a network response on the Mac
+request body	chromium	exists	browser response_body	read the body of a network response in Chromium
+request body	personal	exists	browser response_body	read the body of a network response in Safari
+location	simulator	exists	app location	fake the GPS location in the simulator
+location	device	missing	physical device_location	fake the GPS location on a real iPhone
+location	mac	missing	act system_settings	fake the GPS location on the Mac
+location	chromium	missing	browser geolocation	fake the GPS location in Chromium
+location	personal	missing	browser geolocation	fake the GPS location in Safari
+route	simulator	missing	app location_route	simulate a GPS route in the simulator
+route	device	missing	physical device_location	simulate a GPS route on a real iPhone
+route	mac	missing	act app_conditions	simulate a GPS route on the Mac
+route	chromium	missing	browser geolocation	simulate a GPS route in Chromium
+route	personal	missing	browser geolocation	simulate a GPS route in Safari
+push	simulator	exists	app push	send a push notification in the simulator
+push	device	missing	physical device_events	send a push notification on a real iPhone
+push	mac	missing	act app_conditions	send a push notification on the Mac
+push	chromium	missing	browser site_data	send a push notification in Chromium
+push	personal	missing	browser site_data	send a push notification in Safari
+permissions	simulator	exists	app privacy	allow the camera permission in the simulator
+permissions	device	missing	physical device_permissions	allow the camera permission on a real iPhone
+permissions	mac	missing	act system_settings	allow the camera permission on the Mac
+permissions	chromium	missing	browser permissions_media	allow the camera permission in Chromium
+permissions	personal	missing	browser permissions_media	allow the camera permission in Safari
+dark mode	simulator	exists	app ui_appearance	turn on dark mode in the simulator
+dark mode	device	missing	physical device_settings	turn on dark mode on a real iPhone
+dark mode	mac	missing	act system_settings	turn on dark mode on the Mac
+dark mode	chromium	missing	browser permissions_media	turn on dark mode in Chromium
+dark mode	personal	missing	browser permissions_media	turn on dark mode in Safari
+text size	simulator	exists	app ui_content_size	make the text larger in the simulator
+text size	device	missing	physical device_settings	make the text larger on a real iPhone
+text size	mac	missing	act system_settings	make the text larger on the Mac
+text size	chromium	missing	browser page_zoom	zoom a page in Chromium
+text size	personal	missing	browser page_zoom	zoom a page in Safari
+language	simulator	exists	app env	change the language in the simulator
+language	device	missing	physical device_settings	change the language on a real iPhone
+language	mac	missing	act system_settings	change the language on the Mac
+language	chromium	missing	browser language	change the language in Chromium
+language	personal	missing	browser language	change the language in Safari
+time zone	simulator	missing	app date_time	change the time zone in the simulator
+time zone	device	missing	physical device_settings	change the time zone on a real iPhone
+time zone	mac	missing	act system_settings	change the time zone on the Mac
+time zone	chromium	missing	browser timezone	change the time zone in Chromium
+time zone	personal	missing	browser timezone	change the time zone in Safari
+clock	simulator	missing	app date_time	change the date and the clock in the simulator
+clock	device	missing	physical device_settings	change the date and the clock on a real iPhone
+clock	mac	missing	act system_settings	change the date and the clock on the Mac
+clock	chromium	none		
+clock	personal	none		
+clipboard	simulator	missing	input clipboard	read the clipboard in the simulator
+clipboard	device	missing	physical device_files	read the clipboard on a real iPhone
+clipboard	mac	missing	act clipboard	read the clipboard on the Mac
+clipboard	chromium	missing	browser clipboard	read the clipboard in Chromium
+clipboard	personal	missing	browser clipboard	read the clipboard in Safari
+files	simulator	missing	app app_files	copy a file in the simulator
+files	device	missing	physical device_files	copy a file on a real iPhone
+files	mac	missing	act between_apps	copy a file on the Mac
+files	chromium	exists	browserctl upload	attach files to a form in Chromium
+files	personal	missing	browser personal_files	attach files to a form in Safari
+photos	simulator	exists	app photos	add a photo to the library in the simulator
+photos	device	missing	physical device_files	add a photo to the library on a real iPhone
+photos	mac	missing	act between_apps	add a photo to the library on the Mac
+photos	chromium	none		
+photos	personal	none		
+contacts	simulator	missing	app contacts	add a contact in the simulator
+contacts	device	missing	app contacts	add a contact on a real iPhone
+contacts	mac	missing	act contacts	add a contact on the Mac
+contacts	chromium	none		
+contacts	personal	none		
+cookies	simulator	exists	webinspector cookies	read the cookies in the simulator
+cookies	device	exists	webinspector cookies	read the cookies on a real iPhone
+cookies	mac	none		
+cookies	chromium	exists	browser cookies	read the cookies in Chromium
+cookies	personal	exists	browser cookies	read the cookies in Safari
+change cookies	simulator	missing	webinspector change_cookies	delete a cookie in the simulator
+change cookies	device	missing	webinspector change_cookies	delete a cookie on a real iPhone
+change cookies	mac	none		
+change cookies	chromium	exists	browserctl cookie delete	delete a cookie in Chromium
+change cookies	personal	missing	browser personal_cookies	delete a cookie in Safari
+JavaScript	simulator	exists	webinspector eval	run JavaScript in a web page in the simulator
+JavaScript	device	exists	webinspector eval	run JavaScript in a web page on a real iPhone
+JavaScript	mac	none		
+JavaScript	chromium	exists	browserctl eval	run JavaScript in a web page in Chromium
+JavaScript	personal	exists	browser js	run JavaScript in a web page in Safari
+biometrics	simulator	exists	input biometric	pass Face ID in the simulator
+biometrics	device	missing	physical device_events	pass Face ID on a real iPhone
+biometrics	mac	missing	act credentials	pass Face ID on the Mac
+biometrics	chromium	none		
+biometrics	personal	none		
+password	simulator	exists	input type	enter the password in the simulator
+password	device	missing	physical unlock	enter the password on a real iPhone
+password	mac	missing	act credentials	enter the password on the Mac
+password	chromium	exists	browserctl fill	enter the password in Chromium
+password	personal	exists	browser fill	enter the password in Safari
+restart	simulator	exists	device restart	restart the device in the simulator
+restart	device	missing	physical app_control	restart the device on a real iPhone
+restart	mac	missing	act credentials	restart the device on the Mac
+restart	chromium	none		
+restart	personal	none		
+lock the screen	simulator	exists	input button	lock the screen in the simulator
+lock the screen	device	exists	physical button	lock the screen on a real iPhone
+lock the screen	mac	missing	act credentials	lock the screen on the Mac
+lock the screen	chromium	none		
+lock the screen	personal	none		
+CPU profile	simulator	exists	inspect profile	measure the CPU use of an app in the simulator
+CPU profile	device	missing	physical device_logs	measure the CPU use of an app on a real iPhone
+CPU profile	mac	missing	get_app_state app_diagnostics	measure the CPU use of an app on the Mac
+CPU profile	chromium	exists	browserctl trace start	record a performance trace in Chromium
+CPU profile	personal	missing	browser performance_metrics	measure the CPU use of an app in Safari
+memory leaks	simulator	missing	inspect instruments	find memory leaks in the simulator
+memory leaks	device	missing	physical device_logs	find memory leaks on a real iPhone
+memory leaks	mac	missing	get_app_state app_diagnostics	find memory leaks on the Mac
+memory leaks	chromium	missing	browser performance_metrics	measure the speed of a page in Chromium
+memory leaks	personal	missing	browser performance_metrics	measure the speed of a page in Safari
+memory warning	simulator	missing	app memory_warning	send a memory warning in the simulator
+memory warning	device	missing	app memory_warning	send a memory warning on a real iPhone
+memory warning	mac	missing	act app_conditions	send a memory warning on the Mac
+memory warning	chromium	none		
+memory warning	personal	none		
+status bar	simulator	exists	app status_bar	clean up the status bar in the simulator
+status bar	device	missing	physical device_settings	clean up the status bar on a real iPhone
+status bar	mac	missing	act system_ui	clean up the status bar on the Mac
+status bar	chromium	none		
+status bar	personal	none		
+camera picture	simulator	missing	app camera_feed	give the camera a fake picture in the simulator
+camera picture	device	exists	physical sensor_replay	give the camera a fake picture on a real iPhone
+camera picture	mac	missing	act app_conditions	give the camera a fake picture on the Mac
+camera picture	chromium	missing	browser permissions_media	give the camera a fake picture in Chromium
+camera picture	personal	missing	browser permissions_media	give the camera a fake picture in Safari
+sound	simulator	missing	inspect app_audio	record the sound in the simulator
+sound	device	missing	inspect app_audio	record the sound on a real iPhone
+sound	mac	missing	act audio	record the sound on the Mac
+sound	chromium	missing	inspect app_audio	record the sound in Chromium
+sound	personal	missing	inspect app_audio	record the sound in Safari
+sensors	simulator	exists	app sensor_replay	fake the heart rate in the simulator
+sensors	device	exists	physical sensor_replay	fake the heart rate on a real iPhone
+sensors	mac	missing	act app_conditions	fake the heart rate on the Mac
+sensors	chromium	none		
+sensors	personal	none		
+steps from a file	simulator	exists	app scenario	run a file with steps in the simulator
+steps from a file	device	missing	physical device_compare	run a file with steps on a real iPhone
+steps from a file	mac	missing	act macro	run a file with steps on the Mac
+steps from a file	chromium	exists	browserctl replay	run a file with steps in Chromium
+steps from a file	personal	missing	browser personal_replay	replay recorded steps in my signed-in Chrome tab
+record and replay	simulator	missing	gesture record_touches	record my steps and play them again in the simulator
+record and replay	device	missing	gesture record_touches	record my steps and play them again on a real iPhone
+record and replay	mac	missing	act macro	record my steps and play them again on the Mac
+record and replay	chromium	exists	browserctl record start	start recording my actions in Chromium
+record and replay	personal	missing	browser personal_replay	record my steps in my signed-in Chrome tab
+accessibility audit	simulator	exists	inspect audit	check for accessibility problems in the simulator
+accessibility audit	device	missing	physical device_compare	check for accessibility problems on a real iPhone
+accessibility audit	mac	missing	get_app_state compare_pictures	check for accessibility problems on the Mac
+accessibility audit	chromium	missing	browser accessibility_audit	check for accessibility problems in Chromium
+accessibility audit	personal	missing	browser accessibility_audit	check for accessibility problems in Safari
+VoiceOver	simulator	missing	app accessibility_settings	turn on VoiceOver in the simulator
+VoiceOver	device	missing	physical device_settings	turn on VoiceOver on a real iPhone
+VoiceOver	mac	missing	act system_settings	turn on VoiceOver on the Mac
+VoiceOver	chromium	none		
+VoiceOver	personal	none		
+certificate	simulator	missing	app root_certificate	trust a self signed certificate in the simulator
+certificate	device	missing	app root_certificate	trust a self signed certificate on a real iPhone
+certificate	mac	missing	act certificate	trust a self signed certificate on the Mac
+certificate	chromium	missing	browser certificates_cache	trust a self signed certificate in Chromium
+certificate	personal	missing	browser certificates_cache	trust a self signed certificate in Safari
+window size	simulator	none		
+window size	device	none		
+window size	mac	missing	act window_frame	resize the window on the Mac
+window size	chromium	exists	browserctl emulate viewport	change the viewport size in Chromium
+window size	personal	missing	browser window_size	resize the window in Safari
+choose a window	simulator	none		
+choose a window	device	none		
+choose a window	mac	missing	get_app_state choose_window	switch to another window on the Mac
+choose a window	chromium	exists	browser select_tab	switch to another window in Chromium
+choose a window	personal	exists	browser select_tab	switch to another window in Safari
+alerts	simulator	missing	app deny_dialog	answer an alert in the simulator
+alerts	device	missing	physical device_permissions	answer an alert on a real iPhone
+alerts	mac	exists	act	answer an alert on the Mac
+alerts	chromium	exists	browserctl dialog accept	accept a dialog in Chromium
+alerts	personal	missing	browser personal_alerts	accept a dialog in my signed-in Chrome tab
+notification center	simulator	exists	gesture edge_swipe	open Notification Center in the simulator
+notification center	device	exists	physical swipe	open Notification Center on a real iPhone
+notification center	mac	missing	act system_ui	open Notification Center on the Mac
+notification center	chromium	none		
+notification center	personal	none		
+parallel use	simulator	exists	device sessions	see who else is using it in the simulator
+parallel use	device	exists	physical list	see who else is using it on a real iPhone
+parallel use	mac	exists	mac-cu --status	see who else is using it on the Mac
+parallel use	chromium	exists	browserctl status	who holds the write queue in Chromium
+parallel use	personal	exists	browserctl status	who holds the write queue in Safari
+sign in	simulator	missing	app apple_account	sign in to an account in the simulator
+sign in	device	missing	physical unlock	sign in to an account on a real iPhone
+sign in	mac	missing	act credentials	sign in to an account on the Mac
+sign in	chromium	exists	browserctl request-human	ask a person to handle a login in Chromium
+sign in	personal	exists	browser tabs	sign in to an account in Safari
+delete the device	simulator	missing	device delete	delete a simulator in the simulator
+delete the device	device	none		
+delete the device	mac	none		
+delete the device	chromium	none		
+delete the device	personal	none		
+other systems	simulator	missing	device other_systems	control an Android phone in the simulator
+other systems	device	missing	device other_systems	control an Android phone on a real iPhone
+other systems	mac	missing	device other_systems	control an Android phone on the Mac
+other systems	chromium	missing	device other_systems	control an Android phone in Chromium
+other systems	personal	missing	browser firefox	automate Firefox

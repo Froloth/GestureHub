@@ -1,0 +1,16 @@
+{
+ "groups": [
+  ["sim-Q5", "sim-Q3", "held-device-01", "held-mac-09", "held-device-07", "browser-quiz-4"],
+  ["mac-q8", "device-Q8", "sim-Q2", "held-mac-07", "held-browser-03", "held-sim-01"],
+  ["held-browser-01", "held-sim-05", "held-device-02", "sim-Q8", "held-browser-06", "held-mac-10"],
+  ["device-Q2", "held-sim-06", "mac-q4", "held-browser-08", "device-Q6", "held-mac-01"],
+  ["held-browser-09", "mac-q6", "held-sim-04", "held-browser-10", "held-device-04", "device-Q1"],
+  ["sim-Q7", "held-mac-05", "browser-quiz-5", "held-device-03", "held-browser-05", "held-mac-03"],
+  ["held-device-10", "sim-Q4", "held-device-09", "browser-quiz-8", "held-mac-08", "held-sim-07"],
+  ["mac-q1", "held-sim-08", "mac-q5", "device-Q4", "sim-Q1", "browser-quiz-7"],
+  ["held-mac-02", "held-sim-10", "held-device-05", "browser-quiz-1", "held-sim-02", "held-browser-02"],
+  ["held-sim-09", "held-mac-06", "held-device-06", "mac-q7", "held-browser-04", "device-Q7"],
+  ["browser-quiz-2", "held-device-08", "device-Q3", "browser-quiz-3", "sim-Q6", "held-mac-04"],
+  ["mac-q2", "held-browser-07", "held-sim-03", "mac-q3", "browser-quiz-6", "device-Q5"]
+ ]
+}

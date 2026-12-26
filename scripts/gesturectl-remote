@@ -9,28 +9,31 @@ Environment variables:
   GESTUREHUB_TOKEN  Access token or expiring share link token (optional only on a local hub without a token)
   GESTUREHUB_UDID   Default target simulator UDID or device name
   GESTUREHUB_AGENT  Agent/owner identifier for MCP leases
+  GESTUREHUB_LEASE  Default simulator lease for commands that use one
 """
 from __future__ import annotations
 
 import json
 import os
+import signal
 import socket
 import sys
+import uuid
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
 
-USAGE = """Usage: gesturectl-remote [--url URL] [--token TOKEN] [--udid UDID] [--json] <command> [args]
+USAGE = """Usage: gesturectl-remote [--url URL] [--token TOKEN] [--udid UDID] [--lease TOKEN] [--json] <command> [args]
 
 Cross-Platform Commands (Linux / Windows / WSL / Docker / macOS):
   mcp                                              Run stdio JSON-RPC 2.0 MCP bridge to remote GestureHub
   list | devices                                   List simulators with live RAM/CPU/freeze status
   telemetry                                        Fleet RAM, CPU, uptime, process & IOSurface metrics
   benchmark [--samples 5] [--freeze-test]          Run live screenshot, stream & in-process AX benchmark
-  boot | shutdown | restart                        Manage simulator lifecycle
-  freeze | thaw | frozen                           0% CPU instant pause / <10ms wake
+  boot | shutdown | restart                        Requires --udid
+  freeze | thaw | frozen                           Pause a free simulator / wake --udid / list paused
   screenshot <out.png>                             Save zero-copy PNG screenshot locally
   tap <x> <y> [--fingers N]                        Normalized (0..1) single/multi-finger tap
   drag <x1> <y1> <x2> <y2> [--fingers N]           Normalized drag / swipe gesture
@@ -38,11 +41,11 @@ Cross-Platform Commands (Linux / Windows / WSL / Docker / macOS):
   button <home|lock|side|siri|volumeUp|volumeDown> Press hardware button
   rotate <left|right>                              Rotate device orientation
   hinge <0..180>                                   Set foldable (iPhone Duo) hinge angle in degrees
-  type <text...>                                   Type Unicode / Korean / English text
+  type [--] <text...>                              Put global options first. Use -- for literal option words
   biometric <enroll|unenroll|match|nomatch>        Simulate Face ID / Touch ID / Optic ID
   ax [--ocr]                                       Fast in-process accessibility tree (+ optional Vision OCR)
   ax-audit                                         Accessibility HIG audit (44pt targets, labels, bounds)
-  ocr [tap <text>] [--exact]                       Vision Neural Engine pixel OCR & click-by-text
+  ocr [tap <text> [--exact]]                       Vision Neural Engine pixel OCR & click-by-text
   ps [--filter F] [--sort cpu|rss|pid|name]        List processes inside simulator launchd_sim tree
   profile [bundle_or_pid] [--secs 3] [--format speedscope|text|gecko] [--out profile.json]
                                                    CPU sampling profiler (exports speedscope JSON)
@@ -50,10 +53,10 @@ Cross-Platform Commands (Linux / Windows / WSL / Docker / macOS):
   net log [--app B] [--filter F]                   Inspect captured HTTP/HTTPS requests
   net mock-add <url> [--status 503] [--body B] [--latency ms] [--fail timeout|offline|dns|reset|tls|refused]
   net mock-list | net mock-clear                   Manage proxy-free HTTP & failure mocks
-  saved <list | save <name> | restore <name> [target] [--boot] | delete <name>>
+  saved <list | save <name> --udid U [--replace] | restore <name> [target] [--replace] [--boot] | delete <name>>
                                                    Instant APFS Copy-on-Write simulator state snapshots
-  pool <status | up [count] [--model M] | take [--model M] | release [--token T] | down [--delete]>
-                                                   Warm 0%-CPU frozen simulator pool
+  pool <status | up [count] [--model M] | take [--model M] | release --lease T | down [--delete]>
+                                                   Manage a pool of warm simulators
   env [--appearance light|dark] [--language L] [--locale L] [--timezone TZ]
   fidelity [fast|high]                             Query or switch simulator graphics fidelity
   pairs                                            List Apple Watch <-> iPhone pairs
@@ -75,7 +78,7 @@ class RemoteClient:
         self.owner = owner
 
     def _headers(self, content_type: str = "application/json") -> dict[str, str]:
-        hdrs = {"Content-Type": content_type, "X-GestureHub-Owner": self.owner}
+        hdrs = {"Content-Type": content_type, "X-GestureHub-Owner": urllib.parse.quote(self.owner, safe="")}
         if self.token:
             hdrs["X-GestureHub-Token"] = self.token
         return hdrs
@@ -102,8 +105,14 @@ class RemoteClient:
     def request_bytes(self, path: str, query: dict[str, str]) -> bytes:
         qs = urllib.parse.urlencode(query)
         url = f"{self.base_url}{path}?{qs}"
-        req = urllib.request.Request(url, headers=self._headers("application/octet-stream"), method="GET")
+        headers = self._headers("application/octet-stream")
+        if self.lease:
+            headers["X-GestureHub-Lease"] = self.lease
+            if self.inherited:
+                headers["X-GestureHub-Lease-Default"] = "1"
+        req = urllib.request.Request(url, headers=headers, method="GET")
         with urllib.request.urlopen(req, timeout=60.0) as resp:
+            self.last_udid = resp.headers.get("X-GestureHub-UDID")
             return resp.read()
 
 
@@ -129,6 +138,18 @@ def emit_json(obj: Any) -> None:
 
 
 def run_mcp_bridge(client: RemoteClient) -> int:
+    previous = signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    try:
+        return forward_mcp(client)
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+        try:
+            client.request_json("POST", "/api/mcp", {"method": "gesturehub/close"}, timeout=20)
+        except Exception as exc:
+            print(f"Could not close the remote session: {exc}", file=sys.stderr)
+
+
+def forward_mcp(client: RemoteClient) -> int:
     """Line-delimited JSON-RPC 2.0 stdio -> HTTP `/api/mcp` bridge."""
     for raw_line in sys.stdin:
         line = raw_line.strip()
@@ -157,32 +178,67 @@ def run_mcp_bridge(client: RemoteClient) -> int:
     return 0
 
 
-def resolve_udid(client: RemoteClient, explicit: str | None, require_booted: bool = True) -> str:
-    if explicit:
-        devs = client.request_json("GET", "/api/devices").get("devices", [])
-        for d in devs:
-            if d["udid"].lower() == explicit.lower() or d["name"].lower() == explicit.lower():
-                return d["udid"]
-        return explicit
+def resolve_udid(client: RemoteClient, explicit: str | None, *, changing: bool = True) -> str:
+    if not explicit and changing and client.lease:
+        return ""  # The hub chooses the simulator of the lease.
     devs = client.request_json("GET", "/api/devices").get("devices", [])
-    if require_booted:
+    if explicit:
         for d in devs:
-            if d.get("booted"):
+            if d["udid"].lower() == explicit.lower():
                 return d["udid"]
-    elif devs:
-        return devs[0]["udid"]
+        devs = [d for d in devs if d["name"].lower() == explicit.lower()]
+        if changing and len(devs) > 1:
+            raise RuntimeError("Several simulators have this name. Give --udid " + " or ".join(d["udid"] for d in devs))
+        if devs:
+            return max(devs, key=lambda d: bool(d.get("booted")))["udid"]
+    else:
+        for d in devs:
+            if d.get("booted") and not (d.get("in_use") or d.get("protected")):
+                return d["udid"]
+        if not changing:
+            for d in devs:
+                if d.get("booted"):
+                    return d["udid"]
     raise RuntimeError("No target simulator available (pass --udid <UDID>)")
 
 
 def main(raw_argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if raw_argv is None else raw_argv)
+    tail = []
+    index = 0
+    while index < len(argv):
+        word = argv[index]
+        if word in ("--url", "--token", "--owner", "--lease", "--udid"):
+            index += 2
+        elif word == "--json":
+            index += 1
+        else:
+            if word == "type":
+                tail = argv[index + 1:]
+                argv = argv[:index + 1]
+                if tail[:1] == ["--"]:
+                    tail.pop(0)
+                elif any(word.split("=", 1)[0] in ("--udid", "--lease", "--url", "--token", "--owner", "--json") for word in tail):
+                    raise RuntimeError("Put global options before type, or use type -- <text> for literal options")
+            break
+    if "--" in argv:
+        end = argv.index("--")
+        tail, argv = argv[end + 1:], argv[:end]
     if not argv or "-h" in argv or "--help" in argv:
         print(USAGE)
         return 0
 
     base_url = take_opt(argv, "--url") or os.environ.get("GESTUREHUB_URL", "http://127.0.0.1:8080")
+    # A token after "pool release" used to name the lease. Never send it as HTTP authorization.
+    for index in range(len(argv) - 2):
+        if argv[index:index + 3] == ["pool", "release", "--token"] and "--lease" not in argv:
+            argv[index + 2] = "--lease"
+            break
     token = take_opt(argv, "--token") or os.environ.get("GESTUREHUB_TOKEN")
-    udid = take_opt(argv, "--udid") or os.environ.get("GESTUREHUB_UDID")
+    explicit_lease = take_opt(argv, "--lease")
+    lease = explicit_lease or os.environ.get("GESTUREHUB_LEASE")
+    given = take_opt(argv, "--udid")
+    udid = given or os.environ.get("GESTUREHUB_UDID")
     owner = take_opt(argv, "--owner") or os.environ.get("GESTUREHUB_AGENT") or f"remote-{socket.gethostname()}"
     as_json = take_flag(argv, "--json")
 
@@ -190,8 +246,40 @@ def main(raw_argv: list[str] | None = None) -> int:
         print(USAGE)
         return 1
 
-    client = RemoteClient(base_url=base_url, token=token, owner=owner)
+    argv.extend(tail)
     cmd = argv.pop(0)
+    if cmd == "mcp":
+        owner += "-" + uuid.uuid4().hex
+    client = RemoteClient(base_url=base_url, token=token, owner=owner)
+    client.lease = lease
+    client.inherited = not explicit_lease
+    if explicit_lease and cmd in ("mcp", "link", "list", "devices"):
+        raise RuntimeError(f"{cmd} cannot use --lease")
+    default_udid = None if given else udid
+    if lease and not given and cmd != "link":
+        udid = None
+
+    def check_options():
+        if cmd != "type" and not (cmd == "ocr" and argv[:1] == ["tap"]):
+            if any(word.startswith("--") for word in argv):
+                raise RuntimeError(f"Unexpected option for {cmd}")
+
+    if cmd in ("mcp", "list", "devices"):
+        check_options()
+
+    def post(path, body):
+        check_options()
+        op = body.get("cmd", body.get("op"))
+        reads = {"ax", "ax_audit", "ocr", "ps", "net_log", "net_mock_list"}
+        uses = "udid" in body or op in ("freeze", "pool_down") or (op == "saved_restore" and body.get("target"))
+        if explicit_lease and not uses and op != "pool_release":
+            raise RuntimeError(f"{op} cannot use --lease")
+        if uses and lease:
+            default = not explicit_lease and (op in reads or op == "pool_down")
+            body["lease"] = {"default": lease} if default else lease
+            if default and default_udid and op in reads:
+                body["lease"]["udid"] = default_udid
+        return client.request_json("POST", path, body)
 
     if cmd == "mcp":
         return run_mcp_bridge(client)
@@ -203,11 +291,14 @@ def main(raw_argv: list[str] | None = None) -> int:
         else:
             for d in doc.get("devices", []):
                 mark = "❄️" if d.get("frozen") else ("●" if d.get("booted") else "○")
-                print(f"{mark} {d['name']}\t{d['runtime']}\t{d['udid']}\tRAM {d.get('memoryLabel','—')}\tCPU {d.get('cpuLabel','—')}")
+                flags = (" protected" if d.get("protected") else "")
+                if d.get("in_use"):
+                    flags += f" in use by {d.get('holder', '')} {d.get('purpose', '')}"
+                print(f"{mark}{flags} {d['name']}\t{d['runtime']}\t{d['udid']}\tRAM {d.get('memoryLabel','—')}\tCPU {d.get('cpuLabel','—')}")
         return 0
 
     if cmd == "telemetry":
-        doc = client.request_json("POST", "/api/v1/exec", {"cmd": "telemetry"})
+        doc = post("/api/v1/exec", {"cmd": "telemetry"})
         if as_json:
             emit_json(doc)
         else:
@@ -217,7 +308,7 @@ def main(raw_argv: list[str] | None = None) -> int:
         return 0
 
     if cmd == "frozen":
-        doc = client.request_json("POST", "/api/v1/exec", {"cmd": "frozen"})
+        doc = post("/api/v1/exec", {"cmd": "frozen"})
         if as_json:
             emit_json(doc)
         else:
@@ -226,20 +317,29 @@ def main(raw_argv: list[str] | None = None) -> int:
         return 0
 
     if cmd in ("boot", "shutdown", "restart", "freeze", "thaw"):
-        target = resolve_udid(client, udid, require_booted=(cmd == "freeze"))
-        doc = client.request_json("POST", "/api/action", {"udid": target, "op": cmd})
+        if argv or (not udid and not lease and cmd != "freeze"):
+            raise RuntimeError(f"{cmd} requires --udid <UDID>")
+        if udid or lease:
+            doc = post("/api/action", {"op": cmd, "udid": udid or ""})
+        else:
+            doc = post("/api/v1/exec", {"cmd": cmd})
         if as_json:
             emit_json(doc)
         else:
-            print(f"{cmd}: ok ({target})")
+            print(f"{cmd}: ok")
         return 0
 
     if cmd == "screenshot":
         out_file = take_opt(argv, "--out") or (argv[0] if argv else None)
+        check_options()
         if not out_file:
             raise RuntimeError("screenshot requires an output file path")
-        target = resolve_udid(client, udid, require_booted=True)
-        png = client.request_bytes("/api/screenshot", {"udid": target})
+        target = resolve_udid(client, udid, changing=False) if udid or not lease else ""
+        query = {"udid": target} if target else {}
+        if not target and default_udid:
+            query["default_udid"] = default_udid
+        png = client.request_bytes("/api/screenshot", query)
+        target = client.last_udid or target
         out_path = Path(out_file)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_bytes(png)
@@ -254,7 +354,7 @@ def main(raw_argv: list[str] | None = None) -> int:
         if len(argv) < 2:
             raise RuntimeError("tap <x> <y> [--fingers N]")
         target = resolve_udid(client, udid)
-        doc = client.request_json("POST", "/api/action", {"udid": target, "op": "tap", "x": float(argv[0]), "y": float(argv[1]), "fingers": fingers})
+        doc = post("/api/action", {"udid": target, "op": "tap", "x": float(argv[0]), "y": float(argv[1]), "fingers": fingers})
         if as_json:
             emit_json(doc)
         else:
@@ -266,8 +366,7 @@ def main(raw_argv: list[str] | None = None) -> int:
         if len(argv) < 4:
             raise RuntimeError("drag <x1> <y1> <x2> <y2> [--fingers N]")
         target = resolve_udid(client, udid)
-        doc = client.request_json(
-            "POST",
+        doc = post(
             "/api/action",
             {"udid": target, "op": "drag", "x1": float(argv[0]), "y1": float(argv[1]), "x2": float(argv[2]), "y2": float(argv[3]), "fingers": fingers},
         )
@@ -282,7 +381,7 @@ def main(raw_argv: list[str] | None = None) -> int:
         px = float(take_opt(argv, "--x") or "0.5")
         py = float(take_opt(argv, "--y") or "0.5")
         target = resolve_udid(client, udid)
-        doc = client.request_json("POST", "/api/action", {"udid": target, "op": "pinch", "scale": scale, "x": px, "y": py})
+        doc = post("/api/action", {"udid": target, "op": "pinch", "scale": scale, "x": px, "y": py})
         if as_json:
             emit_json(doc)
         else:
@@ -293,7 +392,7 @@ def main(raw_argv: list[str] | None = None) -> int:
         if not argv:
             raise RuntimeError("button <home|lock|side|siri|volumeUp|volumeDown|applePay>")
         target = resolve_udid(client, udid)
-        doc = client.request_json("POST", "/api/action", {"udid": target, "op": "button", "button": argv[0]})
+        doc = post("/api/action", {"udid": target, "op": "button", "button": argv[0]})
         if as_json:
             emit_json(doc)
         else:
@@ -303,7 +402,7 @@ def main(raw_argv: list[str] | None = None) -> int:
     if cmd == "rotate":
         direction = argv[0] if argv else "right"
         target = resolve_udid(client, udid)
-        doc = client.request_json("POST", "/api/action", {"udid": target, "op": "rotate", "direction": direction})
+        doc = post("/api/action", {"udid": target, "op": "rotate", "direction": direction})
         if as_json:
             emit_json(doc)
         else:
@@ -319,7 +418,7 @@ def main(raw_argv: list[str] | None = None) -> int:
             val = float(raw)
             angle = val * 180.0 if 0.0 <= val <= 1.0 and "." in raw else val
         target = resolve_udid(client, udid)
-        doc = client.request_json("POST", "/api/action", {"udid": target, "op": "hinge", "angle": angle})
+        doc = post("/api/action", {"udid": target, "op": "hinge", "angle": angle})
         if as_json:
             emit_json(doc)
         else:
@@ -329,7 +428,7 @@ def main(raw_argv: list[str] | None = None) -> int:
     if cmd == "type":
         text = " ".join(argv)
         target = resolve_udid(client, udid)
-        doc = client.request_json("POST", "/api/action", {"udid": target, "op": "type", "text": text})
+        doc = post("/api/action", {"udid": target, "op": "type", "text": text})
         if as_json:
             emit_json(doc)
         else:
@@ -339,7 +438,7 @@ def main(raw_argv: list[str] | None = None) -> int:
     if cmd == "biometric":
         act = argv[0] if argv else "match"
         target = resolve_udid(client, udid)
-        doc = client.request_json("POST", "/api/action", {"udid": target, "op": "biometric", "action": act})
+        doc = post("/api/action", {"udid": target, "op": "biometric", "action": act})
         if as_json:
             emit_json(doc)
         else:
@@ -349,7 +448,7 @@ def main(raw_argv: list[str] | None = None) -> int:
     if cmd == "benchmark":
         samples = int(take_opt(argv, "--samples") or "5")
         freeze_test = take_flag(argv, "--freeze-test")
-        doc = client.request_json("POST", "/api/v1/exec", {"cmd": "benchmark", "udid": udid or "", "samples": samples, "freezeTest": freeze_test})
+        doc = post("/api/v1/exec", {"cmd": "benchmark", "udid": udid or "", "samples": samples, "freezeTest": freeze_test})
         if as_json:
             emit_json(doc)
         else:
@@ -359,7 +458,7 @@ def main(raw_argv: list[str] | None = None) -> int:
 
     if cmd == "ax":
         with_ocr = take_flag(argv, "--ocr")
-        doc = client.request_json("POST", "/api/v1/exec", {"cmd": "ax", "udid": udid or "", "full": True, "ocr": with_ocr})
+        doc = post("/api/v1/exec", {"cmd": "ax", "udid": udid or "", "full": True, "ocr": with_ocr})
         if as_json:
             emit_json(doc)
         else:
@@ -367,7 +466,7 @@ def main(raw_argv: list[str] | None = None) -> int:
         return 0
 
     if cmd == "ax-audit":
-        doc = client.request_json("POST", "/api/v1/exec", {"cmd": "ax_audit", "udid": udid or ""})
+        doc = post("/api/v1/exec", {"cmd": "ax_audit", "udid": udid or ""})
         if as_json:
             emit_json(doc)
         else:
@@ -380,13 +479,15 @@ def main(raw_argv: list[str] | None = None) -> int:
         exact = take_flag(argv, "--exact")
         if argv and argv[0] == "tap":
             needle = " ".join(argv[1:])
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "ocr_tap", "udid": udid or "", "text": needle, "exact": exact})
+            doc = post("/api/v1/exec", {"cmd": "ocr_tap", "udid": udid or "", "text": needle, "exact": exact})
             if as_json:
                 emit_json(doc)
             else:
                 print(f"OCR tapped '{doc.get('tapped')}' at ({doc.get('x',0):.3f}, {doc.get('y',0):.3f})")
             return 0
-        doc = client.request_json("POST", "/api/v1/exec", {"cmd": "ocr", "udid": udid or ""})
+        if exact:
+            raise RuntimeError("ocr --exact requires tap <text>")
+        doc = post("/api/v1/exec", {"cmd": "ocr", "udid": udid or ""})
         if as_json:
             emit_json(doc)
         else:
@@ -400,7 +501,7 @@ def main(raw_argv: list[str] | None = None) -> int:
     if cmd == "ps":
         flt = take_opt(argv, "--filter")
         srt = take_opt(argv, "--sort") or "cpu"
-        doc = client.request_json("POST", "/api/v1/exec", {"cmd": "ps", "udid": udid or "", "filter": flt or "", "sort": srt})
+        doc = post("/api/v1/exec", {"cmd": "ps", "udid": udid or "", "filter": flt or "", "sort": srt})
         if as_json:
             emit_json(doc)
         else:
@@ -413,7 +514,7 @@ def main(raw_argv: list[str] | None = None) -> int:
         fmt = take_opt(argv, "--format") or "speedscope"
         out_file = take_opt(argv, "--out")
         target_proc = argv[0] if argv else "SpringBoard"
-        doc = client.request_json("POST", "/api/v1/exec", {"cmd": "profile", "udid": udid or "", "target": target_proc, "seconds": secs, "format": fmt})
+        doc = post("/api/v1/exec", {"cmd": "profile", "udid": udid or "", "target": target_proc, "seconds": secs, "format": fmt})
         if out_file:
             Path(out_file).write_text(doc.get("output", ""), encoding="utf-8")
         if as_json:
@@ -430,11 +531,11 @@ def main(raw_argv: list[str] | None = None) -> int:
             relaunch = take_flag(argv, "--relaunch")
             if len(argv) < 2:
                 raise RuntimeError("net capture <bundle_id> <on|off> [--relaunch]")
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "net_capture", "udid": udid or "", "bundleID": argv[0], "enabled": argv[1] == "on", "relaunch": relaunch})
+            doc = post("/api/v1/exec", {"cmd": "net_capture", "udid": udid or "", "bundleID": argv[0], "enabled": argv[1] == "on", "relaunch": relaunch})
         elif sub == "log":
             app = take_opt(argv, "--app") or ""
             flt = take_opt(argv, "--filter") or ""
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "net_log", "udid": udid or "", "bundleID": app, "filter": flt})
+            doc = post("/api/v1/exec", {"cmd": "net_log", "udid": udid or "", "bundleID": app, "filter": flt})
         elif sub == "mock-add":
             status = take_opt(argv, "--status")
             body = take_opt(argv, "--body")
@@ -451,11 +552,11 @@ def main(raw_argv: list[str] | None = None) -> int:
                 payload["latencyMs"] = int(latency)
             if fail:
                 payload["fail"] = fail
-            doc = client.request_json("POST", "/api/v1/exec", payload)
+            doc = post("/api/v1/exec", payload)
         elif sub == "mock-list":
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "net_mock_list", "udid": udid or ""})
+            doc = post("/api/v1/exec", {"cmd": "net_mock_list", "udid": udid or ""})
         elif sub == "mock-clear":
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "net_mock_clear", "udid": udid or ""})
+            doc = post("/api/v1/exec", {"cmd": "net_mock_clear", "udid": udid or ""})
         else:
             raise RuntimeError(f"Unknown net subcommand: {sub}")
         emit_json(doc) if as_json else print(json.dumps(doc, ensure_ascii=False, indent=2))
@@ -464,15 +565,28 @@ def main(raw_argv: list[str] | None = None) -> int:
     if cmd == "saved":
         sub = argv.pop(0) if argv else "list"
         if sub == "list":
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "saved_list"})
-        elif sub == "save":
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "saved_save", "udid": udid or "", "name": argv[0], "replace": True})
-        elif sub == "restore":
-            boot_after = take_flag(argv, "--boot")
-            target_name = argv[1] if len(argv) > 1 else f"{argv[0]}-restored"
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "saved_restore", "name": argv[0], "target": target_name, "boot": boot_after})
+            doc = post("/api/v1/exec", {"cmd": "saved_list"})
+        elif sub in ("save", "restore"):
+            replace = take_flag(argv, "--replace")
+            boot_after = sub == "restore" and take_flag(argv, "--boot")
+            if not argv or len(argv) > (1 if sub == "save" else 2) or any(word.startswith("--") for word in argv):
+                raise RuntimeError(f"Check saved {sub} arguments")
+            choices = {"cmd": "saved_" + sub, "name": argv[0]}
+            if sub == "save":
+                if not udid and not lease:
+                    raise RuntimeError("saved save requires --udid <UDID>")
+                choices["udid"] = udid or ""
+            elif len(argv) == 2 and given:
+                raise RuntimeError("Give the destination once")
+            elif len(argv) == 2 or given:
+                choices["target"] = given or argv[1]
+            if replace:
+                choices["replace"] = True
+            if boot_after:
+                choices["boot"] = True
+            doc = post("/api/v1/exec", choices)
         elif sub == "delete":
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "saved_delete", "name": argv[0]})
+            doc = post("/api/v1/exec", {"cmd": "saved_delete", "name": argv[0]})
         else:
             raise RuntimeError(f"Unknown saved subcommand: {sub}")
         emit_json(doc) if as_json else print(json.dumps(doc, ensure_ascii=False, indent=2))
@@ -480,28 +594,31 @@ def main(raw_argv: list[str] | None = None) -> int:
 
     if cmd == "pool":
         sub = argv.pop(0) if argv else "status"
-        model = take_opt(argv, "--model") or ""
+        if sub in ("down", "prune") and given is not None:
+            raise RuntimeError(f"pool {sub} acts on the whole pool and takes no --udid")
+        model = (take_opt(argv, "--model") or "") if sub in ("take", "up") else ""
         if sub == "status":
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "pool_status"})
+            doc = post("/api/v1/exec", {"cmd": "pool_status"})
         elif sub == "up":
+            check_options()
             cnt = int(argv[0]) if argv else 1
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "pool_up", "count": cnt, "model": model})
+            doc = post("/api/v1/exec", {"cmd": "pool_up", "count": cnt, "model": model})
         elif sub == "take":
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "pool_take", "model": model, "owner": owner})
+            doc = post("/api/v1/exec", {"cmd": "pool_take", "model": model, "owner": owner})
         elif sub == "release":
-            ltok = take_opt(argv, "--token") or ""
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "pool_release", "token": ltok, "udid": udid or ""})
+            if argv or not lease or given:
+                raise RuntimeError("Use pool release --lease <lease token> without --udid")
+            doc = post("/api/v1/exec", {"cmd": "pool_release", "token": lease})
         elif sub == "down":
             delete = take_flag(argv, "--delete")
-            doc = client.request_json("POST", "/api/v1/exec", {"cmd": "pool_down", "delete": delete})
+            doc = post("/api/v1/exec", {"cmd": "pool_down", "delete": delete})
         else:
             raise RuntimeError(f"Unknown pool subcommand: {sub}")
         emit_json(doc) if as_json else print(json.dumps(doc, ensure_ascii=False, indent=2))
         return 0
 
     if cmd == "env":
-        doc = client.request_json(
-            "POST",
+        doc = post(
             "/api/v1/exec",
             {
                 "cmd": "env",
@@ -517,18 +634,19 @@ def main(raw_argv: list[str] | None = None) -> int:
 
     if cmd == "fidelity":
         mode = argv[0] if argv else None
-        doc = client.request_json("POST", "/api/v1/exec", {"cmd": "fidelity", "udid": udid or "", "mode": mode})
+        doc = post("/api/v1/exec", {"cmd": "fidelity", "udid": udid or "", "mode": mode})
         emit_json(doc) if as_json else print(f"Fidelity: {doc.get('mode')}")
         return 0
 
     if cmd == "pairs":
-        doc = client.request_json("POST", "/api/v1/exec", {"cmd": "pairs"})
+        doc = post("/api/v1/exec", {"cmd": "pairs"})
         emit_json(doc) if as_json else print(json.dumps(doc, ensure_ascii=False, indent=2))
         return 0
 
     if cmd == "link":
         ctrl = take_flag(argv, "--control")
         ttl = take_opt(argv, "--ttl") or "30m"
+        check_options()
         doc = client.request_json("POST", "/api/link", {"udid": udid or "", "control": ctrl, "ttl": ttl})
         emit_json(doc) if as_json else print(doc.get("lanURL") or doc.get("localURL"))
         return 0

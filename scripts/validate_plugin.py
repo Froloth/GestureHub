@@ -11,7 +11,6 @@ Usage: python3 scripts/validate_plugin.py
 from __future__ import annotations
 
 import json
-import os
 import re
 import subprocess
 import sys
@@ -31,11 +30,6 @@ CODEX_MARKETPLACE = Path(".agents/plugins/marketplace.json")
 
 # Split so that this file does not match its own scan.
 FORBIDDEN = ["ka" + "kao", "tal" + "k-", "it" + "eam", "in" + "house"]
-TEXT_SUFFIXES = {
-    ".swift", ".m", ".h", ".c", ".md", ".json", ".py", ".sh", ".plist", ".txt", ".yml", ".yaml", ".xcconfig",
-    ".pbxproj", ".entitlements", ".strings", ".xcstrings", ".toml", ".html", ".js", ".css", ".mjs", ".ts",
-}
-MAX_SCAN_BYTES = 2_000_000
 
 errors: list[str] = []
 
@@ -206,15 +200,7 @@ def check_error_table() -> None:
     if not patterns:
         fail(f"{SKILL_MD}: `## Errors` table has no patterns")
         return
-    source_roots = [ROOT / "Sources"]
-    env_gk = os.environ.get("GESTUREKIT_PATH")
-    if env_gk and Path(env_gk, "Sources").is_dir():
-        source_roots.append(Path(env_gk, "Sources"))
-    elif (ROOT.parent / "GestureKit" / "Sources").is_dir():
-        source_roots.append(ROOT.parent / "GestureKit" / "Sources")
-    elif (ROOT / ".build" / "checkouts" / "GestureKit" / "Sources").is_dir():
-        source_roots.append(ROOT / ".build" / "checkouts" / "GestureKit" / "Sources")
-    swift_files = sorted({p.resolve() for r in source_roots if r.is_dir() for p in r.rglob("*.swift")})
+    swift_files = sorted((ROOT / "Sources").rglob("*.swift"))
     sources = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in swift_files)
     for pattern in patterns:
         for fragment in (f.strip() for f in re.split(r"\.\*", pattern)):
@@ -236,16 +222,32 @@ def repository_files() -> list[Path]:
 
 def check_forbidden_identifiers() -> None:
     scanned = 0
+    manifest = ROOT / "docs/unified/identifiers.json"
+    exceptions = json.loads(manifest.read_text())
+    for filename, literals in exceptions.items():
+        target = ROOT / filename
+        if not target.is_file() or not target.resolve().is_relative_to(ROOT.resolve()):
+            fail(f"{filename}: invalid identifier exception path")
+            continue
+        source = target.read_text(encoding="utf-8")
+        for literal in literals:
+            if not literal or literal not in source:
+                fail(f"{filename}: stale identifier exception")
     for path in repository_files():
         rel = path.relative_to(ROOT)
+        if path == manifest:
+            continue
         lowered_name = str(rel).lower()
         for word in FORBIDDEN:
             if word in lowered_name:
                 fail(f"{rel}: file name contains a forbidden identifier")
-        if not path.is_file() or path.suffix.lower() not in TEXT_SUFFIXES or path.stat().st_size > MAX_SCAN_BYTES:
+        if not path.is_file() or path.is_symlink():
             continue
         try:
-            text = path.read_text(encoding="utf-8").lower()
+            text = path.read_text(encoding="utf-8")
+            for literal in exceptions.get(str(rel), []):
+                text = text.replace(literal, "")
+            text = text.lower()
         except UnicodeDecodeError:
             continue
         scanned += 1

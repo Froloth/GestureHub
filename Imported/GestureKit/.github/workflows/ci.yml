@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Test GestureKit (9 modules + gesturectl)
+        run: swift test --no-parallel
+
+      - name: Build SimHelper
+        run: zsh SimHelper/build.sh
+
+      - name: Typecheck PhysicalRunner (iOS Simulator SDK)
+        run: |
+          platform="$(xcrun --sdk iphonesimulator --show-sdk-platform-path)"
+          xcrun --sdk iphonesimulator swiftc -typecheck \
+            -target "$(uname -m)-apple-ios26.0-simulator" \
+            -module-cache-path "$RUNNER_TEMP/runner-modulecache" \
+            -F "$platform/Developer/Library/Frameworks" -I "$platform/Developer/usr/lib" \
+            PhysicalRunner/Runner/Runner.swift

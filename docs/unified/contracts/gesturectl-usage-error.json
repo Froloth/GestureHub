@@ -1,0 +1,11 @@
+{
+  "args": [
+    "--ttl",
+    "invalid",
+    "--no-app",
+    "mcp"
+  ],
+  "exit": 1,
+  "stderr": "오류: --ttl: unknown option for mcp. gesturectl mcp --help\n",
+  "stdout": ""
+}

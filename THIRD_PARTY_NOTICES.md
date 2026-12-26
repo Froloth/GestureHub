@@ -1,7 +1,7 @@
 # 서드파티 고지
 
-GestureHub에는 아래 오픈 소스 아이콘의 SVG 파일 일부가 들어 있고, MIT 라이선스 프로젝트 mac-pilot·mac-computer-use에서 옮긴 설계와 동작이 있습니다(문서 끝).
-아이콘 파일은 `Sources/GestureHub/Resources/Icons/<세트>/`에 있고, 원본을 고치지 않고 그대로 복사했습니다.
+GestureHub에는 아래 오픈 소스 아이콘의 SVG 파일 일부와 mac-pilot·mac-computer-use에서 옮긴 설계와 코드가 들어 있습니다.
+아이콘 파일은 `Sources/SimulatorPanel/Resources/Icons/<세트>/`에 있고, 원본을 고치지 않고 그대로 복사했습니다.
 
 ## Phosphor Icons
 
@@ -87,7 +87,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## mac-pilot
+## mac-pilot (earlier MIT adoption)
 
 - 출처: mac-pilot 플러그인 저장소(`mac-computer-use`·`simulator-pilot` 패키지를 담은 상위 저장소)
 - 라이선스: MIT
@@ -180,3 +180,23 @@ mac-pilot 저장소의 `mac-computer-use` 스킬에 있던 시뮬레이터 뷰 �
 - `Packages/SensorReplay`는 GPL 코드에 의존하지 않는 MIT 패키지로 따로 배포합니다. 시험 앱이 이 SDK를 넣어도 GPL 의무가 생기지 않습니다.
 - `Packages/ViewInspector`도 GPL 코드(GestureKit, 앱)에 의존하지 않는 MIT 패키지입니다. GPL-3.0인 `GestureHub.app`에
   링크하면 합친 앱은 GPL-3.0으로 배포되고, `NOTICE.md`를 함께 넣어야 합니다. 패키지 자체는 MIT 조건으로 따로 쓸 수 있습니다.
+
+## mac-pilot 3.3.0
+
+The complete [mac-pilot](https://github.com/Froloth/mac-pilot) tree at `a7c4c40` is now in `MacPilot/`. Its own code is distributed under GPL-3.0 as of 2026-12-12. Releases through 2.3.0 used the MIT license. The upstream mac-computer-use portions retain their MIT license and copyright shown above. See [MacPilot/NOTICE.md](MacPilot/NOTICE.md).
+
+## FrolothBrowser
+
+The automated Chrome engine, CLI and terminal browser came from [FrolothBrowser](https://github.com/Froloth/FrolothBrowser) through BrowserHub `59fc516`. Copyright (c) 2026 oozoofrog. FrolothBrowser had no license file. The imported code is distributed under GPL-3.0 (owner decision, 2026-12-12).
+
+## TerminalUI
+
+- Source: [Froloth/TerminalUI](https://github.com/Froloth/TerminalUI) (`TerminalUI` and `TerminalDriver`), imported with its Git history at `a9a501c`.
+- Copyright (c) 2026 oozoofrog.
+- TerminalUI had no license file. The imported code is distributed under GPL-3.0 (owner decision, 2026-12-23).
+
+## Swiftail
+
+- Source: [Swiftail](https://github.com/oozoofrog/Swiftail) at `76f1509`. See the [BSD-3-Clause license](Imported/Swiftail/LICENSE) and [third-party notices](Imported/Swiftail/THIRD-PARTY-NOTICES.md).
+
+See also [ViewInspector attribution](Imported/GestureStageKit/NOTICE.md), [mac-pilot notices](MacPilot/NOTICE.md) and [BrowserHub notices](Imported/BrowserHub/THIRD_PARTY_NOTICES.md).

@@ -1,0 +1,76 @@
+# browser
+
+Choose an engine. Read tabs, then page. Use its ref and numbers. With webkit call open before tabs. Use command with chromium for snapshot refs, waits, downloads and emulation.
+
+Generated from the catalog by `scripts/generate-reference.sh`. Do not edit.
+
+- [tabs](browser/tabs.md): List browser windows and tabs with their IDs.
+- [open](browser/open.md): Open a URL in a new tab and wait for readiness.
+- [navigate](browser/navigate.md): Load a URL in the current tab.
+- [select_tab](browser/select_tab.md): Switch to the tab whose ID from tabs you give as tab.
+- [close_tab](browser/close_tab.md): Close the specified tab.
+- [back](browser/back.md): Go to the previous history entry.
+- [forward](browser/forward.md): Go to the next history entry.
+- [reload](browser/reload.md): Reload the selected page.
+- [quit](browser/quit.md): Close an owned browser or session. Unavailable on extension, apple_events. Use close_tab for one tab or quit the app yourself.
+- [click](browser/click.md): Click the center of a numbered page element.
+- [fill](browser/fill.md): Replace text or choose a menu option by element number.
+- [key](browser/key.md): Send one keystroke or shortcut to the focused control.
+- [wait](browser/wait.md): Wait for document.readyState complete and optionally a CSS match.
+- [js](browser/js.md): Evaluate JavaScript in the selected tab.
+- [page](browser/page.md): Read numbered elements and visible page text. For the accessibility tree of a web page use command snapshot of chromium.
+- [screenshot](browser/screenshot.md): Capture a JPEG of the browser view.
+- [network](browser/network.md): List recent network requests, newest matches last. Unavailable on webkit. For Google Chrome use extension on that tab. Else use a separate chromium session. Read network for IDs.
+- [response_body](browser/response_body.md): Read one retained network response by request ID. Unavailable on webkit, apple_events. For Google Chrome use extension on that tab. Else use a separate chromium session. Read network for IDs.
+- [cookies](browser/cookies.md): Inspect cookies of the selected page.
+- [control](browser/1.md): Check who controls a browser session. Unavailable on devtools, extension, apple_events. Use a session in chromium or webkit for handoff.
+- [command: open, snapshot, click, fill, type, press, hover, select, drag, scroll, wait, eval, screenshot, get](browser/command-1.md): Run an automation command under the session's site policy. Unavailable on webkit, devtools, extension, apple_events. Use a separate chromium session. It cannot act on a signed-in browser tab.
+- [command: back, forward, reload, tab list, tab new, tab switch, tab close, dialog status, dialog accept, dialog dismiss, cookie list, cookie delete, cookie clear, storage delete, storage clear, download list, upload, pdf, network list, network clear, network har, console, console clear, console capture, route add, route list, route remove, route clear, emulate viewport, emulate ua, emulate reset, events, request-human, trace start, trace stop, record start, record stop, record status](browser/command-2.md): Run an automation command under the session's site policy. Unavailable on webkit, devtools, extension, apple_events. Use a separate chromium session. It cannot act on a signed-in browser tab.
+- [signed_in_console](browser/1.md): Read console logs of the signed-in browser.
+- [network_settings](browser/1.md): Throttle browser network or add extra request headers.
+- [permissions_media](browser/1.md): Grant browser permissions or emulate CSS media.
+- [certificates_cache](browser/1.md): Ignore certificate errors or clear the browser cache.
+- [touch](browser/1.md): Send a touch or pinch gesture to a web page.
+- [timezone](browser/1.md): Emulate another time zone in a browser page.
+- [geolocation](browser/1.md): Emulate a browser location.
+- [video](browser/1.md): Record video of a browser tab.
+- [cdp_function_keys](browser/1.md): Send function keys to a CDP tab.
+- [await_promise](browser/1.md): Await a Promise in WebKit or Apple Events js.
+- [apple_events_httponly](browser/1.md): Read HttpOnly cookies through Apple Events.
+- [page_globals](browser/1.md): Read page variables through js.
+- [modifier_click](browser/1.md): Hold a modifier key while clicking a browser element.
+- [firefox](browser/1.md): Use Apple Events or an automation engine on Firefox tabs.
+- [safari_script](browser/1.md): Run arbitrary JavaScript in a Safari tab.
+- [personal_profile](browser/1.md): Open a personal Chrome profile in automated Chromium.
+- [browser_data](browser/1.md): Manage bookmarks, saved passwords or browsing history.
+- [proxy](browser/1.md): Set a browser proxy or supply HTTP authentication credentials.
+- [websocket](browser/1.md): Read or send WebSocket frames or stream server-sent events.
+- [raw_protocol](browser/1.md): Run arbitrary CDP commands or subscribe to protocol events.
+- [site_data](browser/1.md): Clear all site data including IndexedDB, caches and service workers.
+- [native_ui](browser/1.md): Operate browser menus or the address bar as page elements.
+- [personal_print](browser/1.md): Save a signed-in tab as PDF.
+- [personal_image](browser/1.md): Take a full page screenshot of a signed-in tab.
+- [personal_files](browser/1.md): Upload a file by command in a signed-in tab.
+- [personal_transfers](browser/1.md): List or wait for downloads from a signed-in tab.
+- [personal_interception](browser/1.md): Block requests or mock an API response in a signed-in tab.
+- [personal_archive](browser/1.md): Export signed-in browser traffic as HAR.
+- [personal_device](browser/1.md): Emulate a viewport or user agent in a signed-in tab.
+- [personal_wait](browser/1.md): Wait until a spinner is gone with numbered browser wait.
+- [personal_alerts](browser/1.md): Accept or dismiss a dialog in a signed-in tab.
+- [personal_performance](browser/1.md): Start a performance trace in a signed-in tab.
+- [personal_replay](browser/1.md): Record automation steps in a signed-in tab.
+- [personal_accessibility](browser/1.md): Get a snapshot with accessibility refs for a signed-in tab.
+- [personal_pointer](browser/1.md): Send a drag, hover, scroll, right click or double click by command.
+- [personal_cookies](browser/1.md): Set, delete or clear cookies by command in a signed-in browser.
+- [personal_storage](browser/1.md): Use a dedicated command for Web Storage outside Chromium.
+- [language](browser/1.md): Override the page locale or Accept-Language.
+- [clipboard](browser/1.md): Read or write the system clipboard with a browser action.
+- [page_zoom](browser/1.md): Set browser zoom or text size.
+- [window_size](browser/1.md): Resize, move, minimize or maximize a browser window.
+- [performance_metrics](browser/1.md): Measure Core Web Vitals or run Lighthouse on a page.
+- [accessibility_audit](browser/1.md): Check web page accessibility against WCAG rules.
+- [compare_pages](browser/1.md): Compare two browser screenshots.
+- [ocr](browser/1.md): Recognize text in an image or canvas on a web page.
+- [resend](browser/1.md): Edit or replay a captured HTTP request.
+- [save_html](browser/1.md): Save the original HTML source of a page as a file.
+- [authenticator](browser/1.md): Provide a virtual WebAuthn authenticator or a two-factor code.

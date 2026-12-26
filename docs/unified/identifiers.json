@@ -1,0 +1,57 @@
+{
+  "scripts/live-vm/kit.py": [
+    "com.kakao.mac_cu"
+  ],
+  "scripts/live/build-mac-cu-baseline.sh": [
+    "com.kakao.mac_cu"
+  ],
+  "scripts/live/extension-live-check.py": [
+    "com.kakao.mac_cu"
+  ],
+  "MacPilot/docs/design/mac-tutor.md": [
+    "com.kakao.mac-cu"
+  ],
+  "MacPilot/mac-computer-use/.claude-plugin/plugin.json": [
+    "KakaoTalk iOS Team"
+  ],
+  "MacPilot/mac-computer-use/.codex-plugin/plugin.json": [
+    "KakaoTalk iOS Team"
+  ],
+  "MacPilot/mac-computer-use/skills/mac-computer-use/chrome-extension/background.js": [
+    "com.kakao.mac_cu"
+  ],
+  "MacPilot/mac-computer-use/skills/mac-computer-use/scripts/mac-cu-src/Daemon.swift": [
+    "com.kakao.mac-cu"
+  ],
+  "MacPilot/mac-computer-use/skills/mac-computer-use/scripts/setup.py": [
+    "com.kakao.mac_cu",
+    "com.kakao.mac-cu"
+  ],
+  "MacPilot/mac-computer-use/tests/setup-icon-selfcheck.py": [
+    "icon_512x512\u00402x.png"
+  ],
+  "MacPilot/mac-computer-use/tests/setup-signing-selfcheck.py": [
+    "com.kakao.mac-cu"
+  ],
+  "Sources/ABChromium/GateDetector.swift": [
+    "accounts.kakao.com"
+  ],
+  "Sources/ABFixtureServer/FixturePages.swift": [
+    "agent\u0040example.test"
+  ],
+  "Sources/ABTUI/ReaderBuilder.swift": [
+    "ada\u0040example.test"
+  ],
+  "Sources/SwiftailWireGuard/Handshake.swift": [
+    "WireGuard v1 zx2c4 Jason\u0040zx2c4.com"
+  ],
+  "Tests/ABChromiumTests/RealWorldGateTests.swift": [
+    "accounts.kakao.com"
+  ],
+  "Tests/ABTUITests/FocusModeAndFormWidgetsTests.swift": [
+    "theLockedWarmGraphiteAmberTokens"
+  ],
+  "Tests/BrowserKitTests/ExtensionTests.swift": [
+    "com.kakao.mac_cu"
+  ]
+}

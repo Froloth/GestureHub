@@ -1,4 +1,5 @@
 import AppKit
+import SimulatorPanel
 import SwiftUI
 import GestureKit
 
@@ -36,9 +37,9 @@ enum LocalizationSnapshot {
                     to: dir.appendingPathComponent("inspector-\(tab.rawValue).png"))
             }
             model.inspectorTab = savedInspectorTab
-            let savedTab = UserDefaults.standard.string(forKey: SettingsTab.storageKey)
-            for tab in [SettingsTab.general, .theme, .advanced] {
-                UserDefaults.standard.set(tab.rawValue, forKey: SettingsTab.storageKey)
+            let savedTab = WorkspaceCoordinator.shared.selectedSettingsTab
+            for tab in SettingsTab.allCases {
+                WorkspaceCoordinator.shared.selectedSettingsTab = tab
                 let host = NSHostingView(rootView: SettingsView()
                     .environmentObject(model)
                     .environmentObject(WorkspaceCoordinator.shared)
@@ -54,7 +55,7 @@ enum LocalizationSnapshot {
                 write(render(host), to: dir.appendingPathComponent("settings-\(tab.rawValue).png"))
                 window.orderOut(nil)
             }
-            UserDefaults.standard.set(savedTab, forKey: SettingsTab.storageKey)
+            WorkspaceCoordinator.shared.selectedSettingsTab = savedTab
             print("L10N 저장: \(dir.path)")
             exit(0)
         }

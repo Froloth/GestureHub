@@ -1,73 +1,78 @@
 ---
 name: gesturehub
-description: Drive Xcode simulators (iPhone, iPad, Apple Watch, Apple TV, Vision Pro, foldable iPhone Duo) and allowed physical iPhone, iPad or Apple Watch through the GestureHub MCP server, menu bar multi-window app, or gesturectl CLI. Use for multi-finger gestures, hardware buttons, crown/hinge/remote controls, AX-tree reading and element taps, app logs, scenarios, WKWebView inspection, sensor replay fixtures, multi-simulator windows, FIFO wait queues, and cross-session agent coordination. 시뮬레이터 실행·조작, 터치·스크린샷·AX 트리·앱 테스트, 멀티 시뮬레이터 창, 사용 대기열과 에이전트 협조에도 사용한다. Not for Mac desktop apps or desktop browsers.
+description: Drive Xcode simulators (iPhone, iPad, Apple Watch, Apple TV, Vision Pro, foldable iPhone Duo), allowed physical iPhone, iPad or Apple Watch, Mac desktop apps and desktop browsers through the GestureHub MCP server or the gesturectl, mac-cu and browserctl commands. Use for touch gestures, hardware buttons, screenshots, AX-tree reading and element taps, app logs, scenarios, WKWebView inspection and sensor replay; for reading and operating Mac apps (get_app_state, act) and guided walkthroughs where the person does each step (tutor); for web pages in the person's Chrome or Safari, WebKit or a separate Chromium (browser, browserctl); and for wait queues and handoffs between agent sessions. 시뮬레이터·실기기 실행과 조작, 터치·스크린샷·AX 트리·앱 테스트, 맥 앱 조작과 화면 확인, 단계별 따라하기, 웹 페이지 열기·읽기·클릭·입력, 사용 대기열과 에이전트 협조에 사용한다.
 metadata:
   version: "2.3.1"
 ---
 
 # GestureHub
 
-MCP server: `gesturectl mcp` (8 tools: `device`, `gesture`, `input`, `inspect`, `app`, `library`, `webinspector`,
-`physical`; each takes `action`). `gesturectl mcp --legacy-tools` serves the old 41 tools for clients that need them.
-`gesturectl mcp` and interactive `gesturectl` commands silently auto-launch `GestureHub.app --menubar` for menu-bar visibility and multi-simulator window management (pass `--no-app` or set `GESTUREHUB_NO_AUTO_LAUNCH=1` to suppress).
-The same features exist as `gesturectl` commands (`gesturectl --help`, `gesturectl sessions`, `gesturectl queue`), plus high-speed runtime CLI commands (`freeze`/`thaw`, `ocr` & `ocr tap`, `ax audit`, `net` capture/mocking, `ps`, `profile`, `saved` APFS snapshots, `app-cache`, `biometric`, `pair`, `serve`) and `scripts/gesturectl-remote` (`.cmd`) for Linux/Windows remote CLI & HTTP `/api/mcp` stdio bridging.
+One MCP server (`gesturectl mcp`) for simulators, real devices, Mac apps and web pages. Each tool takes an `action`.
+`gesturectl` has most of the same actions as commands, and some that no tool has.
 
-**Read ONLY the one reference for your task:**
+## Ask `help` before you say yes or no
 
-| Task | Tool / action | Read |
+These pages explain order and judgment. The facts are in the server and always fit its version:
+
+- `help {"query":"wait until a spinner is gone"}` finds an action by what you want. It also finds what does **not** exist, with
+  the reason and the nearest way.
+- `help {"tool":"gesture","action":"tap"}` gives every parameter, unit, limit, error, an example and the command.
+- `help {}` lists everything.
+
+Never say that a feature is missing, and never send a parameter from memory, before `help` has answered. An invented name is
+an error, and nothing is sent. An older client can have a list with other names; there `help` answers in the names of that
+list. Without a connection, read the same text in [catalog](catalog/): one page for each tool, which links to more pages when the
+tool is long, and [commands](catalog/commands.md) for the shell.
+
+## Read one page for your task
+
+| Task | Tools | Page |
 | --- | --- | --- |
-| Get a simulator, share it, check sessions/queues/host capacity | `device` list, acquire, release, sessions, budget, handoff_* | this file |
-| Tap, swipe, pinch, buttons, text, hinge, crown, Vision Pro, Vision OCR (`ocr tap`), HIG AX audit (`ax audit`) | `gesture`, `input`, `gesturectl ocr`, `gesturectl ax audit` | [gestures-and-ax](references/gestures-and-ax.md) |
-| Read the screen as an AX tree, wait for or press elements | `inspect` describe, wait, ax_action | [gestures-and-ax](references/gestures-and-ax.md) |
-| Launch apps, settings, scenarios, logs, photos, 0%-CPU freeze, proxy-free network mocks, CPU profiler, APFS snapshots, Web Hub | `app`, `inspect` logs, `gesturectl freeze`/`net`/`profile`/`saved`/`serve` | [scenarios-and-logs](references/scenarios-and-logs.md) |
-| Runtimes, device types, new devices | `library` | [scenarios-and-logs](references/scenarios-and-logs.md) |
-| Web view DOM, JS, console, network, cookies | `webinspector` | [webinspector-and-sensors](references/webinspector-and-sensors.md) |
-| Sensor replay fixtures (motion, location…) in a test app | `app` sensor_replay, `physical` sensor_replay | [webinspector-and-sensors](references/webinspector-and-sensors.md) |
-| Physical iPhone / iPad / Apple Watch, XCTest runner | `physical` | [physical-devices](references/physical-devices.md) |
-| A command fails, devices shut down, a simulator boots without a display, `type` is dropped | any | [known-issues](references/known-issues.md) |
+| Touch, type, buttons, hinge, crown, TV remote, Vision Pro; read the screen of a simulator | `gesture`, `input`, `inspect` | [gestures-and-ax](references/gestures-and-ax.md) |
+| Install and start apps, logs, scenarios, network, CPU, settings, saved states, pool, runtimes, web hub, remote | `app`, `inspect`, `device`, `library` | [scenarios-and-logs](references/scenarios-and-logs.md) |
+| A web view or Safari page in a simulator or on a USB device; sensor timelines | `webinspector`, `app` | [webinspector-and-sensors](references/webinspector-and-sensors.md) |
+| A real iPhone, iPad or Apple Watch | `physical` | [physical-devices](references/physical-devices.md) |
+| A Mac app | `get_app_state`, `act` | [mac-apps](references/mac-apps.md) |
+| A web page in a desktop browser: headless, or the person's Chrome or Safari | `browser` | [browser](references/browser.md) |
+| Show the person where to click on the Mac | `tutor` | [tutor](references/tutor.md) |
+| A Mac call was refused or ended half way; a sign-in | `get_app_state`, `act` | [recovery](references/recovery.md) |
+| Permissions, approvals, modes, missing tools | all | [setup](references/setup.md) |
+| A simulator behaves strangely | all | [known-issues](references/known-issues.md) |
 
-## Session loop
+## Simulators: lease, work, release
 
-1. `device` `list` (filters: `name`, `runtime`, `family`). Devices show `in_use_by` and `protected`.
-2. `device` `acquire` with `udid`, or with `name`/`runtime`/`family` to pick a free one (`boot` defaults to true,
-   `create: true` makes a new pool device). Keep the returned `token`.
-3. Pass `token` to `gesture`, `input`, `inspect`, `app`. Coordinates are 0-1 fractions of the screen, origin top-left.
-4. `device` `release` when done. Leases also end with the MCP session.
+1. `device {"action":"list"}` shows who uses what. `device {"action":"acquire","family":"iPhone"}` leases a free one, and
+   `udid` a chosen one. Keep the `token`.
+2. Give the `token` to `gesture`, `input`, `inspect` and `app`. `webinspector` needs none when this connection holds the lease.
+3. `device {"action":"release","token":"T"}` as soon as you are done. The end of the connection releases too.
 
-## Rules
+Another agent has your device: `device {"action":"handoff_request","udid":"U","note":"run tests"}`, or take a free one. Never
+use `--force`; only the person may. When a line with `Handoff:` or `Queue:` is in a result, finish soon and release.
 
-- Read before you look: `inspect` `describe` returns the AX tree, then only changes on repeat calls. Add
-  `describe: true` to an action to get the change it caused. Take `inspect` `screenshot` (1x JPEG) only for what the
-  tree omits, such as images, colors or layout.
-- Prefer `gesture` `tap` with `target` (label, identifier, text…) over guessed coordinates.
-- Protected devices are off limits. If another agent holds the device you need, use `device` `handoff_request`
-  with a `note`; never force-release. Check `device` `sessions` to inspect active agent sessions and FIFO wait queues.
-  When a `Handoff:` or `Queue:` line appears in your results, finish, then `handoff_release` (token, `to`), `release`,
-  or `handoff_decline` with a reason.
-- Check `device` `budget` before booting many simulators; `acquire` refuses when the host is full.
-- Ask the user before deleting apps or data, sending push notifications to real apps, or acting on a physical device.
-- Confirm results with a fresh `describe` or screenshot; do not assume an action worked.
+## Rules for all areas
+
+- Read text before pictures: `inspect describe`, `get_app_state`, `browser page`. Take a picture only for what the text leaves out.
+- A result says what was **sent**, seldom what the app did. Look again before you report success, and before you repeat.
+- Name elements instead of guessing places: `target` on a simulator, `element` on the Mac and in a browser.
+- Ask the person right before you delete, send, pay, change settings, upload, or act on a real device.
+- Never automate a password, a passcode or a sign-in, and never ask for a secret in the chat.
+- A refusal by the person ends that way. Do not look for another one.
 
 ## Errors
 
-Match on the text the server returns (Korean lease messages and English tool messages are both real):
+A wrong call answers `<key>: <reason>`, the nearest name, the valid ones and a `help` call. Nothing was sent: correct the call.
+Some messages are Korean:
 
 | Message contains | Do |
 | --- | --- |
-| `token is required` | Call `device` `acquire` first and pass the returned `token` |
-| `This token belongs to another session` | Tokens are per MCP session. `acquire` your own; never reuse another agent's token |
-| `임대 .*를 찾지 못했습니다` | The lease expired or was released (this replaces an "unknown token" error). `acquire` again |
-| `사용 중입니다` | Another agent or the GestureHub app holds the device. Pick a free one, wait, or `handoff_request` with a `note` |
-| `보호 기기` | The device is protected. Pick another one; do not try to unprotect it |
-| `기기용인데` | The token was issued for another device. Use the `token` that matches the target `udid` |
-| `조건에 맞는 빈 기기가 없습니다` | No free device matches `name`/`runtime`/`family`. Relax the filter, or `acquire` with `create: true` |
-| `부팅 한도를 넘어` | Host boot ceiling reached. `device` `budget`, release idle devices, or reuse a booted one |
-| `AX unavailable` | Retry once; the front app may be launching. Fall back to a screenshot |
-| `action must be one of` | Use an action from the list in the message |
-| `is required` (for example `x is required`) | Add the named argument. `vision_zoom` and `vision_hover` need `x` and `y` |
-| `Device not reachable` | The physical device did not answer in time. Stop physical calls and ask a person to check what the message lists; retry after `physical` `list` shows it connected. If it says `delivery is unconfirmed`, check the screen before repeating input |
-
-Other failures (SpringBoard crash loops, simulators that shut down together, a dropped first `type`): see
-[known-issues](references/known-issues.md).
-
-Capability status per OS and Xcode: `docs/CAPABILITY_LEDGER.md` in the GestureHub repository.
+| `is missing, expected` | Add that parameter. For `token`, call `device acquire` first |
+| `This token belongs to another session` | Tokens belong to one connection. Acquire your own |
+| `임대 .*를 찾지 못했습니다` | The lease is over. Acquire again |
+| `사용 중입니다` | Someone holds the device. Take a free one, wait, or send a handoff request |
+| `보호 기기` | The person protects this device. Take another one |
+| `기기용인데` | The token is for another device |
+| `조건에 맞는 빈 기기가 없습니다` | No free match. Use wider filters, or `create` |
+| `부팅 한도를 넘어` | The Mac is full. See `device budget`, and release what you do not need |
+| `AX unavailable` | The app may still start. Try once more, then use a picture |
+| `Device not reachable` | A real device did not answer. Ask the person to check it |
+| `delivery is unconfirmed` | The input may have arrived. Look at the screen before you repeat it |

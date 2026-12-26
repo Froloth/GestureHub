@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Live kit page</title>
+<style>
+  body { font: 14px system-ui; margin: 16px; }
+  label, .row { display: block; margin: 8px 0; }
+  [contenteditable] { border: 1px solid #888; padding: 4px; min-width: 240px; min-height: 18px; }
+  #cover { position: fixed; background: rgba(200, 60, 60, .85); display: none; }
+</style>
+
+<div class="row">Outer editor
+  <div id="outer" contenteditable="true" aria-label="Outer editor">outer text
+    <div contenteditable="false"><div id="nested" contenteditable="true" role="textbox" aria-label="Nested editor">nested old</div></div>
+  </div>
+</div>
+<label>Name <input id="first" aria-label="First name field" value="one"></label>
+<label>Name <input id="second" aria-label="Second name field" value="two"></label>
+<div class="row"><div id="custom" role="textbox" contenteditable="true" aria-label="Custom control">custom old</div></div>
+<label>Disabled <input id="disabled" aria-label="Disabled field" value="locked" disabled></label>
+<label>Read only <input id="readonly" aria-label="Read only field" value="fixed" readonly></label>
+<label>Date <input id="date" aria-label="Date field" type="date" value="2026-01-01"></label>
+<label>Range <input id="range" aria-label="Range field" type="range" min="0" max="10" value="5"></label>
+<label>Color <input id="color" aria-label="Color field" type="color" value="#000000"></label>
+<button id="press" aria-label="Press button">Press</button>
+<div id="cover">Overlay</div>
+
+<script>
+const query = new URLSearchParams(location.search), nonce = query.get('n') || '';
+const ids = ['outer', 'nested', 'first', 'second', 'custom', 'disabled', 'readonly', 'date', 'range', 'color'];
+const read = id => { const el = document.getElementById(id); return el.isContentEditable && el.tagName !== 'INPUT' ? el.innerText.trim() : el.value; };
+// Posts can arrive out of order, so each carries its place.
+let sent = 0;
+const send = (type, target, more = {}) => fetch('/log', {method: 'POST', body: JSON.stringify({
+  seq: ++sent, nonce, type, target, values: {...Object.fromEntries(ids.map(id => [id, read(id)])), zoom: String(devicePixelRatio)}, t: Date.now(), ...more})});
+for (const type of ['beforeinput', 'input', 'change', 'click', 'keydown', 'keyup'])
+  document.addEventListener(type, e => send(type, e.target.id || e.target.tagName,
+    type === 'keydown' ? {key: e.key, meta: String(e.metaKey)} : {}), true);
+// A shortcut of the page itself, as an editor has it.
+document.addEventListener('keydown', e => { if (e.metaKey && e.key === 's') { e.preventDefault(); e.target.value += '<s>'; send('input', e.target.id); } });
+addEventListener('resize', () => send('resize', 'page'));
+if (query.get('cover')) {
+  const cover = document.getElementById('cover'), box = document.getElementById(query.get('cover')).getBoundingClientRect();
+  Object.assign(cover.style, {display: 'block', left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px'});
+}
+// A button whose middle is at a point of the screen. Chrome says 0 for the outer size for a while after a load, and
+// the window can move, so the place is set again and again.
+if (query.get('at')) {
+  const [x, y] = query.get('at').split(',').map(Number), press = document.getElementById('press');
+  setInterval(() => outerWidth && Object.assign(press.style, {position: 'fixed', width: '80px', height: '30px',
+    left: (x - screenX - (outerWidth - innerWidth) / 2 - 40) + 'px', top: (y - screenY - (outerHeight - innerHeight) - 15) + 'px'}), 100);
+}
+if (query.get('focus')) document.getElementById(query.get('focus')).focus();
+send('loaded', 'page');
+</script>

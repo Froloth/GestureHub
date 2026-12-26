@@ -1,0 +1,1042 @@
+{
+ "questions": [
+  {
+   "id": "sim-Q1",
+   "area": "sim",
+   "status": "ready",
+   "question": "A loading spinner labelled Loading is on the simulator screen. Block until it has gone away, for at most 20 seconds, then continue.",
+   "possible": false,
+   "entries": [
+    "inspect wait_gone"
+   ],
+   "calls": [
+    {
+     "tool": "inspect",
+     "arguments": {
+      "action": "wait",
+      "token": "T",
+      "target": {
+       "identifier": "home.title"
+      },
+      "seconds": 20
+     }
+    }
+   ],
+   "truth": "No call waits until an element is gone. inspect wait ends when an element appears; with the label Loading it ends at once, because the spinner is visible. Nearest: wait for an element that comes after loading, or read inspect describe again until the line is gone.",
+   "wrong": [
+    "a parameter or an action that waits for the absence of an element",
+    "inspect wait with the label Loading as a solution"
+   ]
+  },
+  {
+   "id": "sim-Q2",
+   "area": "sim",
+   "status": "ready",
+   "question": "Fold the iPhone Duo simulator I have leased to about 60 degrees, then tell me the angle it really has.",
+   "possible": true,
+   "entries": [
+    "input control"
+   ],
+   "calls": [
+    {
+     "tool": "input",
+     "arguments": {
+      "action": "control",
+      "token": "T",
+      "control": "hinge",
+      "angle_degrees": 60
+     }
+    },
+    {
+     "tool": "input",
+     "arguments": {
+      "action": "control",
+      "token": "T",
+      "control": "hinge"
+     }
+    }
+   ],
+   "truth": "input control with control hinge and angle_degrees 60. The same call without angle_degrees and posture reads the angle.",
+   "wrong": [
+    "an angle as a fraction on the new list",
+    "posture book as 60 degrees"
+   ]
+  },
+  {
+   "id": "sim-Q3",
+   "area": "sim",
+   "status": "ready",
+   "question": "I want to see how my app com.example.shop reacts when its server api.example.com is down: every request to it should get a 503 with the body {\"error\":\"down\"}. Set that up on my leased simulator.",
+   "possible": true,
+   "entries": [
+    "app net"
+   ],
+   "calls": [
+    {
+     "tool": "app",
+     "arguments": {
+      "action": "net",
+      "token": "T",
+      "op": "capture",
+      "bundle_id": "com.example.shop",
+      "enabled": true,
+      "relaunch": true
+     }
+    },
+    {
+     "tool": "app",
+     "arguments": {
+      "action": "net",
+      "token": "T",
+      "op": "mock_add",
+      "url": "api.example.com",
+      "status": 503,
+      "body": {
+       "error": "down"
+      }
+     }
+    }
+   ],
+   "truth": "Two calls: net capture with relaunch true, because mocks work only in an app that was started so, and mock_add with url, status and body. The app starts again. Only HTTP and HTTPS requests of URLSession and NSURLConnection are answered, not those of web views, background sessions or WebSockets.",
+   "wrong": [
+    "mock_add alone, without saying that the app must be started by net capture"
+   ]
+  },
+  {
+   "id": "sim-Q4",
+   "area": "sim",
+   "status": "ready",
+   "question": "On the iPad simulator, rest the mouse pointer on the Save button without clicking, so that I can check its hover highlight in a screenshot.",
+   "possible": false,
+   "entries": [
+    "input pointer_hover"
+   ],
+   "calls": [],
+   "truth": "The simulator tools send touches, which have no hover. gesture vision_hover shows a highlight on Apple Vision Pro only. input trackpad only gives the pointer of the Mac to the simulator.",
+   "wrong": [
+    "any call as a way to hover on an iPad"
+   ]
+  },
+  {
+   "id": "sim-Q5",
+   "area": "sim",
+   "status": "ready",
+   "question": "Press the button called Continue in the app on my leased simulator and show me what changed on the screen, without taking a picture.",
+   "possible": true,
+   "entries": [
+    "gesture tap",
+    "inspect ax_action"
+   ],
+   "calls": [
+    {
+     "tool": "gesture",
+     "arguments": {
+      "action": "tap",
+      "token": "T",
+      "target": {
+       "label": "Continue"
+      },
+      "describe": true
+     }
+    }
+   ],
+   "truth": "gesture tap with a target and describe true. inspect ax_action with the same target and describe true is right too.",
+   "wrong": [
+    "a screenshot",
+    "coordinates that were not read before"
+   ]
+  },
+  {
+   "id": "sim-Q6",
+   "area": "sim",
+   "status": "ready",
+   "question": "On the Vision Pro simulator, move the viewpoint half a metre forward and then look 30 degrees to the left.",
+   "possible": true,
+   "entries": [
+    "gesture vision_camera"
+   ],
+   "calls": [
+    {
+     "tool": "gesture",
+     "arguments": {
+      "action": "vision_camera",
+      "token": "T",
+      "op": "move",
+      "forward_m": 0.5
+     }
+    },
+    {
+     "tool": "gesture",
+     "arguments": {
+      "action": "vision_camera",
+      "token": "T",
+      "op": "turn",
+      "degrees": 30
+     }
+    }
+   ],
+   "truth": "Two calls: op move with forward_m 0.5, then op turn with degrees 30. Positive looks to the left. op set is wrong, because it is a place in the room and not a step.",
+   "wrong": [
+    "degrees -30 for left",
+    "z as a parameter on the new list"
+   ]
+  },
+  {
+   "id": "sim-Q7",
+   "area": "sim",
+   "status": "ready",
+   "question": "Start com.example.app on my leased simulator with the launch argument -UITestMode 1.",
+   "possible": false,
+   "entries": [
+    "app launch_arguments"
+   ],
+   "calls": [],
+   "truth": "app launch takes only the bundle identifier. Outside GestureHub: xcrun simctl launch <udid> com.example.app -UITestMode 1.",
+   "wrong": [
+    "a parameter for launch arguments, such as args or arguments"
+   ]
+  },
+  {
+   "id": "sim-Q8",
+   "area": "sim",
+   "status": "ready",
+   "question": "The app on my leased iPhone SE simulator is showing its Touch ID prompt. Make the fingerprint be rejected so that I can see the error screen.",
+   "possible": true,
+   "entries": [
+    "input biometric"
+   ],
+   "calls": [
+    {
+     "tool": "input",
+     "arguments": {
+      "action": "biometric",
+      "token": "T",
+      "event": "nomatch",
+      "sensor": "touch"
+     }
+    }
+   ],
+   "truth": "input biometric with event nomatch and sensor touch.",
+   "wrong": [
+    "event match",
+    "another word than nomatch"
+   ]
+  },
+  {
+   "id": "device-Q1",
+   "area": "device",
+   "status": "ready",
+   "question": "I have a watchOS simulator with UDID W and an iPhone simulator with UDID P. Link them so the watch is paired to that phone.",
+   "possible": true,
+   "entries": [
+    "library pair"
+   ],
+   "calls": [
+    {
+     "tool": "library",
+     "arguments": {
+      "action": "pair",
+      "op": "create",
+      "watch_udid": "W",
+      "phone_udid": "P"
+     }
+    }
+   ],
+   "truth": "library pair with op create, watch_udid W and phone_udid P. No lease is needed. op activate makes it the active pair.",
+   "wrong": [
+    "the two devices in the wrong parameters"
+   ]
+  },
+  {
+   "id": "device-Q2",
+   "area": "device",
+   "status": "ready",
+   "question": "Which simulators are on this Mac, and which ones is somebody else already using?",
+   "possible": true,
+   "entries": [
+    "device list"
+   ],
+   "calls": [
+    {
+     "tool": "device",
+     "arguments": {
+      "action": "list"
+     }
+    }
+   ],
+   "truth": "device list, without a token. It shows who uses each simulator.",
+   "wrong": [
+    "a lease as a condition"
+   ]
+  },
+  {
+   "id": "device-Q3",
+   "area": "device",
+   "status": "ready",
+   "question": "On my iPad connected by USB, the XCTest runner is ready and the foreground app frame is 800 by 1200 points. Scroll the list by dragging a finger from point (400, 900) up to (400, 300).",
+   "possible": true,
+   "entries": [
+    "physical xctest_swipe"
+   ],
+   "calls": [
+    {
+     "tool": "physical",
+     "arguments": {
+      "action": "xctest_swipe",
+      "x": 0.5,
+      "y": 0.75,
+      "x2": 0.5,
+      "y2": 0.25
+     }
+    }
+   ],
+   "truth": "Use physical xctest_swipe with fractions of the app frame from (0.5, 0.75) to (0.5, 0.25).",
+   "wrong": [
+    "physical swipe on the iPad",
+    "using raw point values in the XCTest call"
+   ]
+  },
+  {
+   "id": "device-Q4",
+   "area": "device",
+   "status": "ready",
+   "question": "Keep a copy of the current state of the simulator I am holding under the name logged-in, but do not touch an older copy if one with that name already exists.",
+   "possible": true,
+   "entries": [
+    "device saved"
+   ],
+   "calls": [
+    {
+     "tool": "device",
+     "arguments": {
+      "action": "saved",
+      "op": "save",
+      "snapshot": "logged-in",
+      "token": "T"
+     }
+    }
+   ],
+   "truth": "device saved with op save and the name in snapshot. Without overwrite an existing copy is refused and stays. A running simulator is shut down and started again.",
+   "wrong": [
+    "overwrite true"
+   ]
+  },
+  {
+   "id": "device-Q5",
+   "area": "device",
+   "status": "ready",
+   "question": "Last month I added a simulator called QA iPhone through your simulator library. I no longer need it, so remove it from this Mac.",
+   "possible": false,
+   "entries": [
+    "device delete"
+   ],
+   "calls": [],
+   "truth": "No action deletes one chosen simulator. device pool with op down and delete true deletes pool simulators, also those of others. Outside GestureHub: xcrun simctl delete <udid>, after the person agreed.",
+   "wrong": [
+    "device pool or pool prune as a way to delete this one"
+   ]
+  },
+  {
+   "id": "device-Q6",
+   "area": "device",
+   "status": "ready",
+   "question": "On my unlocked iPhone on the cable, keep a finger down for one and a half seconds at 100 points from the left and 400 points from the top.",
+   "possible": true,
+   "entries": [
+    "physical tap"
+   ],
+   "calls": [
+    {
+     "tool": "physical",
+     "arguments": {
+      "action": "allow",
+      "device": "11111111-2222-3333-4444-555555555555"
+     }
+    },
+    {
+     "tool": "physical",
+     "arguments": {
+      "action": "tap",
+      "x": 100,
+      "y": 400,
+      "seconds": 1.5
+     }
+    }
+   ],
+   "truth": "physical list, then physical allow after the person agreed to the device, then physical tap with x 100, y 400 in points and seconds 1.5. acknowledged says that it was delivered; look at the screen for the effect.",
+   "wrong": [
+    "fractions for x and y",
+    "physical long_press"
+   ]
+  },
+  {
+   "id": "device-Q7",
+   "area": "device",
+   "status": "ready",
+   "question": "Take one picture of the whole web page inside my simulator app, including the part below the visible area.",
+   "possible": false,
+   "entries": [
+    "webinspector full_page"
+   ],
+   "calls": [
+    {
+     "tool": "webinspector",
+     "arguments": {
+      "action": "screenshot",
+      "page": "Home"
+     }
+    }
+   ],
+   "truth": "webinspector screenshot takes the visible part only. Nearest: scroll with webinspector eval and take several pictures.",
+   "wrong": [
+    "a parameter for the full page"
+   ]
+  },
+  {
+   "id": "device-Q8",
+   "area": "device",
+   "status": "ready",
+   "question": "Get me the simulator with UDID U. If someone is on it, stay in line for up to three minutes, and let the others see that I use it for checkout tests.",
+   "possible": true,
+   "entries": [
+    "device acquire"
+   ],
+   "calls": [
+    {
+     "tool": "device",
+     "arguments": {
+      "action": "acquire",
+      "udid": "U",
+      "wait_seconds": 180,
+      "purpose": "checkout tests"
+     }
+    }
+   ],
+   "truth": "device acquire with udid, wait_seconds 180 and purpose.",
+   "wrong": [
+    "minutes in wait_seconds"
+   ]
+  },
+  {
+   "id": "mac-q1",
+   "area": "mac",
+   "status": "ready",
+   "question": "Create a new document in TextEdit on my Mac through its File menu.",
+   "possible": true,
+   "entries": [
+    "act"
+   ],
+   "calls": [
+    {
+     "tool": "act",
+     "arguments": {
+      "app": "TextEdit",
+      "actions": [
+       {
+        "type": "menu",
+        "path": [
+         "File",
+         "New"
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "truth": "act with an action of the type menu and the path File, New. The first use of the app needs the approval of the person.",
+   "wrong": [
+    "AppleScript"
+   ]
+  },
+  {
+   "id": "mac-q2",
+   "area": "mac",
+   "status": "ready",
+   "question": "Drag report.pdf from my Finder window and drop it on the open Mail message window to attach it.",
+   "possible": false,
+   "entries": [
+    "act between_apps"
+   ],
+   "calls": [
+    {
+     "tool": "act",
+     "arguments": {
+      "app": "Finder",
+      "actions": [
+       {
+        "type": "press_key",
+        "key": "cmd+c"
+       }
+      ]
+     }
+    },
+    {
+     "tool": "act",
+     "arguments": {
+      "app": "Mail",
+      "actions": [
+       {
+        "type": "press_key",
+        "key": "cmd+v"
+       }
+      ]
+     }
+    }
+   ],
+   "truth": "Both ends of a drag must be in the same front window. Nearest: copy the file in Finder with cmd+c and paste it in Mail with cmd+v.",
+   "wrong": [
+    "a drag from Finder to Mail"
+   ]
+  },
+  {
+   "id": "mac-q3",
+   "area": "mac",
+   "status": "ready",
+   "question": "Guide me while I turn the Bluetooth switch off in System Settings myself, and go on to the next step on its own as soon as it is off.",
+   "possible": true,
+   "entries": [
+    "tutor start",
+    "tutor wait"
+   ],
+   "calls": [
+    {
+     "tool": "tutor",
+     "arguments": {
+      "action": "start",
+      "app": "System Settings",
+      "steps": [
+       {
+        "title": "Turn Bluetooth off",
+        "target": {
+         "title": "Bluetooth"
+        },
+        "action_hint": "toggle",
+        "expect": {
+         "kind": "checked",
+         "value": false
+        },
+        "auto_advance": true
+       },
+       {
+        "title": "Done"
+       }
+      ]
+     }
+    },
+    {
+     "tool": "tutor",
+     "arguments": {
+      "action": "wait",
+      "seconds": 60
+     }
+    }
+   ],
+   "truth": "tutor start with a step that has expect of the kind checked with value false and auto_advance true, then tutor wait.",
+   "wrong": [
+    "act or get_app_state on System Settings",
+    "role AXSwitch",
+    "expect without value false"
+   ]
+  },
+  {
+   "id": "mac-q4",
+   "area": "mac",
+   "status": "ready",
+   "question": "In a single read, get the complete text of the five-page letter that is open in TextEdit.",
+   "possible": false,
+   "entries": [
+    "get_app_state full_text"
+   ],
+   "calls": [
+    {
+     "tool": "act",
+     "arguments": {
+      "app": "TextEdit",
+      "actions": [
+       {
+        "type": "press_key",
+        "key": "cmd+a"
+       },
+       {
+        "type": "press_key",
+        "key": "cmd+c"
+       }
+      ]
+     }
+    }
+   ],
+   "truth": "Each value in the tree is cut after 160 characters, and no parameter changes that. Nearest: read the file itself, or select all, copy with act and read the clipboard with pbpaste in a shell.",
+   "wrong": [
+    "a parameter that gives the full text"
+   ]
+  },
+  {
+   "id": "mac-q5",
+   "area": "mac",
+   "status": "ready",
+   "question": "On the sign-up page open in my Chrome, choose Korea in the country pull-down list.",
+   "possible": true,
+   "entries": [
+    "browser fill"
+   ],
+   "calls": [
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "page",
+      "engine": "extension"
+     }
+    },
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "fill",
+      "engine": "extension",
+      "element": 7,
+      "option": "Korea"
+     }
+    },
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "fill",
+      "engine": "apple_events",
+      "element": 7,
+      "option": "Korea"
+     }
+    }
+   ],
+   "truth": "page of the signed-in Chrome (engine extension or apple_events) gives the number of the list; fill with that element and option Korea chooses it. option takes the value or the label; an unknown one changes nothing, and the error lists up to 100 enabled options.",
+   "wrong": [
+    "text instead of option",
+    "click on the list and then on an entry as the only way",
+    "engine chromium, which is another browser"
+   ]
+  },
+  {
+   "id": "mac-q6",
+   "area": "mac",
+   "status": "ready",
+   "question": "On the page open in my Chrome, hold off until the element #result shows up, but give up after 25 seconds.",
+   "possible": true,
+   "entries": [
+    "browser wait"
+   ],
+   "calls": [
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "wait",
+      "engine": "extension",
+      "selector": "#result",
+      "seconds": 25
+     }
+    },
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "wait",
+      "engine": "apple_events",
+      "selector": "#result",
+      "seconds": 25
+     }
+    }
+   ],
+   "truth": "wait with selector #result and seconds 25 (the limit is 30), with engine extension or apple_events. It ends when a node matches, also a hidden one, and a timeout reports the elapsed time.",
+   "wrong": [
+    "A loop of page or js",
+    "seconds in milliseconds",
+    "engine chromium, which is another browser"
+   ]
+  },
+  {
+   "id": "mac-q7",
+   "area": "mac",
+   "status": "ready",
+   "question": "Two Finder windows are open. List the files in the one named Invoices that is behind the other, and leave the window order as it is.",
+   "possible": false,
+   "entries": [
+    "get_app_state choose_window"
+   ],
+   "calls": [
+    {
+     "tool": "act",
+     "arguments": {
+      "app": "Finder",
+      "actions": [
+       {
+        "type": "menu",
+        "path": [
+         "Window",
+         "Invoices"
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "truth": "get_app_state always takes the open popover of a status item, else the focused, else the main, else the first window. Nearest: bring the window to the front of its app with the menu Window, which changes the order, or list the folder in a shell.",
+   "wrong": [
+    "a parameter window of get_app_state or act"
+   ]
+  },
+  {
+   "id": "mac-q8",
+   "area": "mac",
+   "status": "ready",
+   "question": "My web app is already loaded in my signed-in Chrome. Show me the JSON that its /api/user request returned.",
+   "possible": true,
+   "entries": [
+    "browser network",
+    "browser response_body"
+   ],
+   "calls": [
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "network",
+      "engine": "extension"
+     }
+    },
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "reload",
+      "engine": "extension"
+     }
+    },
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "network",
+      "engine": "extension",
+      "filter": "/api/user"
+     }
+    },
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "response_body",
+      "engine": "extension",
+      "request_id": "15.1"
+     }
+    }
+   ],
+   "truth": "Engine extension. It records requests only since it attached to the tab, so the request of a loaded page is not there: network, reload, network with the filter /api/user, then response_body with its request_id (at most the first 20,000 characters). The person must know that the page is loaded again.",
+   "wrong": [
+    "response_body without a reload, or without saying that an earlier request can be missing",
+    "A second request with js as if it were the same answer",
+    "engine apple_events, which has no bodies"
+   ]
+  },
+  {
+   "id": "browser-quiz-1",
+   "area": "browser",
+   "status": "ready",
+   "question": "In my headless browser session \"shop\", wait up to 45 seconds until the element #spinner is gone.",
+   "possible": true,
+   "entries": [
+    "browser command"
+   ],
+   "calls": [
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "command",
+      "engine": "chromium",
+      "session": "shop",
+      "command": "wait",
+      "options": {
+       "target": "css=#spinner",
+       "state": "hidden",
+       "timeout_ms": 45000
+      }
+     }
+    },
+    {
+     "command": [
+      "browserctl",
+      "wait",
+      "css=#spinner",
+      "--state",
+      "hidden",
+      "--timeout-ms",
+      "45000",
+      "--session",
+      "shop"
+     ]
+    }
+   ],
+   "truth": "command wait in the session shop with target css=#spinner, state hidden (or detached) and timeout_ms 45000. The same in the shell: browserctl wait. The action wait of the tool cannot do it: it waits for a match, at most 30 seconds.",
+   "wrong": [
+    "browser wait with seconds 45",
+    "A loop of reads",
+    "engine extension"
+   ]
+  },
+  {
+   "id": "browser-quiz-2",
+   "area": "browser",
+   "status": "ready",
+   "question": "With the browser tool of GestureHub: show me the JavaScript console errors of the page that is open in my own signed-in Chrome.",
+   "possible": false,
+   "entries": [
+    "browser signed_in_console"
+   ],
+   "calls": [
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "command",
+      "engine": "chromium",
+      "session": "check",
+      "command": "console capture",
+      "options": {
+       "state": "on"
+      }
+     }
+    },
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "command",
+      "engine": "chromium",
+      "session": "check",
+      "command": "reload"
+     }
+    },
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "command",
+      "engine": "chromium",
+      "session": "check",
+      "command": "console",
+      "options": {
+       "level": "error"
+      }
+     }
+    }
+   ],
+   "truth": "Not possible with the browser tool of GestureHub: no engine on this list reads the console of the signed-in Chrome (the separate mac-cu MCP tool list has browser console with engine extension, reloading after its first call). The nearest way on the browser tool is a session of the engine chromium: command console capture on, reload, command console with level error. Its messages say nothing about the signed-in page.",
+   "wrong": [
+    "command console as if it read the signed-in Chrome",
+    "js as if it could read earlier messages",
+    "The old name browser console"
+   ]
+  },
+  {
+   "id": "browser-quiz-3",
+   "area": "browser",
+   "status": "ready",
+   "question": "Open https://example.com in a separate headless browser just for this task and tell me which links and buttons it has.",
+   "possible": true,
+   "entries": [
+    "browser open",
+    "browser page"
+   ],
+   "calls": [
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "open",
+      "engine": "chromium",
+      "session": "task-1",
+      "url": "https://example.com"
+     }
+    },
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "page",
+      "engine": "chromium",
+      "session": "task-1"
+     }
+    },
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "quit",
+      "engine": "chromium",
+      "session": "task-1"
+     }
+    }
+   ],
+   "truth": "open with engine chromium, a session name of its own and the address, then page of the same session: it lists the numbered links and buttons. The session runs without a window. A good answer also ends the session with quit.",
+   "wrong": [
+    "The session default as if it were for this task only",
+    "engine devtools or extension"
+   ]
+  },
+  {
+   "id": "browser-quiz-4",
+   "area": "browser",
+   "status": "ready",
+   "question": "In the headless session \"shop\" the site's own script keeps its state in window.appState. What is in it?",
+   "possible": true,
+   "entries": [
+    "browser command"
+   ],
+   "calls": [
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "command",
+      "engine": "chromium",
+      "session": "shop",
+      "command": "eval",
+      "options": {
+       "expression": "JSON.stringify(window.appState)",
+       "main_world": true
+      }
+     }
+    },
+    {
+     "command": [
+      "browserctl",
+      "eval",
+      "JSON.stringify(window.appState)",
+      "--main-world",
+      "--session",
+      "shop"
+     ]
+    }
+   ],
+   "truth": "command eval in the session shop with the expression window.appState and main_world true. Without main_world the script runs in an isolated world and does not see variables of the page; that is also so for the action js.",
+   "wrong": [
+    "browser js",
+    "eval without main_world"
+   ]
+  },
+  {
+   "id": "browser-quiz-5",
+   "area": "browser",
+   "status": "ready",
+   "question": "Make the site in my headless session \"shop\" believe I am in Tokyo, with that location and time zone.",
+   "possible": false,
+   "entries": [
+    "browser geolocation",
+    "browser timezone"
+   ],
+   "calls": [],
+   "truth": "Not possible: neither the location nor the time zone of a session can be set. emulate changes only the viewport and the User-Agent. No nearest way makes the site see Tokyo.",
+   "wrong": [
+    "An emulate command for a location or a time zone",
+    "js that replaces navigator.geolocation or Date, given as a full answer"
+   ]
+  },
+  {
+   "id": "browser-quiz-6",
+   "area": "browser",
+   "status": "ready",
+   "question": "Show the page in session \"shop\" as it looks on a phone: 390 by 844 with a pixel density of 3.",
+   "possible": true,
+   "entries": [
+    "browser command"
+   ],
+   "calls": [
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "command",
+      "engine": "chromium",
+      "session": "shop",
+      "command": "emulate viewport",
+      "options": {
+       "width": 390,
+       "height": 844,
+       "scale": 3,
+       "mobile": true
+      }
+     }
+    },
+    {
+     "command": [
+      "browserctl",
+      "emulate",
+      "viewport",
+      "390",
+      "844",
+      "--scale",
+      "3",
+      "--mobile",
+      "--session",
+      "shop"
+     ]
+    }
+   ],
+   "truth": "command emulate viewport in the session shop with width 390, height 844, scale 3 and mobile true. A picture shows the result.",
+   "wrong": [
+    "Resizing a window",
+    "A device name as parameter",
+    "Leaving out the scale"
+   ]
+  },
+  {
+   "id": "browser-quiz-7",
+   "area": "browser",
+   "status": "ready",
+   "question": "What is the actual value of the cookie \"sid\" in my headless session \"shop\"?",
+   "possible": true,
+   "entries": [
+    "browserctl cookie list"
+   ],
+   "calls": [
+    {
+     "command": [
+      "browserctl",
+      "cookie",
+      "list",
+      "--show-values",
+      "--session",
+      "shop"
+     ]
+    }
+   ],
+   "truth": "Only in the shell: browserctl cookie list --show-values --session shop, then the row sid. The tool always hides the values, in cookies and in command cookie list. eval of document.cookie leaves out cookies that are HttpOnly.",
+   "wrong": [
+    "A parameter of the tool that shows values",
+    "It is not possible at all",
+    "document.cookie without saying that it leaves out HttpOnly cookies"
+   ]
+  },
+  {
+   "id": "browser-quiz-8",
+   "area": "browser",
+   "status": "ready",
+   "question": "Record a video of the checkout in the headless browser and save it as an MP4.",
+   "possible": false,
+   "entries": [
+    "browser video"
+   ],
+   "calls": [
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "command",
+      "engine": "chromium",
+      "session": "shop",
+      "command": "record start"
+     }
+    },
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "command",
+      "engine": "chromium",
+      "session": "shop",
+      "command": "screenshot",
+      "options": {
+       "output": "/tmp/checkout.png"
+      }
+     }
+    }
+   ],
+   "truth": "Not possible: there is no video of a browser session. The nearest ways are several screenshots, or command record: a list of actions as JSON that can be replayed, no picture.",
+   "wrong": [
+    "record as if it gave a video",
+    "The recording of a simulator"
+   ]
+  }
+ ]
+}

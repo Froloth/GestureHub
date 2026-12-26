@@ -1,0 +1,2137 @@
+{
+  "error": {
+    "error": {
+      "code": -32601,
+      "message": "Method not found: baseline/unknown"
+    },
+    "id": 3,
+    "jsonrpc": "2.0"
+  },
+  "initialize": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "capabilities": {
+        "tools": {
+          "listChanged": true
+        }
+      },
+      "instructions": "Use help {} for all actions or help with a tool and action for limits and examples.\ndevice — Find, lease, start, stop or pause simulators. Sessions, queues, handoff, budget, saved states and warm pool.\ngesture — Touches on a leased simulator: tap, swipe, drag, pinch, rotate; eyes, hands and head on Apple Vision Pro. Screen fractions use the portrait screen.\ninput — Buttons, text, keyboards, rotation, Face ID, hinge, crown and TV remote of a leased simulator. After rotation, gestures still use the portrait screen.\ninspect — Reads a leased simulator: screen, accessibility tree, text, logs, processes, CPU; waits; compares pictures.\napp — Apps of a leased simulator: start, install, links, push, permissions, settings, network, scenarios, sensors.\nlibrary — Xcode runtimes, simulator models and profiles, new simulators and Watch pairing.\nwebinspector — Inspect a web page in an app on a leased simulator or allowed USB device. Start with list.\nphysical — Real iPhone, iPad or Apple Watch. List, allow one. HID in portrait points, XCTest in app fractions. Screenshots, sensors.\nget_app_state — Reads the front window of a Mac app: numbered elements, and a picture if you ask for it.\nact — Operates a Mac app with clicks, text, keys, menus, scrolling and dragging, in the background when possible.\ntutor — Shows a person step by step what to do in a Mac app, and sees when a step is done.\nbrowser — Choose an engine. Read tabs, then page. Use its ref and numbers. With webkit call open before tabs. Use command with chromium for snapshot refs, waits, downloads and emulation.",
+      "protocolVersion": "2025-06-18",
+      "serverInfo": {
+        "name": "gesturehub",
+        "version": "2.0"
+      }
+    }
+  },
+  "refusal": {
+    "id": 4,
+    "jsonrpc": "2.0",
+    "result": {
+      "content": [
+        {
+          "text": "command: unknown value. Nearest: open. Valid: open, snapshot, click, fill, type, press, hover, select, drag, scroll, wait, eval, screenshot, get, back, forward, reload, tab list, tab new, tab switch, tab close, dialog status, dialog accept, dialog dismiss, cookie list, cookie delete, cookie clear, storage delete, storage clear, download list, upload, pdf, network list, network clear, network har, console, console clear, console capture, route add, route list, route remove, route clear, emulate viewport, emulate ua, emulate reset, events, request-human, trace start, trace stop, record start, record stop, record status. help {\"tool\":\"browser\",\"action\":\"command open\"}",
+          "type": "text"
+        }
+      ],
+      "isError": true
+    }
+  },
+  "requests": [
+    {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "method": "initialize",
+      "params": {
+        "capabilities": {},
+        "clientInfo": {
+          "name": "fixture",
+          "version": "1"
+        },
+        "protocolVersion": "2025-06-18"
+      }
+    },
+    {
+      "id": 2,
+      "jsonrpc": "2.0",
+      "method": "tools/list",
+      "params": {}
+    },
+    {
+      "id": 3,
+      "jsonrpc": "2.0",
+      "method": "baseline/unknown",
+      "params": {}
+    },
+    {
+      "id": 4,
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+        "arguments": {
+          "action": "command",
+          "command": "nothing",
+          "engine": "chromium"
+        },
+        "name": "browser"
+      }
+    }
+  ],
+  "tools_list": {
+    "id": 2,
+    "jsonrpc": "2.0",
+    "result": {
+      "tools": [
+        {
+          "description": "Find, lease, start, stop or pause simulators. Sessions, queues, handoff, budget, saved states and warm pool.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "list",
+                  "acquire",
+                  "release",
+                  "lease_status",
+                  "sessions",
+                  "budget",
+                  "handoff_request",
+                  "handoff_decline",
+                  "handoff_release",
+                  "notices",
+                  "displays",
+                  "caps",
+                  "freeze",
+                  "thaw",
+                  "frozen",
+                  "telemetry",
+                  "saved",
+                  "pool",
+                  "boot",
+                  "shutdown",
+                  "restart"
+                ],
+                "type": "string"
+              },
+              "boot": {
+                "type": "boolean"
+              },
+              "create": {
+                "type": "boolean"
+              },
+              "delete": {
+                "type": "boolean"
+              },
+              "family": {
+                "enum": [
+                  "iPhone",
+                  "iPad",
+                  "watch",
+                  "tv",
+                  "vision"
+                ],
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "op": {
+                "enum": [
+                  "list",
+                  "save",
+                  "restore",
+                  "delete",
+                  "status",
+                  "up",
+                  "down"
+                ],
+                "type": "string"
+              },
+              "overwrite": {
+                "type": "boolean"
+              },
+              "pool_size": {
+                "type": "integer"
+              },
+              "purpose": {
+                "type": "string"
+              },
+              "request_id": {
+                "type": "string"
+              },
+              "runtime": {
+                "type": "string"
+              },
+              "snapshot": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "to_udid": {
+                "type": "string"
+              },
+              "token": {
+                "type": "string"
+              },
+              "ttl_seconds": {
+                "type": "number"
+              },
+              "udid": {
+                "type": "string"
+              },
+              "wait_seconds": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          "name": "device"
+        },
+        {
+          "description": "Touches on a leased simulator: tap, swipe, drag, pinch, rotate; eyes, hands and head on Apple Vision Pro. Screen fractions use the portrait screen.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "tap",
+                  "long_press",
+                  "drag",
+                  "swipe",
+                  "pinch",
+                  "rotate",
+                  "edge_swipe",
+                  "touch",
+                  "vision_tap",
+                  "vision_drag",
+                  "vision_zoom",
+                  "vision_hover",
+                  "vision_camera"
+                ],
+                "type": "string"
+              },
+              "at": {
+                "description": "edge fraction 0-1",
+                "type": "number"
+              },
+              "degrees": {
+                "type": "number"
+              },
+              "describe": {
+                "type": "boolean"
+              },
+              "direction": {
+                "enum": [
+                  "up",
+                  "down",
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "distance": {
+                "description": "screen widths or meters for orbit",
+                "type": "number"
+              },
+              "edge": {
+                "enum": [
+                  "top",
+                  "bottom",
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "fingers": {
+                "type": "integer"
+              },
+              "forward_m": {
+                "type": "number"
+              },
+              "from": {
+                "description": "screen widths",
+                "type": "number"
+              },
+              "hold_before_move": {
+                "description": "seconds",
+                "type": "number"
+              },
+              "op": {
+                "enum": [
+                  "show",
+                  "reset",
+                  "set",
+                  "move",
+                  "turn",
+                  "orbit"
+                ],
+                "type": "string"
+              },
+              "phase": {
+                "enum": [
+                  "began",
+                  "moved",
+                  "ended"
+                ],
+                "type": "string"
+              },
+              "pitch": {
+                "description": "degrees",
+                "type": "number"
+              },
+              "points": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "x": {
+                      "description": "fraction 0-1",
+                      "type": "number"
+                    },
+                    "y": {
+                      "description": "fraction 0-1",
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "right_m": {
+                "type": "number"
+              },
+              "scale": {
+                "description": "factor",
+                "type": "number"
+              },
+              "scroll": {
+                "type": "boolean"
+              },
+              "seconds": {
+                "type": "number"
+              },
+              "taps": {
+                "type": "integer"
+              },
+              "target": {
+                "additionalProperties": false,
+                "properties": {
+                  "exact": {
+                    "type": "boolean"
+                  },
+                  "identifier": {
+                    "type": "string"
+                  },
+                  "index": {
+                    "type": "integer"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "to": {
+                "description": "screen widths",
+                "type": "number"
+              },
+              "token": {
+                "type": "string"
+              },
+              "up_m": {
+                "type": "number"
+              },
+              "x": {
+                "description": "fraction 0-1",
+                "type": "number"
+              },
+              "x2": {
+                "description": "fraction 0-1",
+                "type": "number"
+              },
+              "y": {
+                "description": "fraction 0-1",
+                "type": "number"
+              },
+              "y2": {
+                "description": "fraction 0-1",
+                "type": "number"
+              }
+            },
+            "required": [
+              "action",
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "gesture"
+        },
+        {
+          "description": "Buttons, text, keyboards, rotation, Face ID, hinge, crown and TV remote of a leased simulator. After rotation, gestures still use the portrait screen.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "button",
+                  "control",
+                  "type",
+                  "keyboard_status",
+                  "hardware_keyboard",
+                  "toggle_keyboard",
+                  "input_language",
+                  "add_keyboard",
+                  "orientation",
+                  "shake",
+                  "biometric",
+                  "trackpad"
+                ],
+                "type": "string"
+              },
+              "angle_degrees": {
+                "type": "number"
+              },
+              "button": {
+                "enum": [
+                  "home",
+                  "lock",
+                  "side",
+                  "siri",
+                  "volumeUp",
+                  "volumeDown",
+                  "applePay"
+                ],
+                "type": "string"
+              },
+              "connected": {
+                "type": "boolean"
+              },
+              "control": {
+                "enum": [
+                  "hinge",
+                  "crown",
+                  "crown_press",
+                  "side_button",
+                  "action_button",
+                  "camera_control",
+                  "remote",
+                  "double_tap",
+                  "wrist_flick"
+                ],
+                "type": "string"
+              },
+              "describe": {
+                "type": "boolean"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "event": {
+                "enum": [
+                  "enroll",
+                  "unenroll",
+                  "match",
+                  "nomatch"
+                ],
+                "type": "string"
+              },
+              "hold": {
+                "description": "seconds",
+                "type": "number"
+              },
+              "keyboard": {
+                "type": "string"
+              },
+              "language": {
+                "type": "string"
+              },
+              "method": {
+                "enum": [
+                  "auto",
+                  "keys"
+                ],
+                "type": "string"
+              },
+              "orientation": {
+                "enum": [
+                  "portrait",
+                  "landscapeLeft",
+                  "landscapeRight",
+                  "portraitUpsideDown"
+                ],
+                "type": "string"
+              },
+              "posture": {
+                "enum": [
+                  "closed",
+                  "book",
+                  "open"
+                ],
+                "type": "string"
+              },
+              "remote": {
+                "enum": [
+                  "up",
+                  "down",
+                  "left",
+                  "right",
+                  "select",
+                  "back",
+                  "playPause",
+                  "home"
+                ],
+                "type": "string"
+              },
+              "sensor": {
+                "enum": [
+                  "face",
+                  "touch",
+                  "optic"
+                ],
+                "type": "string"
+              },
+              "steps": {
+                "type": "integer"
+              },
+              "text": {
+                "type": "string"
+              },
+              "token": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "input"
+        },
+        {
+          "description": "Reads a leased simulator: screen, accessibility tree, text, logs, processes, CPU; waits; compares pictures.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "screenshot",
+                  "describe",
+                  "wait",
+                  "ax_action",
+                  "logs",
+                  "ocr",
+                  "audit",
+                  "ps",
+                  "profile",
+                  "benchmark",
+                  "compare"
+                ],
+                "type": "string"
+              },
+              "ax": {
+                "enum": [
+                  "press",
+                  "increment",
+                  "decrement",
+                  "escape"
+                ],
+                "type": "string"
+              },
+              "baseline_path": {
+                "type": "string"
+              },
+              "bundle_id": {
+                "type": "string"
+              },
+              "console": {
+                "type": "boolean"
+              },
+              "debug": {
+                "type": "boolean"
+              },
+              "describe": {
+                "type": "boolean"
+              },
+              "dual": {
+                "type": "boolean"
+              },
+              "filter": {
+                "type": "string"
+              },
+              "format": {
+                "enum": [
+                  "jpeg",
+                  "png",
+                  "text",
+                  "speedscope",
+                  "gecko"
+                ],
+                "type": "string"
+              },
+              "full": {
+                "type": "boolean"
+              },
+              "grid_step": {
+                "description": "points",
+                "type": "number"
+              },
+              "guides": {
+                "type": "boolean"
+              },
+              "max_size": {
+                "description": "pixels",
+                "type": "integer"
+              },
+              "ocr": {
+                "type": "boolean"
+              },
+              "path": {
+                "type": "string"
+              },
+              "process": {
+                "type": "string"
+              },
+              "quality": {
+                "type": "number"
+              },
+              "record_baseline": {
+                "type": "boolean"
+              },
+              "samples": {
+                "type": "integer"
+              },
+              "seconds": {
+                "type": "number"
+              },
+              "settle_seconds": {
+                "type": "number"
+              },
+              "sort": {
+                "enum": [
+                  "cpu",
+                  "rss",
+                  "pid",
+                  "name"
+                ],
+                "type": "string"
+              },
+              "target": {
+                "additionalProperties": false,
+                "properties": {
+                  "exact": {
+                    "type": "boolean"
+                  },
+                  "identifier": {
+                    "type": "string"
+                  },
+                  "index": {
+                    "type": "integer"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "token": {
+                "type": "string"
+              },
+              "tolerance": {
+                "description": "0 to 1",
+                "type": "number"
+              }
+            },
+            "required": [
+              "action",
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "inspect"
+        },
+        {
+          "description": "Apps of a leased simulator: start, install, links, push, permissions, settings, network, scenarios, sensors.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "launch",
+                  "terminate",
+                  "install",
+                  "open_url",
+                  "location",
+                  "push",
+                  "privacy",
+                  "status_bar",
+                  "ui_get",
+                  "ui_appearance",
+                  "ui_content_size",
+                  "ui_contrast",
+                  "photos",
+                  "scenario",
+                  "sensor_replay",
+                  "net",
+                  "app_cache",
+                  "env",
+                  "fidelity"
+                ],
+                "type": "string"
+              },
+              "appearance": {
+                "enum": [
+                  "light",
+                  "dark"
+                ],
+                "type": "string"
+              },
+              "body": {
+                "type": [
+                  "object",
+                  "string"
+                ]
+              },
+              "bundle_id": {
+                "type": "string"
+              },
+              "describe": {
+                "type": "boolean"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "fail": {
+                "enum": [
+                  "timeout",
+                  "offline",
+                  "dns",
+                  "reset",
+                  "tls",
+                  "refused"
+                ],
+                "type": "string"
+              },
+              "filter": {
+                "type": "string"
+              },
+              "force": {
+                "type": "boolean"
+              },
+              "grant": {
+                "type": "boolean"
+              },
+              "graphics": {
+                "enum": [
+                  "fast",
+                  "high"
+                ],
+                "type": "string"
+              },
+              "language": {
+                "type": "string"
+              },
+              "latency_ms": {
+                "type": "integer"
+              },
+              "latitude": {
+                "description": "degrees",
+                "type": "number"
+              },
+              "locale": {
+                "type": "string"
+              },
+              "longitude": {
+                "description": "degrees",
+                "type": "number"
+              },
+              "op": {
+                "enum": [
+                  "capture",
+                  "log",
+                  "mock_add",
+                  "mock_list",
+                  "mock_clear",
+                  "inspect",
+                  "diff",
+                  "install",
+                  "clear"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "paths": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "payload": {
+                "type": [
+                  "object",
+                  "string"
+                ]
+              },
+              "reboot": {
+                "type": "boolean"
+              },
+              "relaunch": {
+                "type": "boolean"
+              },
+              "reset_keychain": {
+                "type": "boolean"
+              },
+              "service": {
+                "type": "string"
+              },
+              "size": {
+                "enum": [
+                  "extra-small",
+                  "small",
+                  "medium",
+                  "large",
+                  "extra-large",
+                  "extra-extra-large",
+                  "extra-extra-extra-large",
+                  "accessibility-medium",
+                  "accessibility-large",
+                  "accessibility-extra-large",
+                  "accessibility-extra-extra-large",
+                  "accessibility-extra-extra-extra-large"
+                ],
+                "type": "string"
+              },
+              "status": {
+                "type": "integer"
+              },
+              "timeline": {
+                "type": [
+                  "object",
+                  "string"
+                ]
+              },
+              "timezone": {
+                "type": "string"
+              },
+              "token": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "app"
+        },
+        {
+          "description": "Xcode runtimes, simulator models and profiles, new simulators and Watch pairing.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "runtimes",
+                  "device_types",
+                  "create_device",
+                  "install_runtime",
+                  "job_status",
+                  "cancel_job",
+                  "catalog",
+                  "update_catalog",
+                  "pair"
+                ],
+                "type": "string"
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "boot": {
+                "type": "boolean"
+              },
+              "build": {
+                "type": "string"
+              },
+              "device_type": {
+                "type": "string"
+              },
+              "dry_run": {
+                "type": "boolean"
+              },
+              "family": {
+                "enum": [
+                  "iPhone",
+                  "iPad",
+                  "watch",
+                  "tv",
+                  "vision"
+                ],
+                "type": "string"
+              },
+              "include_beta": {
+                "type": "boolean"
+              },
+              "job_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "op": {
+                "enum": [
+                  "list",
+                  "create",
+                  "unpair",
+                  "activate"
+                ],
+                "type": "string"
+              },
+              "pair_udid": {
+                "type": "string"
+              },
+              "phone_udid": {
+                "type": "string"
+              },
+              "platform": {
+                "enum": [
+                  "iOS",
+                  "watchOS",
+                  "tvOS",
+                  "visionOS"
+                ],
+                "type": "string"
+              },
+              "runtime": {
+                "type": "string"
+              },
+              "watch_udid": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          "name": "library"
+        },
+        {
+          "description": "Inspect a web page in an app on a leased simulator or allowed USB device. Start with list.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "list",
+                  "eval",
+                  "navigate",
+                  "reload",
+                  "screenshot",
+                  "console",
+                  "network",
+                  "cookies"
+                ],
+                "type": "string"
+              },
+              "app": {
+                "type": "string"
+              },
+              "await": {
+                "type": "boolean"
+              },
+              "bodies": {
+                "type": "boolean"
+              },
+              "code": {
+                "type": "string"
+              },
+              "device": {
+                "type": "string"
+              },
+              "headers": {
+                "type": "boolean"
+              },
+              "name": {
+                "type": "string"
+              },
+              "navigate_url": {
+                "type": "string"
+              },
+              "page": {
+                "type": "string"
+              },
+              "reload": {
+                "type": "boolean"
+              },
+              "seconds": {
+                "type": "number"
+              },
+              "token": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "values": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          "name": "webinspector"
+        },
+        {
+          "description": "Real iPhone, iPad or Apple Watch. List, allow one. HID in portrait points, XCTest in app fractions. Screenshots, sensors.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "list",
+                  "allow",
+                  "release",
+                  "screenshot",
+                  "tap",
+                  "swipe",
+                  "button",
+                  "type",
+                  "sensor_replay",
+                  "xctest_start",
+                  "xctest_status",
+                  "xctest_ping",
+                  "xctest_activate",
+                  "xctest_describe",
+                  "xctest_wait",
+                  "xctest_tap",
+                  "xctest_swipe",
+                  "xctest_type",
+                  "xctest_stop"
+                ],
+                "type": "string"
+              },
+              "bundle_id": {
+                "type": "string"
+              },
+              "button": {
+                "enum": [
+                  "home",
+                  "lock",
+                  "side",
+                  "volumeUp",
+                  "volumeDown"
+                ],
+                "type": "string"
+              },
+              "device": {
+                "type": "string"
+              },
+              "identifier": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "max_size": {
+                "description": "pixels",
+                "type": "integer"
+              },
+              "seconds": {
+                "type": "number"
+              },
+              "text": {
+                "type": "string"
+              },
+              "timeline": {
+                "type": [
+                  "object",
+                  "string"
+                ]
+              },
+              "x": {
+                "description": "points or 0-1",
+                "type": "number"
+              },
+              "x2": {
+                "description": "points or 0-1",
+                "type": "number"
+              },
+              "y": {
+                "description": "points or 0-1",
+                "type": "number"
+              },
+              "y2": {
+                "description": "points or 0-1",
+                "type": "number"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          "name": "physical"
+        },
+        {
+          "description": "Reads the front window of a Mac app: numbered elements, and a picture if you ask for it.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "app": {
+                "type": "string"
+              },
+              "chain": {
+                "type": "string"
+              },
+              "guides": {
+                "type": "boolean"
+              },
+              "query": {
+                "type": "string"
+              },
+              "queue_seconds": {
+                "type": "number"
+              },
+              "screenshot": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "app"
+            ],
+            "type": "object"
+          },
+          "name": "get_app_state"
+        },
+        {
+          "description": "Operates a Mac app with clicks, text, keys, menus, scrolling and dragging, in the background when possible.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "actions": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "type": "string"
+                    },
+                    "button": {
+                      "enum": [
+                        "left",
+                        "right"
+                      ],
+                      "type": "string"
+                    },
+                    "capture_id": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "direction": {
+                      "enum": [
+                        "up",
+                        "down",
+                        "left",
+                        "right"
+                      ],
+                      "type": "string"
+                    },
+                    "element": {
+                      "type": "integer"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "pages": {
+                      "description": "visible heights or widths of the area",
+                      "type": "number"
+                    },
+                    "path": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "seconds": {
+                      "type": "number"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "to_x_px": {
+                      "description": "picture pixels or points",
+                      "type": "number"
+                    },
+                    "to_y_px": {
+                      "description": "picture pixels or points",
+                      "type": "number"
+                    },
+                    "type": {
+                      "enum": [
+                        "click",
+                        "set_value",
+                        "type_text",
+                        "press_key",
+                        "select_text",
+                        "scroll",
+                        "perform",
+                        "menu",
+                        "click_at",
+                        "drag",
+                        "wait"
+                      ],
+                      "type": "string"
+                    },
+                    "x_px": {
+                      "description": "picture pixels or points",
+                      "type": "number"
+                    },
+                    "y_px": {
+                      "description": "picture pixels or points",
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "app": {
+                "type": "string"
+              },
+              "chain": {
+                "type": "string"
+              },
+              "end": {
+                "type": "boolean"
+              },
+              "expected": {
+                "type": "string"
+              },
+              "foreground": {
+                "type": "boolean"
+              },
+              "goal": {
+                "type": "string"
+              },
+              "guides": {
+                "type": "boolean"
+              },
+              "observed": {
+                "type": "string"
+              },
+              "queue_seconds": {
+                "type": "number"
+              },
+              "receipt": {
+                "type": "string"
+              },
+              "screenshot": {
+                "type": "boolean"
+              },
+              "tree": {
+                "enum": [
+                  "delta",
+                  "full"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "app"
+            ],
+            "type": "object"
+          },
+          "name": "act"
+        },
+        {
+          "description": "Shows a person step by step what to do in a Mac app, and sees when a step is done.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "start",
+                  "update",
+                  "status",
+                  "wait",
+                  "next",
+                  "prev",
+                  "goto",
+                  "focus",
+                  "stop"
+                ],
+                "type": "string"
+              },
+              "app": {
+                "type": "string"
+              },
+              "persist": {
+                "type": "boolean"
+              },
+              "queue_seconds": {
+                "type": "number"
+              },
+              "seconds": {
+                "type": "number"
+              },
+              "since_revision": {
+                "type": "integer"
+              },
+              "step": {
+                "type": "integer"
+              },
+              "step_patch": {
+                "additionalProperties": false,
+                "properties": {
+                  "action_hint": {
+                    "enum": [
+                      "click",
+                      "toggle",
+                      "type",
+                      "select",
+                      "menu",
+                      "review"
+                    ],
+                    "type": "string"
+                  },
+                  "auto_advance": {
+                    "type": "boolean"
+                  },
+                  "detail": {
+                    "type": "string"
+                  },
+                  "expect": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "checked",
+                              "value_equals",
+                              "element_appears",
+                              "element_disappears",
+                              "window_title_contains",
+                              "any_change"
+                            ],
+                            "type": "string"
+                          },
+                          "target": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "element": {
+                                "type": "integer"
+                              },
+                              "identifier": {
+                                "type": "string"
+                              },
+                              "rect": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "height": {
+                                    "description": "points",
+                                    "type": "number"
+                                  },
+                                  "width": {
+                                    "description": "points",
+                                    "type": "number"
+                                  },
+                                  "x": {
+                                    "description": "window points",
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "description": "window points",
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "height",
+                                  "width",
+                                  "x",
+                                  "y"
+                                ],
+                                "type": "object"
+                              },
+                              "role": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "window_only": {
+                                "type": "boolean"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "value": {
+                            "type": [
+                              "boolean",
+                              "string",
+                              "number"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "target": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "element": {
+                        "type": "integer"
+                      },
+                      "identifier": {
+                        "type": "string"
+                      },
+                      "rect": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "height": {
+                            "description": "points",
+                            "type": "number"
+                          },
+                          "width": {
+                            "description": "points",
+                            "type": "number"
+                          },
+                          "x": {
+                            "description": "window points",
+                            "type": "number"
+                          },
+                          "y": {
+                            "description": "window points",
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "height",
+                          "width",
+                          "x",
+                          "y"
+                        ],
+                        "type": "object"
+                      },
+                      "role": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "window_only": {
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "target_label": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "steps": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "action_hint": {
+                      "enum": [
+                        "click",
+                        "toggle",
+                        "type",
+                        "select",
+                        "menu",
+                        "review"
+                      ],
+                      "type": "string"
+                    },
+                    "auto_advance": {
+                      "type": "boolean"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "expect": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "checked",
+                                "value_equals",
+                                "element_appears",
+                                "element_disappears",
+                                "window_title_contains",
+                                "any_change"
+                              ],
+                              "type": "string"
+                            },
+                            "target": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "element": {
+                                  "type": "integer"
+                                },
+                                "identifier": {
+                                  "type": "string"
+                                },
+                                "rect": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "height": {
+                                      "description": "points",
+                                      "type": "number"
+                                    },
+                                    "width": {
+                                      "description": "points",
+                                      "type": "number"
+                                    },
+                                    "x": {
+                                      "description": "window points",
+                                      "type": "number"
+                                    },
+                                    "y": {
+                                      "description": "window points",
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": [
+                                    "height",
+                                    "width",
+                                    "x",
+                                    "y"
+                                  ],
+                                  "type": "object"
+                                },
+                                "role": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "window_only": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "value": {
+                              "type": [
+                                "boolean",
+                                "string",
+                                "number"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "element": {
+                          "type": "integer"
+                        },
+                        "identifier": {
+                          "type": "string"
+                        },
+                        "rect": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "height": {
+                              "description": "points",
+                              "type": "number"
+                            },
+                            "width": {
+                              "description": "points",
+                              "type": "number"
+                            },
+                            "x": {
+                              "description": "window points",
+                              "type": "number"
+                            },
+                            "y": {
+                              "description": "window points",
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "height",
+                            "width",
+                            "x",
+                            "y"
+                          ],
+                          "type": "object"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "window_only": {
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "target_label": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "title": {
+                "type": "string"
+              },
+              "window": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          "name": "tutor"
+        },
+        {
+          "description": "Choose an engine. Read tabs, then page. Use its ref and numbers. With webkit call open before tabs. Use command with chromium for snapshot refs, waits, downloads and emulation.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "enum": [
+                  "tabs",
+                  "open",
+                  "navigate",
+                  "select_tab",
+                  "close_tab",
+                  "back",
+                  "forward",
+                  "reload",
+                  "quit",
+                  "click",
+                  "fill",
+                  "key",
+                  "wait",
+                  "js",
+                  "page",
+                  "screenshot",
+                  "network",
+                  "response_body",
+                  "cookies",
+                  "control",
+                  "command"
+                ],
+                "type": "string"
+              },
+              "browser": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "command": {
+                "enum": [
+                  "open",
+                  "snapshot",
+                  "click",
+                  "fill",
+                  "type",
+                  "press",
+                  "hover",
+                  "select",
+                  "drag",
+                  "scroll",
+                  "wait",
+                  "eval",
+                  "screenshot",
+                  "get",
+                  "back",
+                  "forward",
+                  "reload",
+                  "tab list",
+                  "tab new",
+                  "tab switch",
+                  "tab close",
+                  "dialog status",
+                  "dialog accept",
+                  "dialog dismiss",
+                  "cookie list",
+                  "cookie delete",
+                  "cookie clear",
+                  "storage delete",
+                  "storage clear",
+                  "download list",
+                  "upload",
+                  "pdf",
+                  "network list",
+                  "network clear",
+                  "network har",
+                  "console",
+                  "console clear",
+                  "console capture",
+                  "route add",
+                  "route list",
+                  "route remove",
+                  "route clear",
+                  "emulate viewport",
+                  "emulate ua",
+                  "emulate reset",
+                  "events",
+                  "request-human",
+                  "trace start",
+                  "trace stop",
+                  "record start",
+                  "record stop",
+                  "record status"
+                ],
+                "type": "string"
+              },
+              "element": {
+                "type": "integer"
+              },
+              "engine": {
+                "enum": [
+                  "chromium",
+                  "webkit",
+                  "devtools",
+                  "extension",
+                  "apple_events"
+                ],
+                "type": "string"
+              },
+              "extension_profile": {
+                "type": "string"
+              },
+              "filter": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "limit": {
+                "description": "rows",
+                "type": "integer"
+              },
+              "op": {
+                "enum": [
+                  "status"
+                ],
+                "type": "string"
+              },
+              "option": {
+                "type": "string"
+              },
+              "options": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "block",
+                      "mock",
+                      "continue"
+                    ],
+                    "type": "string"
+                  },
+                  "attr": {
+                    "type": "string"
+                  },
+                  "background": {
+                    "type": "boolean"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "button": {
+                    "enum": [
+                      "left",
+                      "middle",
+                      "right"
+                    ],
+                    "type": "string"
+                  },
+                  "categories": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "content_type": {
+                    "type": "string"
+                  },
+                  "depth": {
+                    "description": "levels",
+                    "type": "integer"
+                  },
+                  "destination": {
+                    "type": "string"
+                  },
+                  "diff": {
+                    "type": "boolean"
+                  },
+                  "domain": {
+                    "type": "string"
+                  },
+                  "double": {
+                    "type": "boolean"
+                  },
+                  "download": {
+                    "type": "boolean"
+                  },
+                  "dx": {
+                    "description": "CSS pixels",
+                    "type": "number"
+                  },
+                  "dy": {
+                    "description": "CSS pixels",
+                    "type": "number"
+                  },
+                  "expression": {
+                    "type": "string"
+                  },
+                  "files": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "fn": {
+                    "type": "string"
+                  },
+                  "for": {
+                    "enum": [
+                      "human-done"
+                    ],
+                    "type": "string"
+                  },
+                  "full": {
+                    "type": "boolean"
+                  },
+                  "gen": {
+                    "type": "integer"
+                  },
+                  "header": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "height": {
+                    "description": "CSS pixels",
+                    "type": "integer"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "inline": {
+                    "type": "boolean"
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "kinds": {
+                    "type": "string"
+                  },
+                  "landscape": {
+                    "type": "boolean"
+                  },
+                  "level": {
+                    "enum": [
+                      "debug",
+                      "log",
+                      "info",
+                      "warning",
+                      "error"
+                    ],
+                    "type": "string"
+                  },
+                  "limit": {
+                    "description": "rows",
+                    "type": "integer"
+                  },
+                  "load": {
+                    "type": "boolean"
+                  },
+                  "main_world": {
+                    "type": "boolean"
+                  },
+                  "max_tokens": {
+                    "type": "integer"
+                  },
+                  "mobile": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "enum": [
+                      "interactive",
+                      "full",
+                      "text"
+                    ],
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "option": {
+                    "type": "string"
+                  },
+                  "output": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  },
+                  "property": {
+                    "enum": [
+                      "url",
+                      "title",
+                      "text",
+                      "value",
+                      "html",
+                      "attr",
+                      "count"
+                    ],
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "save_as": {
+                    "type": "string"
+                  },
+                  "scale": {
+                    "description": "device pixels per CSS pixel",
+                    "type": "number"
+                  },
+                  "scope": {
+                    "type": "string"
+                  },
+                  "session_storage": {
+                    "type": "boolean"
+                  },
+                  "since": {
+                    "type": "integer"
+                  },
+                  "snapshot": {
+                    "type": "boolean"
+                  },
+                  "source": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "enum": [
+                      "visible",
+                      "attached",
+                      "hidden",
+                      "detached",
+                      "on",
+                      "off"
+                    ],
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "integer"
+                  },
+                  "tab": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "timeout_ms": {
+                    "type": "integer"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "user_agent": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "values": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "viewport": {
+                    "type": "boolean"
+                  },
+                  "width": {
+                    "description": "CSS pixels",
+                    "type": "integer"
+                  },
+                  "x": {
+                    "description": "CSS pixels",
+                    "type": "number"
+                  },
+                  "y": {
+                    "description": "CSS pixels",
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              },
+              "presentation": {
+                "enum": [
+                  "visible",
+                  "offscreen"
+                ],
+                "type": "string"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "queue_seconds": {
+                "type": "number"
+              },
+              "read": {
+                "type": "boolean"
+              },
+              "ref": {
+                "type": "string"
+              },
+              "request_id": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "number"
+              },
+              "selector": {
+                "type": "string"
+              },
+              "session": {
+                "type": "string"
+              },
+              "tab": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "text_limit": {
+                "description": "UTF-16 code units",
+                "type": "integer"
+              },
+              "tree": {
+                "enum": [
+                  "delta",
+                  "full"
+                ],
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "engine"
+            ],
+            "type": "object"
+          },
+          "name": "browser"
+        },
+        {
+          "description": "Every action in full: parameters, limits, errors, example. {} lists all names, query searches in English.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "name": "help"
+        }
+      ]
+    }
+  }
+}

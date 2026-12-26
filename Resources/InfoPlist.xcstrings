@@ -1,0 +1,23 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSAppleEventsUsageDescription" : {
+      "comment" : "Permission prompt shown when GestureHub controls a browser through Apple Events.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GestureHub sends Apple Events to the browser you choose so that browser automation can read and control its tabs."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GestureHub가 브라우저 자동화로 선택한 브라우저의 탭을 읽고 제어하기 위해 Apple Events를 보냅니다."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

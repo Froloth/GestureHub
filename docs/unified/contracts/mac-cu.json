@@ -1,0 +1,580 @@
+{
+  "error": {
+    "error": {
+      "code": -32601,
+      "message": "Method not found: baseline/unknown"
+    },
+    "id": 3,
+    "jsonrpc": "2.0"
+  },
+  "initialize": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "capabilities": {
+        "tools": {}
+      },
+      "instructions": "Call help when you do not know an action: help {} lists all, help {\"query\":\"…\"} finds one, help {\"tool\":\"tutor\",\"action\":\"start\"} gives its parameters, limits and errors.\nRead with get_app_state before act and use only its latest numbers, coordinates and capture_id; honor refusals, check structuredContent.effect (refused: nothing was done; partial: an error came after something was done), follow structuredContent.recovery and never replay uncertain effects. Never automate credentials. For authentication, even without an error, ask the user to complete the step directly, offer Tutor if they can see the Mac or pause. Never ask for secrets in chat. After confirmation check a non-sensitive result before continuing. get_app_state and act refuse Simulator and iPhone/iPad/Watch targets, start GestureHub and give its next_call. If coordination.waiting reports another session waiting, finish or release chains (act end:true) promptly.",
+      "protocolVersion": "2025-06-18",
+      "serverInfo": {
+        "name": "mac-cu",
+        "version": "3.3.0"
+      }
+    }
+  },
+  "refusal": {
+    "id": 4,
+    "jsonrpc": "2.0",
+    "result": {
+      "content": [
+        {
+          "text": "Ask the user to perform this step directly. Offer Tutor or pause. After confirmation, check the outcome outside the protected surface.\nOS security, system settings, and approval surfaces are strictly local-only and cannot be automated by mac-cu.",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "effect": "refused",
+        "hint": "Ask the user to perform this step directly. Offer Tutor or pause. After confirmation, check the outcome outside the protected surface.",
+        "recovery": {
+          "action": "ask_user",
+          "guidance": [
+            "manual",
+            "tutor",
+            "defer"
+          ],
+          "reason": "protected_surface",
+          "resume_when": "user_confirmed_then_verify"
+        }
+      }
+    }
+  },
+  "requests": [
+    {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "method": "initialize",
+      "params": {
+        "capabilities": {},
+        "clientInfo": {
+          "name": "fixture",
+          "version": "1"
+        },
+        "protocolVersion": "2025-06-18"
+      }
+    },
+    {
+      "id": 2,
+      "jsonrpc": "2.0",
+      "method": "tools/list",
+      "params": {}
+    },
+    {
+      "id": 3,
+      "jsonrpc": "2.0",
+      "method": "baseline/unknown",
+      "params": {}
+    },
+    {
+      "id": 4,
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+        "arguments": {
+          "app": "System Settings"
+        },
+        "name": "get_app_state"
+      }
+    }
+  ],
+  "tools_list": {
+    "id": 2,
+    "jsonrpc": "2.0",
+    "result": {
+      "tools": [
+        {
+          "description": "Mac accessibility: read approved window, popover and status items before act; honor denial. Use latest AX numbers or top-left screenshot pixels.",
+          "inputSchema": {
+            "properties": {
+              "app": {
+                "description": "Name/bundle ID.",
+                "type": "string"
+              },
+              "chain": {
+                "description": "Focus ID; reads do not renew.",
+                "type": "string"
+              },
+              "guides": {
+                "description": "Element bounds and screenshot grid.",
+                "type": "boolean"
+              },
+              "query": {
+                "type": "string"
+              },
+              "screenshot": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "app"
+            ],
+            "type": "object"
+          },
+          "name": "get_app_state"
+        },
+        {
+          "description": "Mac AX/mouse/keyboard: ordered actions stop on failure. Auto foreground retry requires one safe background action that returned without an error (else it gives no receipt) and did nothing, get_app_state without query, distinct expected and observed results and matching single-use receipt; background-only refuses.",
+          "inputSchema": {
+            "properties": {
+              "actions": {
+                "items": {
+                  "properties": {
+                    "action": {
+                      "type": "string"
+                    },
+                    "button": {
+                      "enum": [
+                        "left",
+                        "right"
+                      ],
+                      "type": "string"
+                    },
+                    "capture_id": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "direction": {
+                      "enum": [
+                        "up",
+                        "down",
+                        "left",
+                        "right"
+                      ],
+                      "type": "string"
+                    },
+                    "element": {
+                      "type": "integer"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "pages": {
+                      "type": "number"
+                    },
+                    "path": {
+                      "description": "menu titles, outermost first",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "seconds": {
+                      "description": "wait: max 10.",
+                      "type": "number"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "to_x": {
+                      "type": "number"
+                    },
+                    "to_y": {
+                      "type": "number"
+                    },
+                    "type": {
+                      "enum": [
+                        "click",
+                        "set_value",
+                        "type_text",
+                        "press_key",
+                        "select_text",
+                        "scroll",
+                        "perform",
+                        "menu",
+                        "click_at",
+                        "drag",
+                        "wait"
+                      ],
+                      "type": "string"
+                    },
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "app": {
+                "type": "string"
+              },
+              "chain": {
+                "description": "begin, then returned ID; idle expiry 30s.",
+                "type": "string"
+              },
+              "end": {
+                "description": "Release chain without actions.",
+                "type": "boolean"
+              },
+              "expected": {
+                "type": "string"
+              },
+              "foreground": {
+                "type": "boolean"
+              },
+              "goal": {
+                "type": "string"
+              },
+              "guides": {
+                "description": "Element bounds and screenshot grid.",
+                "type": "boolean"
+              },
+              "observed": {
+                "description": "Reconcile uncertain effects first.",
+                "type": "string"
+              },
+              "receipt": {
+                "type": "string"
+              },
+              "screenshot": {
+                "type": "boolean"
+              },
+              "tree": {
+                "default": "delta",
+                "description": "full forces complete tree/page.",
+                "enum": [
+                  "delta",
+                  "full"
+                ],
+                "type": "string"
+              },
+              "wait": {
+                "description": "Seconds to wait if another session holds the app or desktop focus, default 15.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "app"
+            ],
+            "type": "object"
+          },
+          "name": "act"
+        },
+        {
+          "description": "Browser DOM/JS: tabs → page → click/fill by number. Default apple_events needs JavaScript from Apple Events enabled; extension uses signed-in Chrome, devtools a separate profile; both add await, key and network with method, ID and body; network of apple_events has only type, status, time, size and address.",
+          "inputSchema": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "tabs",
+                  "open",
+                  "navigate",
+                  "select_tab",
+                  "close_tab",
+                  "back",
+                  "forward",
+                  "reload",
+                  "page",
+                  "click",
+                  "fill",
+                  "key",
+                  "wait",
+                  "js",
+                  "screenshot",
+                  "network",
+                  "response_body",
+                  "console",
+                  "cookies",
+                  "quit"
+                ],
+                "type": "string"
+              },
+              "browser": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "element": {
+                "type": "integer"
+              },
+              "engine": {
+                "enum": [
+                  "apple_events",
+                  "extension",
+                  "devtools"
+                ],
+                "type": "string"
+              },
+              "filter": {
+                "description": "network URL substring",
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "read": {
+                "description": "click/fill/key/navigate/select_tab: include page delta.",
+                "type": "boolean"
+              },
+              "request_id": {
+                "description": "network ID",
+                "type": "string"
+              },
+              "seconds": {
+                "description": "wait: 10s, max 30.",
+                "type": "number"
+              },
+              "selector": {
+                "type": "string"
+              },
+              "tab": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "text_limit": {
+                "description": "page: 4000 chars default",
+                "type": "integer"
+              },
+              "tree": {
+                "default": "delta",
+                "description": "full forces complete tree/page.",
+                "enum": [
+                  "delta",
+                  "full"
+                ],
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "wait": {
+                "description": "Seconds to wait if another session holds this browser engine or focus, default 15.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          "name": "browser"
+        },
+        {
+          "description": "Coach the user through steps they perform: pane + click-through spotlight on the target control; never clicks, types or reads secure values. Protected apps allowed (user acts). wait returns when the user advances or the expectation is met.",
+          "inputSchema": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "start",
+                  "update",
+                  "status",
+                  "wait",
+                  "next",
+                  "prev",
+                  "goto",
+                  "focus",
+                  "stop"
+                ],
+                "type": "string"
+              },
+              "app": {
+                "description": "Name/bundle ID (start).",
+                "type": "string"
+              },
+              "persist": {
+                "description": "Keep open after the client disconnects.",
+                "type": "boolean"
+              },
+              "since_revision": {
+                "description": "wait: return once revision exceeds this.",
+                "type": "integer"
+              },
+              "step": {
+                "description": "1-based: goto, update (default current).",
+                "type": "integer"
+              },
+              "step_patch": {
+                "description": "update: partial step, same fields as steps items, without id.",
+                "type": "object"
+              },
+              "steps": {
+                "description": "start: 1-20",
+                "items": {
+                  "properties": {
+                    "action_hint": {
+                      "enum": [
+                        "click",
+                        "toggle",
+                        "type",
+                        "select",
+                        "menu",
+                        "review"
+                      ],
+                      "type": "string"
+                    },
+                    "auto_advance": {
+                      "description": "Advance 0.9s after expect is met",
+                      "type": "boolean"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "expect": {
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "checked",
+                            "value_equals",
+                            "element_appears",
+                            "element_disappears",
+                            "window_title_contains",
+                            "any_change"
+                          ],
+                          "type": "string"
+                        },
+                        "target": {
+                          "properties": {
+                            "element": {
+                              "description": "get_app_state number (non-protected apps)",
+                              "type": "integer"
+                            },
+                            "identifier": {
+                              "type": "string"
+                            },
+                            "rect": {
+                              "description": "Window-relative fallback {x,y,width,height}",
+                              "type": "object"
+                            },
+                            "role": {
+                              "description": "AXButton, AXCheckBox…",
+                              "type": "string"
+                            },
+                            "title": {
+                              "description": "Title/description/help, exact then substring",
+                              "type": "string"
+                            },
+                            "window_only": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "value": {
+                          "description": "checked: boolean; value_equals/window_title_contains: string",
+                          "type": [
+                            "string",
+                            "boolean"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "properties": {
+                        "element": {
+                          "description": "get_app_state number (non-protected apps)",
+                          "type": "integer"
+                        },
+                        "identifier": {
+                          "type": "string"
+                        },
+                        "rect": {
+                          "description": "Window-relative fallback {x,y,width,height}",
+                          "type": "object"
+                        },
+                        "role": {
+                          "description": "AXButton, AXCheckBox…",
+                          "type": "string"
+                        },
+                        "title": {
+                          "description": "Title/description/help, exact then substring",
+                          "type": "string"
+                        },
+                        "window_only": {
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "target_label": {
+                      "description": "Control name shown to the user",
+                      "type": "string"
+                    },
+                    "title": {
+                      "description": "One imperative line",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "timeout": {
+                "description": "wait: 1-120s, default 30.",
+                "type": "number"
+              },
+              "title": {
+                "type": "string"
+              },
+              "wait": {
+                "description": "start: seconds to wait if another tutor walkthrough is active, default 0.",
+                "type": "number"
+              },
+              "window": {
+                "description": "Window title substring.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          "name": "tutor"
+        },
+        {
+          "description": "Every action in full: parameters, limits, errors, example. {} lists all names, query searches in English.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "name": "help"
+        }
+      ]
+    }
+  }
+}
