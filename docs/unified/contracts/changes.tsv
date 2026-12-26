@@ -19,6 +19,8 @@ gesturehub.initialize.result.instructions	PLAN:gesturehub,sim-H6
 gesturehub.refusal.result.content	PLAN:gesturehub
 gesturehub.tools_list.result.tools.gesture.description	PLAN:gesturehub,sim-H6
 gesturehub.tools_list.result.tools.help	PLAN:gesturehub
+gesturehub.tools_list.result.tools.physical.description	PLAN:gesturehub
+gesturehub.tools_list.result.tools.physical.inputSchema.properties.action.enum	PLAN:gesturehub
 legacy.initialize.result.instructions	PLAN:legacy,sim-H6
 legacy.refusal.result.content	PLAN:legacy
 legacy.tools_list.result.tools.help	PLAN:legacy

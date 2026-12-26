@@ -417,6 +417,7 @@ struct RunnerRequest: Codable, Equatable {
     var label: String?
     var seconds: Double?
     var text: String?
+    var x, y, x2, y2: Double?
 }
 
 struct RunnerReply: Codable, Equatable {
@@ -425,6 +426,11 @@ struct RunnerReply: Codable, Equatable {
     var found: Bool?
     var elements: [PhysicalXCTestElement]?
     var truncated: Bool?
+    var frame: PhysicalAppFrame?
+}
+
+public struct PhysicalAppFrame: Codable, Equatable, Sendable {
+    public let width, height: Double
 }
 
 // MARK: - Policy
@@ -438,6 +444,21 @@ public enum PhysicalXCTestPolicy {
     public static let maxTypeCharacters = 200
     public static let maxTypeBytes = 2048
     public static let maxWaitSeconds = 10.0
+    public static let defaultPressSeconds = 0.05
+    public static let pressSeconds = 0.0...10.0
+
+    static func checkPoint(_ x: Double, _ y: Double) throws {
+        guard (0...1).contains(x), (0...1).contains(y) else {
+            throw PhysicalXCTestError.refused("Use normalized x and y from 0 to 1 in the foreground app frame.")
+        }
+    }
+
+    public static func checkSwipe(x: Double, y: Double, x2: Double, y2: Double, seconds: Double) throws {
+        try checkPoint(x, y)
+        try checkPoint(x2, y2)
+        guard x != x2 || y != y2 else { throw PhysicalXCTestError.refused("Swipe endpoints must differ.") }
+        guard pressSeconds.contains(seconds) else { throw PhysicalXCTestError.refused("Press for 0 to 10 seconds before dragging.") }
+    }
 
     /// 승인·인증·설치·결제·설정 화면을 띄우는 시스템 앱. XCTest로 대상 지정하지 않는다.
     public static let protectedBundleIDs: Set<String> = [
@@ -841,6 +862,31 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
     public func tap(_ selector: PhysicalXCTestSelector) throws {
         try PhysicalXCTestPolicy.checkSelector(selector)
         _ = try command(Self.request("tap", selector))
+    }
+
+    public func tap(x: Double, y: Double) throws -> PhysicalAppFrame {
+        try PhysicalXCTestPolicy.checkPoint(x, y)
+        return try coordinateCommand(RunnerRequest(action: "tap", x: x, y: y))
+    }
+
+    public func swipe(x: Double, y: Double, x2: Double, y2: Double,
+                      seconds: Double = PhysicalXCTestPolicy.defaultPressSeconds) throws -> PhysicalAppFrame {
+        try PhysicalXCTestPolicy.checkSwipe(x: x, y: y, x2: x2, y2: y2, seconds: seconds)
+        return try coordinateCommand(RunnerRequest(action: "swipe", seconds: seconds, x: x, y: y, x2: x2, y2: y2))
+    }
+
+    private func coordinateCommand(_ request: RunnerRequest) throws -> PhysicalAppFrame {
+        let hint = "Rebuild the runner with PhysicalRunner/prepare.py."
+        let reply: RunnerReply
+        do {
+            reply = try command(request)
+        } catch PhysicalXCTestError.runner(let message) where message.contains("accessibility identifier or label") {
+            throw PhysicalXCTestError.runner("\(message) \(hint)")
+        }
+        guard let frame = reply.frame, frame.width > 0, frame.height > 0 else {
+            throw PhysicalXCTestError.runner("Missing app frame. \(hint)")
+        }
+        return frame
     }
 
     public func type(_ text: String, into selector: PhysicalXCTestSelector) throws {

@@ -1,6 +1,6 @@
 # physical
 
-Real iPhone, iPad or Apple Watch. List, allow one, then use screenshots, input, XCTest or sensor replay.
+Real iPhone, iPad or Apple Watch. List, allow one. HID in portrait points, XCTest in app fractions. Screenshots, sensors.
 
 Generated from the catalog by `scripts/generate-reference.sh`. Do not edit.
 
@@ -15,11 +15,12 @@ Generated from the catalog by `scripts/generate-reference.sh`. Do not edit.
 - [sensor_replay](physical/1.md): Stage a sensor timeline for an app on a real device that contains the package SensorReplay
 - [xctest_start](physical/1.md): Start an XCTest runner that prepare.py built and signed before, for one app on iPhone, iPad or Apple Watch
 - [xctest_status](physical/1.md): Poll after xctest_start. Only status moves the session from starting to ready
-- [xctest_ping](physical/2.md): Ask an already ready runner of xctest_start to reply. Does not advance startup or check the foreground app
+- [xctest_ping](physical/1.md): Ask an already ready runner of xctest_start to reply. Does not advance startup or check the foreground app
 - [xctest_activate](physical/2.md): With a ready runner of xctest_start, bring its app to the front. Starts it if needed. For another app call xctest_start again
 - [xctest_describe](physical/2.md): With a ready runner of xctest_start, read an accessibility snapshot of its app: element identifiers, labels and values
 - [xctest_wait](physical/2.md): With a ready runner of xctest_start, wait for at least one matching element. found is false at timeout. Does not test hittability
-- [xctest_tap](physical/2.md): With a ready runner of xctest_start, tap exactly one enabled, hittable element by identifier or label
+- [xctest_tap](physical/2.md): Tap one enabled, hittable element by identifier or label, or a normalized point in the foreground app with XCTest
+- [xctest_swipe](physical/2.md): Swipe between two normalized points in the foreground app with XCTest
 - [xctest_type](physical/2.md): With a ready runner of xctest_start, tap one enabled, hittable text field, text view or search field and type at the insertion point. No secure fields. Does not clear existing text
 - [xctest_stop](physical/2.md): Stop the XCTest runner and remove temporary test files. stopped is false without a session. clean is there only with stopped true and reports a normal successful process exit. The physical device stays allowed.
 - [apple_tv](physical/2.md): Automate a physical Apple TV box
@@ -27,7 +28,6 @@ Generated from the catalog by `scripts/generate-reference.sh`. Do not edit.
 - [ipad_touch](physical/2.md): Tap coordinates, swipe, drag, scroll or long press on a real iPad via HID
 - [ipad_watch_typing](physical/2.md): Type text directly using raw HID on a real iPad or Apple Watch
 - [ipad_watch_buttons](physical/2.md): Press a hardware button such as home, volume, side or the digital crown on a physical iPad or Apple Watch over HID
-- [xctest_swipe](physical/2.md): Scroll or swipe with XCTest on a physical device
 - [app_control](physical/2.md): Install, terminate, quit or uninstall an app, open a link or URL, read logs, record video, restart or reboot a real device such as an iPhone, iPad or Apple Watch
 - [multi_touch](physical/2.md): Pinch, zoom, rotate, double tap or change to landscape on a real iPhone, iPad or Apple Watch
 - [unlock](physical/2.md): Unlock a real iPhone, iPad or Apple Watch or enter its passcode

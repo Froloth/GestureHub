@@ -54,6 +54,7 @@ enum AppleTools {
         "physical xctest_start": "your own test cases. The runner only takes the xctest actions of physical. " + outside
             + "xcodebuild test runs the tests of a project",
         "physical xctest_tap": "a double tap, a long press, a swipe, a pinch and a scroll to the element",
+        "physical xctest_swipe": "swiping by element name, multiple fingers and a choice of drag speed",
         "physical xctest_type": "secure fields, single keys and the deletion of the old text",
         "physical xctest_wait": "waiting until an element is gone",
         "webinspector screenshot": "the page below the viewport",

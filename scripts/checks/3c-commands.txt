@@ -39,6 +39,9 @@ physical screenshot
 physical swipe
 physical tap
 physical type
+physical xctest_start
+physical xctest_swipe
+physical xctest_tap
 pool
 pool down
 pool list

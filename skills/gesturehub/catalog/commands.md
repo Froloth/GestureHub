@@ -192,6 +192,9 @@ physical screenshot <device> <file>  Capture a single frame of the allowed iPhon
 physical swipe <device> <x> <y> <x2> <y2>  Swipe between two points on the allowed iPhone or Apple Watch
 physical tap <device> <x> <y>  Tap or hold one point on the allowed iPhone or Apple Watch
 physical type <device> <text...>  Type US hardware keyboard characters into the focused field on the allowed iPhone
+physical xctest_start <device> <bundle_id>  Start an XCTest runner that prepare.py built and signed before, for one app on iPhone, iPad or Apple Watch
+physical xctest_swipe <session> <x> <y> <x2> <y2>  Swipe between two normalized points in the foreground app with XCTest
+physical xctest_tap <session> <x> <y>  Tap one enabled, hittable element by identifier or label, or a normalized point in the foreground app with XCTest
 
 Options of every command of gesturectl. They may stand before it, and so may its own.
   --name=value is the same as --name value, and after -- every word is an argument. In the text of a command that takes one, both are text.

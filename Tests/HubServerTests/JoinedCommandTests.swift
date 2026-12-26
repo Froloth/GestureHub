@@ -172,6 +172,7 @@ extension JoinedCommandTests {
         let finger: Set = [
             "gesture number fraction 0-1 of the portrait screen, not pixels",
             "gesture number fraction 0-1 of the view, from the top left, not pixels",
+            "physical number fraction of the current app frame",
             "physical number points of the portrait screen, not fractions and not pixels"
         ]
         let point = finger.union(["tutor number points from the top left of the window", "browser number CSS pixels"])

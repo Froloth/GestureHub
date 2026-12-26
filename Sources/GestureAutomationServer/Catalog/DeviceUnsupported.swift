@@ -3,7 +3,7 @@ import HubCatalog
 /// The physical and simulator backends have different device families and input methods.
 enum DeviceUnsupported: String, CaseIterable, Sendable {
     case television = "apple_tv", headset = "vision_pro", touch = "ipad_touch", keyboard = "ipad_watch_typing"
-    case buttons = "ipad_watch_buttons", swipe = "xctest_swipe", page = "full_page"
+    case buttons = "ipad_watch_buttons", page = "full_page"
     case delete, runtime = "delete_runtime", cookies = "change_cookies"
     case apps = "app_control", fingers = "multi_touch", unlock
 
@@ -42,7 +42,7 @@ enum DeviceUnsupported: String, CaseIterable, Sendable {
                     because: "On iPhone and Apple Watch physical sends one finger on a portrait screen. Two calls cannot reliably "
                         + "produce a double tap. No action turns the screen of a real device; outside GestureHub, "
                         + "xcrun devicectl device orientation set --device <UUID> landscapeLeft does it if the device supports it. On iPad there is no raw touch. "
-                        + "There xctest_tap taps one element in a ready XCTest session.",
+                        + "Use xctest_tap or xctest_swipe in a ready XCTest session.",
                     nearest: Call("physical", #"{"action":"tap","x":50,"y":80}"#))
         case .unlock:
             missing("Unlock a real iPhone, iPad or Apple Watch or enter its passcode", ["device"],
@@ -60,8 +60,8 @@ enum DeviceUnsupported: String, CaseIterable, Sendable {
             missing("Tap coordinates, swipe, drag, scroll or long press on a real iPad via HID", [
                 "physical", "raw", "pixels", "USB", "dragging", "finger", "point"
             ],
-                    because: "raw touch supports iPhone and Watch. For an element tap on iPad use a ready XCTest session "
-                        + "with the app in front. This does not enable swiping",
+                    because: "raw touch supports iPhone and Watch. For iPad use xctest_tap or xctest_swipe with normalized "
+                        + "coordinates in the foreground app frame",
                     nearest: Call("physical", #"{"action":"xctest_tap","label":"Next"}"#))
         case .keyboard:
             missing("Type text directly using raw HID on a real iPad or Apple Watch", ["keyboard", "physical"],
@@ -71,13 +71,9 @@ enum DeviceUnsupported: String, CaseIterable, Sendable {
             missing("Press a hardware button such as home, volume, side or the digital crown on a physical iPad or Apple Watch over HID", ["real"],
                     because: "physical button needs an iPhone. On a real Watch physical screenshot, tap, swipe and sensor_replay work. "
                         + "After xctest_start, a ready runner also takes xctest_ping, xctest_activate and, with the app in front, "
-                        + "xctest_describe, xctest_wait, xctest_tap and xctest_type. An iPad has the same without tap "
+                        + "xctest_describe, xctest_wait, xctest_tap, xctest_swipe and xctest_type. An iPad has the same without raw tap "
                         + "and swipe. Use a simulator for hardware button tests",
                     nearest: Call("device", #"{"action":"list"}"#))
-        case .swipe:
-            missing("Scroll or swipe with XCTest on a physical device", ["runner", "element", "drag"],
-                    because: "the runner has no swipe command. A raw swipe is available on iPhone and Watch only",
-                    nearest: Call("physical", #"{"action":"swipe","x":100,"y":200,"x2":100,"y2":80}"#))
         case .page:
             missing("Capture a full page screenshot including content below the fold in WKWebView", ["entire", "scrolling", "Safari"],
                     because: "WebInspector captures the visible viewport only",

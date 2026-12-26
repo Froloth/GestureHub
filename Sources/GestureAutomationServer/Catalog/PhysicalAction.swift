@@ -6,14 +6,15 @@ import SimulatorCoordination
 enum PhysicalAction: String, CaseIterable, Sendable {
     case list, allow, release, screenshot, tap, swipe, button, type, replay = "sensor_replay"
     case start = "xctest_start", status = "xctest_status", ping = "xctest_ping", activate = "xctest_activate"
-    case describe = "xctest_describe", wait = "xctest_wait", testTap = "xctest_tap", testType = "xctest_type", stop = "xctest_stop"
+    case describe = "xctest_describe", wait = "xctest_wait", testTap = "xctest_tap", testSwipe = "xctest_swipe"
+    case testType = "xctest_type", stop = "xctest_stop"
 
     static let writerWait = Limit("wait for another writer of this device", GestureMCPServer.deviceWaitLimit, "s", on: Simulator.mcp)
 
     var writesDevice: Bool {
         switch self {
         case .list, .allow, .release, .screenshot, .status, .ping, .describe, .wait: false
-        case .tap, .swipe, .button, .type, .replay, .start, .activate, .testTap, .testType, .stop: true
+        case .tap, .swipe, .button, .type, .replay, .start, .activate, .testTap, .testSwipe, .testType, .stop: true
         }
     }
 
@@ -37,7 +38,7 @@ enum PhysicalAction: String, CaseIterable, Sendable {
         switch self {
         case .screenshot: "inspect screenshot"
         case .tap, .testTap: "gesture tap"
-        case .swipe: "gesture swipe"
+        case .swipe, .testSwipe: "gesture swipe"
         case .button: "input button"
         case .type, .testType: "input type"
         case .describe: "inspect describe"
@@ -152,7 +153,11 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                 Parameter("bundle_id", .limited(bytes: 255), "Installed target app. Dotted ASCII letters, digits and hyphens. "
                     + "Excludes the home screen (com.apple.springboard), Settings, the Watch app, App Store, TestFlight, "
                     + "Wallet and system apps for sign-in and approvals", required: true)
-            ], example: #""bundle_id":"org.example""#, words: ["test", "prepare", "sign", "runner", "timeout", "session", "idle", "UI", "build", "settings", "set"]).with {
+                    .with { $0.command = [.argument("bundle_id")] }
+            ], example: #""bundle_id":"org.example""#, words: ["test", "prepare", "sign", "runner", "timeout", "session", "idle", "UI", "build", "settings", "set"],
+                           cli: ["org.example"]).with {
+                $0.notes[.command] = "Keeps this terminal open and prints a CLI session UUID when ready. Bring the app forward on the device. "
+                    + "Use that UUID in another terminal for xctest_tap or xctest_swipe. Ctrl-C ends the session and releases the device."
                 $0.validation = Validation("The target must pass the XCTest bundle policy") { input, _ in
                     try Policy.checkTarget(try input.require("bundle_id", as: String.self))
                 }
@@ -202,7 +207,8 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     $0.fallback = 3
                 }
             ])
-        case .testTap: own = element("With a ready runner of xctest_start, tap exactly one enabled, hittable element by identifier or label", [])
+        case .testTap, .testSwipe:
+            own = coordinateInput()
         case .testType:
             own = element("With a ready runner of xctest_start, tap one enabled, hittable text field, text view or search field and type at the insertion point. "
                 + "No secure fields. Does not clear existing text", [
@@ -297,6 +303,48 @@ enum PhysicalAction: String, CaseIterable, Sendable {
         }
     }
 
+    private func coordinateInput() -> Entry {
+        let swipe = self == .testSwipe
+        let purpose = swipe ? "Swipe between two normalized points in the foreground app with XCTest"
+            : "Tap one enabled, hittable element by identifier or label, or a normalized point in the foreground app with XCTest"
+        return runner(purpose, words: ["coordinates", "landscape", "game"] +
+            (swipe ? ["scroll", "drag", "element"] : ["identifier", "label", "accessibility"]), foreground: true).with { entry in
+            entry.shape.fields[0].lists = Simulator.mcp
+            entry.shape.fields.append(Simulator.onlyCommand(D.argument("session", "CLI session UUID printed by physical xctest_start")))
+            if !swipe {
+                entry.shape.fields += ["identifier", "label"].map { key in
+                    D.option(key, "Exact match", "--" + key, .limited(bytes: Policy.maxSelectorBytes))
+                }
+                entry.shape.groups = [.one([["identifier"], ["label"], ["x", "y"]])]
+            }
+            let keys = swipe ? ["x", "y", "x2", "y2"] : ["x", "y"]
+            entry.shape.fields += keys.map { key in
+                Parameter(key, .number(0...1), (key.count == 2 ? "End. " : "") + (key.hasPrefix("x") ? "From left" : "From top"),
+                          required: swipe).with {
+                    $0.unit = "fraction of the current app frame"
+                    $0.command = [.argument(key)]
+                }
+            }
+            if swipe {
+                entry.shape.fields.append(D.option("seconds", "Press before dragging", "--seconds", .number(Policy.pressSeconds)).with {
+                    $0.unit = "seconds"
+                    $0.fallback = .number(Policy.defaultPressSeconds)
+                })
+                entry.validation = Validation("Start and end must differ") { input, _ in
+                    try Policy.checkSwipe(x: input.require("x"), y: input.require("y"), x2: input.require("x2"),
+                                          y2: input.require("y2"), seconds: input.require("seconds"))
+                }
+            }
+            entry.examples = swipe ? [#"{"action":"xctest_swipe","x":0.5,"y":0.8,"x2":0.5,"y2":0.2}"#]
+                : [#"{"action":"xctest_tap","identifier":"field"}"#, #"{"action":"xctest_tap","x":0.5,"y":0.4}"#]
+            entry.commands = [CommandUse("physical " + rawValue, example: [Self.id] + (swipe ? ["0.5", "0.8", "0.5", "0.2"] : ["0.5", "0.4"]))]
+            entry.notes[.command] = "Use a CLI session from physical xctest_start. Keep its terminal open."
+            entry.effect = Effect(changes: "Use fractions of the current app frame, including iPad landscape. Rebuild older runners with prepare.py. "
+                + "Coordinate input needs no accessibility element.", proves: "XCTest dispatched input. Coordinates return the app frame size in points.",
+                                  unproved: "the resulting screen or text. Check before retrying.")
+        }
+    }
+
     private func element(_ purpose: String, _ fields: [Parameter], text: Bool = false) -> Entry {
         runner(purpose, words: ["element", "identifier", "label", "accessibility"], foreground: true).with {
             $0.shape.fields += ["identifier", "label"].map { Parameter($0, .limited(bytes: Policy.maxSelectorBytes), "Exact match") }
@@ -306,7 +354,7 @@ enum PhysicalAction: String, CaseIterable, Sendable {
             $0.examples = ["{\"action\":\"\(rawValue)\",\"identifier\":\"field\"\(extra)}"]
             if self != .wait {
                 $0.needs.append(.state("an enabled, uncovered element on screen. This call does not scroll. "
-                    + "On iPad GestureHub cannot scroll to an element."))
+                    + "Use xctest_swipe to scroll first."))
                 $0.effect = Effect(changes: text ? Self.lineBreak : "", proves: "XCTest dispatched input",
                                    unproved: "the resulting screen or text. Check before retrying.")
             }

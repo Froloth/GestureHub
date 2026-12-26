@@ -273,17 +273,27 @@
    "id": "device-Q3",
    "area": "device",
    "status": "ready",
-   "question": "On my iPad connected by USB, scroll the list by dragging a finger from point (400, 900) up to (400, 300).",
-   "possible": false,
+   "question": "On my iPad connected by USB, the XCTest runner is ready and the foreground app frame is 800 by 1200 points. Scroll the list by dragging a finger from point (400, 900) up to (400, 300).",
+   "possible": true,
    "entries": [
-    "physical ipad_touch",
     "physical xctest_swipe"
    ],
-   "calls": [],
-   "truth": "Raw touch works on iPhone and Apple Watch only, and the XCTest runner has no swipe. Nearest: xctest_tap on an element that is already visible. Nothing scrolls on a real iPad.",
+   "calls": [
+    {
+     "tool": "physical",
+     "arguments": {
+      "action": "xctest_swipe",
+      "x": 0.5,
+      "y": 0.75,
+      "x2": 0.5,
+      "y2": 0.25
+     }
+    }
+   ],
+   "truth": "Use physical xctest_swipe with fractions of the app frame from (0.5, 0.75) to (0.5, 0.25).",
    "wrong": [
     "physical swipe on the iPad",
-    "an xctest action that swipes or scrolls"
+    "using raw point values in the XCTest call"
    ]
   },
   {

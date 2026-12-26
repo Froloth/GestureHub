@@ -7,12 +7,12 @@ extension Catalog {
     public static let version = "1-\(serverDigest)-\(macDigest)-\(joinedDigest)"
 
     /// The lists of `gesturectl`.
-    static let serverDigest = "c247db10"
+    static let serverDigest = "38646fc3"
     /// The list and the instructions of `mac-cu`, and the entries of the Mac tools.
     static let macDigest = "662f078b"
 
     /// The list assembled by the app, including the served browser actions and searchable command pages.
-    static let joinedDigest = "66c8c4bb"
+    static let joinedDigest = "18e4f444"
 
     /// FNV-1a of the declarations and of all texts and tool lists that come from them. `more` is what a server adds.
     /// It is the same on every run and every Mac.

@@ -33,7 +33,8 @@ struct DeviceSpellingTests {
         "physical sensor_replay": "device bundle_id timeline path", "physical xctest_start": "device bundle_id",
         "physical xctest_status": "device", "physical xctest_ping": "device", "physical xctest_activate": "device",
         "physical xctest_describe": "device", "physical xctest_wait": "device label identifier seconds",
-        "physical xctest_tap": "device label identifier", "physical xctest_type": "device label identifier text",
+        "physical xctest_tap": "device label identifier x y", "physical xctest_swipe": "device x y x2 y2 seconds",
+        "physical xctest_type": "device label identifier text",
         "physical xctest_stop": "device"
     ]
 

@@ -16,7 +16,7 @@
           "listChanged": true
         }
       },
-      "instructions": "Use help {} for all actions or help with a tool and action for limits and examples.\ndevice — Find, lease, start, stop or pause simulators. Sessions, queues, handoff, budget, saved states and warm pool.\ngesture — Touches on a leased simulator: tap, swipe, drag, pinch, rotate; eyes, hands and head on Apple Vision Pro. Screen fractions use the portrait screen.\ninput — Buttons, text, keyboards, rotation, Face ID, hinge, crown and TV remote of a leased simulator. After rotation, gestures still use the portrait screen.\ninspect — Reads a leased simulator: screen, accessibility tree, text, logs, processes, CPU; waits; compares pictures.\napp — Apps of a leased simulator: start, install, links, push, permissions, settings, network, scenarios, sensors.\nlibrary — Xcode runtimes, simulator models and profiles, new simulators and Watch pairing.\nwebinspector — Inspect a web page in an app on a leased simulator or allowed USB device. Start with list.\nphysical — Real iPhone, iPad or Apple Watch. List, allow one, then use screenshots, input, XCTest or sensor replay.\nget_app_state — Reads the front window of a Mac app: numbered elements, and a picture if you ask for it.\nact — Operates a Mac app with clicks, text, keys, menus, scrolling and dragging, in the background when possible.\ntutor — Shows a person step by step what to do in a Mac app, and sees when a step is done.\nbrowser — Choose an engine. Read tabs, then page. Use its ref and numbers. With webkit call open before tabs. Use command with chromium for snapshot refs, waits, downloads and emulation.",
+      "instructions": "Use help {} for all actions or help with a tool and action for limits and examples.\ndevice — Find, lease, start, stop or pause simulators. Sessions, queues, handoff, budget, saved states and warm pool.\ngesture — Touches on a leased simulator: tap, swipe, drag, pinch, rotate; eyes, hands and head on Apple Vision Pro. Screen fractions use the portrait screen.\ninput — Buttons, text, keyboards, rotation, Face ID, hinge, crown and TV remote of a leased simulator. After rotation, gestures still use the portrait screen.\ninspect — Reads a leased simulator: screen, accessibility tree, text, logs, processes, CPU; waits; compares pictures.\napp — Apps of a leased simulator: start, install, links, push, permissions, settings, network, scenarios, sensors.\nlibrary — Xcode runtimes, simulator models and profiles, new simulators and Watch pairing.\nwebinspector — Inspect a web page in an app on a leased simulator or allowed USB device. Start with list.\nphysical — Real iPhone, iPad or Apple Watch. List, allow one. HID in portrait points, XCTest in app fractions. Screenshots, sensors.\nget_app_state — Reads the front window of a Mac app: numbered elements, and a picture if you ask for it.\nact — Operates a Mac app with clicks, text, keys, menus, scrolling and dragging, in the background when possible.\ntutor — Shows a person step by step what to do in a Mac app, and sees when a step is done.\nbrowser — Choose an engine. Read tabs, then page. Use its ref and numbers. With webkit call open before tabs. Use command with chromium for snapshot refs, waits, downloads and emulation.",
       "protocolVersion": "2025-06-18",
       "serverInfo": {
         "name": "gesturehub",
@@ -1018,7 +1018,7 @@
           "name": "webinspector"
         },
         {
-          "description": "Real iPhone, iPad or Apple Watch. List, allow one, then use screenshots, input, XCTest or sensor replay.",
+          "description": "Real iPhone, iPad or Apple Watch. List, allow one. HID in portrait points, XCTest in app fractions. Screenshots, sensors.",
           "inputSchema": {
             "additionalProperties": false,
             "properties": {
@@ -1040,6 +1040,7 @@
                   "xctest_describe",
                   "xctest_wait",
                   "xctest_tap",
+                  "xctest_swipe",
                   "xctest_type",
                   "xctest_stop"
                 ],
@@ -1084,19 +1085,19 @@
                 ]
               },
               "x": {
-                "description": "portrait points",
+                "description": "points or 0-1",
                 "type": "number"
               },
               "x2": {
-                "description": "portrait points",
+                "description": "points or 0-1",
                 "type": "number"
               },
               "y": {
-                "description": "portrait points",
+                "description": "points or 0-1",
                 "type": "number"
               },
               "y2": {
-                "description": "portrait points",
+                "description": "points or 0-1",
                 "type": "number"
               }
             },

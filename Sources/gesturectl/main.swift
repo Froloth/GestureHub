@@ -22,6 +22,15 @@ enum Interrupt {
     static let cancel = CancellationFlag()
     private static let source = DispatchSource.makeSignalSource(signal: SIGINT, queue: .global())
 
+    private static let termination = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .global())
+
+    static func installXCTest() {
+        install()
+        signal(SIGTERM) { _ in }
+        termination.setEventHandler { cancel.cancel() }
+        termination.resume()
+    }
+
     static func install(onCancel: (@Sendable () -> Void)? = nil) {
         signal(SIGINT) { _ in }
         source.setEventHandler {
@@ -46,8 +55,10 @@ func runSimulatorCommand(_ word: String) throws -> Int32 {
         return created
     }
     if word == "physical" {
-        let call = try GestureMCPServer.catalog.command(args)
-        return try GestureMCPServer.offMain { try runPhysicalCommand(call) }
+        let words = args
+        let call = try GestureMCPServer.catalog.command(words)
+        if call.entry.action == "xctest_start" { Interrupt.installXCTest() }
+        return try GestureMCPServer.offMain { try runPhysicalCommand(call, words: words) }
     }
     if word == "webinspector" {
         Interrupt.install()

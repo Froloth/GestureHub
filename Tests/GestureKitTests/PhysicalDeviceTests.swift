@@ -1,6 +1,7 @@
 import CoreGraphics
 import CryptoKit
 import Foundation
+import HubCatalog
 import Testing
 import XPC
 @testable import GestureCore
@@ -353,6 +354,7 @@ private final class FakeRunnerTransport: PhysicalXCTestTransport {
     var replies: [UInt64: Data] = [:]
     var requests: [RunnerRequest] = []
     var elements: [PhysicalXCTestElement]
+    var coordinateReply = #"{"frame":{"width":1180,"height":820}}"#
     var closed = false
 
     init(key: SymmetricKey, session: UUID, elements: [PhysicalXCTestElement]) throws {
@@ -369,6 +371,9 @@ private final class FakeRunnerTransport: PhysicalXCTestTransport {
         case "ping": reply = RunnerReply(state: "pong")
         case "describe": reply = RunnerReply(elements: elements, truncated: false)
         case "wait": reply = RunnerReply(found: request.label == "Done")
+        case "tap" where request.x != nil, "swipe":
+            replies[sequence] = try codec.seal(Data(coordinateReply.utf8))
+            return
         case "tap": reply = request.target == "missing" ? RunnerReply(error: "Input requires exactly one matching element.") : RunnerReply(state: "tap dispatched")
         default: reply = RunnerReply(state: "ok")
         }
@@ -376,6 +381,110 @@ private final class FakeRunnerTransport: PhysicalXCTestTransport {
     }
     func receive(sequence: UInt64, deadline: Double) throws -> Data? { replies[sequence] }
     func close() { closed = true }
+}
+
+struct PhysicalDeviceTests {
+    @Test func staleCoordinateRepliesKeepSessionReady() throws {
+        let key = EncryptedRunnerFrame.makeKey(), id = UUID()
+        let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
+        let session = try PhysicalXCTestSession(device: pad, sessionID: id, key: key, target: "org.example", transport: runner, accessCheck: {})
+        defer { session.stop() }
+        #expect(try session.status() == .ready)
+        let selector = "Pass one exact accessibility identifier or label."
+        let hint = "Rebuild the runner with PhysicalRunner/prepare.py."
+        for (reply, message) in [
+            (#"{"error":"Pass one exact accessibility identifier or label."}"#, "\(selector) \(hint)"),
+            ("{}", "Missing app frame. \(hint)"),
+            (#"{"frame":{"width":0,"height":820}}"#, "Missing app frame. \(hint)"),
+            (#"{"frame":{"width":1180,"height":-1}}"#, "Missing app frame. \(hint)"),
+            (#"{"error":"App is not in foreground."}"#, "App is not in foreground.")
+        ] {
+            runner.coordinateReply = reply
+            #expect(throws: PhysicalXCTestError.runner(message)) { try session.tap(x: 0.5, y: 0.5) }
+            #expect(throws: PhysicalXCTestError.runner(message)) { try session.swipe(x: 0, y: 1, x2: 0, y2: 0) }
+            #expect(try session.ping() == "pong")
+        }
+    }
+}
+
+@Test func normalizedXCTestValidation() throws {
+    let tap: [String: Any] = ["action": "xctest_tap", "x": 0.0, "y": 1.0]
+    let swipe: [String: Any] = ["action": "xctest_swipe", "x": 0.0, "y": 1.0, "x2": 0.0, "y2": 0.0]
+    for list in [ToolList.new, .simulator] {
+        let served = ServedList(GestureMCPServer.catalog, on: list)
+        func check(_ input: [String: Any]) throws -> Arguments { try served.check("physical", input).arguments }
+        _ = try check(tap)
+        #expect(try check(swipe).require("seconds", as: Double.self) == 0.05)
+        for selector in ["identifier", "label"] {
+            #expect(throws: InputError.self) { try check(tap.merging([selector: "A"]) { $1 }) }
+        }
+        for input in [tap, swipe] {
+            for key in input.keys where key != "action" {
+                var bad = input
+                bad[key] = nil
+                #expect(throws: InputError.self) { try check(bad) }
+                for value in [-0.01, 1.01, Double.nan, .infinity] {
+                    bad[key] = value
+                    #expect(throws: InputError.self) { try check(bad) }
+                }
+            }
+        }
+        #expect(throws: InputError.self) { try check(swipe.merging(["y2": 1]) { $1 }) }
+        for value in [-0.01, 10.01, Double.nan, .infinity] {
+            #expect(throws: InputError.self) { try check(swipe.merging(["seconds": value]) { $1 }) }
+        }
+        for value in [0.0, 10.0] {
+            #expect(try check(swipe.merging(["seconds": value]) { $1 }).require("seconds", as: Double.self) == value)
+        }
+    }
+}
+
+@Test func normalizedXCTestWire() throws {
+    let key = EncryptedRunnerFrame.makeKey(), id = UUID()
+    let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
+    let session = try PhysicalXCTestSession(device: pad, sessionID: id, key: key, target: "org.example", transport: runner, accessCheck: {})
+    #expect(try session.status() == .ready)
+    for bad in [-0.01, 1.01, Double.nan, .infinity] {
+        #expect(throws: PhysicalXCTestError.self) { try session.tap(x: bad, y: 1) }
+        #expect(throws: PhysicalXCTestError.self) { try session.swipe(x: 0, y: 0, x2: 0.3, y2: bad) }
+    }
+    #expect(throws: PhysicalXCTestError.self) { try session.swipe(x: 1, y: 0, x2: 1, y2: 0) }
+    #expect(throws: PhysicalXCTestError.self) { try session.swipe(x: 0, y: 0, x2: 1, y2: 0, seconds: .nan) }
+    #expect(runner.requests.isEmpty)
+    let tap = try session.tap(x: 0.25, y: 1)
+    #expect(tap.width == 1180 && tap.height == 820)
+    #expect(try session.swipe(x: 0, y: 1, x2: 0.8, y2: 0.2) == tap)
+    #expect(runner.requests == [RunnerRequest(action: "tap", x: 0.25, y: 1),
+                                RunnerRequest(action: "swipe", seconds: 0.05, x: 0, y: 1, x2: 0.8, y2: 0.2)])
+    session.stop()
+}
+
+@Test func normalizedXCTestMCP() throws {
+    let store = connectionStore(), id = UUID(), key = EncryptedRunnerFrame.makeKey()
+    let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
+    let server = GestureMCPServer(hub: nil, owner: "test", store: store, physicalDevicectl: { _, _ in throw CancellationError() }, heartbeat: false)
+    defer {
+        server.closeConnection()
+        try? FileManager.default.removeItem(at: store.directory)
+    }
+    try server.physicalAllowance.allow(deviceID: padID.uuidString, in: [pad])
+    server.startXCTest = { device, _, target, _ in
+        try PhysicalXCTestSession(device: device, sessionID: id, key: key, target: target, transport: runner, accessCheck: {})
+    }
+    func call(_ action: String, _ args: [String: Any] = [:]) throws -> String {
+        let reply = connectionCall(server, args.merging(["action": action]) { $1 }, tool: "physical")
+        #expect(reply["isError"] as? Bool != true, "\(reply)")
+        return try #require((reply["content"] as? [[String: Any]])?.first?["text"] as? String)
+    }
+    _ = try call("xctest_start", ["bundle_id": "org.example"])
+    _ = try call("xctest_status")
+    #expect(try call("xctest_tap", ["label": "Done"]).hasPrefix("Tapped\n"))
+    #expect(try call("xctest_tap", ["x": 0.3, "y": 0.2]).contains("(0.3, 0.2) in app.frame 1180.0 x 820.0"))
+    let swipe = try call("xctest_swipe", ["x": 0.5, "y": 0.9, "x2": 0.5, "y2": 0.2, "seconds": 0])
+    #expect(swipe.contains("(0.5, 0.9) -> (0.5, 0.2) in app.frame 1180.0 x 820.0"))
+    #expect(PhysicalCallGate.inputActions.contains("xctest_swipe"))
+    #expect(runner.requests == [RunnerRequest(action: "tap", label: "Done"), RunnerRequest(action: "tap", x: 0.3, y: 0.2),
+                                RunnerRequest(action: "swipe", seconds: 0, x: 0.5, y: 0.9, x2: 0.5, y2: 0.2)])
 }
 
 @Test func xctestSessionSpeaksEncryptedFramesAndCapsDescribe() throws {

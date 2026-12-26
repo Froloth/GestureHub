@@ -11,13 +11,53 @@ extension PhysicalAction: CatalogAction {
         switch self {
         case .tap, .swipe, .button, .type:
             proof = output.data?["acknowledged"] as? Bool == true ? .sent : .partial
-        case .testTap, .testType, .activate, .start: proof = .sent
+        case .testTap, .testSwipe, .testType, .activate, .start: proof = .sent
         case .list, .allow, .release, .screenshot, .status, .describe, .wait, .ping, .stop, .replay: proof = .verified
         }
         if output.data == nil { output.appendText("effect: " + proof.rawValue) }
         else { output.data?["effect"] = proof.rawValue }
         if !entry.effect.unproved.isEmpty { call.add(entry.effect.unproved, as: "not_checked", to: &output) }
         return output
+    }
+}
+
+/// Both front ends validate the same catalog fields before resolving a running session.
+package enum PhysicalXCTestInput {
+    case element(PhysicalXCTestSelector)
+    case tap(Double, Double)
+    case swipe(Double, Double, Double, Double, Double)
+
+    package init(_ action: String, _ args: Arguments) throws {
+        switch action {
+        case "xctest_tap":
+            if let x: Double = try args.value("x") {
+                self = try .tap(x, args.require("y"))
+            } else if let id: String = try args.value("identifier") {
+                self = .element(.identifier(id))
+            } else {
+                self = try .element(.label(args.require("label")))
+            }
+        case "xctest_swipe":
+            self = try .swipe(args.require("x"), args.require("y"), args.require("x2"), args.require("y2"), args.require("seconds"))
+        default: throw GestureHubError("Expected xctest_tap or xctest_swipe.")
+        }
+    }
+
+    package func send(to session: PhysicalXCTestSession) throws -> String {
+        let frame: PhysicalAppFrame
+        let result: String
+        switch self {
+        case .element(let selector):
+            try session.tap(selector)
+            return "Tapped"
+        case .tap(let x, let y):
+            frame = try session.tap(x: x, y: y)
+            result = "Tapped (\(x), \(y))"
+        case .swipe(let x, let y, let x2, let y2, let seconds):
+            frame = try session.swipe(x: x, y: y, x2: x2, y2: y2, seconds: seconds)
+            result = "Swiped (\(x), \(y)) -> (\(x2), \(y2))"
+        }
+        return "\(result) in app.frame \(frame.width) x \(frame.height) pt"
     }
 }
 

@@ -17,14 +17,15 @@ Parameters: `help {"tool":"physical"}`.
 | | iPhone | Apple Watch | iPad |
 | --- | --- | --- | --- |
 | Picture, also when locked | yes | yes | yes |
-| Tap and swipe at a place | yes | yes | no: use the test runner |
+| Raw tap and swipe in portrait | yes | yes | no |
+| Normalized tap and swipe (test runner) | yes | yes | yes |
 | Buttons and direct typing | yes | no | no |
-| Elements by name (test runner) | yes | yes | yes, but it cannot scroll |
+| Elements by name (test runner) | yes | yes | yes |
 
 An Apple TV or an Apple Vision Pro as a real device is not supported; use their simulators. Two fingers, rotation, unlocking,
 installing and logs are not there either. `help {"query":"install on a real iPhone"}` names the way of Xcode.
 
-## Touch at a place
+## Raw touch
 
 Places are **points** of the portrait screen, not fractions as on a simulator and not pixels of the picture. Take
 `physical screenshot`, and convert with the size in points: point = pixel × width in points ÷ width of the picture. When you do
@@ -35,7 +36,7 @@ again. With false nobody knows; look *before* you repeat.
 
 A line break in a text presses Return and can send a message.
 
-## Elements by name: the XCTest runner
+## The XCTest runner
 
 Use it for an iPad, for text that a US keyboard does not have, and when places are unsafe. `physical allow` alone is not enough:
 the actions below need a runner that is started and ready, an unlocked device, and for elements the app in front.
@@ -49,6 +50,26 @@ the actions below need a runner that is started and ready, an unlocked device, a
 5. `physical xctest_describe`, then `physical xctest_tap` or `physical xctest_type` with one `identifier` or `label`, exactly as
    it stands there.
 6. `physical xctest_stop`.
+
+### Coordinates in the foreground app
+
+For a game or canvas with no accessible children, use the same ready runner. Rebuild older runners with the current
+prepare script. Use fractions from 0 to 1 of the app frame in its current orientation. Measure x from the left and y
+from the top. The reply includes the normalized points and the app width and height in points.
+
+- `physical {"action":"xctest_tap","x":0.5,"y":0.4}` taps one point. Omit both coordinates to use an identifier or label.
+- `physical {"action":"xctest_swipe","x":0.5,"y":0.8,"x2":0.5,"y2":0.2}` drags up. Endpoints must differ.
+  The optional `seconds` sets the initial press before dragging, from 0 to 10 seconds. The default is 0.05 seconds.
+
+### Command line
+
+Run `gesturectl physical xctest_start <device> org.example` with the CoreDevice UUID and your app’s bundle ID. Keep that terminal open.
+Bring the target app forward on the device. Use the printed CLI session UUID in another terminal. CLI and MCP sessions
+are separate. Press Ctrl-C in the first terminal to stop the runner and release the device.
+
+- `gesturectl physical xctest_tap <session> 0.5 0.4`
+- `gesturectl physical xctest_tap <session> --label Next`
+- `gesturectl physical xctest_swipe <session> 0.5 0.8 0.5 0.2 --seconds 0.05`
 
 The runner ends after a short rest and after its total time. When a call says that the session ended, do not repeat the input:
 look at the screen, then start again. A new start ends the runner of another agent on the same device.

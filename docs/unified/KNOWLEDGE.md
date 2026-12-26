@@ -491,7 +491,7 @@ Each entry has search words, the situation, the reason and the nearest real way 
 | Area | Not supported in this version |
 | --- | --- |
 | Simulator | wait until an element is gone; pointer hover; launch arguments and environment; pinch with rotation as one call; removing one network mock |
-| Devices | physical Apple TV and Vision Pro; raw touch, buttons and typing on iPad; swipe or scroll through XCTest; a full-page web picture; deleting, erasing or renaming a chosen simulator; deleting a runtime; changing cookies of a web view other than by `eval`; app control, links, logs, video, pinch and rotation on a physical device; unlocking one |
+| Devices | physical Apple TV and Vision Pro; raw touch, buttons and typing on iPad; swipe by element name through XCTest; a full-page web picture; deleting, erasing or renaming a chosen simulator; deleting a runtime; changing cookies of a web view other than by `eval`; app control, links, logs, video, pinch and rotation on a physical device; unlocking one |
 | Mac | full text of a long field; choosing a window by title; dragging between apps; modifier keys with click; elements in shadow DOM |
 | Browser | console of the signed-in browser; location and time zone emulation; video; function keys on the CDP engines; `await` on webkit and apple_events; HttpOnly cookies with apple_events; page variables through `js` |
 

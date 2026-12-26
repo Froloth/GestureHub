@@ -146,6 +146,14 @@ private struct Request: Decodable {
     var label: String?
     var seconds: Double?
     var text: String?
+    var x, y, x2, y2: Double?
+
+    func point(_ x: Double?, _ y: Double?) throws -> CGVector {
+        guard let x, let y, (0...1).contains(x), (0...1).contains(y) else {
+            throw RunnerFailure.message("Pass both normalized coordinates from 0 to 1.")
+        }
+        return CGVector(dx: x, dy: y)
+    }
 }
 
 #if !os(watchOS)
@@ -342,6 +350,28 @@ final class GestureHubRunnerTests: XCTestCase {
             visit(try app.snapshot(), depth: 0)
             try requireForeground()
             return ["elements": buffer.rows, "truncated": buffer.truncated]
+        }
+        if request.action == "swipe" || request.x != nil || request.y != nil || request.x2 != nil || request.y2 != nil {
+            try check(request.target == nil && request.label == nil, "Coordinates cannot accompany an element selector.")
+            let offset = try request.point(request.x, request.y)
+            let frame = app.frame
+            try check(!frame.isEmpty && frame.width.isFinite && frame.height.isFinite, "The target app has no usable frame.")
+            let start = app.coordinate(withNormalizedOffset: offset)
+            switch request.action {
+            case "tap":
+                try check(request.x2 == nil && request.y2 == nil, "Tap needs one point.")
+                try requireForeground()
+                start.tap()
+            case "swipe":
+                let destination = try request.point(request.x2, request.y2)
+                let seconds = request.seconds ?? 0.05
+                try check(offset != destination && (0...10).contains(seconds), "Use distinct points and a press of 0 to 10 seconds.")
+                let end = app.coordinate(withNormalizedOffset: destination)
+                try requireForeground()
+                start.press(forDuration: seconds, thenDragTo: end)
+            default: throw RunnerFailure.message("Only tap and swipe take coordinates.")
+            }
+            return ["frame": ["width": frame.width, "height": frame.height]]
         }
         guard ["wait", "tap", "type"].contains(request.action),
               (request.target == nil) != (request.label == nil), let value = request.target ?? request.label,

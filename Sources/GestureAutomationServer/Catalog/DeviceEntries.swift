@@ -15,7 +15,7 @@ package enum DeviceEntries {
         "device": "Find, lease, start, stop or pause simulators. Sessions, queues, handoff, budget, saved states and warm pool.",
         "library": "Xcode runtimes, simulator models and profiles, new simulators and Watch pairing.",
         "webinspector": "Inspect a web page in an app on a leased simulator or allowed USB device. Start with list.",
-        "physical": "Real iPhone, iPad or Apple Watch. List, allow one, then use screenshots, input, XCTest or sensor replay."
+        "physical": "Real iPhone, iPad or Apple Watch. List, allow one. HID in portrait points, XCTest in app fractions. Screenshots, sensors."
     ]
 
     static func tool(_ tool: String, _ action: String, _ purpose: String, _ shape: Shape = [],

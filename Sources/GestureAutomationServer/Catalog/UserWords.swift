@@ -187,6 +187,7 @@ enum UserWords {
         "physical xctest_describe": ["what is on my iPad screen", "read elements of a real device", "list buttons on my phone", "hierarchy", "labels"],
         "physical xctest_wait": ["wait for a button on my iPad", "until text appears on a real device", "appear", "exists", "loaded"],
         "physical xctest_tap": ["tap by name on my iPad", "hit an element on a real device", "click", "touch", "select"],
+        "physical xctest_swipe": ["scroll on a real iPad", "drag in a game", "swipe with the physical XCTest runner"],
         "physical xctest_type": ["write into a field on my iPad", "enter text on a real iPad", "fill a form", "input", "keyboard"],
         "physical xctest_stop": ["end the test session", "quit the runner", "clean up the runner", "finish", "cancel"]
     ]

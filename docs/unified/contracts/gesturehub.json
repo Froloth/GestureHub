@@ -759,7 +759,7 @@
           "name": "webinspector"
         },
         {
-          "description": "Real device: allow(device UUID) first; screenshot|tap|swipe|button|type|sensor_replay|xctest_*.",
+          "description": "Real device. Allow UUID first. HID uses portrait points, XCTest app fractions (0-1).",
           "inputSchema": {
             "properties": {
               "action": {
@@ -780,6 +780,7 @@
                   "xctest_describe",
                   "xctest_wait",
                   "xctest_tap",
+                  "xctest_swipe",
                   "xctest_type",
                   "xctest_stop"
                 ],

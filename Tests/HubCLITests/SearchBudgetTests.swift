@@ -26,6 +26,7 @@ struct SearchBudgetTests {
         let lists: [(ToolList, Catalog)] = [
             (.new, joined), (.browserHub, BrowserHelp.catalog), (.simulator, simulator), (.legacy, simulator)
         ]
+        var longest = 0
         for (list, catalog) in lists {
             let index = Search(catalog.entries, on: list)
             var checked = Set<String>()
@@ -40,6 +41,7 @@ struct SearchBudgetTests {
                 let found = index.find(query)
                 let text = catalog.search(found, on: list)
                 let size = text.utf8.count
+                longest = max(longest, size)
                 #expect(size <= 16_000, "\(list.name) \(query) has \(size) bytes")
                 guard case let .hits(hits) = found else {
                     if prompts.contains(where: { $0.query == query }) { print("5b closest on \(list.name): \(query)") }
@@ -65,6 +67,7 @@ struct SearchBudgetTests {
                 }
             }
         }
+        print("Longest search answer bytes \(longest)")
     }
 
     private func check(_ line: String, hit: Search.Hit, list: ToolList,

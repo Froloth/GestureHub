@@ -255,10 +255,15 @@ private func showInspector(_ result: WebInspectorResult, action: String, output:
 }
 
 /// 실기기 명령. main 스레드 밖에서 부른다(CoreDevice가 main 큐에서 초기화를 마친다).
-func runPhysicalCommand(_ call: CommandCall) throws -> Int32 {
-    let manager = PhysicalDeviceManager()
+func runPhysicalCommand(_ call: CommandCall, words: [String]) throws -> Int32 {
     let json: Bool = try call.common.require("json")
     let args = call.arguments
+    if ["xctest_tap", "xctest_swipe"].contains(call.entry.action) {
+        let result = try XCTestCommand.request(words, session: args.require("session"))
+        if json { printJSON(["action": call.entry.action, "message": result]) } else { print(result) }
+        return 0
+    }
+    let manager = PhysicalDeviceManager()
     if call.entry.action == "list" {
         let devices = try manager.listDevices()
         if json { printJSON(devices.map(GestureMCPServer.physicalListing)); return 0 }
@@ -271,6 +276,16 @@ func runPhysicalCommand(_ call: CommandCall) throws -> Int32 {
     let raw: String = try args.require("device")
     let device = try manager.allow(deviceID: raw)
     defer { _ = try? manager.release(deviceID: raw) }
+    if call.entry.action == "xctest_start" {
+        try Interrupt.cancel.check()
+        let session = try PhysicalXCTestSession.start(device: device, manager: manager, target: args.require("bundle_id", as: String.self))
+        try XCTestCommand.serve(session, cancel: Interrupt.cancel) { id in
+            if json { printJSON(["state": "ready", "session": id, "transport": session.transportKind.rawValue]) }
+            else { print(id) }
+            fflush(stdout)
+        }
+        return 0
+    }
     if call.entry.action == "screenshot" {
         let path: String = try args.require("file")
         try manager.screenshot(deviceID: device.identifier).write(to: URL(fileURLWithPath: path))

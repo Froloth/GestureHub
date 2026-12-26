@@ -96,6 +96,9 @@ public final class GestureMCPServer: @unchecked Sendable {
         }
         return manager
     }()
+    var startXCTest: (PhysicalDeviceInfo, PhysicalDeviceManager, String, PhysicalRunnerProcesses) throws -> PhysicalXCTestSession = {
+        try PhysicalXCTestSession.start(device: $0, manager: $1, target: $2, runners: $3)
+    }
     private var xctestSessions: [UUID: PhysicalXCTestSession] = [:]
     let webInspector: WebInspectorBackend
 
@@ -800,7 +803,7 @@ public final class GestureMCPServer: @unchecked Sendable {
     static let webActions = ["list", "eval", "navigate", "reload", "screenshot", "console", "network", "cookies"]
     static let physicalActions = ["list", "allow", "release", "screenshot", "tap", "swipe", "button", "type", "sensor_replay",
                                   "xctest_start", "xctest_status", "xctest_ping", "xctest_activate", "xctest_describe",
-                                  "xctest_wait", "xctest_tap", "xctest_type", "xctest_stop"]
+                                  "xctest_wait", "xctest_tap", "xctest_swipe", "xctest_type", "xctest_stop"]
 
     static var v2ToolDefinitions: [[String: Any]] {
         let obj: [String: Any] = ["type": "object"]
@@ -843,7 +846,7 @@ public final class GestureMCPServer: @unchecked Sendable {
                  ["action": e(webActions), "token": s, "device": s, "app": s, "page": s, "code": s, "await": b, "url": s, "seconds": n, "reload": b,
                   "headers": b, "bodies": b, "name": s, "values": b],
                  ["action"]),
-            tool("physical", "Real device: allow(device UUID) first; screenshot|tap|swipe|button|type|sensor_replay|xctest_*.",
+            tool("physical", "Real device. Allow UUID first. HID uses portrait points, XCTest app fractions (0-1).",
                  ["action": e(physicalActions), "device": s, "x": n, "y": n, "x2": n, "y2": n, "seconds": n, "max_size": n,
                   "button": e(PhysicalButton.allCases.map(\.rawValue)), "text": s, "bundle_id": s, "timeline": s,
                   "identifier": s, "label": s],
@@ -1576,7 +1579,7 @@ public final class GestureMCPServer: @unchecked Sendable {
             try PhysicalXCTestPolicy.checkTarget(target)
             let device = try physicalDevice(args)
             if let old = xctestSessions.removeValue(forKey: device.identifier) { old.stop() }
-            let session = try PhysicalXCTestSession.start(device: device, manager: physical, target: target, runners: runners)
+            let session = try startXCTest(device, physical, target, runners)
             xctestSessions[device.identifier] = session
             return .object(["session": session.sessionID.uuidString, "transport": session.transportKind.rawValue, "state": session.state.rawValue])
         case .status:
@@ -1598,10 +1601,9 @@ public final class GestureMCPServer: @unchecked Sendable {
             let seconds: Double = try args.require("seconds")
             let found = try xctest(try physicalDevice(args)).wait(for: target, seconds: seconds)
             return .object(["found": found])
-        case .testTap:
-            let target = try selector(args)
-            try xctest(try physicalDevice(args)).tap(target)
-            return .text("Tapped")
+        case .testTap, .testSwipe:
+            let input = try PhysicalXCTestInput(action.rawValue, args)
+            return .text(try input.send(to: xctest(physicalDevice(args))))
         case .testType:
             let target = try selector(args)
             let text: String = try args.require("text")
@@ -1945,7 +1947,7 @@ public struct GestureMCPTimedOut: Error, Sendable { public let seconds: Double }
 public final class PhysicalCallGate: @unchecked Sendable {
     /// Seconds. Longer than the slowest healthy call (XCTest over devicectl files, about 45 s), well under client timeouts.
     public static let defaultLimit: Double = 60
-    static let inputActions: Set<String> = ["tap", "swipe", "button", "type", "xctest_tap", "xctest_type", "xctest_activate"]
+    static let inputActions: Set<String> = ["tap", "swipe", "button", "type", "xctest_tap", "xctest_swipe", "xctest_type", "xctest_activate"]
 
     let queue: DispatchQueue
     let limit: Double
