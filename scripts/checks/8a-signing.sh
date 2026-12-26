@@ -407,7 +407,10 @@ for line in ids_out.splitlines():
         if len(holder) >= 4:
             cert_terms.add(holder.lower())
 
-release_team = "M79H9K226Y"
+team_allowlist = {
+    "HY47J4787Q": {"scripts/package-release.sh", "scripts/checks/8b-release.sh", "scripts/checks/8a-signing.sh"},
+    "M79H9K226Y": {"scripts/pick-identity.sh", "scripts/checks/8a-signing.sh"},
+}
 team_pattern = re.compile(r"^[A-Z0-9]{10}$")
 for block in re.findall(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", certs_out, re.S):
     proc = subprocess.run(
@@ -418,7 +421,7 @@ for block in re.findall(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE----
         m = re.match(r"\s*organizationalUnitName\s*=\s*(.+?)\s*$", line)
         if m:
             ou = m.group(1)
-            if team_pattern.match(ou) and ou != release_team:
+            if team_pattern.match(ou):
                 cert_terms.add(ou.lower())
 
 print(f"  loaded {len(cert_terms)} certificate term(s)")
@@ -442,6 +445,8 @@ for folder in (Path("scripts"), Path("Resources")):
             if account_term and account_term.search(line):
                 matched.append("account")
             for term in cert_terms:
+                if rel in team_allowlist.get(term.upper(), ()):
+                    continue
                 if term in low:
                     matched.append("keychain")
                     break

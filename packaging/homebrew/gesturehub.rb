@@ -1,16 +1,21 @@
+# typed: strict
+# frozen_string_literal: true
+
 cask "gesturehub" do
-  version "2.3.0"
-  sha256 "5e9f75f134b4e78f63a562e1c24774ea52ee59764a249ebf19cbadf2b5709124"
+  version "3.0.0"
+  sha256 "54034d0bc7d21766c73c3ff593a09168e53d31f19cead12ac8332a9f0139023f"
 
   url "https://github.com/Froloth/GestureHub/releases/download/v#{version}/GestureHub-#{version}.dmg"
   name "GestureHub"
-  desc "Multi-touch Simulator hub, 3D foldable stage, and MCP v2 automation suite"
+  desc "Unified Xcode Simulator, native app, and desktop browser automation hub with MCP"
   homepage "https://froloth.github.io/GestureHub/"
 
-  depends_on macos: ">= :tahoe"
+  depends_on macos: :tahoe
 
   app "GestureHub.app"
   binary "#{appdir}/GestureHub.app/Contents/MacOS/gesturectl"
+  binary "#{appdir}/GestureHub.app/Contents/MacOS/mac-cu"
+  binary "#{appdir}/GestureHub.app/Contents/MacOS/browserctl"
   binary "#{appdir}/GestureHub.app/Contents/Resources/gesturectl-remote"
 
   zap trash: [
