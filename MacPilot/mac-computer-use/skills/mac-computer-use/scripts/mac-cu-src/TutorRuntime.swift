@@ -455,7 +455,7 @@ final class TutorRuntime {
     private func focus(changed: () -> Void = {}, authorize: () throws -> Void = {}) throws {
         let (app, hint) = try cond.withLock { () throws -> (NSRunningApplication, String?) in
             try authorize()
-            guard let app, engine?.isActive == true else { throw ToolError("No active tutor session.") }
+            guard let app = self.app, engine?.isActive == true else { throw ToolError("No active tutor session.") }
             return (app, windowHint)
         }
         changed()
