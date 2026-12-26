@@ -309,7 +309,7 @@ public final class Foldable3DSceneView: SCNView {
     }
 
     @objc private func windowDidResignKey() {
-        trackpadInput.interrupt()
+        trackpadInput.interrupt(releasePendingFocus: true)
         endSimulatedInputForTrackpad()
         model?.releaseForwardedKeys()
     }
@@ -2686,6 +2686,7 @@ public final class Foldable3DSceneView: SCNView {
     // MARK: - Hardware Keyboard Forwarding (Mac 키보드 → 3D 시뮬레이터 한글/영문 즉시 입력)
 
     public override func keyDown(with event: NSEvent) {
+        if trackpadInput.handleFocusEscape(event) { return }
         if event.keyCode == 53, let model, !model.pins.isEmpty {
             model.clearPins()
             return
