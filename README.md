@@ -124,11 +124,25 @@ Use the mouse or trackpad on the screen in the middle and the motion reaches the
 | Trackpad | Pinch and rotate as two fingers, scroll as a one-finger drag |
 | Right-click | Pin a finger, tap or long press, set a gesture's start point, copy coordinates |
 | Keyboard | Click the screen, then type to send keys to the device (Korean input included) |
-| Esc | Clears all pinned fingers |
+| Esc | Exits trackpad Focus if active. Otherwise, clears all pinned fingers |
 | **Right-drag · ⇧ scroll** *(3D Duo)* | Moves the 3D device model position 1:1 (or select **Move** mode in the bottom 3D bar) |
 | **⌥⌘0 · ⌘0** | **⌥⌘0** returns rotated/moved 3D view to front-center; **⌘0** resets orientation, 3D rotation, position & zoom, pinned fingers and frozen state while keeping the current fold angle |
 
 **Vision Pro**: click looks and pinches, ⌥ drag is a two-hand pinch, ⌘ drag orbits the viewpoint, ⌘⌥ drag moves the viewpoint, and scrolling turns the Digital Crown.
+
+### Trackpad modes
+
+In a development build, connect a simulator that supports trackpad multi-touch. Choose a mode from the toolbar, the control dock on the right, or **Controls → Trackpad**.
+
+| Mode | How to use it |
+| --- | --- |
+| **Off** | Use the standard pinch, rotate, and scroll gestures listed above. Individual finger positions stay on the Mac. |
+| **Seamless** | Move the pointer over the simulator screen, then place two or more fingers on the trackpad. The gesture starts at the pointer. Move the pointer off the screen to resume using the Mac. |
+| **Focus** | Use the whole trackpad as the simulator screen. Place one or more fingers where you want to touch. Press **Esc** or **⇧⌥⌘T** to return to your last **Off** or **Seamless** setting. |
+
+Switching windows or apps, or locking the Mac, releases Focus. macOS can still handle system gestures such as switching desktops. GestureHub remembers **Off** or **Seamless** across launches. After reconnecting or switching trackpads, lift your fingers and touch down again.
+
+While an agent holds the simulator lease, GestureHub blocks trackpad input to that simulator. Once the lease ends, select **Focus** again if you need it.
 
 ## Command line and CI
 
