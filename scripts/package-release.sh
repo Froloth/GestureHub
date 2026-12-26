@@ -6,9 +6,10 @@
 #   ./scripts/package-release.sh --dry-run       # 빌드·서명·업로드 없이, 서명할 내용과 결과 이름만 출력
 #
 # 필요한 것
-#   - 키체인에 있는 팀 M79H9K226Y의 "Developer ID Application" 인증서. 다른 팀의 인증서로는 서명하지 않고 멈춘다.
+#   - 키체인에 있는 팀 HY47J4787Q의 "Developer ID Application" 인증서. 다른 팀의 인증서로는 서명하지 않고 멈춘다.
 #     여러 개면 첫 번째를 쓴다. SIGN_IDENTITY(SHA-1 또는 전체 이름)로 고를 수 있다.
-#   - 공증 자격 증명 프로필(한 번만 등록, 앱 암호는 직접 입력):
+#   - ASC_KEY_FILEPATH, ASC_KEY_ID, ASC_ISSUER_ID가 모두 있으면 API 키로 공증한다.
+#     그 외에는 키체인 프로필을 쓴다. 아래 명령으로 한 번만 등록한다.
 #       xcrun notarytool store-credentials gesturehub --apple-id <Apple ID> --team-id <팀 ID>
 #     프로필 이름은 NOTARY_PROFILE로 바꿀 수 있다(기본 gesturehub).
 #
@@ -29,7 +30,7 @@ for arg in "$@"; do
   esac
 done
 
-RELEASE_TEAM=M79H9K226Y
+RELEASE_TEAM=HY47J4787Q
 # Developer ID Application 인증서이고 팀이 릴리스 팀이어야 한다.
 TEAM_REQUIREMENT="anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"$RELEASE_TEAM\""
 APP="$ROOT/build/GestureHub.app"
@@ -145,7 +146,6 @@ if ! IDENTITY=$(release_identity); then
     || echo "  SIGN_IDENTITY에는 이 팀 인증서의 SHA-1이나 전체 이름을 적어야 합니다. 이름의 일부는 받지 않습니다." >&2
   exit 1
 fi
-PROFILE=${NOTARY_PROFILE:-gesturehub}
 
 # 임시 파일. 어떻게 끝나도 지운다. zsh는 신호로 끝날 때 EXIT 트랩을 실행하지 않는다.
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/gesturehub-release.XXXXXXXX")
@@ -199,7 +199,13 @@ done
 codesign --verify --strict --deep --verbose=1 "$APP"
 
 notarize() {
-  xcrun notarytool submit "$1" --keychain-profile "$PROFILE" --wait | tee "$OUT/notary.log"
+  local -a auth
+  if [[ -n "${ASC_KEY_FILEPATH:-}" && -n "${ASC_KEY_ID:-}" && -n "${ASC_ISSUER_ID:-}" ]]; then
+    auth=(--key "$ASC_KEY_FILEPATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID")
+  else
+    auth=(--keychain-profile "${NOTARY_PROFILE:-gesturehub}")
+  fi
+  xcrun notarytool submit "$1" "${auth[@]}" --wait | tee "$OUT/notary.log"
   grep -q 'status: Accepted' "$OUT/notary.log" || { echo "✗ 공증 실패: $1" >&2; exit 1; }
 }
 

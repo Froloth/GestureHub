@@ -6,13 +6,14 @@
 set -euo pipefail
 
 unset SIGN_IDENTITY NOTARY_PROFILE LOCAL_SIGN_IDENTITY
+unset ASC_KEY_FILEPATH ASC_KEY_ID ASC_ISSUER_ID
 ROOT=$(cd "$(dirname "$0")/../.." && pwd -P)
 STAGE=${1:-8b}
 # Without a template mktemp ignores TMPDIR.
 TMP=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/8b.XXXXXXXX")" && pwd -P)
 trap 'rm -rf "$TMP"' EXIT
 export TMP
-RELEASE_TEAM=M79H9K226Y
+RELEASE_TEAM=HY47J4787Q
 show_output=1
 fail() { echo "FAIL 8b-release: $*" >&2; (( ! show_output )) || [[ ! -f "$TMP/out" ]] || tail -20 "$TMP/out" >&2; exit 1; }
 called() { cut -d' ' -f1 "$TMP/calls" | sort | uniq -c | tr -s ' \n' ' '; }
@@ -79,7 +80,7 @@ case " $* " in
     echo "verify ${path##*/}" >> "$TMP/calls"
     for argument in "$@"; do
       [[ "$argument" == -R=* ]] || continue
-      [[ "$argument" == *'certificate leaf[subject.OU] = "M79H9K226Y"'* ]] || exit 3
+      [[ "$argument" == *'certificate leaf[subject.OU] = "HY47J4787Q"'* ]] || exit 3
       [[ "$(cat "$key.identity")" == "<release>" && -z "${REJECT_TEAM:-}" ]] || exit 3
       if [[ "$argument" == *' identifier "'* ]]; then
         [[ "$argument" == *" identifier \"$(cat "$key.identifier")\""* ]] || exit 3
@@ -172,11 +173,18 @@ $sign $tree/build/release/GestureHub-$(/usr/libexec/PlistBuddy -c 'Print :CFBund
 EOF
 grep '^codesign ' "$TMP/calls" | diff "$TMP/expected" - || fail "the signing calls differ (< expected, > actual)"
 [[ "$(grep -c '^xcrun notarytool submit ' "$TMP/calls")" == 2 ]] || fail "expected two notarizations"
+[[ "$(grep -c '^xcrun notarytool submit .* --keychain-profile gesturehub --wait$' "$TMP/calls")" == 2 ]] || fail "missing default profile"
 ! grep -q '^gh ' "$TMP/calls" || fail "gh was called"
 (cd "$tree/build/release" && ls) | diff <(printf 'GestureHub-%s.dmg\nGestureHub.dmg\n' \
   "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT/Resources/Info.plist")") - || fail "other output names"
 ! grep -Eq "Test Other|Test Release|$sha" "$TMP/out" || fail "a certificate name or hash is printed"
 echo "  ok: release team chosen behind another one, order, identifiers, options, entitlements, names"
+
+release ASC_KEY_FILEPATH=test-file ASC_KEY_ID=test-key ASC_ISSUER_ID=test-issuer "$run" || fail "API key run failed"
+[[ "$(grep -c '^xcrun notarytool submit .* --key test-file --key-id test-key --issuer test-issuer --wait$' "$TMP/calls")" == 2 ]] || fail "missing API key arguments"
+release ASC_KEY_FILEPATH=test-file ASC_KEY_ID=test-key ASC_ISSUER_ID= NOTARY_PROFILE=custom "$run" || fail "profile fallback failed"
+[[ "$(grep -c '^xcrun notarytool submit .* --keychain-profile custom --wait$' "$TMP/calls")" == 2 ]] || fail "missing custom profile"
+echo "  ok: default profile, API key and incomplete key fallback for both submissions"
 
 stops_before_upload() {
   local label="$1"; shift

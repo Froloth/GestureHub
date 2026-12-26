@@ -107,6 +107,11 @@ check_files() {
   listed=$(bundle_files) || { echo "Could not list the expected files" >&2; return 1; }
   present=$(cd "$1/Contents" && find . ! -type d) || { echo "Could not list the files of $1" >&2; return 1; }
   expected=("${(@f)listed}")
+  # 배포 후 검사에서는 stapler가 붙인 공증 티켓도 검증한 뒤 허용한다.
+  local ticket="$1/Contents/CodeResources"
+  if [[ -n "$CHECK_APP" && -f "$ticket" && ! -L "$ticket" ]] && xcrun stapler validate "$1" >/dev/null 2>&1; then
+    expected+=(CodeResources)
+  fi
   found=("${(@f)present}")
   found=("${(@)found#./}")
   missing=("${(@)expected:|found}")

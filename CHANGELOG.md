@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.0.0
+
+GestureHub now combines Xcode Simulator automation, MacPilot for Mac apps (`mac-cu`) and BrowserHub for desktop browsers (`browserctl`) in one macOS app and one MCP server. Both command names use the bundled `gesturectl` executable.
+
+- Hand off a browser session to a remote user over Swiftail.
+- Check access for Mac and browser automation in Settings → Permissions.
+- Taps and swipes on physical iPads now use normalized XCTest coordinates.
+- Choose Off, Seamless or Focus for simulator multi-touch on the trackpad. Press Esc or switch away from the window or app to release Focus, even while capture is pending. The trackpad controls are translated into 14 languages.
+
+### Upgrading from 2.x
+
+The app and Swift package require macOS 26 Tahoe or later. The package minimum is now `.macOS(.v26)`, including for GestureKit and GestureStageKit.
+
+1. Quit GestureHub and stop all old `gesturectl` processes, including `gesturectl mcp` and `gesturectl serve`. The signing team changed from `M79H9K226Y` in v2.3.0 to `HY47J4787Q` for RemoteSudo integration. Old processes cannot connect to the new app.
+2. If you installed the standalone Homebrew formula, run `brew uninstall gesturectl` before `brew upgrade --cask gesturehub`. Move any standalone `mac-cu` or `browserctl` binaries out of Homebrew’s bin directory so the cask can link its commands.
+3. Relaunch GestureHub and restart your MCP client. macOS may ask you to grant Accessibility, Screen Recording, Input Monitoring or Automation again. If an old grant no longer works, open System Settings → Privacy & Security, remove the old GestureHub entry where possible, grant access to the new app and relaunch it.
+
 ## 2.3.1
 
 Security: In 2.3.0 a share link could give access to the whole Web Hub. The hub now enforces the limits of share links, checks requests to a hub without a token and refuses unsafe input.
