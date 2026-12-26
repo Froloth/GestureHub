@@ -1,0 +1,73 @@
+{"kind": "row", "list": "gesturectl mcp", "name": "get_app_state full_text", "query": "read the full text of a document", "row": "mac-H1", "says": ["160 characters", "pbpaste"]}
+{"kind": "row", "list": "mac-cu", "name": "mac-cu browser fill", "query": "choose option in select list", "row": "mac-H2", "says": ["value attribute", "options"]}
+{"kind": "row", "list": "mac-cu", "name": "mac-cu browser network", "query": "network requests", "row": "mac-H3", "says": ["reload", "500", "after"]}
+{"kind": "row", "list": "mac-cu", "name": "mac-cu browser console", "query": "console messages", "row": "mac-H3", "says": ["reload", "300", "after"]}
+{"kind": "row", "list": "mac-cu", "name": "mac-cu browser tabs", "query": "chrome profile", "row": "mac-H4", "says": ["profile", "the error then lists the IDs"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "mac_result", "query": "effect partial unverifiable", "row": "mac-H5", "says": ["verified", "sent", "partial", "refused"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "act", "query": "user takeover", "row": "mac-H6", "says": ["took over", "Esc", "Tell the person before"]}
+{"kind": "row", "list": "mac-cu", "name": "mac-cu browser tabs", "query": "list browser tabs", "row": "mac-H7", "says": ["All sessions share"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "get_app_state choose_window", "query": "choose window by title", "row": "mac-H8", "says": ["Window", "menu"]}
+{"kind": "row", "list": "mac-cu", "name": "mac-cu browser wait", "query": "wait for selector", "row": "mac-H9", "says": ["as soon as", "0.5 to 30"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "act", "query": "drag", "row": "mac-H10", "says": ["same front window", "10 quick steps", "without modifier keys"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "act modifier_click", "query": "click with modifier key held", "row": "mac-H10", "says": ["shift+down"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "act between_apps", "query": "drag between apps", "row": "mac-H10", "says": ["cmd+v"]}
+{"kind": "row", "list": "mac-cu", "name": "mac-cu browser response_body", "query": "response body", "row": "mac-H11", "says": ["20000", "only its size"]}
+{"kind": "row", "list": "mac-cu", "name": "mac-cu browser network", "query": "network", "row": "mac-H12", "says": ["1 to 500", "50", "newest"]}
+{"kind": "row", "list": "mac-cu", "name": "mac-cu --quit-daemon", "query": "quit daemon", "row": "mac-H13", "says": ["next call opens them again"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "act", "query": "scroll", "row": "mac-H14", "says": ["visible heights", "0.1"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "act", "query": "double click", "row": "mac-H15", "says": ["2 is a double click", "mouse events"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "tutor update", "query": "tutor update", "row": "mac-H16", "says": ["null removes the check", "New name of the walkthrough"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "mac_result", "query": "advisoryRisk", "row": "mac-H18", "says": ["pays, deletes, sends or signs in"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "act", "query": "press a key in a Mac app", "row": "mac-H19", "says": ["forwarddelete", "f12", "cmd"]}
+{"kind": "row", "list": "mac-cu", "name": "mac-cu browser key", "query": "press key in page", "row": "mac-H19", "says": ["Function keys do not work", "meta"]}
+{"kind": "row", "list": "mac-cu", "name": "act", "query": "queue seconds", "row": "mac-H20", "says": ["0 to 120", "15"]}
+{"kind": "row", "list": "mac-cu", "name": "mac-cu browser shadow_dom", "query": "shadow dom", "row": "mac-H21", "says": ["shadowRoot"]}
+{"kind": "row", "list": "mac-cu", "name": "mac-cu browser select_tab", "query": "browser select", "row": "mac-H22", "says": ["select"]}
+{"kind": "fact", "list": "gesturectl mcp", "name": "act", "query": "status item popover keeps the desktop focus", "row": "mac-R27", "says": ["that popover keeps the desktop focus until it closes"]}
+{"kind": "fact", "list": "gesturectl mcp", "name": "act", "query": "chain blocks the browser", "row": "mac-R27", "says": ["While it lasts, approvals of other apps are refused, also yours", "so are changes in a browser with the engine apple_events"]}
+{"kind": "fact", "list": "mac-cu", "name": "mac-cu browser tabs", "query": "Cancel for a tab of Chrome", "row": "mac-R27", "says": ["When the person presses Cancel on it", "tell the person"]}
+{"kind": "fact", "list": "gesturectl mcp", "name": "get_app_state", "query": "unit of the guides coordinates", "row": "mac-R27", "says": ["@x,y w×h", "The numbers are pixels of the picture, and without a picture points of the window"]}
+{"kind": "fact", "list": "gesturectl mcp", "name": "act", "query": "Input Monitoring", "row": "mac-R27", "says": ["Without the permission Input Monitoring"]}
+{"kind": "fact", "list": "gesturectl mcp", "name": "act", "query": "queue seconds", "row": "mac-R27", "says": ["the call can wait up to 120 s more; that time is fixed"]}
+{"kind": "fact", "list": "gesturectl mcp", "name": "act", "query": "delete key in a Mac app", "row": "mac-R27", "says": ["delete is the key Backspace, forwarddelete deletes to the right"]}
+{"kind": "fact", "list": "mac-cu", "name": "mac-cu browser key", "query": "delete key in the page", "row": "mac-R27", "says": ["backspace deletes to the left and delete to the right, unlike act press_key"]}
+{"kind": "fact", "list": "gesturectl mcp", "name": "act", "query": "receipt for a retry in the foreground", "row": "mac-R2", "says": ["in the mode auto, when one single action gave no error"]}
+{"kind": "fact", "list": "mac-cu", "name": "mac-cu browser navigate", "query": "navigate to an address", "row": "mac-R4", "says": ["browser wait with a selector that only the new page has"]}
+{"kind": "fact", "list": "gesturectl mcp", "name": "get_app_state", "query": "query elements of a window", "row": "mac-R26", "says": ["Only for the question about a permission or the approval of the app"]}
+{"kind": "audit", "list": "gesturectl mcp", "name": "act", "query": "Create a new document in TextEdit on my Mac through its File menu."}
+{"kind": "audit", "list": "gesturectl mcp", "name": "act between_apps", "query": "Drag report.pdf from my Finder window and drop it on the open Mail message window to attach it."}
+{"kind": "audit", "list": "gesturectl mcp", "name": "tutor start", "query": "Guide me while I turn the Bluetooth switch off in System Settings myself, and go on to the next step on its own as soon as it is off."}
+{"kind": "audit", "list": "gesturectl mcp", "name": "get_app_state full_text", "query": "In a single read, get the complete text of the five-page letter that is open in TextEdit."}
+{"kind": "audit", "list": "mac-cu", "name": "mac-cu browser fill", "query": "On the sign-up page open in my Chrome, choose Korea in the country pull-down list."}
+{"kind": "audit", "list": "mac-cu", "name": "mac-cu browser wait", "query": "On the page open in my Chrome, hold off until the element #result shows up, but give up after 25 seconds."}
+{"kind": "audit", "list": "gesturectl mcp", "name": "get_app_state choose_window", "query": "Two Finder windows are open. List the files in the one named Invoices that is behind the other, and leave the window order as it is."}
+{"kind": "audit", "list": "mac-cu", "name": "mac-cu browser response_body", "query": "My web app is already loaded in my signed-in Chrome. Show me the JSON that its /api/user request returned."}
+{"kind": "question", "list": "gesturectl mcp", "name": "act", "query": "double click a row in a Mac app"}
+{"kind": "question", "list": "gesturectl mcp", "name": "act", "query": "press a keyboard shortcut in a Mac app"}
+{"kind": "question", "list": "gesturectl mcp", "name": "act", "query": "scroll a list in a Mac window"}
+{"kind": "question", "list": "gesturectl mcp", "name": "act", "query": "pause for 2 seconds in a Mac app"}
+{"kind": "question", "list": "gesturectl mcp", "name": "get_app_state", "query": "read the buttons of the front window of a Mac app"}
+{"kind": "question", "list": "gesturectl mcp", "name": "get_app_state", "query": "take a screenshot of a Mac window"}
+{"kind": "question", "list": "gesturectl mcp", "name": "tutor start", "query": "show the person step by step how to change a setting"}
+{"kind": "question", "list": "gesturectl mcp", "name": "tutor wait", "query": "wait until the person has finished the step"}
+{"kind": "question", "list": "gesturectl mcp", "name": "tutor update", "query": "correct the text of a walkthrough step"}
+{"kind": "question", "list": "gesturectl mcp", "name": "tutor stop", "query": "close the walkthrough"}
+{"kind": "question", "list": "mac-cu", "name": "mac-cu browser tabs", "query": "list my open Chrome tabs"}
+{"kind": "question", "list": "mac-cu", "name": "mac-cu browser fill", "query": "write text in a form field of the web page"}
+{"kind": "question", "list": "mac-cu", "name": "mac-cu browser js", "query": "run JavaScript in the page"}
+{"kind": "question", "list": "mac-cu", "name": "mac-cu browser network", "query": "which requests did the page make"}
+{"kind": "question", "list": "gesturectl mcp", "name": "mac_result", "query": "what does unverifiable mean"}
+{"kind": "question", "list": "mac-cu", "name": "mac-cu --status", "query": "which sessions are waiting in the queue"}
+{"kind": "question", "list": "mac-cu", "name": "mac-cu --mode", "query": "hide the glow frame around the app"}
+{"kind": "question", "list": "mac-cu", "name": "mac-cu --mode", "query": "never use the foreground, only the background input mode"}
+{"kind": "question", "list": "gesturectl mcp", "name": "act", "query": "the user takes over the mouse during a foreground action"}
+{"kind": "question", "list": "mac-cu", "name": "mac-cu browser key", "query": "press an arrow key in the page with apple_events", "says": ["Not with apple_events"]}
+{"kind": "question", "list": "gesturectl mcp", "name": "act modifier_click", "query": "shift click to select several rows"}
+{"kind": "question", "list": "gesturectl mcp", "name": "act hover", "query": "hover the mouse over a button to see its tooltip"}
+{"kind": "question", "list": "gesturectl mcp", "name": "act hold", "query": "long press the mouse button"}
+{"kind": "question", "list": "gesturectl mcp", "name": "act wait_for", "query": "wait until a window appears in a Mac app"}
+{"kind": "question", "list": "gesturectl mcp", "name": "act clipboard", "query": "read the clipboard"}
+{"kind": "question", "list": "gesturectl mcp", "name": "get_app_state whole_display", "query": "capture the whole display"}
+{"kind": "question", "list": "gesturectl mcp", "name": "get_app_state list_apps", "query": "list the running Mac apps"}
+{"kind": "question", "list": "gesturectl mcp", "name": "get_app_state choose_window", "query": "read the second window of the app in the background"}
+{"kind": "question", "list": "mac-cu", "name": "mac-cu browser shadow_dom", "query": "click a button inside an iframe"}

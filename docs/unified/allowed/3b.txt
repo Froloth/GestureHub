@@ -1,0 +1,10 @@
+CONTRACT gesturectl-help.stdout @29 '>] <명령> [인자]\n\n기기\n  list [--json]                          시뮬레이터 목록(임대·보호 상태 포함)\n  displays                              ' -> '|이름>] <명령> [인자]\n        gesturectl <명령> --help          그 명령의 도움말\n\n기기\n  list [--json]                          시뮬레이터 목록('
+CONTRACT gesturectl-usage-error.stderr @4 'The operation couldn’t be completed. (gesturectl.CLIError error 1.)\n' -> '--ttl의 값이 숫자가 아닙니다\n'
+CONTRACT gesturehub.initialize.result.instructions @0 'GestureHub drives Xcode simulators (iPhone, iPad, Watch, TV, Vision Pro) and allowed physical devices.\n1) device list → ' -> 'Call help when you do not know an action: help {} lists all, help {"query":"…"} finds one, help {"tool":"gesture","actio'
+CONTRACT gesturehub.refusal.result.content[0].text @12 ' is required: device acquire first' -> ': is missing, expected text. Take it from device acquire first. help {"tool":"gesture","action":"tap"}'
+CONTRACT gesturehub.tools_list.result.tools length 8 -> 9
+CONTRACT gesturehub.tools_list.result.tools[1].description @15 ', top-left). tap|long_press|drag|swipe|pinch|rotate|edge_swipe|touch; vision_*; describe:true.' -> ' of the portrait screen, top-left). tap|long_press|drag|swipe|pinch|rotate|edge_swipe|touch; vision_*; describe:true.'
+CONTRACT legacy.initialize.result.instructions @0 'GestureHub는 Xcode 시뮬레이터(iPhone, iPad, Apple Watch, Apple TV, Apple Vision Pro)를 조작한다.\n여러 에이전트가 같은 기기를 동시에 조작하지 않도록 임대(le' -> '도구를 모르면 help를 부른다. help {"query":"영어 낱말"}로 찾고 help {"tool":"tap"}으로 자세히 본다.\nGestureHub는 Xcode 시뮬레이터(iPhone, iPad, Apple '
+CONTRACT legacy.refusal.result.content[0].text @9 '이 필요합니다. acquire_device로 먼저 기기를 빌리세요' -> ': is missing, expected text. Take it from acquire_device first. help {"tool":"tap"}'
+CONTRACT legacy.tools_list.result.tools length 41 -> 42
+NEW_SKIPPED GestureKit GestureKitTests.OldCallTests/record()

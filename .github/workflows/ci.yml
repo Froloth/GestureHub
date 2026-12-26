@@ -26,10 +26,6 @@ jobs:
           swift --version
           python3 --version
 
-      # The plugin check reads the error texts in the GestureKit checkout.
-      - name: Resolve packages
-        run: swift package resolve
-
       - name: Validate plugin packaging
         run: python3 scripts/validate_plugin.py
 

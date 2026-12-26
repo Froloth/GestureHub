@@ -1,0 +1,12 @@
+.build/
+build/
+.swiftpm/
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+*.xcuserstate
+SimHelper/build/
+GestureLab/build/
+.DS_Store
+__pycache__/
+*.pyc

@@ -1,50 +1,54 @@
-# Physical iPhone, iPad and Apple Watch
+# A real iPhone, iPad or Apple Watch
 
-Uses CoreDevice (`devicectl` plus the remote HID service) from the installed Xcode. No Device Hub window, no Mac TCC
-permissions. Pair and trust the device first; Watch needs its paired iPhone nearby.
+Real devices hold real data. Ask the person which device to use, and again before you send, buy, delete or change something.
+Parameters: `help {"tool":"physical"}`.
 
-## Allow one device
+## Start
 
-1. `physical` `list`: identifier (UUID), name, platform, OS, transport (USB or network) and any connection problem.
-2. Ask the user which device to use, then `physical` `{action: "allow", device: "<UUID>"}`. Names are refused; only
-   one device is allowed per session. Later calls may omit `device`.
-3. `physical` `release` when done (also stops its XCTest session).
+1. `physical {"action":"list"}`. `connection_problem` says what the person must do first: connect, trust, pair. The list knows
+   pairing and connection, not whether the screen is unlocked.
+2. Ask the person, then `physical allow` with the UUID of the list, not with the name. One device for each connection.
+3. `physical release` at the end. It also stops the test runner.
 
-## Raw input
+`physical allow` asks nobody. The question to the person is your job.
 
-| action | Arguments | Notes |
-| --- | --- | --- |
-| `screenshot` | `max_size` (default 1024 px long side) | Allowed even when locked |
-| `tap` | `x`, `y` in **portrait points** (not 0-1) | iPhone, Watch |
-| `swipe` | `x`, `y` → `x2`, `y2`, `seconds` (0.02-10) | iPhone, Watch |
-| `button` | `button`: home, lock, side, volumeUp, volumeDown | iPhone only |
-| `type` | `text` up to 200 US-keyboard characters | iPhone only; other text is refused |
+## What works on which device
 
-Replies say whether the device connection drained (`acknowledged`). That is delivery, not proof: confirm with a
-screenshot or `xctest_describe`.
+| | iPhone | Apple Watch | iPad |
+| --- | --- | --- | --- |
+| Picture, also when locked | yes | yes | yes |
+| Tap and swipe at a place | yes | yes | no: use the test runner |
+| Buttons and direct typing | yes | no | no |
+| Elements by name (test runner) | yes | yes | yes, but it cannot scroll |
 
-Refused on purpose: any input while the passcode is required, landscape orientation, all raw input on iPad (use the
-XCTest runner below), keyboard and buttons on Apple Watch. Face-up or face-down devices use their last upright orientation.
+An Apple TV or an Apple Vision Pro as a real device is not supported; use their simulators. Two fingers, rotation, unlocking,
+installing and logs are not there either. `help {"query":"install on a real iPhone"}` names the way of Xcode.
 
-## XCTest runner (element-level automation)
+## Touch at a place
 
-Build the runner once with `PhysicalRunner/prepare.py --platform iOS|watchOS --team <TEAM_ID> --bundle-prefix
-<PREFIX> --output <DIR>` (the user supplies team and prefix; never commit them).
+Places are **points** of the portrait screen, not fractions as on a simulator and not pixels of the picture. Take
+`physical screenshot`, and convert with the size in points: point = pixel × width in points ÷ width of the picture. When you do
+not know the size, a tap far outside is refused, sends nothing, and the error names the size.
 
-| action | Arguments |
-| --- | --- |
-| `xctest_start` | `bundle_id` of the app under test (approval, Settings and installer apps are refused) |
-| `xctest_status` / `xctest_ping` | Poll until `ready`; network devices and Watch take longer (file transport) |
-| `xctest_activate` | Bring the target app forward |
-| `xctest_describe` | Element tree, up to 200 nodes, depth 32 |
-| `xctest_wait` | `identifier` or `label` (exact), `seconds` 0-10 |
-| `xctest_tap` | `identifier` or `label` |
-| `xctest_type` | `identifier` or `label`, `text` (1-200 characters) |
-| `xctest_stop` | Ends the runner and deletes its temporary files |
+The device must be unlocked and upright. `acknowledged` true means that the input was delivered, not that the app reacted: look
+again. With false nobody knows; look *before* you repeat.
 
-Traffic is AES-256-GCM encrypted per session (USB loopback on wired iPhone/iPad, app-container files otherwise).
+A line break in a text presses Return and can send a message.
 
-## Rules
+## Elements by name: the XCTest runner
 
-- Act only on the device the user named; ask before input that changes data, sends messages or pays.
-- Keep the device unlocked and upright during input; if a call is refused, tell the user why instead of retrying.
+Use it for an iPad, for text that a US keyboard does not have, and when places are unsafe. `physical allow` alone is not enough:
+the actions below need a runner that is started and ready, an unlocked device, and for elements the app in front.
+
+1. Once for each platform the person builds a signed runner. Ask for the team and the bundle prefix; never write them into the
+   repository. `help {"tool":"physical","action":"xctest_start"}` has the command.
+2. `physical xctest_start` with the app. The first time, the person must allow UI Automation on the device; then start again.
+3. Ask `physical xctest_status` until it says ready. Only this call moves it on. A Watch or a network connection takes longer.
+   `physical xctest_ping` asks a ready runner whether it still answers.
+4. `physical xctest_activate` brings the app to the front.
+5. `physical xctest_describe`, then `physical xctest_tap` or `physical xctest_type` with one `identifier` or `label`, exactly as
+   it stands there.
+6. `physical xctest_stop`.
+
+The runner ends after a short rest and after its total time. When a call says that the session ended, do not repeat the input:
+look at the screen, then start again. A new start ends the runner of another agent on the same device.

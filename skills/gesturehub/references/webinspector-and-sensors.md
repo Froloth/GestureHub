@@ -1,50 +1,46 @@
-# Web views and sensor replay
+# Web views and sensor timelines
 
-## `webinspector` (no Safari, no `token` argument)
+## Pages in an app or in Safari on a device
 
-Reaches WKWebView and Safari pages in booted simulators (`webinspectord_sim`) and USB devices (lockdown, needs a
-trusted pairing). The app must mark its web view inspectable (`isInspectable = true` on iOS 16.4+ for release builds).
+`webinspector` reaches pages of a booted simulator and of a USB device that trusts this Mac. For a browser on the Mac it is
+the wrong tool.
 
-`list` only reads and needs nothing. Every other action first checks the target it resolves to:
+1. `webinspector {"action":"list"}` needs no lease. Each page has a `ref`.
+2. Get the right to the device:
+   - **Simulator:** `device acquire` on this connection. Then leave `token` out, or give it to look only at that simulator.
+   - **USB device:** ask the person, then `physical allow` with the UUID.
+3. Act on one page with its `ref` as `page`:
+   `webinspector {"action":"eval","page":"A1/app7/page3","code":"document.title"}`. When a part of a title fits several pages,
+   the call fails and does not guess.
 
-| Target kind | Required before `eval`, `navigate`, `reload`, `screenshot`, `console`, `network`, `cookies` |
-| --- | --- |
-| `.simulator` | This MCP session holds an active lease on that simulator (`device` `acquire`) and the simulator is not protected |
-| `.device` (USB) | The device is on the physical allowlist: `physical` `allow` with its UUID (ask the user first) |
+The app must be in front with its web view on the screen, else a call can time out.
 
-If the check fails, acquire or allow the device and retry; do not look for another route to the page. If the query
-matches no page or several pages, the call fails instead of guessing: narrow `device`, `app` or `page`.
+**An empty list** has several causes: the simulator is off or paused, the device does not trust the Mac, or the app did not set
+`isInspectable`. Only the developer can change the last one.
 
-1. `list` (optional `device`): devices and pages. Each page has a `ref` (`connection/app/page`), title and URL.
-2. Act on exactly one page: pass that `ref` as `page` (exact, unambiguous), or narrow with `device`, `app` and `page`
-   substrings.
+**Console and network** hear only what happens during the call. To see a page load, let the call reload it:
+`webinspector {"action":"network","page":"A1/app7/page3","seconds":5,"reload":true}`. A reload loses what was typed.
 
-Example: `list` returns a page with `ref` `"A1/app7/page3"`; then `{action: "eval", page: "A1/app7/page3", code: "document.title"}`.
+**After a navigation** the page can still be loading. Check `document.readyState` with `webinspector eval` before you read.
 
-| action | Arguments | Result |
-| --- | --- | --- |
-| `eval` | `code`, `await` (wait for a Promise) | JSON text of the value; not redacted, you chose the expression |
-| `navigate` | `url` | |
-| `reload` | | |
-| `screenshot` | | Viewport image (JPEG) |
-| `console` | `seconds` (default 5, 0.5-60), `reload`, `url` | Messages collected during the window |
-| `network` | same + `headers`, `bodies` (XHR/Fetch bodies, 500 chars) | Requests, responses, failures |
-| `cookies` | `name` filter, `values` | Values hidden unless `values: true` |
+**Secrets.** Known ones are hidden in addresses, headers and bodies, but the answer of `webinspector eval` is not cleaned. Ask
+the person before you show cookie values or read the storage of a page.
 
-Redaction: Authorization, Cookie, Set-Cookie and token/secret/session-like headers, URL query and fragment secrets
-(also in Location and Referer), URL passwords and secret-looking JSON keys show as `<hidden>`. Ask the user before
-`values: true` or running JS that reads storage.
+`webinspector cookies` only reads. Its `name` is any part of the cookie name, ignoring case: `session` also finds a cookie
+with the name MySession.
 
-If nothing is listed: the simulator is not booted, the page is not inspectable, or the USB device is not trusted.
+No action changes cookies or takes a picture below the visible part. `help {"tool":"webinspector","action":"full_page"}`
+and the action `change_cookies` give the reason and the nearest way.
 
-## Sensor replay
+## Sensor timelines
 
-A test app embeds the MIT `SensorReplay` package (`Packages/SensorReplay`). GestureHub stages a timeline file in the
-app's `Documents`; the SDK claims it (`.ready` → `.claim`), replays it and deletes it.
+A timeline gives motion, workout, location, microphone or camera values to an app that contains the package SensorReplay. Without
+that package nothing happens, and the answer cannot tell you: it only proves that the file is there. For a place alone,
+`app location` works with every app.
 
-- Simulator: `app` `{action: "sensor_replay", token, bundle_id, timeline}`. The device must be leased by you.
-- Physical: `physical` `{action: "sensor_replay", bundle_id, timeline}` on the allowed device.
-- `timeline` is inline JSON or a file path. Limits: 16 MiB, 1-100000 events, monotonic `offsetMs` up to 24 h,
-  channels `motion`, `workout`, `location`, `microphone`, `camera` (schema: `Packages/SensorReplay/Sources`).
-- The reply is a receipt with the staged path, byte count, event count and duration. The file is written without
-  following symlinks and verified by reading it back before `.ready` appears.
+1. Write the file. `help {"tool":"sensor_timeline"}` has the format and an example.
+2. Simulator: `app {"action":"sensor_replay","token":"T","bundle_id":"com.example.app","timeline":"/tmp/run.json"}`. A real
+   device: `physical sensor_replay`.
+3. Look in the app whether the values arrived.
+
+On a real device the copies take time. After a timeout the file can still arrive, so do not send it again at once.

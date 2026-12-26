@@ -1,0 +1,70 @@
+browserctl back	session:--session:string	json:--json!:boolean=false	tab:--tab:string	timeoutMs:--timeout-ms:integer
+browserctl click	session:--session:string	json:--json!:boolean=false	target:<target>:string*	tab:--tab:string	button:--button:string	double:--double!:boolean=false	gen:--gen:integer	snapshot:--snapshot!:boolean=false	timeoutMs:--timeout-ms:integer
+browserctl connect	session:--session:string	json:--json!:boolean=false	endpoint:<endpoint>:string*	allowDomains:--allow-domain...:stringList=[]	denyDomains:--deny-domain...:stringList=[]	noEval:--no-eval!:boolean=false
+browserctl console capture	session:--session:string	json:--json!:boolean=false	state:<state>:string*	tab:--tab:string
+browserctl console clear	session:--session:string	json:--json!:boolean=false	tab:--tab:string
+browserctl console list	session:--session:string	json:--json!:boolean=false	level:--level:string	limit:--limit:integer	tab:--tab:string
+browserctl cookie clear	session:--session:string	json:--json!:boolean=false	tab:--tab:string
+browserctl cookie delete	session:--session:string	json:--json!:boolean=false	name:<name>:string*	url:--url:string	domain:--domain:string	path:--path:string	tab:--tab:string
+browserctl cookie list	session:--session:string	json:--json!:boolean=false	domain:--domain:string	showValues:--show-values!:boolean=false	tab:--tab:string
+browserctl cookie set	session:--session:string	json:--json!:boolean=false	name:<name>:string*	value:<value>:string*	url:--url:string	domain:--domain:string	path:--path:string	tab:--tab:string	secure:--secure!:boolean=false	httpOnly:--http-only!:boolean=false	sameSite:--same-site:string
+browserctl daemon status	session:--session:string	json:--json!:boolean=false
+browserctl daemon stop	session:--session:string	json:--json!:boolean=false
+browserctl dialog accept	session:--session:string	json:--json!:boolean=false	text:--text:string	tab:--tab:string	timeoutMs:--timeout-ms:integer
+browserctl dialog dismiss	session:--session:string	json:--json!:boolean=false	tab:--tab:string
+browserctl dialog status	session:--session:string	json:--json!:boolean=false	tab:--tab:string
+browserctl download list	session:--session:string	json:--json!:boolean=false	tab:--tab:string
+browserctl drag	session:--session:string	json:--json!:boolean=false	source:<source>:string*	destination:<destination>:string*	tab:--tab:string	gen:--gen:integer	snapshot:--snapshot!:boolean=false	timeoutMs:--timeout-ms:integer
+browserctl emulate reset	session:--session:string	json:--json!:boolean=false	tab:--tab:string
+browserctl emulate ua	session:--session:string	json:--json!:boolean=false	userAgent:<user-agent>:string*	tab:--tab:string
+browserctl emulate viewport	session:--session:string	json:--json!:boolean=false	width:<width>:integer*	height:<height>:integer*	scale:--scale:number	mobile:--mobile!:boolean=false	tab:--tab:string
+browserctl eval	session:--session:string	json:--json!:boolean=false	expression:<expression>:string*	mainWorld:--main-world!:boolean=false	tab:--tab:string	timeoutMs:--timeout-ms:integer
+browserctl events	session:--session:string	json:--json!:boolean=false	watch:--watch!:boolean=false	since:--since:integer	limit:--limit:integer	kinds:--kinds:string	maxEvents:--max-events:integer	timeoutMs:--timeout-ms:integer
+browserctl fill	session:--session:string	json:--json!:boolean=false	target:<target>:string*	value:<value>:string	secretStdin:--secret-stdin!:boolean=false	secretEnv:--secret-env:string	tab:--tab:string	gen:--gen:integer	snapshot:--snapshot!:boolean=false	timeoutMs:--timeout-ms:integer
+browserctl forward	session:--session:string	json:--json!:boolean=false	tab:--tab:string	timeoutMs:--timeout-ms:integer
+browserctl get	session:--session:string	json:--json!:boolean=false	property:<property>:string*	target:<target>:string	attributeArg:<attribute-arg>:string	tab:--tab:string	attr:--attr:string	gen:--gen:integer
+browserctl handback	session:--session:string	json:--json!:boolean=false	owner:--owner:string	force:--force!:boolean=false
+browserctl hover	session:--session:string	json:--json!:boolean=false	target:<target>:string*	tab:--tab:string	gen:--gen:integer	snapshot:--snapshot!:boolean=false	timeoutMs:--timeout-ms:integer
+browserctl install	session:--session:string	json:--json!:boolean=false	channel:--channel:string	version:--version:string	manifestURL:--manifest-url:string	sha256:--sha256:string	status:--status!:boolean=false	remove:--remove!:boolean=false
+browserctl network clear	session:--session:string	json:--json!:boolean=false	tab:--tab:string
+browserctl network har	session:--session:string	json:--json!:boolean=false	tab:--tab:string	path:--path:string	showSensitive:--show-sensitive!:boolean=false
+browserctl network list	session:--session:string	json:--json!:boolean=false	status:--status:integer	url:--url:string	limit:--limit:integer	showSensitive:--show-sensitive!:boolean=false	tab:--tab:string
+browserctl open	session:--session:string	json:--json!:boolean=false	url:<url>:string*	tab:--tab:string	timeoutMs:--timeout-ms:integer
+browserctl pdf	session:--session:string	json:--json!:boolean=false	output:--output:string	landscape:--landscape!:boolean=false	background:--background!:boolean=false	inline:--inline!:boolean=false	tab:--tab:string
+browserctl press	session:--session:string	json:--json!:boolean=false	key:<key>:string*	tab:--tab:string	target:--target:string	gen:--gen:integer	snapshot:--snapshot!:boolean=false	timeoutMs:--timeout-ms:integer
+browserctl record start	session:--session:string	json:--json!:boolean=false
+browserctl record status	session:--session:string	json:--json!:boolean=false
+browserctl record stop	session:--session:string	json:--json!:boolean=false	path:--path:string
+browserctl reload	session:--session:string	json:--json!:boolean=false	tab:--tab:string	timeoutMs:--timeout-ms:integer
+browserctl replay	session:--session:string	json:--json!:boolean=false	path:<path>:string*
+browserctl request-human	session:--session:string	json:--json!:boolean=false	reason:--reason:string
+browserctl route add	session:--session:string	json:--json!:boolean=false	pattern:<pattern>:string*	action:--action:string*	status:--status:integer	body:--body:string	contentType:--content-type:string	headers:--header...:stringList=[]	tab:--tab:string
+browserctl route clear	session:--session:string	json:--json!:boolean=false	tab:--tab:string
+browserctl route list	session:--session:string	json:--json!:boolean=false	tab:--tab:string
+browserctl route remove	session:--session:string	json:--json!:boolean=false	id:<id>:string*	tab:--tab:string
+browserctl schema	session:--session:string	json:--json!:boolean=false
+browserctl screenshot	session:--session:string	json:--json!:boolean=false	tab:--tab:string	output:--output:string	full:--full!:boolean=false	inline:--inline!:boolean=false
+browserctl scroll	session:--session:string	json:--json!:boolean=false	target:<target>:string	deltaX:--dx:number	deltaY:--dy:number	pointX:--x:number	pointY:--y:number	tab:--tab:string	gen:--gen:integer	snapshot:--snapshot!:boolean=false	timeoutMs:--timeout-ms:integer
+browserctl select	session:--session:string	json:--json!:boolean=false	target:<target>:string*	values:<values>...:stringList*	tab:--tab:string	gen:--gen:integer	snapshot:--snapshot!:boolean=false	timeoutMs:--timeout-ms:integer
+browserctl session close	session:--session:string	json:--json!:boolean=false
+browserctl session list	session:--session:string	json:--json!:boolean=false
+browserctl session open	session:--session:string	json:--json!:boolean=false	profile:--profile:string	allowDomains:--allow-domain...:stringList=[]	denyDomains:--deny-domain...:stringList=[]	noEval:--no-eval!:boolean=false	headed:--headed!:boolean=false
+browserctl session relaunch	session:--session:string	json:--json!:boolean=false	mode:--headed|--headless:choice
+browserctl session resume	session:--session:string	json:--json!:boolean=false	id:<id>:string	mode:--headed|--headless:choice
+browserctl snapshot	session:--session:string	json:--json!:boolean=false	tab:--tab:string	mode:--mode:string	scope:--scope:string	depth:--depth:integer	viewport:--viewport!:boolean=false	diff:--diff!:boolean=false	maxTokens:--max-tokens:integer
+browserctl storage clear	session:--session:string	json:--json!:boolean=false	sessionStorage:--session-storage!:boolean=false	tab:--tab:string
+browserctl storage delete	session:--session:string	json:--json!:boolean=false	keyArgument:<key>:string*	sessionStorage:--session-storage!:boolean=false	tab:--tab:string
+browserctl storage get	session:--session:string	json:--json!:boolean=false	keyArgument:<key>:string*	sessionStorage:--session-storage!:boolean=false	tab:--tab:string
+browserctl storage list	session:--session:string	json:--json!:boolean=false	sessionStorage:--session-storage!:boolean=false	tab:--tab:string
+browserctl storage set	session:--session:string	json:--json!:boolean=false	keyArgument:<key>:string*	valueArgument:<value>:string*	sessionStorage:--session-storage!:boolean=false	tab:--tab:string
+browserctl tab close	session:--session:string	json:--json!:boolean=false	tab:<tab>:string
+browserctl tab list	session:--session:string	json:--json!:boolean=false
+browserctl tab new	session:--session:string	json:--json!:boolean=false	url:<url>:string	timeoutMs:--timeout-ms:integer
+browserctl tab switch	session:--session:string	json:--json!:boolean=false	tab:<tab>:string*
+browserctl takeover	session:--session:string	json:--json!:boolean=false	headed:--headed!:boolean=false	owner:--owner:string
+browserctl trace start	session:--session:string	json:--json!:boolean=false	categories:--categories...:stringList=[]
+browserctl trace stop	session:--session:string	json:--json!:boolean=false	path:--path:string
+browserctl tui	session:--session:string	json:--json!:boolean=false	url:<url>:string	owner:--owner:string	takeover:--takeover!:boolean=false	headed:--headed!:boolean=false	mode:--mode:string	graphics:--graphics:string	hideLogs:--hide-logs!:boolean=false
+browserctl type	session:--session:string	json:--json!:boolean=false	target:<target>:string*	text:<text>:string*	tab:--tab:string	gen:--gen:integer	snapshot:--snapshot!:boolean=false	timeoutMs:--timeout-ms:integer
+browserctl upload	session:--session:string	json:--json!:boolean=false	target:<target>:string*	files:<files>...:stringList*	tab:--tab:string	gen:--gen:integer	timeoutMs:--timeout-ms:integer
+browserctl wait	session:--session:string	json:--json!:boolean=false	target:<target>:string	tab:--tab:string	state:--state:string	text:--text:string	url:--url:string	load:--load!:boolean=false	fn:--fn:string	mainWorld:--main-world!:boolean=false	download:--download!:boolean=false	saveAs:--save-as:string	timeoutMs:--timeout-ms:integer	condition:--for:string

@@ -1,0 +1,8 @@
+// Calls tailscale.com v1.104.6 net/dns/resolver/tsdns.go (BSD-3-Clause).
+// Fixes only the Go test clock hook, leaving the response code unchanged.
+package resolver
+
+import "time"
+
+// Call SwiftailFixtureClock only in the single fixture generation process.
+func SwiftailFixtureClock() { timeNow = func() time.Time { return time.Unix(1767323045, 0).UTC() } }

@@ -1,0 +1,318 @@
+import Foundation
+import SwiftailBase
+import SwiftailControl
+import Synchronization
+import Testing
+
+@testable import Swiftail
+
+final class NodeRecorder: Sendable {
+    struct Entry: Sendable {
+        let event: NodeEvent
+        let status: NodeStatus
+    }
+
+    private let entries = Mutex<[Entry]>([])
+    private let received = Mutex<[ReceivedPacket]>([])
+
+    func append(_ event: NodeEvent, _ status: NodeStatus) { entries.withLock { $0.append(.init(event: event, status: status)) } }
+    func append(_ packet: ReceivedPacket) { received.withLock { $0.append(packet) } }
+
+    var events: [Entry] { entries.withLock { $0 } }
+    var packetCount: Int { received.withLock { $0.count } }
+
+    func received(since start: Int, where predicate: (ReceivedPacket) -> Bool) -> Bool {
+        received.withLock { $0.dropFirst(start).contains(where: predicate) }
+    }
+
+    var lockChanges: [TailnetLockStatus] {
+        events.compactMap { if case let .tailnetLockChanged(lock) = $0.event { lock } else { nil } }
+    }
+}
+
+final class LockNode: Sendable {
+    let node: TailnetNode
+    let directory: URL
+    let recorder: NodeRecorder
+    private let run: Task<Void, any Error>
+    private let collectors: [Task<Void, Never>]
+
+    init(directory: URL, hostname: String, controlURL: URL, authKey: String?) throws {
+        let node = try TailnetNode(configuration: .init(stateDirectory: directory, hostname: hostname,
+                                                        controlURL: controlURL, authKey: authKey), device: .memory())
+        let recorder = NodeRecorder()
+        collectors = [
+            Task {
+                for await event in node.events { recorder.append(event, await node.status) }
+            },
+            Task {
+                for await bytes in node.inboundPackets { if let packet = try? ReceivedPacket(bytes) { recorder.append(packet) } }
+            },
+        ]
+        run = Task { try await node.run() }
+        self.node = node
+        self.directory = directory
+        self.recorder = recorder
+    }
+
+    @discardableResult
+    func stop() async -> String? {
+        run.cancel()
+        let result = await run.result
+        for collector in collectors { await collector.value }
+        if case .failure(let error) = result, !(error is CancellationError) { return redacted(String(describing: error)) }
+        return nil
+    }
+
+    var status: NodeStatus { get async { await node.status } }
+
+    var peerKeys: Set<String> { get async { Set(await node.lastNetmap?.peers.map(\.key.description) ?? []) } }
+
+    var selfKey: String? { get async { await node.lastNetmap?.selfNode.key.description } }
+
+    var lockFile: URL { directory.appending(path: "tailnet-lock.cbor") }
+
+    func address() async throws -> IPAddress {
+        try #require(await status.addresses.first { $0.isIPv4 })
+    }
+}
+
+struct LockGate: Sendable {
+    static let silence: Duration = .seconds(6)
+    static let reachable: Duration = .seconds(25)
+
+    final class Registry: Sendable {
+        struct State {
+            var nodes: [LockNode] = []
+            var names: [String: String] = [:]
+            var nextPort: UInt16 = 43_100
+        }
+        let state = Mutex(State())
+    }
+
+    let tool: GoTailnet
+    let controlURL: URL
+    let root: URL
+    let registry: Registry
+
+    func command(_ value: GoTailnet.Command, expecting kind: String) async throws -> GoTailnet.Event {
+        try await tool.command(value, expecting: kind)
+    }
+
+    func addPeer(_ name: String, authKey: String? = nil) async throws -> GatePeer {
+        let peer = try GatePeer(await command(.init(cmd: "addPeer", name: name, authKey: authKey), expecting: "peer"))
+        self.name(peer.key, name)
+        return peer
+    }
+
+    func lockStatus(_ name: String) async throws -> GoTailnet.Event {
+        try await command(.init(cmd: "lockStatus", name: name), expecting: "lockStatus")
+    }
+
+    func registrations() async throws -> [GoTailnet.LockRegistration] {
+        try #require(await command(.init(cmd: "lockRegistrations"), expecting: "lockRegistrations").registrations)
+    }
+
+    func tkaRequests() async throws -> [GoTailnet.SetDNSRequest] {
+        try #require(await command(.init(cmd: "lockRequests"), expecting: "lockRequests").requests)
+    }
+
+    func tkaRequestCount(_ kind: String, from nodeKey: String) async throws -> Int {
+        try await tkaRequests().count { $0.path == "/machine/tka/\(kind)" && $0.nodeKey == nodeKey }
+    }
+
+    func registeredKeys() async throws -> Set<String> {
+        Set(try #require(await command(.init(cmd: "nodes"), expecting: "nodes").nodes).map(\.nodeKey))
+    }
+
+    func setBootstrapFault(_ enabled: Bool) async throws {
+        _ = try await command(.init(cmd: "setLockBootstrapFault", enabled: enabled), expecting: "lockBootstrapFault")
+    }
+
+    func name(_ key: String, _ name: String) { registry.state.withLock { $0.names[key] = name } }
+
+    func names(_ keys: Set<String>) -> String {
+        let names = registry.state.withLock { state in keys.map { state.names[$0] ?? "unnamed node" } }
+        return "[" + names.sorted().joined(separator: ", ") + "]"
+    }
+
+    func startNode(_ label: String, hostname: String = "rd-mac-1a2b3c4d", authKey: String? = nil) throws -> LockNode {
+        let node = try LockNode(directory: root.appending(path: label), hostname: hostname,
+                                controlURL: controlURL, authKey: authKey)
+        registry.state.withLock { $0.nodes.append(node) }
+        return node
+    }
+
+    @discardableResult
+    func wait(_ node: LockNode, _ stage: String, seconds: Int = 30,
+              _ predicate: @Sendable (NodeStatus) -> Bool) async throws -> NodeStatus {
+        var last: NodeStatus?
+        do {
+            try await netstackWait(stage, seconds: seconds) {
+                let status = await node.status
+                last = status
+                return predicate(status)
+            }
+        } catch {
+            throw GateFailure("\(error) — last status: \(describe(last))")
+        }
+        return try #require(last)
+    }
+
+    func holds(_ node: LockNode, _ stage: String, seconds: Int = 3,
+               _ predicate: @Sendable (NodeStatus) -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(seconds)
+        while ContinuousClock.now < deadline {
+            let status = await node.status
+            guard predicate(status) else { throw GateFailure("\(stage): changed when it should have stayed the same — \(describe(status))") }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    func describe(_ status: NodeStatus?) -> String {
+        guard let status else { return "none" }
+        let lock = status.tailnetLock
+        return "state \(status.state), mode \(lock.mode), issue \(lock.issue.map { "\($0)" } ?? "none"), "
+            + "head \(lock.head.map { String($0.prefix(8)) } ?? "none"), signingRequest \(lock.signingRequest == nil ? "absent" : "present"), "
+            + "peerCount \(status.peerCount), filteredPeerCount \(lock.filteredPeerCount)"
+    }
+
+    func expectAgreement(_ node: LockNode, with goName: String, _ stage: String, seconds: Int = 30) async throws {
+        var detail = ""
+        do {
+            try await netstackWait("\(stage): \(goName) and Swift node decisions", seconds: seconds) {
+                let go = try await lockStatus(goName)
+                let status = await node.status
+                let swiftPeers = await node.peerKeys
+                guard let selfKey = await node.selfKey, let goKey = go.nodeKey else { return false }
+                let registered = try await registeredKeys()
+                let goSigned = go.nodeKeySigned == true
+                let goVisible = Set(go.visiblePeers ?? []).union(goSigned ? [goKey] : []).subtracting([selfKey])
+                let goFiltered = Set(go.filteredPeers ?? []).union(goSigned ? [] : [goKey]).subtracting([selfKey])
+                let goFiltersSwift = go.filteredPeers?.contains(selfKey) == true
+                let goSeesSwift = go.visiblePeers?.contains(selfKey) == true
+                let swiftLocked = status.tailnetLock.signingRequest != nil
+                let swiftFiltered = registered.subtracting(swiftPeers).subtracting([selfKey])
+                let controlHead = go.controlHead ?? ""
+                detail = "Go visible \(names(goVisible)) / Swift visible \(names(swiftPeers)); "
+                    + "Go filtered \(names(goFiltered)) / Swift filtered \(names(swiftFiltered)) (filteredPeerCount \(status.tailnetLock.filteredPeerCount)); "
+                    + "Swift locked \(swiftLocked) / Go filters \(goFiltersSwift) and sees \(goSeesSwift); "
+                    + "Head matches Go=\(status.tailnetLock.head == go.head) server=\(controlHead.isEmpty ? "server lock disabled" : "\(status.tailnetLock.head == controlHead)")"
+                return go.enabled == true && status.tailnetLock.mode == .enforcing
+                    && status.tailnetLock.head != nil && status.tailnetLock.head == go.head
+                    && (controlHead.isEmpty || controlHead == go.head)
+                    && goVisible == swiftPeers && goFiltered == swiftFiltered
+                    && swiftFiltered.count == status.tailnetLock.filteredPeerCount
+                    && status.peerCount == swiftPeers.count
+                    && goFiltersSwift == swiftLocked && goSeesSwift == !swiftLocked
+            }
+        } catch {
+            Issue.record("\(stage): Go and Swift decisions differ — \(detail)")
+            throw error
+        }
+        await tool.checkpoint("\(stage): same decision as \(goName) — \(detail)")
+    }
+
+    private func nextPort() -> UInt16 {
+        registry.state.withLock { state in
+            defer { state.nextPort += 1 }
+            return state.nextPort
+        }
+    }
+
+    func udpEcho(from node: LockNode, to peer: GatePeer, within: Duration) async throws -> Duration? {
+        let port = nextPort()
+        let payload = Array("tl10-\(port)".utf8)
+        let source = try await node.address(), destination = try peer.address()
+        let packet = Packets.udp(from: source, port: port, to: destination, payload: payload)
+        return try await exchange(node, within: within, send: { await node.node.send(packet) }) {
+            $0.proto == 17 && $0.source == destination && $0.sourcePort == 7 && $0.destinationPort == port && $0.payload == payload
+        }
+    }
+
+    func tcpHandshake(from node: LockNode, to peer: GatePeer, within: Duration) async throws -> Duration? {
+        let port = nextPort()
+        let source = try await node.address(), destination = try peer.address()
+        let syn = Packets.syn(from: source, port: port, to: destination, destinationPort: 7, sequence: UInt32(port) << 16)
+        return try await exchange(node, within: within, send: { await node.node.send(syn) }) {
+            $0.proto == 6 && $0.source == destination && $0.sourcePort == 7 && $0.destinationPort == port
+                && $0.flags & 0x12 == 0x12 && $0.acknowledgement == UInt32(port) << 16 &+ 1
+        }
+    }
+
+    func goSend(_ goName: String, to node: LockNode, proto: String, within: Duration) async throws -> Duration? {
+        let port = nextPort()
+        let payload = Array("tl10-\(port)".utf8)
+        let target = try await node.address().description
+        return try await exchange(node, within: within, send: {
+            _ = try await command(.init(cmd: "peerSend", name: goName, to: target, port: port, proto: proto, payload: payload.hex),
+                                  expecting: "peerSend")
+        }) {
+            $0.destinationPort == port && (proto == "udp" ? $0.proto == 17 && $0.payload == payload : $0.proto == 6 && $0.flags & 0x12 == 0x02)
+        }
+    }
+
+    private func exchange(_ node: LockNode, within: Duration, send: () async throws -> Void,
+                          matching predicate: (ReceivedPacket) -> Bool) async throws -> Duration? {
+        let start = ContinuousClock.now, mark = node.recorder.packetCount
+        while start.duration(to: .now) < within {
+            try await send()
+            let resend = ContinuousClock.now + .milliseconds(500)
+            while ContinuousClock.now < resend {
+                if node.recorder.received(since: mark, where: predicate) { return start.duration(to: .now) }
+                try await Task.sleep(for: .milliseconds(25))
+            }
+        }
+        return node.recorder.received(since: mark, where: predicate) ? start.duration(to: .now) : nil
+    }
+
+    func expectReachable(_ stage: String, _ probe: () async throws -> Duration?) async throws {
+        guard let elapsed = try await probe() else { throw GateFailure("\(stage): did not arrive within \(Self.reachable)") }
+        await tool.checkpoint("\(stage): \(elapsed.formatted(.units(allowed: [.milliseconds])))")
+    }
+
+    func expectSilent(_ stage: String, _ probe: () async throws -> Duration?) async throws {
+        if let elapsed = try await probe() {
+            Issue.record("\(stage): unexpectedly arrived after \(elapsed.formatted(.units(allowed: [.milliseconds])))")
+        } else {
+            await tool.checkpoint("\(stage): did not arrive during \(Self.silence)")
+        }
+    }
+}
+
+func withLockGate(capability: Bool = true, _ body: (LockGate) async throws -> Void) async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: "swiftail-tl10-\(UUID().uuidString)")
+    let tool = GoTailnet(temporaryDirectory: directory)
+    let registry = LockGate.Registry()
+    defer {
+        if FileManager.default.fileExists(atPath: directory.path) {
+            do { try FileManager.default.removeItem(at: directory) }
+            catch { Issue.record("Could not clean up the lock gate state directory: \(redacted(String(describing: error)))") }
+        }
+    }
+    func stopNodes() async -> [String] {
+        var failures: [String] = []
+        for node in registry.state.withLock({ $0.nodes }) {
+            if let failure = await node.stop() { failures.append(failure) }
+        }
+        return failures
+    }
+    do {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let ready = try await tool.start()
+        if capability {
+            _ = try await tool.command(.init(cmd: "setLockCapability", enabled: true), expecting: "lockCapability")
+        }
+        let gate = LockGate(tool: tool, controlURL: try #require(ready.controlURL), root: directory, registry: registry)
+        try await body(gate)
+        let failures = await stopNodes()
+        await tool.stop()
+        if !failures.isEmpty { throw GateFailure("TailnetNode.run ended before cancellation: \(failures.joined(separator: "; "))") }
+    } catch {
+        let failures = await stopNodes()
+        await tool.stop()
+        var detail = redacted(String(describing: error))
+        if !failures.isEmpty { detail += "\nTailnetNode.run: \(failures.joined(separator: "; "))" }
+        throw GateFailure("\(detail)\n\(await tool.diagnostics())")
+    }
+}

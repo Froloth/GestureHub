@@ -1,0 +1,95 @@
+action-button
+app install
+app launch
+app-cache clear
+app-cache diff
+app-cache inspect
+app-cache install
+ax
+ax action
+ax audit
+ax describe
+ax tap
+ax wait
+benchmark
+biometric
+button
+camera-control
+compare
+console
+crown
+crown-press
+drag
+edge
+env
+example
+export-xctest
+fidelity
+hid
+hinge
+keyboard
+keyboard add
+keyboard caps
+keyboard catalog
+keyboard hardware
+keyboard hardware off
+keyboard hardware on
+keyboard language
+keyboard next
+keyboard remove
+keyboard status
+keyboard toggle
+logs
+longpress
+monkey
+net
+net capture
+net capture off
+net capture on
+net log
+net mock-add
+net mock-clear
+net mock-list
+ocr
+ocr tap
+orientation
+photos
+pinch
+pointer
+profile
+ps
+record
+remote
+rotate
+run
+screenshot
+selftest
+sensor-replay
+shake
+side-button
+swipe
+tap
+touch
+trackpad
+trackpad off
+trackpad on
+type
+ui
+ui appearance
+ui content-size
+ui contrast
+ui contrast off
+ui contrast on
+vision camera
+vision camera move
+vision camera orbit
+vision camera reset
+vision camera set
+vision camera show
+vision camera turn
+vision drag
+vision hover
+vision tap
+vision zoom
+watch-gesture doubletap
+watch-gesture wristflick

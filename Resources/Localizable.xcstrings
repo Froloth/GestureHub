@@ -108,6 +108,16 @@
         }
       }
     },
+    " (열림)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (open)"
+          }
+        }
+      }
+    },
     " · 길게 누르기: Siri / 전원 메뉴" : {
       "localizations" : {
         "en" : {
@@ -247,96 +257,106 @@
     "%@ (⌥⌘%lld)" : {
       "shouldTranslate" : false
     },
-    "%@ (꺼진 기기는 --boot로 켤 수 있음)" : {
+    "%@ (꺼진 기기는 boot:true 또는 --boot로 켤 수 있음)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (use --boot to start shut-down devices)"
+            "value" : "%@ (to start devices that are off, repeat with boot:true or --boot)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (オフのデバイスは--bootで起動できます)"
+            "value" : "%@（停止中のデバイスを起動するには、boot:true または --boot を指定して再試行してください）"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@（已关机的设备可用 --boot 启动）"
+            "value" : "%@（已关机的设备可用 boot:true / --boot 启动）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@（已關機的裝置可用 --boot 開機）"
+            "value" : "%@（已關機的裝置可用 boot:true / --boot 開機）"
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (يمكن تشغيل الأجهزة المتوقفة باستخدام --boot)"
+            "value" : "%@ (يمكن تشغيل الأجهزة المتوقفة باستخدام boot:true / --boot)"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (ausgeschaltete Geräte mit --boot starten)"
+            "value" : "%@ (ausgeschaltete Geräte mit boot:true / --boot starten)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (les appareils éteints peuvent être démarrés avec --boot)"
+            "value" : "%@ (les appareils éteints peuvent être démarrés avec boot:true / --boot)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (los dispositivos apagados se pueden arrancar con --boot)"
+            "value" : "%@ (los dispositivos apagados se pueden arrancar con boot:true / --boot)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (i dispositivi spenti si possono avviare con --boot)"
+            "value" : "%@ (i dispositivi spenti si possono avviare con boot:true / --boot)"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (dispositivos desligados podem ser iniciados com --boot)"
+            "value" : "%@ (dispositivos desligados podem ser iniciados com boot:true / --boot)"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (start uitgeschakelde apparaten met --boot)"
+            "value" : "%@ (start uitgeschakelde apparaten met boot:true / --boot)"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (wyłączone urządzenie można włączyć opcją --boot)"
+            "value" : "%@ (wyłączone urządzenie można włączyć opcją boot:true / --boot)"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (выключенное устройство можно включить с --boot)"
+            "value" : "%@ (выключенное устройство можно включить с boot:true / --boot)"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (вимкнений пристрій можна ввімкнути з --boot)"
+            "value" : "%@ (вимкнений пристрій можна ввімкнути з boot:true / --boot)"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (avstängda enheter kan startas med --boot)"
+            "value" : "%@ (avstängda enheter kan startas med boot:true / --boot)"
+          }
+        }
+      }
+    },
+    "%@ (대기 %lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (%lld waiting)"
           }
         }
       }
@@ -441,8 +461,25 @@
     "%@ · %@%@" : {
       "shouldTranslate" : false
     },
-    "%@ ← %@" : {
-      "shouldTranslate" : false
+    "%@ · 보이는 탭" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · visible tab"
+          }
+        }
+      }
+    },
+    "%@ · 전면 앱" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Front App"
+          }
+        }
+      }
     },
     "%@ ↔ %@" : {
       "shouldTranslate" : false
@@ -1531,6 +1568,16 @@
         }
       }
     },
+    "%@ 브라우저에서 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show %@ in the browser"
+          }
+        }
+      }
+    },
     "%@ 사용 중" : {
       "localizations" : {
         "en" : {
@@ -1819,6 +1866,100 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Running %@…"
+          }
+        }
+      }
+    },
+    "%@ 앱이 실행 중이 아닙니다. 앱을 열고 다시 시도하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not running. Open it and try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が起動していません。アプリを開いてからもう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 未在运行。请打开该应用后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 未在執行。請開啟該 App 後再試一次。"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ليس قيد التشغيل. افتحه ثم أعد المحاولة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ läuft nicht. Öffne die App und versuche es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas ouvert. Ouvrez l’app et réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no está abierto. Abre la app y vuelve a intentarlo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è in esecuzione. Apri l’app e riprova."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ não está aberto. Abra o app e tente novamente."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is niet geopend. Open de app en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacja %@ nie jest uruchomiona. Otwórz ją i spróbuj ponownie."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение %@ не запущено. Откройте его и повторите попытку."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програму %@ не запущено. Відкрийте її й повторіть спробу."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ körs inte. Öppna appen och försök igen."
           }
         }
       }
@@ -2135,6 +2276,16 @@
         }
       }
     },
+    "%@ 창 그림" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture of the %@ window"
+          }
+        }
+      }
+    },
     "%@ 창 열기" : {
       "localizations" : {
         "en" : {
@@ -2427,6 +2578,26 @@
         }
       }
     },
+    "%@ 페이지" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page of %@"
+          }
+        }
+      }
+    },
+    "%@ 페이지 그림" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture of the page of %@"
+          }
+        }
+      }
+    },
     "%@ 항목이 없습니다" : {
       "localizations" : {
         "en" : {
@@ -2517,6 +2688,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ saknas"
+          }
+        }
+      }
+    },
+    "%@ 허용 요청…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request access for %@…"
           }
         }
       }
@@ -2615,6 +2796,16 @@
         }
       }
     },
+    "%@(%@)을(를) 만들고 켰습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created and started %@ (%@)"
+          }
+        }
+      }
+    },
     "%@(%@)을(를) 만들었습니다" : {
       "localizations" : {
         "en" : {
@@ -2705,100 +2896,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ (%@) har skapats"
-          }
-        }
-      }
-    },
-    "%@(%@)을(를) 만들었습니다. 켜는 중입니다" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Created %@ (%@). Booting now"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@(%@)を作成しました。起動中です"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已创建 %@（%@），正在启动"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已建立 %@（%@），正在開機"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تم إنشاء %@ (%@). جارٍ التشغيل"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (%@) erstellt. Wird gestartet"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (%@) créé. Démarrage en cours"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se ha creado %@ (%@). Arrancándolo"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (%@) creato. Avvio in corso"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (%@) criado. Iniciando"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (%@) aangemaakt. Wordt opgestart"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utworzono %@ (%@). Trwa uruchamianie"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Создано: %@ (%@). Идет запуск"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Створено: %@ (%@). Триває запуск"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (%@) har skapats och startas"
           }
         }
       }
@@ -3954,6 +4051,16 @@
         }
       }
     },
+    "%@을(를) 열지 못해 권한을 요청하지 못했습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not open %@, so its permission was not requested."
+          }
+        }
+      }
+    },
     "%@을(를) 종료했습니다" : {
       "localizations" : {
         "en" : {
@@ -4152,6 +4259,100 @@
         }
       }
     },
+    "%@의 답이 없습니다. 페이지에 대화상자가 열려 있으면 닫고 다시 시도하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ did not answer. If a dialog is open in the page, close it and try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@から応答がありません。ページにダイアログが開いている場合は、閉じてからもう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有响应。如果页面中打开了对话框，请将其关闭后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 沒有回應。如果頁面中開啟了對話框，請將其關閉後再試一次。"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يستجب %@. إذا كان هناك مربع حوار مفتوح في الصفحة، فأغلقه ثم أعد المحاولة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat nicht geantwortet. Wenn auf der Seite ein Dialog geöffnet ist, schließe ihn und versuche es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas répondu. Si une zone de dialogue est ouverte dans la page, fermez-la et réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no ha respondido. Si hay un cuadro de diálogo abierto en la página, ciérralo y vuelve a intentarlo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha risposto. Se nella pagina è aperta una finestra di dialogo, chiudila e riprova."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ não respondeu. Se houver um diálogo aberto na página, feche-o e tente novamente."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ heeft niet gereageerd. Als er een dialoogvenster openstaat op de pagina, sluit het en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie odpowiada. Jeśli na stronie jest otwarte okno dialogowe, zamknij je i spróbuj ponownie."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не отвечает. Если на странице открыто диалоговое окно, закройте его и повторите попытку."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не відповідає. Якщо на сторінці відкрито діалогове вікно, закрийте його й повторіть спробу."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ svarade inte. Om en dialogruta är öppen på sidan stänger du den och försöker igen."
+          }
+        }
+      }
+    },
     "%@의 색 \"%@\"을 읽을 수 없습니다. #RRGGBB 또는 투명도를 더한 #RRGGBBAA로 써 주세요." : {
       "localizations" : {
         "en" : {
@@ -4252,6 +4453,100 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Declined request from %@"
+          }
+        }
+      }
+    },
+    "%@의 탭을 읽거나 열지 못했습니다. 다시 시도하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read or show the tabs of %@. Try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のタブを読み込めないか、表示できませんでした。もう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取或显示 %@ 的标签页。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取或顯示 %@ 的標籤頁。請再試一次。"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّرت قراءة علامات تبويب %@ أو عرضها. أعد المحاولة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tabs von %@ konnten nicht gelesen oder angezeigt werden. Versuche es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire ou d’afficher les onglets de %@. Réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han podido leer o mostrar las pestañas de %@. Vuelve a intentarlo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere o mostrare i pannelli di %@. Riprova."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler ou mostrar as abas do %@. Tente novamente."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De tabbladen van %@ kunnen niet worden gelezen of getoond. Probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się odczytać lub pokazać kart aplikacji %@. Spróbuj ponownie."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать или показать вкладки %@. Повторите попытку."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося прочитати або показати вкладки %@. Повторіть спробу."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det gick inte att läsa eller visa flikarna i %@. Försök igen."
           }
         }
       }
@@ -4752,6 +5047,16 @@
         }
       }
     },
+    "%lld · 대기 %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld · %lld waiting"
+          }
+        }
+      }
+    },
     "%lld, %lld pt" : {
       "shouldTranslate" : false
     },
@@ -4958,6 +5263,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld"
+          }
+        }
+      }
+    },
+    "%lld개 뷰" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld views"
+          }
+        }
+      }
+    },
+    "%lld개 뷰 · 선택 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld views · No selection"
           }
         }
       }
@@ -5438,6 +5763,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ingen krasch (gester: %lld)"
+          }
+        }
+      }
+    },
+    "%lld번 뒤에 중단됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped after %lld gestures"
           }
         }
       }
@@ -6123,6 +6458,16 @@
     "0°" : {
       "shouldTranslate" : false
     },
+    "1. 설치 파일 보기를 누르고 install-extension.command를 실행하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Click Show Installer and run install-extension.command."
+          }
+        }
+      }
+    },
     "100pt" : {
       "shouldTranslate" : false
     },
@@ -6223,8 +6568,28 @@
         }
       }
     },
+    "2. chrome://extensions에서 개발자 모드를 켜세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Turn on Developer mode in chrome://extensions."
+          }
+        }
+      }
+    },
     "25pt" : {
       "shouldTranslate" : false
+    },
+    "3. ‘압축해제된 확장 프로그램 로드’를 누르고 터미널에 표시된 폴더를 고르세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Click “Load unpacked” and choose the folder that the terminal shows."
+          }
+        }
+      }
     },
     "30분 읽기 링크" : {
       "localizations" : {
@@ -6279,6 +6644,16 @@
         }
       }
     },
+    "3D 뷰 검사" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D View Inspector"
+          }
+        }
+      }
+    },
     "3D 뷰 검사…" : {
       "localizations" : {
         "en" : {
@@ -6295,6 +6670,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inspect 3D View Hierarchy…"
+          }
+        }
+      }
+    },
+    "3D 사용 불가" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D is not available"
           }
         }
       }
@@ -6823,6 +7208,16 @@
         }
       }
     },
+    "Chrome 확장 프로그램" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chrome Extension"
+          }
+        }
+      }
+    },
     "CoreSimulator에 연결되어 있지 않습니다" : {
       "localizations" : {
         "en" : {
@@ -7128,6 +7523,16 @@
         }
       }
     },
+    "Esc로 포커스 해제" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press Esc to leave focus"
+          }
+        }
+      }
+    },
     "Face ID 불일치" : {
       "localizations" : {
         "en" : {
@@ -7244,6 +7649,16 @@
     },
     "GestureHub" : {
       "shouldTranslate" : false
+    },
+    "GestureHub 사용자" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GestureHub user"
+          }
+        }
+      }
     },
     "GestureHub 조작 방법" : {
       "localizations" : {
@@ -7540,100 +7955,6 @@
         }
       }
     },
-    "GestureHubSimHelper를 찾지 못했습니다. SimHelper/build.sh로 빌드하세요" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't find GestureHubSimHelper. Build it with SimHelper/build.sh"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GestureHubSimHelperが見つかりません。SimHelper/build.shでビルドしてください"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找不到 GestureHubSimHelper。请用 SimHelper/build.sh 构建"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找不到 GestureHubSimHelper。請用 SimHelper/build.sh 建置"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تعذّر العثور على GestureHubSimHelper. ابنِه باستخدام SimHelper/build.sh"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GestureHubSimHelper nicht gefunden. Erstelle ihn mit SimHelper/build.sh"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GestureHubSimHelper introuvable. Compilez-le avec SimHelper/build.sh"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se encuentra GestureHubSimHelper. Compílalo con SimHelper/build.sh"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GestureHubSimHelper non trovato. Compilalo con SimHelper/build.sh"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GestureHubSimHelper não encontrado. Compile com SimHelper/build.sh"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GestureHubSimHelper niet gevonden. Bouw deze met SimHelper/build.sh"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie znaleziono GestureHubSimHelper. Zbuduj go skryptem SimHelper/build.sh"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GestureHubSimHelper не найден. Соберите его с помощью SimHelper/build.sh"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GestureHubSimHelper не знайдено. Зберіть його за допомогою SimHelper/build.sh"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hittade inte GestureHubSimHelper. Bygg den med SimHelper/build.sh"
-          }
-        }
-      }
-    },
     "GestureHub를 다시 열면 바뀐 언어가 적용됩니다." : {
       "localizations" : {
         "en" : {
@@ -7728,6 +8049,16 @@
         }
       }
     },
+    "GestureHub에서 가져옴" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taken over in GestureHub"
+          }
+        }
+      }
+    },
     "GestureHub에서 사람(%@)" : {
       "localizations" : {
         "en" : {
@@ -7818,6 +8149,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Person i GestureHub (%@)"
+          }
+        }
+      }
+    },
+    "GestureHub에서 지정" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set in GestureHub"
+          }
+        }
+      }
+    },
+    "GestureHub에서 직접 조작" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used directly in GestureHub"
           }
         }
       }
@@ -8962,6 +9313,16 @@
     "HTTP 503" : {
       "shouldTranslate" : false
     },
+    "ID 미제공" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No ID given"
+          }
+        }
+      }
+    },
     "JSON 형식이 아닙니다" : {
       "localizations" : {
         "en" : {
@@ -9267,6 +9628,9 @@
         }
       }
     },
+    "Mac" : {
+      "shouldTranslate" : false
+    },
     "Mac 입력 소스(한/영)에 맞추기" : {
       "localizations" : {
         "en" : {
@@ -9357,6 +9721,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Följ Macens inmatningskälla"
+          }
+        }
+      }
+    },
+    "Mac 제어가 실행 중이 아닙니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac control is not running"
+          }
+        }
+      }
+    },
+    "Mac 창 닫기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Mac Window"
+          }
+        }
+      }
+    },
+    "Mac 창 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Mac Window"
           }
         }
       }
@@ -9783,6 +10177,9 @@
     "Offline" : {
       "shouldTranslate" : false
     },
+    "PID %@" : {
+      "shouldTranslate" : false
+    },
     "PID %d · %@" : {
       "shouldTranslate" : false
     },
@@ -9929,6 +10326,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saved Speedscope profile: %@"
+          }
+        }
+      }
+    },
+    "SwiftUI · 읽기 전용" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwiftUI · Read-only"
+          }
+        }
+      }
+    },
+    "SwiftUI 기록 설정으로 다시 실행했습니다. 화면이 준비되면 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app was started again with SwiftUI recording. Capture again when its screen is ready."
+          }
+        }
+      }
+    },
+    "SwiftUI 기록을 켜고 다시 실행" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On SwiftUI Recording and Relaunch"
+          }
+        }
+      }
+    },
+    "SwiftUI 텍스트·도형이 텍스처에서 누락될 수 있습니다. 트리는 UIKit 뷰 계층입니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SwiftUI text and shapes can be missing from the textures. The tree is the UIKit view hierarchy."
           }
         }
       }
@@ -10307,6 +10744,16 @@
     "Web Inspector (WKWebView · JS)" : {
       "shouldTranslate" : false
     },
+    "WebKit 창 앞으로" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show WebKit Window"
+          }
+        }
+      }
+    },
     "XCUITest 내보내기" : {
       "localizations" : {
         "en" : {
@@ -10640,6 +11087,46 @@
     },
     "agent-device: %@" : {
       "shouldTranslate" : false
+    },
+    "alpha 적용" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply alpha"
+          }
+        }
+      }
+    },
+    "alpha 초안" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alpha draft"
+          }
+        }
+      }
+    },
+    "alpha 초안 0부터 1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpha draft, 0 to 1"
+          }
+        }
+      }
+    },
+    "alpha는 0…1의 유한값이어야 합니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alpha must be a finite number from 0 to 1."
+          }
+        }
+      }
     },
     "appearance가 없습니다. \"system\", \"light\", \"dark\" 중 하나를 넣으세요." : {
       "localizations" : {
@@ -11228,6 +11715,16 @@
     "com.example.MyApp" : {
       "shouldTranslate" : false
     },
+    "debugger 분리: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Debugger detached: %@"
+          }
+        }
+      }
+    },
     "formatVersion은 1 이상이어야 합니다." : {
       "localizations" : {
         "en" : {
@@ -11506,6 +12003,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "formatVersion saknas. Lägg till ”formatVersion”: %lld."
+          }
+        }
+      }
+    },
+    "hidden 적용" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply hidden"
+          }
+        }
+      }
+    },
+    "hidden 초안" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hidden draft"
+          }
+        }
+      }
+    },
+    "hosting subtree 합성 이미지" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Composite image of the hosting subtree"
           }
         }
       }
@@ -12003,6 +12530,16 @@
         }
       }
     },
+    "macOS 권한 요청에 답하세요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respond to the macOS prompt"
+          }
+        }
+      }
+    },
     "macOS 설정을 따릅니다" : {
       "localizations" : {
         "en" : {
@@ -12093,6 +12630,194 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Följer macOS-inställningen"
+          }
+        }
+      }
+    },
+    "macOS가 GestureHub의 %@ 제어를 막고 있습니다. 시스템 설정 > 개인정보 보호 및 보안 > 자동화 > GestureHub에서 이 브라우저를 켜고 다시 시도하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS does not let GestureHub control %@. Turn this browser on in System Settings > Privacy & Security > Automation > GestureHub, then try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSがGestureHubによる%@の制御を許可していません。「システム設定」>「プライバシーとセキュリティ」>「オートメーション」>「GestureHub」でこのブラウザをオンにしてから、もう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 不允许 GestureHub 控制 %@。请在“系统设置”>“隐私与安全性”>“自动化”>“GestureHub”中打开此浏览器，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 不允許 GestureHub 控制 %@。請在「系統設定」>「隱私權與安全性」>「自動化」>「GestureHub」中開啟此瀏覽器，然後再試一次。"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يسمح macOS لـ GestureHub بالتحكم في %@. فعّل هذا المتصفح في إعدادات النظام > الخصوصية والأمن > الأتمتة > GestureHub، ثم أعد المحاولة."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS erlaubt GestureHub nicht, %@ zu steuern. Aktiviere diesen Browser unter Systemeinstellungen > Datenschutz & Sicherheit > Automation > GestureHub und versuche es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS n’autorise pas GestureHub à contrôler %@. Activez ce navigateur dans Réglages Système > Confidentialité et sécurité > Automatisation > GestureHub, puis réessayez."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no permite que GestureHub controle %@. Activa este navegador en Ajustes del Sistema > Privacidad y seguridad > Automatización > GestureHub y vuelve a intentarlo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non consente a GestureHub di controllare %@. Attiva questo browser in Impostazioni di Sistema > Privacy e sicurezza > Automazione > GestureHub, poi riprova."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS não permite que o GestureHub controle o %@. Ative este navegador em Ajustes do Sistema > Privacidade e Segurança > Automação > GestureHub e tente novamente."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS staat niet toe dat GestureHub %@ bedient. Zet deze browser aan in Systeeminstellingen > Privacy en beveiliging > Automatisering > GestureHub en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nie pozwala aplikacji GestureHub sterować aplikacją %@. Włącz tę przeglądarkę w Ustawieniach systemowych > Prywatność i ochrona > Automatyzacja > GestureHub, a potem spróbuj ponownie."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS не разрешает GestureHub управлять приложением %@. Включите этот браузер в Системных настройках > Конфиденциальность и безопасность > Автоматизация > GestureHub и повторите попытку."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS не дозволяє GestureHub керувати програмою %@. Увімкніть цей браузер у Системних параметрах > Приватність і безпека > Автоматизація > GestureHub і повторіть спробу."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS tillåter inte att GestureHub styr %@. Slå på den här webbläsaren i Systeminställningar > Integritet och säkerhet > Automatisering > GestureHub och försök igen."
+          }
+        }
+      }
+    },
+    "macOS가 GestureHub의 %@ 제어를 허용할지 물었지만 답을 받지 못했습니다. 다시 시도를 누르면 macOS가 다시 묻습니다. 그때 허용을 누르세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS asked whether GestureHub may control %@ and got no answer. Click Try Again: macOS asks again. Then click Allow."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GestureHubによる%@の制御を許可するかをmacOSが確認しましたが、応答がありませんでした。「再試行」をクリックすると、もう一度確認が表示されます。そこで「許可」をクリックしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 询问了是否允许 GestureHub 控制 %@，但没有得到回答。点按“重试”后，macOS 会再次询问，届时请点按“允许”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 詢問了是否允許 GestureHub 控制 %@，但沒有得到回答。按一下「再試一次」後，macOS 會再次詢問，屆時請按一下「允許」。"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سأل macOS عمّا إذا كان مسموحًا لـ GestureHub بالتحكم في %@ ولم يتلقَّ إجابة. انقر على «إعادة المحاولة» ليسأل macOS مرة أخرى، ثم انقر على «السماح»."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hat gefragt, ob GestureHub %@ steuern darf, und keine Antwort erhalten. Klicke auf „Erneut versuchen“: macOS fragt noch einmal. Klicke dann auf „Erlauben“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS a demandé si GestureHub peut contrôler %@ et n’a pas reçu de réponse. Cliquez sur « Réessayer » : macOS pose à nouveau la question. Cliquez alors sur « Autoriser »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS preguntó si GestureHub puede controlar %@ y no obtuvo respuesta. Haz clic en Reintentar: macOS volverá a preguntar. Entonces haz clic en Permitir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ha chiesto se GestureHub può controllare %@ e non ha ricevuto risposta. Fai clic su Riprova: macOS lo chiederà di nuovo. A quel punto fai clic su Consenti."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS perguntou se o GestureHub pode controlar o %@ e não recebeu resposta. Clique em Tentar Novamente: o macOS pergunta de novo. Então clique em Permitir."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS vroeg of GestureHub %@ mag bedienen en kreeg geen antwoord. Klik op ‘Probeer opnieuw’: macOS vraagt het nogmaals. Klik dan op ‘Sta toe’."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System macOS zapytał, czy GestureHub może sterować aplikacją %@, i nie dostał odpowiedzi. Kliknij „Spróbuj ponownie”: macOS zapyta jeszcze raz. Kliknij wtedy „Pozwól”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS спросила, может ли GestureHub управлять приложением %@, и не получила ответа. Нажмите «Повторить»: macOS спросит снова. Тогда нажмите «Разрешить»."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS запитала, чи може GestureHub керувати програмою %@, і не отримала відповіді. Натисніть «Повторити»: macOS запитає знову. Тоді натисніть «Дозволити»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS frågade om GestureHub får styra %@ och fick inget svar. Klicka på ”Försök igen”: macOS frågar en gång till. Klicka då på ”Tillåt”."
           }
         }
       }
@@ -15850,6 +16575,26 @@
         }
       }
     },
+    "같은 이름의 저장본이 이미 있습니다. 바꾸면 이전 내용은 되돌릴 수 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A saved copy with this name already exists. If you replace it, you cannot get its contents back."
+          }
+        }
+      }
+    },
+    "개발자 도구용 Chrome" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chrome for developer tools"
+          }
+        }
+      }
+    },
     "거리" : {
       "localizations" : {
         "en" : {
@@ -15940,6 +16685,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avstånd"
+          }
+        }
+      }
+    },
+    "거부됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denied"
+          }
+        }
+      }
+    },
+    "거부됨 · 앱을 변경하지 않았습니다. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refused · The app was not changed. %@"
+          }
+        }
+      }
+    },
+    "거부한 브라우저 권한을 다시 요청하려면 초기화하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset it to request access to a denied browser again."
           }
         }
       }
@@ -16188,6 +16963,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inspection & Simulation"
+          }
+        }
+      }
+    },
+    "검사 권한을 정리하고 SwiftUI 기록을 준비하는 중…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ending the inspection access and preparing SwiftUI recording…"
+          }
+        }
+      }
+    },
+    "검사 대상 창이 닫혔습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The window of the inspected device was closed."
+          }
+        }
+      }
+    },
+    "검사 대상이 바뀌었습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The inspected target changed."
+          }
+        }
+      }
+    },
+    "검사 대상이 바뀌었습니다. 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The inspected target changed. Capture again."
+          }
+        }
+      }
+    },
+    "검사 대상이 바뀌었습니다. 재실행 결과를 확인한 뒤 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The inspected target changed. Check the result of the relaunch, then capture again."
+          }
+        }
+      }
+    },
+    "검사 세션 정리를 확인하지 못했습니다. 재실행하지 않았습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The end of the inspection session was not confirmed. The app was not relaunched."
+          }
+        }
+      }
+    },
+    "검색 결과 · 선택하려면 행을 누르세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search results · Click a row to select it."
+          }
+        }
+      }
+    },
+    "검색 결과 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No search results"
           }
         }
       }
@@ -16568,6 +17423,16 @@
         }
       }
     },
+    "검증 중단: %lld개 가운데 %lld개 통과" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verification stopped: %2$lld of %1$lld passed"
+          }
+        }
+      }
+    },
     "격자" : {
       "localizations" : {
         "en" : {
@@ -16682,6 +17547,16 @@
         }
       }
     },
+    "결과 불확실 · 재실행 전 새 캡처 필요: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uncertain result · Capture again before you retry: %@"
+          }
+        }
+      }
+    },
     "결과 폴더" : {
       "localizations" : {
         "en" : {
@@ -16776,6 +17651,46 @@
         }
       }
     },
+    "결과 확인 필요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the result"
+          }
+        }
+      }
+    },
+    "결과가 불확실합니다. 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The result is uncertain. Capture again."
+          }
+        }
+      }
+    },
+    "겹친 뷰 %lld개 — 선택" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld overlapping views: choose one"
+          }
+        }
+      }
+    },
+    "겹친 뷰 후보" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overlapping views"
+          }
+        }
+      }
+    },
     "겹친 후보" : {
       "localizations" : {
         "en" : {
@@ -16792,6 +17707,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Longitude"
+          }
+        }
+      }
+    },
+    "계층 사용 불가 · 앱의 SwiftUI 기록 준비 상태 확인 필요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hierarchy not available · Check that the app is ready to record SwiftUI"
+          }
+        }
+      }
+    },
+    "계층 수집 실패" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not collect the hierarchy"
+          }
+        }
+      }
+    },
+    "계층 한도 초과" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The hierarchy is over the limit"
           }
         }
       }
@@ -17944,6 +18889,26 @@
         }
       }
     },
+    "공유할 시뮬레이터를 먼저 고르세요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a simulator to share first"
+          }
+        }
+      }
+    },
+    "관측: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observed: %@"
+          }
+        }
+      }
+    },
     "권한" : {
       "localizations" : {
         "en" : {
@@ -17954,12 +18919,72 @@
         }
       }
     },
+    "권한 설정(%@ 필요)…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissions (%@ needed)…"
+          }
+        }
+      }
+    },
+    "권한 설정(다시 시작 필요)…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissions (relaunch needed)…"
+          }
+        }
+      }
+    },
+    "권한 설정…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissions…"
+          }
+        }
+      }
+    },
+    "권한 요청" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request"
+          }
+        }
+      }
+    },
     "권한 적용: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Updated privacy permission: %@"
+          }
+        }
+      }
+    },
+    "권한 초기화 후 다시 시작" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset and Relaunch"
+          }
+        }
+      }
+    },
+    "권한 초기화 후 다시 시작…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset and Relaunch…"
           }
         }
       }
@@ -18622,6 +19647,110 @@
         }
       }
     },
+    "그 탭이나 창이 이제 없습니다. 다시 시도를 누르면 목록을 새로 읽습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That tab or window is gone. Click Try Again to read the list again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのタブまたはウインドウはもうありません。「再試行」をクリックすると、リストを読み込み直します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该标签页或窗口已不存在。点按“重试”以重新读取列表。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該標籤頁或視窗已不存在。按一下「再試一次」以重新讀取列表。"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم تعد علامة التبويب أو النافذة موجودة. انقر على «إعادة المحاولة» لقراءة القائمة من جديد."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Tab oder dieses Fenster ist nicht mehr da. Klicke auf „Erneut versuchen“, um die Liste neu zu laden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet onglet ou cette fenêtre n’existe plus. Cliquez sur « Réessayer » pour relire la liste."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa pestaña o ventana ya no existe. Haz clic en Reintentar para volver a leer la lista."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il pannello o la finestra non esiste più. Fai clic su Riprova per rileggere l’elenco."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essa aba ou janela não existe mais. Clique em Tentar Novamente para ler a lista de novo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat tabblad of venster bestaat niet meer. Klik op ‘Probeer opnieuw’ om de lijst opnieuw te lezen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tej karty lub tego okna już nie ma. Kliknij „Spróbuj ponownie”, aby odczytać listę od nowa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этой вкладки или этого окна больше нет. Нажмите «Повторить», чтобы прочитать список заново."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цієї вкладки або цього вікна вже немає. Натисніть «Повторити», щоб прочитати список заново."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den fliken eller det fönstret finns inte längre. Klicka på ”Försök igen” för att läsa listan på nytt."
+          }
+        }
+      }
+    },
+    "그 터미널에서 돌려주는 명령:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command that returns control in that terminal:"
+          }
+        }
+      }
+    },
     "그래픽 품질 모드: %@" : {
       "localizations" : {
         "en" : {
@@ -18910,6 +20039,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enhet"
+          }
+        }
+      }
+    },
+    "기기 %@ · 화면 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device %@ · Display %@"
           }
         }
       }
@@ -20582,6 +21721,16 @@
         }
       }
     },
+    "기기 화면 강조 불가 · 화면 좌표와 transform이 확인되지 않았습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot highlight on the device screen · The screen coordinates and the transform are not confirmed."
+          }
+        }
+      }
+    },
     "기기 회전" : {
       "localizations" : {
         "en" : {
@@ -21058,6 +22207,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enheten skapades men UDID kunde inte läsas: %@"
+          }
+        }
+      }
+    },
+    "기기를 만들었지만 켜지 못했습니다: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The device was created but did not start: %@"
           }
         }
       }
@@ -21726,6 +22885,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Historik"
+          }
+        }
+      }
+    },
+    "기록된 계층 없음 · 실행 중인 앱의 SwiftUI 기록 준비 필요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recorded hierarchy · The running app must be prepared for SwiftUI recording"
           }
         }
       }
@@ -23274,6 +24443,26 @@
         }
       }
     },
+    "깊이" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depth"
+          }
+        }
+      }
+    },
+    "깊이 간격" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depth spacing"
+          }
+        }
+      }
+    },
     "깨우기" : {
       "localizations" : {
         "en" : {
@@ -24264,6 +25453,46 @@
         }
       }
     },
+    "내 Chrome(확장 프로그램)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My Chrome (extension)"
+          }
+        }
+      }
+    },
+    "내 브라우저" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My Browser"
+          }
+        }
+      }
+    },
+    "내 브라우저 탭…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My Browser Tabs…"
+          }
+        }
+      }
+    },
+    "내 브라우저(Apple 이벤트)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My browser (Apple events)"
+          }
+        }
+      }
+    },
     "내려받기" : {
       "localizations" : {
         "en" : {
@@ -24690,6 +25919,16 @@
         }
       }
     },
+    "넘김 요청: %@ ← %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handoff request: %@ ← %@"
+          }
+        }
+      }
+    },
     "네트워크 Mock 규칙 추가됨" : {
       "localizations" : {
         "en" : {
@@ -24716,6 +25955,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Network Capture & API Mocking (Proxy-Free)"
+          }
+        }
+      }
+    },
+    "네트워크 캡처를 켜고 앱을 다시 실행했습니다: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Network capture is on and the app was relaunched: %@"
           }
         }
       }
@@ -26130,6 +27379,26 @@
         }
       }
     },
+    "다른 사람이 제어 중" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlled by another person"
+          }
+        }
+      }
+    },
+    "다른 설치본에 연결됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected to another installation"
+          }
+        }
+      }
+    },
     "다른 이름으로 저장…" : {
       "localizations" : {
         "en" : {
@@ -26220,6 +27489,100 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spara som…"
+          }
+        }
+      }
+    },
+    "다른 작업이 %@ 앱을 쓰고 있습니다. 잠시 뒤 다시 시도하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another task is using %@. Try again in a moment."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の作業が%@を使用しています。少し待ってからもう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他任务正在使用 %@。请稍后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他工作正在使用 %@。請稍後再試一次。"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تستخدم مهمة أخرى %@ الآن. أعد المحاولة بعد قليل."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine andere Aufgabe verwendet gerade %@. Versuche es gleich noch einmal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une autre tâche utilise %@. Réessayez dans un instant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otra tarea está usando %@. Vuelve a intentarlo en un momento."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un’altra attività sta usando %@. Riprova tra poco."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outra tarefa está usando o %@. Tente novamente em instantes."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een andere taak gebruikt %@. Probeer het zo opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inne zadanie używa teraz aplikacji %@. Spróbuj ponownie za chwilę."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другая задача использует %@. Повторите попытку чуть позже."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інше завдання використовує %@. Повторіть спробу трохи згодом."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En annan uppgift använder %@. Försök igen om en stund."
           }
         }
       }
@@ -26318,12 +27681,42 @@
         }
       }
     },
+    "다시 시작하면 적용됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takes effect after a relaunch"
+          }
+        }
+      }
+    },
+    "다시 연결" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect"
+          }
+        }
+      }
+    },
     "다시 읽기" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reload"
+          }
+        }
+      }
+    },
+    "다음 실행부터 캡처하지 않습니다. 이미 캡처 중인 앱은 종료될 때까지 계속 기록합니다: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture is off from the next start. An app under capture keeps recording until it ends: %@"
           }
         }
       }
@@ -27560,6 +28953,26 @@
         }
       }
     },
+    "대기 #%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting #%lld"
+          }
+        }
+      }
+    },
+    "대기 #%lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting #%lld · %@"
+          }
+        }
+      }
+    },
     "대기 %lld명 · 1순위: %@" : {
       "localizations" : {
         "en" : {
@@ -27902,6 +29315,36 @@
         }
       }
     },
+    "대상 앱 프로세스가 바뀌었습니다. 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The process of the target app changed. Capture again."
+          }
+        }
+      }
+    },
+    "대상 창 · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target Window · %@"
+          }
+        }
+      }
+    },
+    "대상: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target: %@"
+          }
+        }
+      }
+    },
     "더 크게 (XXL)" : {
       "localizations" : {
         "en" : {
@@ -28096,6 +29539,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skrivbordet"
+          }
+        }
+      }
+    },
+    "데스크톱 포커스" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desktop focus"
           }
         }
       }
@@ -28754,6 +30207,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bakåt (Meny)"
+          }
+        }
+      }
+    },
+    "뒤에서 조작하고, 안 될 때만 앞으로" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the background, in front only if needed"
           }
         }
       }
@@ -30604,6 +32067,16 @@
         }
       }
     },
+    "렌더링: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendering: %@"
+          }
+        }
+      }
+    },
     "로그 갱신" : {
       "localizations" : {
         "en" : {
@@ -30620,6 +32093,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Load Logs"
+          }
+        }
+      }
+    },
+    "로그인 필요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in needed"
           }
         }
       }
@@ -31520,6 +33003,46 @@
         }
       }
     },
+    "모드" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modes"
+          }
+        }
+      }
+    },
+    "모드를 저장하지 못했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mode was not saved"
+          }
+        }
+      }
+    },
+    "모든 권한 초기화 후 다시 시작…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset All Permissions and Relaunch…"
+          }
+        }
+      }
+    },
+    "모든 권한을 초기화하고 다시 시작할까요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset all permissions and relaunch?"
+          }
+        }
+      }
+    },
     "모든 단계 지우기" : {
       "localizations" : {
         "en" : {
@@ -31610,16 +33133,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta bort alla steg"
-          }
-        }
-      }
-    },
-    "모든 창 닫기" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close All Windows"
           }
         }
       }
@@ -32490,6 +34003,16 @@
         }
       }
     },
+    "몽키 테스트를 %lld번 뒤에 중단했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped the monkey test after %lld gestures"
+          }
+        }
+      }
+    },
     "무음 스위치" : {
       "localizations" : {
         "en" : {
@@ -32624,6 +34147,16 @@
         }
       }
     },
+    "미확인" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not confirmed"
+          }
+        }
+      }
+    },
     "바깥 드래그 · 스크롤" : {
       "localizations" : {
         "en" : {
@@ -32724,6 +34257,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yttre skärm"
+          }
+        }
+      }
+    },
+    "바깥·안쪽 화면 두 개와 힌지가 있는 접는 iPhone. 힌지를 움직이면 켜진 화면을 따라 미러링한다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A foldable iPhone with an outer and an inner display and a hinge. When the hinge moves, the mirror follows the lit display."
+          }
+        }
+      }
+    },
+    "바꾸기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace"
           }
         }
       }
@@ -34322,6 +35875,16 @@
         }
       }
     },
+    "변경: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change: %@"
+          }
+        }
+      }
+    },
     "보고 길게 집기 %@" : {
       "localizations" : {
         "en" : {
@@ -34896,6 +36459,16 @@
         }
       }
     },
+    "보안 확인 필요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Security check needed"
+          }
+        }
+      }
+    },
     "보이기·숨기기" : {
       "localizations" : {
         "en" : {
@@ -35124,12 +36697,52 @@
         }
       }
     },
+    "복원 거부 · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore refused · %@"
+          }
+        }
+      }
+    },
+    "복원 식별자가 잘못되었습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The restore identifier is not valid."
+          }
+        }
+      }
+    },
     "복원 입력은 보냈지만 다시 읽은 값이 원래 값과 다릅니다" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sent restore input, but the re-read value differs from the original"
+          }
+        }
+      }
+    },
+    "복원 중…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restoring…"
+          }
+        }
+      }
+    },
+    "복원할 적용 기록이 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no applied change to restore."
           }
         }
       }
@@ -35698,6 +37311,16 @@
         }
       }
     },
+    "부모: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parent: %@"
+          }
+        }
+      }
+    },
     "부팅" : {
       "localizations" : {
         "en" : {
@@ -35832,6 +37455,16 @@
         }
       }
     },
+    "부팅된 시뮬레이터가 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No simulator is booted."
+          }
+        }
+      }
+    },
     "부팅해서 열기" : {
       "localizations" : {
         "en" : {
@@ -35956,6 +37589,226 @@
         }
       }
     },
+    "뷰" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
+          }
+        }
+      }
+    },
+    "뷰 3D 장면. 방향키 회전, 트랙패드 확대" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D scene of the views. Arrow keys rotate, the trackpad zooms"
+          }
+        }
+      }
+    },
+    "뷰 ID: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View ID: %@"
+          }
+        }
+      }
+    },
+    "뷰 검색" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Views"
+          }
+        }
+      }
+    },
+    "뷰 구조 캡처 중 · 앱이 잠시 멈출 수 있습니다…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capturing the view structure · The app can stop for a moment…"
+          }
+        }
+      }
+    },
+    "뷰 구조 캡처…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture View Structure…"
+          }
+        }
+      }
+    },
+    "뷰 구조는 앱 내부의 UIKit 뷰 관계입니다. 접근성 요소 목록과 다르며 자동으로 캡처하지 않습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The view structure shows how the UIKit views inside the app are related. It is not the list of accessibility elements, and it is not captured automatically."
+          }
+        }
+      }
+    },
+    "뷰 캡처를 완료하지 못했습니다: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The view capture did not finish: %@"
+          }
+        }
+      }
+    },
+    "뷰를 선택하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a view."
+          }
+        }
+      }
+    },
+    "뷰를 선택하세요. 화면 좌표 변환이 제공되지 않은 뷰는 기기 화면에 강조를 표시하지 않습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a view. A view without screen coordinates is not highlighted on the device screen."
+          }
+        }
+      }
+    },
+    "브라우저" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browser"
+          }
+        }
+      }
+    },
+    "브라우저 · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browser · %@"
+          }
+        }
+      }
+    },
+    "브라우저 상태를 읽지 못함: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot read the browser state: %@"
+          }
+        }
+      }
+    },
+    "브라우저 상태를 읽지 못했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot Read the Browser State"
+          }
+        }
+      }
+    },
+    "브라우저 서버가 아직 뜨지 않았습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The browser service has not started yet"
+          }
+        }
+      }
+    },
+    "브라우저 자동화" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browser Automation"
+          }
+        }
+      }
+    },
+    "브라우저 자동화 권한을 초기화하고 다시 시작할까요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset browser automation and relaunch?"
+          }
+        }
+      }
+    },
+    "브라우저 창 모두 닫기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close All Browser Windows"
+          }
+        }
+      }
+    },
+    "브라우저 창 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Browser Window"
+          }
+        }
+      }
+    },
+    "브라우저가 실행 중이 아닙니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The browser is not running"
+          }
+        }
+      }
+    },
+    "브라우저별 자동화" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automation for each browser"
+          }
+        }
+      }
+    },
+    "브라우저에서 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Browser"
+          }
+        }
+      }
+    },
     "브라우저에서 열기" : {
       "localizations" : {
         "en" : {
@@ -35992,6 +37845,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clear"
+          }
+        }
+      }
+    },
+    "빛과 포인터" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glow and pointer"
+          }
+        }
+      }
+    },
+    "빛과 포인터, 목표와 단계" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glow, pointer, goal and step"
           }
         }
       }
@@ -36120,6 +37993,26 @@
         }
       }
     },
+    "사람이 제어 중 · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlled by a person · %@"
+          }
+        }
+      }
+    },
+    "사용 불가" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available"
+          }
+        }
+      }
+    },
     "사용 중" : {
       "localizations" : {
         "en" : {
@@ -36210,6 +38103,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Används"
+          }
+        }
+      }
+    },
+    "사용 중인 세션 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session uses it"
+          }
+        }
+      }
+    },
+    "사용과 대기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Use and Waiting"
           }
         }
       }
@@ -37314,12 +39227,52 @@
         }
       }
     },
+    "새 실행" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New launch"
+          }
+        }
+      }
+    },
+    "새 실행의 수명 또는 화면을 확인하지 못했습니다. 자동 재시도하지 않습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The new launch or its screen was not confirmed. There is no automatic retry."
+          }
+        }
+      }
+    },
     "새 창에서 열기" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open in New Window"
+          }
+        }
+      }
+    },
+    "새 캡처 필요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new capture is needed"
+          }
+        }
+      }
+    },
+    "새로 고침" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh"
           }
         }
       }
@@ -37528,6 +39481,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refresh the snapshot before restoring"
+          }
+        }
+      }
+    },
+    "새로 캡처" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture Again"
           }
         }
       }
@@ -37770,6 +39733,16 @@
         }
       }
     },
+    "선언형 계층 수집됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Declarative hierarchy collected"
+          }
+        }
+      }
+    },
     "선택" : {
       "localizations" : {
         "en" : {
@@ -37860,6 +39833,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Välj"
+          }
+        }
+      }
+    },
+    "선택 변경으로 작업 권한이 해제되었습니다. 새 캡처 필요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selection changed, so the access of the operation ended. A new capture is needed"
+          }
+        }
+      }
+    },
+    "선택 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No selection"
+          }
+        }
+      }
+    },
+    "선택 후보 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No views to choose from"
+          }
+        }
+      }
+    },
+    "선택: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected: %@"
+          }
+        }
+      }
+    },
+    "선택한 뷰의 캡처 속성" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captured properties of the selected view"
           }
         }
       }
@@ -37978,6 +40001,16 @@
         }
       }
     },
+    "선택한 편집 노드가 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected edit node does not exist."
+          }
+        }
+      }
+    },
     "설정…" : {
       "localizations" : {
         "en" : {
@@ -37988,12 +40021,42 @@
         }
       }
     },
+    "설정에서 켜기…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On in Settings…"
+          }
+        }
+      }
+    },
     "설치 완료 (%@ · %@ms)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installed (%@ · %@ms)"
+          }
+        }
+      }
+    },
+    "설치 파일 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Installer"
+          }
+        }
+      }
+    },
+    "설치 파일이 없습니다. GestureHub를 다시 설치하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The installer is missing. Install GestureHub again."
           }
         }
       }
@@ -38770,12 +40833,52 @@
         }
       }
     },
+    "세션" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions"
+          }
+        }
+      }
+    },
     "세션 %lld · 점유 %lld · 대기 %lld · 창 %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sessions %lld · Leased %lld · Queued %lld · Windows %lld"
+          }
+        }
+      }
+    },
+    "세션을 고르세요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a Session"
+          }
+        }
+      }
+    },
+    "세션이 끝났습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Session Ended"
+          }
+        }
+      }
+    },
+    "소스 위치: 사용 불가" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source location: not available"
           }
         }
       }
@@ -40670,6 +42773,26 @@
         }
       }
     },
+    "손쉬운 사용 권한을 초기화하고 다시 시작할까요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset Accessibility and relaunch?"
+          }
+        }
+      }
+    },
+    "손쉬운 사용, 화면 기록, 브라우저 자동화를 모두 다시 허용해야 합니다. 진행 중인 에이전트 작업은 중단됩니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You will need to allow Accessibility, Screen Recording and browser automation again. Agent work in progress stops."
+          }
+        }
+      }
+    },
     "손쉬운 사용에서 ‘투명도 줄이기’가 켜져 있어 창을 불투명하게 그립니다." : {
       "localizations" : {
         "en" : {
@@ -41636,6 +43759,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copy Screenshot"
+          }
+        }
+      }
+    },
+    "스크린샷-%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshot-%lld"
           }
         }
       }
@@ -43852,16 +45985,6 @@
         }
       }
     },
-    "시뮬레이터 점유 · 대기열" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Active Leases & Queue"
-          }
-        }
-      }
-    },
     "시뮬레이터 종료" : {
       "localizations" : {
         "en" : {
@@ -43882,12 +46005,12 @@
         }
       }
     },
-    "시뮬레이터 창" : {
+    "시뮬레이터 창 모두 닫기" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Simulator Windows"
+            "value" : "Close All Simulator Windows"
           }
         }
       }
@@ -43986,12 +46109,210 @@
         }
       }
     },
+    "시뮬레이터를 쓰려면 Xcode를 설치해 한 번 열거나, 이미 설치한 Xcode를 터미널에서 “sudo xcode-select -s /Applications/Xcode.app” 명령으로 선택하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulators need Xcode: install it and open it once, or choose an installed one in Terminal with “sudo xcode-select -s /Applications/Xcode.app”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シミュレータにはXcodeが必要です。Xcodeをインストールして一度開くか、インストール済みのXcodeをターミナルで「sudo xcode-select -s /Applications/Xcode.app」を実行して選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模拟器需要 Xcode：请安装 Xcode 并打开一次，或在终端中用“sudo xcode-select -s /Applications/Xcode.app”选择已安装的 Xcode。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模擬器需要 Xcode：請安裝 Xcode 並開啟一次，或在終端機中以「sudo xcode-select -s /Applications/Xcode.app」選擇已安裝的 Xcode。"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحتاج المحاكيات إلى Xcode: ثبّته وافتحه مرة واحدة، أو اختر نسخة مثبّتة في Terminal بالأمر “sudo xcode-select -s /Applications/Xcode.app”."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulatoren benötigen Xcode: Installiere und öffne es einmal, oder wähle ein installiertes Xcode im Terminal mit „sudo xcode-select -s /Applications/Xcode.app“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les simulateurs nécessitent Xcode : installez-le et ouvrez-le une fois, ou choisissez une version installée dans Terminal avec « sudo xcode-select -s /Applications/Xcode.app »."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los simuladores necesitan Xcode: instálalo y ábrelo una vez, o elige uno ya instalado en Terminal con «sudo xcode-select -s /Applications/Xcode.app»."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I simulatori richiedono Xcode: installalo e aprilo una volta, oppure scegli una versione installata nel Terminale con “sudo xcode-select -s /Applications/Xcode.app”."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os simuladores precisam do Xcode: instale-o e abra-o uma vez, ou escolha um já instalado no Terminal com “sudo xcode-select -s /Applications/Xcode.app”."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulators hebben Xcode nodig: installeer het en open het één keer, of kies een geïnstalleerde versie in Terminal met ‘sudo xcode-select -s /Applications/Xcode.app’."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symulatory wymagają Xcode: zainstaluj go i otwórz raz albo wybierz zainstalowaną wersję w Terminalu poleceniem „sudo xcode-select -s /Applications/Xcode.app”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для симуляторов нужен Xcode: установите его и откройте один раз или выберите установленный в Терминале командой «sudo xcode-select -s /Applications/Xcode.app»."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для симуляторів потрібен Xcode: установіть його та відкрийте один раз або виберіть установлений у Терміналі командою «sudo xcode-select -s /Applications/Xcode.app»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulatorer kräver Xcode: installera det och öppna det en gång, eller välj ett installerat i Terminal med ”sudo xcode-select -s /Applications/Xcode.app”."
+          }
+        }
+      }
+    },
+    "시뮬레이터를 쓸 수 없음: 까닭 보기…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulators Unavailable: Show Why…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シミュレータを使用できません: 理由を表示…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模拟器不可用：显示原因…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模擬器無法使用：顯示原因…"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المحاكيات غير متاحة: عرض السبب…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulatoren nicht verfügbar: Grund anzeigen …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulateurs indisponibles : afficher la raison…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simuladores no disponibles: mostrar el motivo…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulatori non disponibili: mostra il motivo…"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simuladores Indisponíveis: Mostrar o Motivo…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulators niet beschikbaar: toon reden…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symulatory niedostępne: pokaż powód…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Симуляторы недоступны: показать причину…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Симулятори недоступні: показати причину…"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulatorer är inte tillgängliga: visa orsak…"
+          }
+        }
+      }
+    },
     "시뮬레이터를 일시정지하지 못했습니다: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Could not freeze simulator: %@"
+          }
+        }
+      }
+    },
+    "시뮬레이터의 현재 부팅 수명과 런타임을 확인할 수 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot confirm the current boot and runtime of the simulator."
           }
         }
       }
@@ -44180,6 +46501,140 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Följ systeminställningen"
+          }
+        }
+      }
+    },
+    "시스템 설정 목록에 앱이 없으면 끌어다 놓으세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the app is not in the System Settings list, drag it there."
+          }
+        }
+      }
+    },
+    "시스템 설정 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open System Settings"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定を開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开系统设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟系統設定"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح إعدادات النظام"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemeinstellungen öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Réglages Système"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes del Sistema"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Impostazioni di Sistema"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes do Sistema"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Systeeminstellingen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz Ustawienia systemowe"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Системные настройки"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити Системні параметри"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Systeminställningar"
+          }
+        }
+      }
+    },
+    "시스템 설정에서 켰는데도 허용되지 않으면 초기화하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset it if it is on in System Settings but still not allowed here."
+          }
+        }
+      }
+    },
+    "시스템 설정으로 끌어다 놓을 앱: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App to drag into System Settings: %@"
+          }
+        }
+      }
+    },
+    "시스템 설정을 열 수 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot open System Settings."
           }
         }
       }
@@ -45708,6 +48163,16 @@
         }
       }
     },
+    "실행 전에 편집 대상이 바뀌었습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The edit target changed before the edit ran."
+          }
+        }
+      }
+    },
     "실행 중" : {
       "localizations" : {
         "en" : {
@@ -45798,6 +48263,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Körs"
+          }
+        }
+      }
+    },
+    "실행 중이 아니어서 알 수 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown, not running"
+          }
+        }
+      }
+    },
+    "실행 중인 동작이 끝난 뒤에 양보하세요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yield after the running action ends"
           }
         }
       }
@@ -46104,6 +48589,16 @@
         }
       }
     },
+    "실행 중인 지원 브라우저 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No supported browser is running"
+          }
+        }
+      }
+    },
     "실행 직전에 앞 앱과 요소의 속성·위치를 다시 확인하고, 달라졌으면 실행하지 않습니다." : {
       "localizations" : {
         "en" : {
@@ -46396,6 +48891,16 @@
         }
       }
     },
+    "심리스 모드" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seamless Mode"
+          }
+        }
+      }
+    },
     "쓰는 곳 없음" : {
       "localizations" : {
         "en" : {
@@ -46516,6 +49021,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inte tillgänglig"
+          }
+        }
+      }
+    },
+    "아니요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
           }
         }
       }
@@ -46892,6 +49407,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ner"
+          }
+        }
+      }
+    },
+    "아래로 회전" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotate Down"
           }
         }
       }
@@ -47554,6 +50079,16 @@
         }
       }
     },
+    "아직 묻지 않음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not asked yet"
+          }
+        }
+      }
+    },
     "아직 없음" : {
       "localizations" : {
         "en" : {
@@ -47644,6 +50179,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inte än"
+          }
+        }
+      }
+    },
+    "아직 연 페이지가 없습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No page is open yet"
           }
         }
       }
@@ -48158,6 +50703,16 @@
         }
       }
     },
+    "앱 권한" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissions"
+          }
+        }
+      }
+    },
     "앱 기본 카탈로그로 되돌렸습니다" : {
       "localizations" : {
         "en" : {
@@ -48342,6 +50897,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Appens standard"
+          }
+        }
+      }
+    },
+    "앱 다시 시작" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relaunch App"
           }
         }
       }
@@ -48624,6 +51189,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Med gesturectl i appaketet kan du skicka samma gester från skript."
+          }
+        }
+      }
+    },
+    "앱 복구: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App recovered: %@"
+          }
+        }
+      }
+    },
+    "앱 사용 승인" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App approval"
+          }
+        }
+      }
+    },
+    "앱 수명, 부팅 또는 화면이 바뀌었습니다. 재실행하지 않았습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app launch, the boot or the screen changed. The app was not relaunched."
           }
         }
       }
@@ -49004,6 +51599,16 @@
         }
       }
     },
+    "앱 조작" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operates app"
+          }
+        }
+      }
+    },
     "앱 종료: %@" : {
       "localizations" : {
         "en" : {
@@ -49104,6 +51709,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unified App Logs"
+          }
+        }
+      }
+    },
+    "앱을 다시 시작하지 못했습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not relaunch the app."
+          }
+        }
+      }
+    },
+    "앱을 바꾼 뒤 켜 둔 권한이 모두 듣지 않으면 한 번에 초기화하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset all at once if permissions that are on stopped working after the app was replaced."
           }
         }
       }
@@ -49940,6 +52565,16 @@
         }
       }
     },
+    "에이전트 사용 중 · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In use by an agent · %@"
+          }
+        }
+      }
+    },
     "에이전트 사용 현황" : {
       "localizations" : {
         "en" : {
@@ -50074,12 +52709,136 @@
         }
       }
     },
+    "에이전트가 Mac 앱의 화면 요소를 읽고 조작할 때 필요합니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needed for agents to read and operate the controls of Mac apps."
+          }
+        }
+      }
+    },
     "에이전트가 기기를 풀었습니다. 이제 조작할 수 있습니다" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent released the device. Direct control is now active"
+          }
+        }
+      }
+    },
+    "에이전트가 브라우저 도구를 부르면 시작합니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It starts when an agent calls the browser tool."
+          }
+        }
+      }
+    },
+    "에이전트가 사람의 도움을 기다립니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent is waiting for a person"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントが人の対応を待っています"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体正在等待人工协助"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代理程式正在等待人工協助"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الوكيل ينتظر مساعدة شخص"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Agent wartet auf eine Person"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agent attend l’aide d’une personne"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El agente espera la ayuda de una persona"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’agente attende l’aiuto di una persona"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O agente está esperando a ajuda de uma pessoa"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De agent wacht op hulp van een persoon"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent czeka na pomoc człowieka"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агент ждёт помощи человека"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агент чекає на допомогу людини"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenten väntar på hjälp från en person"
+          }
+        }
+      }
+    },
+    "에이전트가 사람의 도움을 기다립니다. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent is waiting for a person. %@"
           }
         }
       }
@@ -50282,6 +53041,16 @@
         }
       }
     },
+    "에이전트가 창의 그림을 볼 때 필요합니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needed for agents to see pictures of windows."
+          }
+        }
+      }
+    },
     "에이전트가 풀어 주거나 사유를 적어 거절하면 이 배너에 표시됩니다." : {
       "localizations" : {
         "en" : {
@@ -50308,6 +53077,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Action skipped while handing off to an agent"
+          }
+        }
+      }
+    },
+    "에이전트에게 되돌리기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give Back to the Agent"
           }
         }
       }
@@ -50402,6 +53181,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vill du ta över enheten från agenten?"
+          }
+        }
+      }
+    },
+    "에이전트의 입력과 페이지 읽기가 반환할 때까지 멈춥니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent cannot act on the page or read it until you return control"
           }
         }
       }
@@ -51346,12 +54135,32 @@
         }
       }
     },
+    "연결" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection"
+          }
+        }
+      }
+    },
     "연결 리셋" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connection Reset"
+          }
+        }
+      }
+    },
+    "연결 안 됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected"
           }
         }
       }
@@ -51446,6 +54255,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Försök igen när du är ansluten. Inbyggda och redan hämtade teman kan fortfarande användas."
+          }
+        }
+      }
+    },
+    "연결된 에이전트" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected Agents"
+          }
+        }
+      }
+    },
+    "열고 권한 요청" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open and Request"
           }
         }
       }
@@ -51638,12 +54467,42 @@
         }
       }
     },
+    "열린 브라우저 세션 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No open browser sessions"
+          }
+        }
+      }
+    },
     "열린 웹 페이지 %lld개" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld open web views"
+          }
+        }
+      }
+    },
+    "열린 탭" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Tabs"
+          }
+        }
+      }
+    },
+    "열린 탭 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No open tabs"
           }
         }
       }
@@ -51930,6 +54789,26 @@
         }
       }
     },
+    "영역만 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Region Only"
+          }
+        }
+      }
+    },
+    "예" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
+          }
+        }
+      }
+    },
     "예산 대기 #%lld%@" : {
       "localizations" : {
         "en" : {
@@ -52040,6 +54919,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fyll med exempel"
+          }
+        }
+      }
+    },
+    "오래됨 / 읽기 전용" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Old / read-only"
           }
         }
       }
@@ -52322,6 +55211,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titta åt höger"
+          }
+        }
+      }
+    },
+    "오른쪽 회전" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotate Right"
           }
         }
       }
@@ -52984,6 +55883,16 @@
         }
       }
     },
+    "왼쪽 주황색 동작 버튼이 있는 모델." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A model with an orange Action button on the left side."
+          }
+        }
+      }
+    },
     "왼쪽 팔레트에서 고른 손가락 수(⌘1~⌘5)만큼 나란히 터치" : {
       "localizations" : {
         "en" : {
@@ -53074,6 +55983,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rör med så många finger som valts i verktygsfältet till vänster (⌘1~⌘5), sida vid sida"
+          }
+        }
+      }
+    },
+    "왼쪽 회전" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotate Left"
           }
         }
       }
@@ -54128,6 +57047,16 @@
         }
       }
     },
+    "원점" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origin"
+          }
+        }
+      }
+    },
     "웹 공유" : {
       "localizations" : {
         "en" : {
@@ -54476,6 +57405,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Upp"
+          }
+        }
+      }
+    },
+    "위로 회전" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotate Up"
           }
         }
       }
@@ -55178,6 +58117,16 @@
         }
       }
     },
+    "유효한 뷰 구조 응답이 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no valid view structure in the answer."
+          }
+        }
+      }
+    },
     "유휴 종료" : {
       "localizations" : {
         "en" : {
@@ -55298,6 +58247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inget svar"
+          }
+        }
+      }
+    },
+    "이 권한을 다시 허용해야 합니다. 진행 중인 에이전트 작업은 중단됩니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You will need to allow this permission again. Agent work in progress stops."
           }
         }
       }
@@ -55580,6 +58539,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Katalogen har ett nyare format än appen (schemaVersion %lld). Uppdatera appen"
+          }
+        }
+      }
+    },
+    "이 앱에서 제어 중" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlled in this app"
+          }
+        }
+      }
+    },
+    "이 앱은 검사할 수 없습니다. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app cannot be inspected. %@"
           }
         }
       }
@@ -56168,6 +59147,16 @@
         }
       }
     },
+    "이미 설치했다면 확장 프로그램을 새로고침하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the extension is already installed, reload it."
+          }
+        }
+      }
+    },
     "이미 최신입니다 (revision %lld)" : {
       "localizations" : {
         "en" : {
@@ -56268,6 +59257,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Screen video recording is already in progress"
+          }
+        }
+      }
+    },
+    "이미지: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image: %@"
           }
         }
       }
@@ -56456,6 +59455,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Använd skärmen från den här körningen som ny referens"
+          }
+        }
+      }
+    },
+    "이전 mac-cu 앱이 실행 중이면 종료하세요. 에이전트가 Mac 도구를 부르면 다시 시작합니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the old mac-cu app is running, quit it. Mac control starts again when an agent calls a Mac tool."
+          }
+        }
+      }
+    },
+    "이전 캡처 · 읽기 전용" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier capture · Read-only"
+          }
+        }
+      }
+    },
+    "이전 캡처 · 현재 화면과 다를 수 있습니다. 새 캡처로 확인하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier capture · It can differ from the current screen. Capture again to check."
+          }
+        }
+      }
+    },
+    "이전 캡처이거나 검사 대상이 바뀌었습니다. 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is an earlier capture, or the inspected target changed. Capture again."
+          }
+        }
+      }
+    },
+    "이전 캡처입니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is an earlier capture."
           }
         }
       }
@@ -56832,6 +59881,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Visa/dölj inspektören (⌥⌘I)"
+          }
+        }
+      }
+    },
+    "인증 통과됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check passed"
           }
         }
       }
@@ -57446,194 +60505,6 @@
         }
       }
     },
-    "임대 %@는 %@ 기기용인데 %@ 기기에 쓰려고 했습니다" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lease %@ is for device %@ but was used on device %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リース%@はデバイス%@用ですが、デバイス%@で使おうとしました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "租用 %@ 属于设备 %@，却尝试用于设备 %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "租用 %@ 屬於裝置 %@，卻嘗試用於裝置 %@"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الحجز %@ مخصّص للجهاز %@، لكن جرت محاولة استخدامه على الجهاز %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reservierung %@ gilt für Gerät %@, wurde aber für Gerät %@ verwendet"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La réservation %@ concerne l’appareil %@, mais une utilisation sur l’appareil %@ a été tentée"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La concesión %@ es para %@, pero se ha intentado usar en %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La prenotazione %@ è per il dispositivo %@, ma si è tentato di usarla sul dispositivo %@"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A concessão %@ é para %@, mas houve tentativa de usá-la em %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reservering %@ is voor apparaat %@, maar werd gebruikt voor apparaat %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dzierżawa %@ dotyczy urządzenia %@, a próbowano jej użyć dla %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Аренда %@ выдана для устройства %@, но использовалась для устройства %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оренду %@ видано для пристрою %@, але її використано для пристрою %@"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lånet %@ gäller enheten %@ men användes för %@"
-          }
-        }
-      }
-    },
-    "임대 %@를 찾지 못했습니다(이미 풀렸거나 만료됨)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't find lease %@ (already released or expired)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リース%@が見つかりません(すでに解除済みか期限切れ)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找不到租用 %@（已释放或已过期）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找不到租用 %@（已釋放或已過期）"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تعذّر العثور على الحجز %@ (تم تحريره أو انتهت صلاحيته)"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reservierung %@ nicht gefunden (bereits freigegeben oder abgelaufen)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réservation %@ introuvable (déjà libérée ou expirée)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se encuentra la concesión %@ (ya liberada o caducada)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prenotazione %@ non trovata (già rilasciata o scaduta)"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Concessão %@ não encontrada (já liberada ou expirada)"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reservering %@ niet gevonden (al vrijgegeven of verlopen)"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie znaleziono dzierżawy %@ (została już zwolniona lub wygasła)"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Аренда %@ не найдена (уже снята или истекла)"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оренду %@ не знайдено (уже знято або минув строк)"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hittade inte lånet %@ (redan släppt eller utgånget)"
-          }
-        }
-      }
-    },
     "임대 강제 해제" : {
       "localizations" : {
         "en" : {
@@ -57838,6 +60709,194 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lease: %@"
+          }
+        }
+      }
+    },
+    "임대는 %@ 기기용인데 %@ 기기에 쓰려고 했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lease is for device %@ but was used on device %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リースはデバイス%@用ですが、デバイス%@で使おうとしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "租用 属于设备 %@，却尝试用于设备 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "租用 屬於裝置 %@，卻嘗試用於裝置 %@"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحجز مخصّص للجهاز %@، لكن جرت محاولة استخدامه على الجهاز %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reservierung gilt für Gerät %@, wurde aber für Gerät %@ verwendet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réservation concerne l’appareil %@, mais une utilisation sur l’appareil %@ a été tentée"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La concesión es para %@, pero se ha intentado usar en %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prenotazione è per il dispositivo %@, ma si è tentato di usarla sul dispositivo %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A concessão é para %@, mas houve tentativa de usá-la em %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reservering is voor apparaat %@, maar werd gebruikt voor apparaat %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dzierżawa dotyczy urządzenia %@, a próbowano jej użyć dla %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аренда выдана для устройства %@, но использовалась для устройства %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оренду видано для пристрою %@, але її використано для пристрою %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lånet gäller enheten %@ men användes för %@"
+          }
+        }
+      }
+    },
+    "임대를 찾지 못했습니다(이미 풀렸거나 만료됨)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't find lease (already released or expired)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リースが見つかりません(すでに解除済みか期限切れ)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到租用（已释放或已过期）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到租用（已釋放或已過期）"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر العثور على الحجز (تم تحريره أو انتهت صلاحيته)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reservierung nicht gefunden (bereits freigegeben oder abgelaufen)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réservation introuvable (déjà libérée ou expirée)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra la concesión (ya liberada o caducada)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prenotazione non trovata (già rilasciata o scaduta)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concessão não encontrada (já liberada ou expirada)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reservering niet gevonden (al vrijgegeven of verlopen)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie znaleziono dzierżawy (została już zwolniona lub wygasła)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аренда не найдена (уже снята или истекла)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оренду не знайдено (уже знято або минув строк)"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hittade inte lånet (redan släppt eller utgånget)"
           }
         }
       }
@@ -58124,6 +61183,16 @@
         }
       }
     },
+    "입력 중: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Composing: %@"
+          }
+        }
+      }
+    },
     "입력란을 탭해 포커스를 준 뒤 글자를 바꿉니다" : {
       "localizations" : {
         "en" : {
@@ -58342,6 +61411,56 @@
         }
       }
     },
+    "자동화 권한 초기화 후 다시 시작" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset Automation and Relaunch"
+          }
+        }
+      }
+    },
+    "자동화 권한 초기화 후 다시 시작…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset Automation and Relaunch…"
+          }
+        }
+      }
+    },
+    "자동화 설정 열기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Automation Settings"
+          }
+        }
+      }
+    },
+    "자동화할 수 있는 브라우저가 없습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No browser that can be automated"
+          }
+        }
+      }
+    },
+    "자식 프로세스 종료: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Child processes ended: %@"
+          }
+        }
+      }
+    },
     "작게 (S)" : {
       "localizations" : {
         "en" : {
@@ -58432,6 +61551,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liten (S)"
+          }
+        }
+      }
+    },
+    "작업 표시" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Work"
           }
         }
       }
@@ -58728,6 +61857,16 @@
         }
       }
     },
+    "장면을 눌러 뷰 후보 확인" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click the scene to see the views there"
+          }
+        }
+      }
+    },
     "장애:%@" : {
       "localizations" : {
         "en" : {
@@ -58848,6 +61987,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restart"
+          }
+        }
+      }
+    },
+    "재실행 결과: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Result of the relaunch: %@"
           }
         }
       }
@@ -59036,6 +62185,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spara"
+          }
+        }
+      }
+    },
+    "저장본 ‘%@’을(를) 바꿀까요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace the saved copy “%@”?"
           }
         }
       }
@@ -59510,6 +62669,36 @@
         }
       }
     },
+    "적용 중…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applying…"
+          }
+        }
+      }
+    },
+    "적용한 뷰와 다른 뷰가 선택되어 있습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected view is not the view that was changed."
+          }
+        }
+      }
+    },
+    "전면 앱이 바뀌었습니다. 다시 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The front app changed. Capture again."
+          }
+        }
+      }
+    },
     "전송" : {
       "localizations" : {
         "en" : {
@@ -59718,22 +62907,22 @@
         }
       }
     },
+    "전체 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Whole Page"
+          }
+        }
+      }
+    },
     "전환 중" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Switching"
-          }
-        }
-      }
-    },
-    "점유 또는 대기 중인 시뮬레이터 없음" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No active leases or queued waiters"
           }
         }
       }
@@ -59946,6 +63135,16 @@
         }
       }
     },
+    "접근성 ID: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility ID: %@"
+          }
+        }
+      }
+    },
     "접근성 동작" : {
       "localizations" : {
         "en" : {
@@ -59962,6 +63161,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Missing Accessibility Label"
+          }
+        }
+      }
+    },
+    "접근성 레이블: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility label: %@"
           }
         }
       }
@@ -60090,6 +63299,16 @@
         }
       }
     },
+    "정리 상태 미확인" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleanup state not confirmed"
+          }
+        }
+      }
+    },
     "정면 복귀" : {
       "localizations" : {
         "en" : {
@@ -60116,6 +63335,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Return to Front View"
+          }
+        }
+      }
+    },
+    "제공되지 않음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not given"
           }
         }
       }
@@ -60986,6 +64215,46 @@
         }
       }
     },
+    "제어권 강제 반환…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force Return of Control…"
+          }
+        }
+      }
+    },
+    "제어권 반환" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return Control"
+          }
+        }
+      }
+    },
+    "제어권을 강제로 되돌릴까요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take control back by force?"
+          }
+        }
+      }
+    },
+    "제어하기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take Control"
+          }
+        }
+      }
+    },
     "조건 없음" : {
       "localizations" : {
         "en" : {
@@ -61358,6 +64627,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reglage"
+          }
+        }
+      }
+    },
+    "조작 방식" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input"
+          }
+        }
+      }
+    },
+    "조작하는 에이전트 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No agent is using it"
           }
         }
       }
@@ -61852,6 +65141,16 @@
         }
       }
     },
+    "좌표: 검증되지 않음 · 트리에만 표시" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coordinates: not verified · Shown only in the tree"
+          }
+        }
+      }
+    },
     "좌표를 복사했습니다" : {
       "localizations" : {
         "en" : {
@@ -62234,6 +65533,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kinesiska, traditionell (Zhuyin)"
+          }
+        }
+      }
+    },
+    "중단됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped"
           }
         }
       }
@@ -62690,6 +65999,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktuell katalog"
+          }
+        }
+      }
+    },
+    "지금 제어하는 사람의 입력이 끊깁니다. 그 터미널이 없어졌을 때 쓰세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The person who controls the session now can no longer send input. Use this when that terminal is gone."
           }
         }
       }
@@ -63352,6 +66671,26 @@
         }
       }
     },
+    "진행 중인 작업 또는 정리되지 않은 검사 권한이 있습니다. 재실행하지 않았습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An operation is running, or an inspection access is not cleaned up. The app was not relaunched."
+          }
+        }
+      }
+    },
+    "진행 중인 작업이 있습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An operation is running."
+          }
+        }
+      }
+    },
     "집어서 끌기(%@) %@ → %@ · %@초" : {
       "localizations" : {
         "en" : {
@@ -63644,6 +66983,16 @@
         }
       }
     },
+    "창 그림 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Window Picture"
+          }
+        }
+      }
+    },
     "창 나란히 정렬" : {
       "localizations" : {
         "en" : {
@@ -63842,6 +67191,26 @@
         }
       }
     },
+    "창 앞으로" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring to Front"
+          }
+        }
+      }
+    },
+    "창 읽기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reads window"
+          }
+        }
+      }
+    },
     "창으로 보기" : {
       "localizations" : {
         "en" : {
@@ -63956,6 +67325,26 @@
         }
       }
     },
+    "초기화와 다시 시작을 준비하지 못했습니다. 바뀐 권한은 없습니다. GestureHub를 종료하고 다시 여세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not prepare the reset and relaunch. No permission changed. Quit GestureHub and open it again."
+          }
+        }
+      }
+    },
+    "초기화하고 다시 시작" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset and Relaunch"
+          }
+        }
+      }
+    },
     "추가" : {
       "localizations" : {
         "en" : {
@@ -64056,6 +67445,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "More Actions"
+          }
+        }
+      }
+    },
+    "축소" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom Out"
           }
         }
       }
@@ -64244,6 +67643,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avbryt"
+          }
+        }
+      }
+    },
+    "취소됨 · 이전 캡처는 읽기 전용" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelled · The earlier capture is read-only"
           }
         }
       }
@@ -64536,6 +67945,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kamerareglage"
+          }
+        }
+      }
+    },
+    "카메라 초기화" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset Camera"
           }
         }
       }
@@ -65010,6 +68429,86 @@
         }
       }
     },
+    "캡처" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture"
+          }
+        }
+      }
+    },
+    "캡처 내 ID: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID in the capture: %@"
+          }
+        }
+      }
+    },
+    "캡처 당시 구조 · 현재 화면과 다를 수 있습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Structure at the time of the capture · It can differ from the current screen."
+          }
+        }
+      }
+    },
+    "캡처 뷰 계층" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captured view hierarchy"
+          }
+        }
+      }
+    },
+    "캡처 시점 미제공" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No capture time given"
+          }
+        }
+      }
+    },
+    "캡처 실패" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture failed"
+          }
+        }
+      }
+    },
+    "캡처 실패 · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture failed · %@"
+          }
+        }
+      }
+    },
+    "캡처 실패: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture failed: %@"
+          }
+        }
+      }
+    },
     "캡처 재실행" : {
       "localizations" : {
         "en" : {
@@ -65020,12 +68519,142 @@
         }
       }
     },
+    "캡처 전" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before capture"
+          }
+        }
+      }
+    },
+    "캡처 준비됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture ready"
+          }
+        }
+      }
+    },
+    "캡처 중" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capturing"
+          }
+        }
+      }
+    },
+    "캡처 중 부팅, 화면 또는 대상 앱이 바뀌었습니다. 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The boot, the screen or the target app changed during the capture. Capture again."
+          }
+        }
+      }
+    },
+    "캡처 중…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capturing…"
+          }
+        }
+      }
+    },
+    "캡처 후 뷰를 선택하면 클래스·부모·형제 순서·제공된 속성을 확인할 수 있습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture, then select a view to see its class, parent, sibling order and given properties."
+          }
+        }
+      }
+    },
+    "캡처: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captured: %@"
+          }
+        }
+      }
+    },
+    "캡처가 바뀌었습니다. 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The capture changed. Capture again."
+          }
+        }
+      }
+    },
+    "캡처가 취소되었습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The capture was cancelled."
+          }
+        }
+      }
+    },
     "캡처된 요청 %lld건" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld captured requests"
+          }
+        }
+      }
+    },
+    "캡처를 시작하세요. 캡처 중 앱이 일시 정지할 수 있습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start a capture. The app can stop for a moment during the capture."
+          }
+        }
+      }
+    },
+    "캡처에 뷰가 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The capture has no views."
+          }
+        }
+      }
+    },
+    "캡처한 UIKit 뷰 구조 · 좌우 방향키로 펼치기와 접기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captured UIKit view tree · Left and Right Arrow collapse and expand"
+          }
+        }
+      }
+    },
+    "캡처한 창이 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no captured windows."
           }
         }
       }
@@ -66322,6 +69951,16 @@
         }
       }
     },
+    "클래스 미제공" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No class given"
+          }
+        }
+      }
+    },
     "클릭: %@ 버튼%@" : {
       "localizations" : {
         "en" : {
@@ -67094,6 +70733,16 @@
         }
       }
     },
+    "타입 정보 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No type information"
+          }
+        }
+      }
+    },
     "탭" : {
       "localizations" : {
         "en" : {
@@ -67278,6 +70927,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tryckintervall"
+          }
+        }
+      }
+    },
+    "탭 목록" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab List"
+          }
+        }
+      }
+    },
+    "탭 목록 불러오기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load Tabs"
           }
         }
       }
@@ -67560,6 +71229,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skickar slumpmässiga tryck, svep, nyp med flera finger och annat för att se om appen kraschar. Vid en krasch sparas gesterna fram till dess som ett scenario."
+          }
+        }
+      }
+    },
+    "탭의 자리가 바뀌어 목록을 새로 읽었습니다. 다시 고르세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tabs moved, so the list was read again. Choose the tab again."
           }
         }
       }
@@ -69830,6 +73509,36 @@
         }
       }
     },
+    "테스트 푸시 알림입니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a test push notification."
+          }
+        }
+      }
+    },
+    "텍스처 %lld개 사용 불가 · 윤곽 표시" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld textures not available · Outlines shown"
+          }
+        }
+      }
+    },
+    "텍스처 없음 · 윤곽만 표시" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No texture · Outline only"
+          }
+        }
+      }
+    },
     "텍스트" : {
       "localizations" : {
         "en" : {
@@ -70310,6 +74019,46 @@
         }
       }
     },
+    "튜터" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutor"
+          }
+        }
+      }
+    },
+    "튜터 · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutor · %@"
+          }
+        }
+      }
+    },
+    "튜터 종료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Tutor"
+          }
+        }
+      }
+    },
+    "튜터 창 앞으로" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring Tutor to Front"
+          }
+        }
+      }
+    },
     "트랙패드" : {
       "localizations" : {
         "en" : {
@@ -70400,6 +74149,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Styrplatta"
+          }
+        }
+      }
+    },
+    "트랙패드 · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trackpad · %@"
+          }
+        }
+      }
+    },
+    "트랙패드 포커스 끄기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn Off Trackpad Focus"
+          }
+        }
+      }
+    },
+    "트랙패드 포커스 켜기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On Trackpad Focus"
           }
         }
       }
@@ -70726,6 +74505,86 @@
         }
       }
     },
+    "페이지를 여는 중" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening the page"
+          }
+        }
+      }
+    },
+    "페이지를 읽지 못했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot Read the Page"
+          }
+        }
+      }
+    },
+    "편집 계층의 깊이가 너무 큽니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The edit hierarchy is too deep."
+          }
+        }
+      }
+    },
+    "편집 권한은 해제했지만 앱 내부 정리는 확인하지 못했습니다. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The edit access ended, but the cleanup inside the app was not confirmed. %@"
+          }
+        }
+      }
+    },
+    "편집 권한이 만료되었습니다. 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The edit access expired. Capture again."
+          }
+        }
+      }
+    },
+    "편집 권한이나 대상이 바뀌었습니다. 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The edit access or the target changed. Capture again."
+          }
+        }
+      }
+    },
+    "편집 노드 식별자가 중복되었거나 한도를 초과했습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The identifier of an edit node is a duplicate, or there are too many nodes."
+          }
+        }
+      }
+    },
+    "편집 캡처의 대상 수명을 확인할 수 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot confirm the launch of the target in the edit capture."
+          }
+        }
+      }
+    },
     "펼침" : {
       "localizations" : {
         "en" : {
@@ -71028,6 +74887,36 @@
         }
       }
     },
+    "포커스 모드" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus Mode"
+          }
+        }
+      }
+    },
+    "포커스 해제" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release Focus"
+          }
+        }
+      }
+    },
+    "포커스와 대기열" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus and Queue"
+          }
+        }
+      }
+    },
     "폴더 열기" : {
       "localizations" : {
         "en" : {
@@ -71118,6 +75007,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öppna mapp"
+          }
+        }
+      }
+    },
+    "표시 안 함" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing"
+          }
+        }
+      }
+    },
+    "표시용 깊이 간격" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depth spacing on screen"
+          }
+        }
+      }
+    },
+    "표시용 깊이 간격 (pt)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depth spacing on screen (pt)"
           }
         }
       }
@@ -71584,6 +75503,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profiler"
+          }
+        }
+      }
+    },
+    "프로필 %lld개 연결됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld profiles connected"
           }
         }
       }
@@ -72652,6 +76581,46 @@
         }
       }
     },
+    "항상 뒤에서 조작" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always in the background"
+          }
+        }
+      }
+    },
+    "항상 앞으로 가져와 조작" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always in front"
+          }
+        }
+      }
+    },
+    "항상 허용한 앱" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always Allowed Apps"
+          }
+        }
+      }
+    },
+    "항상 허용한 앱 없음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No always allowed apps"
+          }
+        }
+      }
+    },
     "해제" : {
       "localizations" : {
         "en" : {
@@ -72668,6 +76637,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grant"
+          }
+        }
+      }
+    },
+    "허용 안 됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not allowed"
+          }
+        }
+      }
+    },
+    "허용 요청…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request Access…"
+          }
+        }
+      }
+    },
+    "허용됨" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowed"
+          }
+        }
+      }
+    },
+    "현재 값이 마지막 적용값과 다릅니다. 새로 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The current value differs from the last applied value. Capture again."
           }
         }
       }
@@ -72692,6 +76701,46 @@
         }
       }
     },
+    "현재 기기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current device"
+          }
+        }
+      }
+    },
+    "현재 기기 · 전면 앱" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current device · Front App"
+          }
+        }
+      }
+    },
+    "현재 실행 상태가 사라집니다. 기존 실행 인자와 환경 변수는 복원되지 않습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The current state of the app is lost. Its launch arguments and environment variables are not restored."
+          }
+        }
+      }
+    },
+    "현재 앱 · 캡처 전" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current app · Before capture"
+          }
+        }
+      }
+    },
     "현재 접힘 각도는 유지하고 방향(세로)·3D 회전·위치·줌·터치 도구를 기본 상태로 되돌립니다 (⌘0)" : {
       "localizations" : {
         "en" : {
@@ -72708,6 +76757,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keep the current fold angle and reset rotation, position, zoom, and orientation to default (⌘0 or double-click background)"
+          }
+        }
+      }
+    },
+    "현재 화면과 기기 화면이 다릅니다. 화면을 확인하고 다시 캡처하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The current screen differs from the device screen. Check the screen, then capture again."
+          }
+        }
+      }
+    },
+    "형제 순서: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sibling order: %@"
           }
         }
       }
@@ -73376,6 +77445,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Systemgest som börjar vid skärmens kant."
+          }
+        }
+      }
+    },
+    "화면 기록" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Recording"
+          }
+        }
+      }
+    },
+    "화면 기록 권한을 초기화하고 다시 시작할까요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset Screen Recording and relaunch?"
+          }
+        }
+      }
+    },
+    "화면 기록을 허용하고 GestureHub를 다시 시작하면 창 그림이 나옵니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To see the window, allow Screen Recording and restart GestureHub."
           }
         }
       }
@@ -75014,6 +79113,16 @@
         }
       }
     },
+    "화면-%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen-%lld"
+          }
+        }
+      }
+    },
     "화면·환경" : {
       "localizations" : {
         "en" : {
@@ -75104,6 +79213,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skärm och miljö"
+          }
+        }
+      }
+    },
+    "화면에 보이는 창이 없습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No window is visible on the screen"
           }
         }
       }
@@ -76128,6 +80247,16 @@
         }
       }
     },
+    "확대" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom In"
+          }
+        }
+      }
+    },
     "확인" : {
       "localizations" : {
         "en" : {
@@ -76222,12 +80351,42 @@
         }
       }
     },
+    "확인 불가" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot confirm"
+          }
+        }
+      }
+    },
+    "확인 중" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking"
+          }
+        }
+      }
+    },
     "확인을 거쳐 강제로 가져옵니다. 에이전트의 진행 중 작업이 실패할 수 있습니다" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Force-reclaims the device after confirmation; may interrupt active agent work"
+          }
+        }
+      }
+    },
+    "확인하지 못함(오류 %@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not check (error %@)"
           }
         }
       }

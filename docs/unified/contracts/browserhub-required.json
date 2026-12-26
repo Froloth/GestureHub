@@ -1,0 +1,231 @@
+{
+  "error": {
+    "error": {
+      "code": -32601,
+      "message": "Method not found: baseline/unknown"
+    },
+    "id": 3,
+    "jsonrpc": "2.0"
+  },
+  "initialize": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "capabilities": {
+        "tools": {}
+      },
+      "instructions": "Call help for any action, parameter or limit. browser: tabs → page → click/fill by element number and page ref. Name backend chromium or webkit, or a legacy engine (apple_events, extension, devtools, automated_chrome); calls without one are refused. Writes wait while another session uses it; if coordination.waiting names a session behind you, finish promptly. Hand CAPTCHAs and human checks to the user.",
+      "protocolVersion": "2025-06-18",
+      "serverInfo": {
+        "name": "browserhub",
+        "version": "0.2.1"
+      }
+    }
+  },
+  "refusal": {
+    "id": 4,
+    "jsonrpc": "2.0",
+    "result": {
+      "content": [
+        {
+          "text": "An agent cannot take or release control. A person does that in the terminal: browserctl browser --backend B --session S control take|release.",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "code": "policy_blocked",
+        "effect": "refused",
+        "kind": "refused"
+      }
+    }
+  },
+  "requests": [
+    {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "method": "initialize",
+      "params": {
+        "capabilities": {},
+        "clientInfo": {
+          "name": "fixture",
+          "version": "1"
+        },
+        "protocolVersion": "2025-06-18"
+      }
+    },
+    {
+      "id": 2,
+      "jsonrpc": "2.0",
+      "method": "tools/list",
+      "params": {}
+    },
+    {
+      "id": 3,
+      "jsonrpc": "2.0",
+      "method": "baseline/unknown",
+      "params": {}
+    },
+    {
+      "id": 4,
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+        "arguments": {
+          "action": "control",
+          "backend": "chromium",
+          "op": "take"
+        },
+        "name": "browser"
+      }
+    }
+  ],
+  "tools_list": {
+    "id": 2,
+    "jsonrpc": "2.0",
+    "result": {
+      "tools": [
+        {
+          "description": "Browser DOM/JS: tabs → page → click/fill by number. apple_events: user's Chrome/Safari (browser), real macOS input only in the window page read. extension: signed-in Chrome. devtools: own Chrome; pages see navigator.webdriver. automated_chrome: headless per session, host UA, screen at least 1440x900.",
+          "inputSchema": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "tabs",
+                  "open",
+                  "navigate",
+                  "select_tab",
+                  "close_tab",
+                  "back",
+                  "forward",
+                  "reload",
+                  "page",
+                  "click",
+                  "fill",
+                  "key",
+                  "wait",
+                  "js",
+                  "screenshot",
+                  "network",
+                  "response_body",
+                  "cookies",
+                  "quit"
+                ],
+                "type": "string"
+              },
+              "backend": {
+                "description": "Instead of engine, with session: chromium (pinned Chromium, the automated_chrome sessions) or webkit (WKWebView). No extension.",
+                "enum": [
+                  "chromium",
+                  "webkit"
+                ],
+                "type": "string"
+              },
+              "browser": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "element": {
+                "type": "integer"
+              },
+              "engine": {
+                "enum": [
+                  "apple_events",
+                  "extension",
+                  "devtools",
+                  "automated_chrome"
+                ],
+                "type": "string"
+              },
+              "filter": {
+                "description": "network URL substring",
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "read": {
+                "description": "click/fill/key/navigate/select_tab: include page delta.",
+                "type": "boolean"
+              },
+              "ref": {
+                "description": "backend click/fill: the ref line of the page read; a stale ref is refused.",
+                "type": "string"
+              },
+              "request_id": {
+                "description": "network ID",
+                "type": "string"
+              },
+              "seconds": {
+                "description": "wait: 10s, max 30.",
+                "type": "number"
+              },
+              "selector": {
+                "type": "string"
+              },
+              "session": {
+                "description": "automated_chrome session, default \"default\"; opened on first use.",
+                "type": "string"
+              },
+              "tab": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "text_limit": {
+                "description": "page: 4000 chars default",
+                "type": "integer"
+              },
+              "tree": {
+                "default": "delta",
+                "description": "full forces complete tree/page.",
+                "enum": [
+                  "delta",
+                  "full"
+                ],
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "wait": {
+                "description": "Seconds to wait if another session holds this browser engine, default 15.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          "name": "browser"
+        },
+        {
+          "description": "Every action in full: parameters, limits, errors, example. {} lists all names, query searches in English.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "name": "help"
+        }
+      ]
+    }
+  }
+}

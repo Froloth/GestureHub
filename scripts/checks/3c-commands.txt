@@ -1,0 +1,78 @@
+boot
+budget
+caps
+catalog
+catalog clear
+catalog resolve
+catalog show
+catalog update
+catalog validate
+create
+devices
+devicetypes
+displays
+freeze
+frozen
+handoff
+handoff decline
+handoff list
+handoff notices
+handoff release
+handoff request
+lease
+lease acquire
+lease list
+lease release
+lease renew
+lease status
+list
+mcp
+pair
+pair activate
+pair create
+pair list
+pair unpair
+physical
+physical button
+physical list
+physical screenshot
+physical swipe
+physical tap
+physical type
+pool
+pool down
+pool list
+pool prune
+pool release
+pool status
+pool take
+pool up
+protect
+queue
+restart
+runtime add
+runtime install
+runtimes
+saved
+saved delete
+saved list
+saved restore
+saved save
+serve
+serve link
+serve start
+serve status
+sessions
+shutdown
+telemetry
+thaw
+unprotect
+webinspector
+webinspector console
+webinspector cookies
+webinspector eval
+webinspector list
+webinspector navigate
+webinspector network
+webinspector reload
+webinspector screenshot

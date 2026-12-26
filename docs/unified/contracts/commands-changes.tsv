@@ -1,0 +1,2037 @@
+browserctl --backend help stdout	PLAN:browserctl-help,browser-R12
+browserctl --backend missing stderr	browser-R12
+browserctl --backend unknown stderr	browser-R12
+browserctl --batch help stdout	PLAN:browserctl-help
+browserctl --batch help_path exit	PLAN:browserctl-help
+browserctl --batch help_path stderr	PLAN:browserctl-help
+browserctl --batch help_path stdout	PLAN:browserctl-help
+browserctl --batch missing stderr	browser-R12
+browserctl --batch unknown stderr	browser-R12
+browserctl --browser help stdout	PLAN:browserctl-help,browser-R12
+browserctl --browser missing stderr	browser-R12
+browserctl --browser unknown stderr	browser-R12
+browserctl --engine help stdout	PLAN:browserctl-help,browser-R12
+browserctl --engine missing stderr	browser-R12
+browserctl --engine unknown stderr	browser-R12
+browserctl --native-host help_path exit	PLAN:browserctl-help
+browserctl --native-host help_path stderr	PLAN:browserctl-help
+browserctl --native-host help_path stdout	PLAN:browserctl-help
+browserctl --version help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl back help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl back help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl bare stdout	PLAN:browserctl-help,browser-R12
+browserctl browser --batch help stdout	PLAN:browserctl-help
+browserctl browser --batch help_path exit	PLAN:browserctl-help
+browserctl browser --batch help_path stderr	PLAN:browserctl-help
+browserctl browser --batch help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser --batch missing stderr	browser-R12
+browserctl browser --batch unknown stderr	browser-R12
+browserctl browser back help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser back help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser back missing stderr	browser-R12
+browserctl browser back unknown stderr	browser-R12
+browserctl browser bare stdout	PLAN:browserctl-help,browser-R12
+browserctl browser capabilities help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser capabilities help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser capabilities missing stderr	browser-R12
+browserctl browser capabilities unknown stderr	browser-R12
+browserctl browser click help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser click help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser click missing stderr	browser-R12
+browserctl browser click unknown stderr	browser-R12
+browserctl browser close_tab help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser close_tab help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser close_tab missing stderr	browser-R12
+browserctl browser close_tab unknown stderr	browser-R12
+browserctl browser console help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser console help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser console missing stderr	browser-R12
+browserctl browser console unknown stderr	browser-R12
+browserctl browser control help stdout	PLAN:browserctl-help,browser-hidden-per-action-params,browser-R12
+browserctl browser control help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params,browser-R12
+browserctl browser control missing stderr	browser-R12
+browserctl browser control release help stdout	PLAN:browserctl-help,browser-hidden-per-action-params,browser-R12
+browserctl browser control release help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params,browser-R12
+browserctl browser control release missing stderr	browser-R12
+browserctl browser control release unknown stderr	browser-R12
+browserctl browser control status help stdout	PLAN:browserctl-help,browser-hidden-per-action-params,browser-R12
+browserctl browser control status help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params,browser-R12
+browserctl browser control status missing stderr	browser-R12
+browserctl browser control status unknown stderr	browser-R12
+browserctl browser control take help stdout	PLAN:browserctl-help,browser-hidden-per-action-params,browser-R12
+browserctl browser control take help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params,browser-R12
+browserctl browser control take missing stderr	browser-R12
+browserctl browser control take unknown stderr	browser-R12
+browserctl browser control unknown stderr	browser-R12
+browserctl browser cookies help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser cookies help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser cookies missing stderr	browser-R12
+browserctl browser cookies unknown stderr	browser-R12
+browserctl browser fill help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser fill help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser fill missing stderr	browser-R12
+browserctl browser fill unknown stderr	browser-R12
+browserctl browser forward help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser forward help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser forward missing stderr	browser-R12
+browserctl browser forward unknown stderr	browser-R12
+browserctl browser help stdout	PLAN:browserctl-help,browser-R12
+browserctl browser help_path stdout	PLAN:browserctl-help,browser-R12
+browserctl browser js help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser js help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser js missing stderr	browser-R12
+browserctl browser js unknown stderr	browser-R12
+browserctl browser key help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser key help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser key missing stderr	browser-R12
+browserctl browser key unknown stderr	browser-R12
+browserctl browser missing stderr	browser-R12
+browserctl browser navigate help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser navigate help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser navigate missing stderr	browser-R12
+browserctl browser navigate unknown stderr	browser-R12
+browserctl browser network help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser network help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser network missing stderr	browser-R12
+browserctl browser network unknown stderr	browser-R12
+browserctl browser open help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser open help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser open missing stderr	browser-R12
+browserctl browser open unknown stderr	browser-R12
+browserctl browser page help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser page help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser page missing stderr	browser-R12
+browserctl browser page unknown stderr	browser-R12
+browserctl browser quit help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser quit help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser quit missing stderr	browser-R12
+browserctl browser quit unknown stderr	browser-R12
+browserctl browser reload help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser reload help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser reload missing stderr	browser-R12
+browserctl browser reload unknown stderr	browser-R12
+browserctl browser response_body help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser response_body help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser response_body missing stderr	browser-R12
+browserctl browser response_body unknown stderr	browser-R12
+browserctl browser screenshot help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser screenshot help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser screenshot missing stderr	browser-R12
+browserctl browser screenshot unknown stderr	browser-R12
+browserctl browser select help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser select help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser select missing stderr	browser-R12
+browserctl browser select unknown stderr	browser-R12
+browserctl browser select_tab help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser select_tab help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser select_tab missing stderr	browser-R12
+browserctl browser select_tab unknown stderr	browser-R12
+browserctl browser tabs help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser tabs help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser tabs missing stderr	browser-R12
+browserctl browser tabs unknown stderr	browser-R12
+browserctl browser unknown stderr	browser-R12
+browserctl browser wait help stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser wait help_path stdout	PLAN:browserctl-help,browser-hidden-per-action-params
+browserctl browser wait missing stderr	browser-R12
+browserctl browser wait unknown stderr	browser-R12
+browserctl click help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl click help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl close_tab help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl connect help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl connect help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl console bare stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl console capture help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl console capture help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl console clear help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl console clear help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl console help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl console help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl console list help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl console list help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl cookie bare stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl cookie clear help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl cookie clear help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl cookie delete help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl cookie delete help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl cookie help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl cookie help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl cookie list help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl cookie list help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl cookie set help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl cookie set help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl cookies help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl daemon help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl daemon help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl daemon status help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl daemon status help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl daemon stop help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl daemon stop help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl dialog accept help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl dialog accept help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl dialog bare stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl dialog dismiss help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl dialog dismiss help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl dialog help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl dialog help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl dialog status help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl dialog status help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl download bare stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl download help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl download help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl download list help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl download list help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl drag help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl drag help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl emulate bare stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl emulate help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl emulate help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl emulate reset help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl emulate reset help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl emulate ua help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl emulate ua help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl emulate viewport help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl emulate viewport help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl eval help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl eval help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl events help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl events help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl fill help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl fill help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl forward help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl forward help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl get help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl get help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl handback help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl handback help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl help bare stdout	PLAN:browserctl-help,browser-R12
+browserctl help help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl help help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl help stdout	PLAN:browserctl-help,browser-R12
+browserctl help_path stdout	PLAN:browserctl-help,browser-R12
+browserctl hover help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl hover help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl install help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl install help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl js help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl key help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl mcp help stdout	PLAN:browserctl-help
+browserctl mcp help_path stdout	PLAN:browserctl-help
+browserctl navigate help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl network bare stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl network clear help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl network clear help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl network har help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl network har help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl network help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl network help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl network list help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-R6
+browserctl network list help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-R6
+browserctl open help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl open help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl page help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl pdf help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl pdf help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl portal help_path stdout	PLAN:browserctl-help
+browserctl press help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl press help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl quit help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl record bare stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl record help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl record help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl record start help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl record start help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl record status help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl record status help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl record stop help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl record stop help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl reload help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl reload help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl remote bare stderr	browser-R5
+browserctl remote devices help exit	PLAN:browserctl-help
+browserctl remote devices help stderr	browser-R5
+browserctl remote devices help stdout	PLAN:browserctl-help
+browserctl remote devices help_path stdout	PLAN:browserctl-help
+browserctl remote devices missing stderr	browser-R5
+browserctl remote devices unknown stderr	browser-R5
+browserctl remote devices wrong stderr	browser-R5
+browserctl remote help bare stdout	browser-R5
+browserctl remote help help exit	PLAN:browserctl-help
+browserctl remote help help stderr	browser-R5
+browserctl remote help help stdout	PLAN:browserctl-help
+browserctl remote help help_path stdout	PLAN:browserctl-help
+browserctl remote help missing stderr	browser-R5
+browserctl remote help stdout	browser-R5
+browserctl remote help unknown stderr	browser-R5
+browserctl remote help wrong stderr	browser-R5
+browserctl remote help_path stdout	PLAN:browserctl-help
+browserctl remote missing stderr	browser-R5
+browserctl remote pair help exit	PLAN:browserctl-help
+browserctl remote pair help stderr	browser-R5
+browserctl remote pair help stdout	PLAN:browserctl-help
+browserctl remote pair help_path stdout	PLAN:browserctl-help
+browserctl remote pair missing stderr	browser-R5
+browserctl remote pair unknown stderr	browser-R5
+browserctl remote pair wrong stderr	browser-R5
+browserctl remote revoke bare stderr	browser-R5
+browserctl remote revoke help exit	PLAN:browserctl-help
+browserctl remote revoke help stderr	browser-R5
+browserctl remote revoke help stdout	PLAN:browserctl-help
+browserctl remote revoke help_path stdout	PLAN:browserctl-help
+browserctl remote revoke missing stderr	browser-R5
+browserctl remote revoke unknown stderr	browser-R5
+browserctl remote revoke wrong stderr	browser-R5
+browserctl remote serve help exit	PLAN:browserctl-help
+browserctl remote serve help stderr	browser-R5
+browserctl remote serve help stdout	PLAN:browserctl-help
+browserctl remote serve help_path stdout	PLAN:browserctl-help
+browserctl remote serve missing stderr	browser-R5
+browserctl remote serve unknown stderr	browser-R5
+browserctl remote serve wrong stderr	browser-R5
+browserctl remote unknown stderr	browser-R5
+browserctl remote wrong stderr	browser-R5
+browserctl replay help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl replay help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl request-human help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl request-human help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl response_body help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl route add help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl route add help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl route bare stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl route clear help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl route clear help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl route help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl route help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl route list help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl route list help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl route remove help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl route remove help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl schema bare stdout	PLAN:browserctl-schema,browser-false-webdriver,browser-hidden-rpc-only
+browserctl schema help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl schema help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl screenshot help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-false-screenshot-inline
+browserctl screenshot help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-false-screenshot-inline
+browserctl scroll help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl scroll help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl select help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl select help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl select_tab help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session bare stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session close help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session close help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session list help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session list help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session open help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session open help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session relaunch help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session relaunch help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session resume help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl session resume help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl snapshot help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl snapshot help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl status help stdout	PLAN:browserctl-help
+browserctl status help_path stdout	PLAN:browserctl-help
+browserctl storage bare stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl storage clear help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl storage clear help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl storage delete help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl storage delete help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl storage get help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl storage get help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl storage help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl storage help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl storage list help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl storage list help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl storage set help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl storage set help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl tab bare stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl tab close help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl tab close help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl tab help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl tab help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl tab list help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl tab list help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl tab new help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl tab new help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl tab switch help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl tab switch help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl tabs help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl takeover help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl takeover help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl trace bare stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl trace help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl trace help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl trace start help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl trace start help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl trace stop help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl trace stop help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl tui help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl tui help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands
+browserctl type help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl type help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl upload help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl upload help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl wait help stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+browserctl wait help_path stdout	PLAN:browserctl-help,browser-hidden-chrome-commands,browser-hidden-timeout-range
+gesturectl action-button help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl action-button missing stderr	device-H8,sim-S2
+gesturectl action-button omitted bare	sim-S2
+gesturectl action-button omitted unknown	sim-S2
+gesturectl action-button unknown args	sim-S2
+gesturectl action-button unknown exit	sim-S2
+gesturectl action-button unknown stderr	sim-S2
+gesturectl action-button unknown stdout	sim-S2
+gesturectl action-button wrong stderr	device-H8,sim-S2
+gesturectl app help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl app install help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl app install missing stderr	device-H8,sim-S2
+gesturectl app install omitted bare	sim-S2
+gesturectl app install omitted unknown	sim-S2
+gesturectl app install unknown args	sim-S2
+gesturectl app install unknown exit	sim-S2
+gesturectl app install unknown stderr	sim-S2
+gesturectl app install unknown stdout	sim-S2
+gesturectl app install wrong stderr	device-H8,sim-S2
+gesturectl app launch help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl app launch missing stderr	device-H8,sim-S2
+gesturectl app launch omitted bare	sim-S2
+gesturectl app launch omitted unknown	sim-S2
+gesturectl app launch unknown args	sim-S2
+gesturectl app launch unknown exit	sim-S2
+gesturectl app launch unknown stderr	sim-S2
+gesturectl app launch unknown stdout	sim-S2
+gesturectl app launch wrong stderr	device-H8,sim-S2
+gesturectl app missing stderr	device-H8
+gesturectl app omitted bare	sim-S2
+gesturectl app omitted unknown	sim-S2
+gesturectl app unknown args	sim-S2
+gesturectl app unknown exit	sim-S2
+gesturectl app unknown stderr	sim-S2
+gesturectl app unknown stdout	sim-S2
+gesturectl app wrong stderr	device-H8,sim-S2
+gesturectl app-cache clear help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl app-cache clear missing stderr	device-H8,sim-S2
+gesturectl app-cache clear omitted bare	sim-S2
+gesturectl app-cache clear omitted unknown	sim-S2
+gesturectl app-cache clear unknown args	sim-S2
+gesturectl app-cache clear unknown exit	sim-S2
+gesturectl app-cache clear unknown stderr	sim-S2
+gesturectl app-cache clear unknown stdout	sim-S2
+gesturectl app-cache clear wrong stderr	device-H8,sim-S2
+gesturectl app-cache diff help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl app-cache diff missing stderr	device-H8,sim-S2
+gesturectl app-cache diff omitted bare	sim-S2
+gesturectl app-cache diff omitted unknown	sim-S2
+gesturectl app-cache diff unknown args	sim-S2
+gesturectl app-cache diff unknown exit	sim-S2
+gesturectl app-cache diff unknown stderr	sim-S2
+gesturectl app-cache diff unknown stdout	sim-S2
+gesturectl app-cache diff wrong stderr	device-H8,sim-S2
+gesturectl app-cache help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl app-cache inspect help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl app-cache inspect missing stderr	device-H8,sim-S2
+gesturectl app-cache inspect omitted bare	sim-S2
+gesturectl app-cache inspect omitted unknown	sim-S2
+gesturectl app-cache inspect unknown args	sim-S2
+gesturectl app-cache inspect unknown exit	sim-S2
+gesturectl app-cache inspect unknown stderr	sim-S2
+gesturectl app-cache inspect unknown stdout	sim-S2
+gesturectl app-cache inspect wrong stderr	device-H8,sim-S2
+gesturectl app-cache install help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl app-cache install missing stderr	device-H8,sim-S2
+gesturectl app-cache install omitted bare	sim-S2
+gesturectl app-cache install omitted unknown	sim-S2
+gesturectl app-cache install unknown args	sim-S2
+gesturectl app-cache install unknown exit	sim-S2
+gesturectl app-cache install unknown stderr	sim-S2
+gesturectl app-cache install unknown stdout	sim-S2
+gesturectl app-cache install wrong stderr	device-H8,sim-S2
+gesturectl app-cache missing stderr	device-H8
+gesturectl app-cache omitted bare	sim-S2
+gesturectl app-cache omitted unknown	sim-S2
+gesturectl app-cache unknown args	sim-S2
+gesturectl app-cache unknown exit	sim-S2
+gesturectl app-cache unknown stderr	sim-S2
+gesturectl app-cache unknown stdout	sim-S2
+gesturectl app-cache wrong stderr	device-H8,sim-S2
+gesturectl ax action help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ax action missing stderr	device-H8,sim-S2
+gesturectl ax action omitted bare	sim-S2
+gesturectl ax action omitted unknown	sim-S2
+gesturectl ax action unknown args	sim-S2
+gesturectl ax action unknown exit	sim-S2
+gesturectl ax action unknown stderr	sim-S2
+gesturectl ax action unknown stdout	sim-S2
+gesturectl ax action wrong stderr	device-H8,sim-S2
+gesturectl ax audit help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ax audit missing stderr	device-H8,sim-S2
+gesturectl ax audit omitted bare	sim-S2
+gesturectl ax audit omitted unknown	sim-S2
+gesturectl ax audit unknown args	sim-S2
+gesturectl ax audit unknown exit	sim-S2
+gesturectl ax audit unknown stderr	sim-S2
+gesturectl ax audit unknown stdout	sim-S2
+gesturectl ax audit wrong stderr	device-H8,sim-S2
+gesturectl ax describe help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ax describe missing stderr	device-H8,sim-S2
+gesturectl ax describe omitted bare	sim-S2
+gesturectl ax describe omitted unknown	sim-S2
+gesturectl ax describe unknown args	sim-S2
+gesturectl ax describe unknown exit	sim-S2
+gesturectl ax describe unknown stderr	sim-S2
+gesturectl ax describe unknown stdout	sim-S2
+gesturectl ax describe wrong stderr	device-H8,sim-S2
+gesturectl ax help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ax missing stderr	device-H8,sim-S2
+gesturectl ax omitted bare	sim-S2
+gesturectl ax omitted unknown	sim-S2
+gesturectl ax tap help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ax tap missing stderr	device-H8,sim-S2
+gesturectl ax tap omitted bare	sim-S2
+gesturectl ax tap omitted unknown	sim-S2
+gesturectl ax tap unknown args	sim-S2
+gesturectl ax tap unknown exit	sim-S2
+gesturectl ax tap unknown stderr	sim-S2
+gesturectl ax tap unknown stdout	sim-S2
+gesturectl ax tap wrong stderr	device-H8,sim-S2
+gesturectl ax unknown args	sim-S2
+gesturectl ax unknown exit	sim-S2
+gesturectl ax unknown stderr	sim-S2
+gesturectl ax unknown stdout	sim-S2
+gesturectl ax wait help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ax wait missing stderr	device-H8,sim-S2
+gesturectl ax wait omitted bare	sim-S2
+gesturectl ax wait omitted unknown	sim-S2
+gesturectl ax wait unknown args	sim-S2
+gesturectl ax wait unknown exit	sim-S2
+gesturectl ax wait unknown stderr	sim-S2
+gesturectl ax wait unknown stdout	sim-S2
+gesturectl ax wait wrong stderr	device-H8,sim-S2
+gesturectl ax wrong stderr	device-H8,sim-S2
+gesturectl bare stdout	PLAN:gesturectl-help,device-H19
+gesturectl benchmark help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl benchmark missing stderr	device-H8,sim-S2
+gesturectl benchmark omitted bare	sim-S2
+gesturectl benchmark omitted unknown	sim-S2
+gesturectl benchmark unknown args	sim-S2
+gesturectl benchmark unknown exit	sim-S2
+gesturectl benchmark unknown stderr	sim-S2
+gesturectl benchmark unknown stdout	sim-S2
+gesturectl benchmark wrong stderr	device-H8,sim-S2
+gesturectl biometric enroll help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl biometric enroll missing stderr	device-H8,sim-S2
+gesturectl biometric enroll omitted bare	sim-S2
+gesturectl biometric enroll omitted unknown	sim-S2
+gesturectl biometric enroll unknown args	sim-S2
+gesturectl biometric enroll unknown exit	sim-S2
+gesturectl biometric enroll unknown stderr	sim-S2
+gesturectl biometric enroll unknown stdout	sim-S2
+gesturectl biometric enroll wrong stderr	device-H8,sim-S2
+gesturectl biometric help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl biometric match help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl biometric match missing stderr	device-H8,sim-S2
+gesturectl biometric match omitted bare	sim-S2
+gesturectl biometric match omitted unknown	sim-S2
+gesturectl biometric match unknown args	sim-S2
+gesturectl biometric match unknown exit	sim-S2
+gesturectl biometric match unknown stderr	sim-S2
+gesturectl biometric match unknown stdout	sim-S2
+gesturectl biometric match wrong stderr	device-H8,sim-S2
+gesturectl biometric missing stderr	device-H8,sim-S2
+gesturectl biometric nomatch help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl biometric nomatch missing stderr	device-H8,sim-S2
+gesturectl biometric nomatch omitted bare	sim-S2
+gesturectl biometric nomatch omitted unknown	sim-S2
+gesturectl biometric nomatch unknown args	sim-S2
+gesturectl biometric nomatch unknown exit	sim-S2
+gesturectl biometric nomatch unknown stderr	sim-S2
+gesturectl biometric nomatch unknown stdout	sim-S2
+gesturectl biometric nomatch wrong stderr	device-H8,sim-S2
+gesturectl biometric omitted bare	sim-S2
+gesturectl biometric omitted unknown	sim-S2
+gesturectl biometric unenroll help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl biometric unenroll missing stderr	device-H8,sim-S2
+gesturectl biometric unenroll omitted bare	sim-S2
+gesturectl biometric unenroll omitted unknown	sim-S2
+gesturectl biometric unenroll unknown args	sim-S2
+gesturectl biometric unenroll unknown exit	sim-S2
+gesturectl biometric unenroll unknown stderr	sim-S2
+gesturectl biometric unenroll unknown stdout	sim-S2
+gesturectl biometric unenroll wrong stderr	device-H8,sim-S2
+gesturectl biometric unknown args	sim-S2
+gesturectl biometric unknown exit	sim-S2
+gesturectl biometric unknown stderr	sim-S2
+gesturectl biometric unknown stdout	sim-S2
+gesturectl biometric wrong stderr	device-H8,sim-S2
+gesturectl boot help stdout	PLAN:gesturectl-help,device-H19
+gesturectl boot missing stderr	device-H8,device-S20
+gesturectl boot omitted bare	device-S20
+gesturectl boot omitted unknown	device-S20
+gesturectl boot unknown args	device-S20
+gesturectl boot unknown exit	device-S20
+gesturectl boot unknown stderr	device-H8,device-S20
+gesturectl boot unknown stdout	device-S20
+gesturectl boot wrong stderr	device-H8,device-S20
+gesturectl budget help stdout	PLAN:gesturectl-help,device-H19
+gesturectl budget missing stderr	device-H8,device-S20
+gesturectl budget omitted bare	device-S20
+gesturectl budget omitted unknown	device-S20
+gesturectl budget unknown args	device-S20
+gesturectl budget unknown exit	device-S20
+gesturectl budget unknown stderr	device-H8,device-S20
+gesturectl budget unknown stdout	device-S20
+gesturectl budget wrong stderr	device-H8,device-S20
+gesturectl button help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl button missing stderr	device-H8,sim-S2
+gesturectl button omitted bare	sim-S2
+gesturectl button omitted unknown	sim-S2
+gesturectl button unknown args	sim-S2
+gesturectl button unknown exit	sim-S2
+gesturectl button unknown stderr	sim-S2
+gesturectl button unknown stdout	sim-S2
+gesturectl button wrong stderr	device-H8,sim-S2
+gesturectl camera-control help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl camera-control missing stderr	device-H8,sim-S2
+gesturectl camera-control omitted bare	sim-S2
+gesturectl camera-control omitted unknown	sim-S2
+gesturectl camera-control unknown args	sim-S2
+gesturectl camera-control unknown exit	sim-S2
+gesturectl camera-control unknown stderr	sim-S2
+gesturectl camera-control unknown stdout	sim-S2
+gesturectl camera-control wrong stderr	device-H8,sim-S2
+gesturectl caps help stdout	PLAN:gesturectl-help,device-H19
+gesturectl caps missing stderr	device-H8,device-S20
+gesturectl caps omitted bare	device-S20
+gesturectl caps omitted unknown	device-S20
+gesturectl caps unknown args	device-S20
+gesturectl caps unknown exit	device-S20
+gesturectl caps unknown stderr	device-H8,device-S20
+gesturectl caps unknown stdout	device-S20
+gesturectl caps wrong stderr	device-H8,device-S20
+gesturectl catalog clear help stdout	PLAN:gesturectl-help,device-H19
+gesturectl catalog clear missing stderr	device-H8,device-S20
+gesturectl catalog clear omitted bare	device-S20
+gesturectl catalog clear omitted unknown	device-S20
+gesturectl catalog clear unknown args	device-S20
+gesturectl catalog clear unknown exit	device-S20
+gesturectl catalog clear unknown stderr	device-H8,device-S20
+gesturectl catalog clear unknown stdout	device-S20
+gesturectl catalog clear wrong stderr	device-H8,device-S20
+gesturectl catalog help stdout	PLAN:gesturectl-help,device-H19
+gesturectl catalog missing stderr	device-H8,device-S20
+gesturectl catalog omitted bare	device-S20
+gesturectl catalog omitted unknown	device-S20
+gesturectl catalog resolve help stdout	PLAN:gesturectl-help,device-H19
+gesturectl catalog resolve missing stderr	device-H8,device-S20
+gesturectl catalog resolve omitted bare	device-S20
+gesturectl catalog resolve omitted unknown	device-S20
+gesturectl catalog resolve unknown args	device-S20
+gesturectl catalog resolve unknown exit	device-S20
+gesturectl catalog resolve unknown stderr	device-H8,device-S20
+gesturectl catalog resolve unknown stdout	device-S20
+gesturectl catalog resolve wrong stderr	device-H8,device-S20
+gesturectl catalog show help stdout	PLAN:gesturectl-help,device-H19
+gesturectl catalog show missing stderr	device-H8,device-S20
+gesturectl catalog show omitted bare	device-S20
+gesturectl catalog show omitted unknown	device-S20
+gesturectl catalog show unknown args	device-S20
+gesturectl catalog show unknown exit	device-S20
+gesturectl catalog show unknown stderr	device-H8,device-S20
+gesturectl catalog show unknown stdout	device-S20
+gesturectl catalog show wrong stderr	device-H8,device-S20
+gesturectl catalog unknown args	device-S20
+gesturectl catalog unknown exit	device-S20
+gesturectl catalog unknown stderr	device-H8,device-S20
+gesturectl catalog unknown stdout	device-S20
+gesturectl catalog update help stdout	PLAN:gesturectl-help,device-H19
+gesturectl catalog update missing stderr	device-H8,device-S20
+gesturectl catalog update omitted bare	device-S20
+gesturectl catalog update omitted unknown	device-S20
+gesturectl catalog update unknown args	device-S20
+gesturectl catalog update unknown exit	device-S20
+gesturectl catalog update unknown stderr	device-H8,device-S20
+gesturectl catalog update unknown stdout	device-S20
+gesturectl catalog update wrong stderr	device-H8,device-S20
+gesturectl catalog validate help stdout	PLAN:gesturectl-help,device-H19
+gesturectl catalog validate missing stderr	device-H8,device-S20
+gesturectl catalog validate omitted bare	device-S20
+gesturectl catalog validate omitted unknown	device-S20
+gesturectl catalog validate unknown args	device-S20
+gesturectl catalog validate unknown exit	device-S20
+gesturectl catalog validate unknown stderr	device-H8,device-S20
+gesturectl catalog validate unknown stdout	device-S20
+gesturectl catalog validate wrong stderr	device-H8,device-S20
+gesturectl catalog wrong stderr	device-H8,device-S20
+gesturectl compare help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl compare missing stderr	device-H8,sim-S2
+gesturectl compare omitted bare	sim-S2
+gesturectl compare omitted unknown	sim-S2
+gesturectl compare unknown args	sim-S2
+gesturectl compare unknown exit	sim-S2
+gesturectl compare unknown stderr	sim-S2
+gesturectl compare unknown stdout	sim-S2
+gesturectl compare wrong stderr	device-H8,sim-S2
+gesturectl console help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl console missing stderr	device-H8,sim-S2
+gesturectl console omitted bare	sim-S2
+gesturectl console omitted unknown	sim-S2
+gesturectl console unknown args	sim-S2
+gesturectl console unknown exit	sim-S2
+gesturectl console unknown stderr	sim-S2
+gesturectl console unknown stdout	sim-S2
+gesturectl console wrong stderr	device-H8,sim-S2
+gesturectl create help stdout	PLAN:gesturectl-help,device-H19
+gesturectl create missing stderr	device-H8,device-S20
+gesturectl create omitted bare	device-S20
+gesturectl create omitted unknown	device-S20
+gesturectl create unknown args	device-S20
+gesturectl create unknown exit	device-S20
+gesturectl create unknown stderr	device-H8,device-S20
+gesturectl create unknown stdout	device-S20
+gesturectl create wrong stderr	device-H8,device-S20
+gesturectl crown help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl crown missing stderr	device-H8,sim-S2
+gesturectl crown omitted bare	sim-S2
+gesturectl crown omitted unknown	sim-S2
+gesturectl crown unknown args	sim-S2
+gesturectl crown unknown exit	sim-S2
+gesturectl crown unknown stderr	sim-S2
+gesturectl crown unknown stdout	sim-S2
+gesturectl crown wrong stderr	device-H8,sim-S2
+gesturectl crown-press help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl crown-press missing stderr	device-H8,sim-S2
+gesturectl crown-press omitted bare	sim-S2
+gesturectl crown-press omitted unknown	sim-S2
+gesturectl crown-press unknown args	sim-S2
+gesturectl crown-press unknown exit	sim-S2
+gesturectl crown-press unknown stderr	sim-S2
+gesturectl crown-press unknown stdout	sim-S2
+gesturectl crown-press wrong stderr	device-H8,sim-S2
+gesturectl devices help stdout	PLAN:gesturectl-help,device-H19
+gesturectl devices missing stderr	device-H8,device-S20
+gesturectl devices omitted bare	device-S20
+gesturectl devices omitted unknown	device-S20
+gesturectl devices unknown args	device-S20
+gesturectl devices unknown exit	device-S20
+gesturectl devices unknown stderr	device-H8,device-S20
+gesturectl devices unknown stdout	device-S20
+gesturectl devices wrong stderr	device-H8,device-S20
+gesturectl devicetypes help stdout	PLAN:gesturectl-help,device-H19
+gesturectl devicetypes missing stderr	device-H8,device-S20
+gesturectl devicetypes omitted bare	device-S20
+gesturectl devicetypes omitted unknown	device-S20
+gesturectl devicetypes unknown args	device-S20
+gesturectl devicetypes unknown exit	device-S20
+gesturectl devicetypes unknown stderr	device-H8,device-S20
+gesturectl devicetypes unknown stdout	device-S20
+gesturectl devicetypes wrong stderr	device-H8,device-S20
+gesturectl displays help stdout	PLAN:gesturectl-help,device-H19
+gesturectl displays missing stderr	device-H8,device-S20
+gesturectl displays omitted bare	device-S20
+gesturectl displays omitted unknown	device-S20
+gesturectl displays unknown args	device-S20
+gesturectl displays unknown exit	device-S20
+gesturectl displays unknown stderr	device-H8,device-S20
+gesturectl displays unknown stdout	device-S20
+gesturectl displays wrong stderr	device-H8,device-S20
+gesturectl drag help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl drag missing stderr	device-H8,sim-S2
+gesturectl drag omitted bare	sim-S2
+gesturectl drag omitted unknown	sim-S2
+gesturectl drag unknown args	sim-S2
+gesturectl drag unknown exit	sim-S2
+gesturectl drag unknown stderr	sim-S2
+gesturectl drag unknown stdout	sim-S2
+gesturectl drag wrong stderr	device-H8,sim-S2
+gesturectl edge help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl edge missing stderr	device-H8,sim-S2
+gesturectl edge omitted bare	sim-S2
+gesturectl edge omitted unknown	sim-S2
+gesturectl edge unknown args	sim-S2
+gesturectl edge unknown exit	sim-S2
+gesturectl edge unknown stderr	sim-S2
+gesturectl edge unknown stdout	sim-S2
+gesturectl edge wrong stderr	device-H8,sim-S2
+gesturectl env help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl env missing stderr	device-H8,sim-S2
+gesturectl env omitted bare	sim-S2
+gesturectl env omitted unknown	sim-S2
+gesturectl env unknown args	sim-S2
+gesturectl env unknown exit	sim-S2
+gesturectl env unknown stderr	sim-S2
+gesturectl env unknown stdout	sim-S2
+gesturectl env wrong stderr	device-H8,sim-S2
+gesturectl example help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl example missing stderr	device-H8,sim-S2
+gesturectl example omitted bare	sim-S2
+gesturectl example omitted unknown	sim-S2
+gesturectl example unknown args	sim-S2
+gesturectl example unknown exit	sim-S2
+gesturectl example unknown stderr	sim-S2
+gesturectl example unknown stdout	sim-S2
+gesturectl example wrong stderr	device-H8,sim-S2
+gesturectl export-xctest help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl export-xctest missing stderr	device-H8,sim-S2
+gesturectl export-xctest omitted bare	sim-S2
+gesturectl export-xctest omitted unknown	sim-S2
+gesturectl export-xctest unknown args	sim-S2
+gesturectl export-xctest unknown exit	sim-S2
+gesturectl export-xctest unknown stderr	sim-S2
+gesturectl export-xctest unknown stdout	sim-S2
+gesturectl export-xctest wrong stderr	device-H8,sim-S2
+gesturectl fidelity help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl fidelity missing stderr	device-H8,sim-S2
+gesturectl fidelity omitted bare	sim-S2
+gesturectl fidelity omitted unknown	sim-S2
+gesturectl fidelity unknown args	sim-S2
+gesturectl fidelity unknown exit	sim-S2
+gesturectl fidelity unknown stderr	sim-S2
+gesturectl fidelity unknown stdout	sim-S2
+gesturectl fidelity wrong stderr	device-H8,sim-S2
+gesturectl freeze help stdout	PLAN:gesturectl-help,device-H19
+gesturectl freeze missing stderr	device-H8,device-S20
+gesturectl freeze omitted bare	device-S20
+gesturectl freeze omitted unknown	device-S20
+gesturectl freeze unknown args	device-S20
+gesturectl freeze unknown exit	device-S20
+gesturectl freeze unknown stderr	device-H8,device-S20
+gesturectl freeze unknown stdout	device-S20
+gesturectl freeze wrong stderr	device-H8,device-S20
+gesturectl frozen help stdout	PLAN:gesturectl-help,device-H19
+gesturectl frozen missing stderr	device-H8,device-S20
+gesturectl frozen omitted bare	device-S20
+gesturectl frozen omitted unknown	device-S20
+gesturectl frozen unknown args	device-S20
+gesturectl frozen unknown exit	device-S20
+gesturectl frozen unknown stderr	device-H8,device-S20
+gesturectl frozen unknown stdout	device-S20
+gesturectl frozen wrong stderr	device-H8,device-S20
+gesturectl handoff decline help stdout	PLAN:gesturectl-help,device-H19
+gesturectl handoff decline missing stderr	device-H8,device-S20
+gesturectl handoff decline omitted bare	device-S20
+gesturectl handoff decline omitted unknown	device-S20
+gesturectl handoff decline unknown args	device-S20
+gesturectl handoff decline unknown exit	device-S20
+gesturectl handoff decline unknown stderr	device-H8,device-S20
+gesturectl handoff decline unknown stdout	device-S20
+gesturectl handoff decline wrong stderr	device-H8,device-S20
+gesturectl handoff help stdout	PLAN:gesturectl-help,device-H19
+gesturectl handoff list help stdout	PLAN:gesturectl-help,device-H19
+gesturectl handoff list missing stderr	device-H8,device-S20
+gesturectl handoff list omitted bare	device-S20
+gesturectl handoff list omitted unknown	device-S20
+gesturectl handoff list unknown args	device-S20
+gesturectl handoff list unknown exit	device-S20
+gesturectl handoff list unknown stderr	device-H8,device-S20
+gesturectl handoff list unknown stdout	device-S20
+gesturectl handoff list wrong stderr	device-H8,device-S20
+gesturectl handoff missing stderr	device-H8,device-S20
+gesturectl handoff notices help stdout	PLAN:gesturectl-help,device-H19
+gesturectl handoff notices missing stderr	device-H8,device-S20
+gesturectl handoff notices omitted bare	device-S20
+gesturectl handoff notices omitted unknown	device-S20
+gesturectl handoff notices unknown args	device-S20
+gesturectl handoff notices unknown exit	device-S20
+gesturectl handoff notices unknown stderr	device-H8,device-S20
+gesturectl handoff notices unknown stdout	device-S20
+gesturectl handoff notices wrong stderr	device-H8,device-S20
+gesturectl handoff omitted bare	device-S20
+gesturectl handoff omitted unknown	device-S20
+gesturectl handoff release help stdout	PLAN:gesturectl-help,device-H19
+gesturectl handoff release missing stderr	device-H8,device-S20
+gesturectl handoff release omitted bare	device-S20
+gesturectl handoff release omitted unknown	device-S20
+gesturectl handoff release unknown args	device-S20
+gesturectl handoff release unknown exit	device-S20
+gesturectl handoff release unknown stderr	device-H8,device-S20
+gesturectl handoff release unknown stdout	device-S20
+gesturectl handoff release wrong stderr	device-H8,device-S20
+gesturectl handoff request help stdout	PLAN:gesturectl-help,device-H19
+gesturectl handoff request missing stderr	device-H8,device-S20
+gesturectl handoff request omitted bare	device-S20
+gesturectl handoff request omitted unknown	device-S20
+gesturectl handoff request unknown args	device-S20
+gesturectl handoff request unknown exit	device-S20
+gesturectl handoff request unknown stderr	device-H8,device-S20
+gesturectl handoff request unknown stdout	device-S20
+gesturectl handoff request wrong stderr	device-H8,device-S20
+gesturectl handoff unknown args	device-S20
+gesturectl handoff unknown exit	device-S20
+gesturectl handoff unknown stderr	device-H8,device-S20
+gesturectl handoff unknown stdout	device-S20
+gesturectl handoff wrong stderr	device-H8,device-S20
+gesturectl help stdout	PLAN:gesturectl-help,device-H19
+gesturectl hid help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl hid missing stderr	device-H8,sim-S2
+gesturectl hid omitted bare	sim-S2
+gesturectl hid omitted unknown	sim-S2
+gesturectl hid unknown args	sim-S2
+gesturectl hid unknown exit	sim-S2
+gesturectl hid unknown stderr	sim-S2
+gesturectl hid unknown stdout	sim-S2
+gesturectl hid wrong stderr	device-H8,sim-S2
+gesturectl hinge help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl hinge missing stderr	device-H8,sim-S2
+gesturectl hinge omitted bare	sim-S2
+gesturectl hinge omitted unknown	sim-S2
+gesturectl hinge unknown args	sim-S2
+gesturectl hinge unknown exit	sim-S2
+gesturectl hinge unknown stderr	sim-S2
+gesturectl hinge unknown stdout	sim-S2
+gesturectl hinge wrong stderr	device-H8,sim-S2
+gesturectl keyboard add help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl keyboard add missing stderr	device-H8,sim-S2
+gesturectl keyboard add omitted bare	sim-S2
+gesturectl keyboard add omitted unknown	sim-S2
+gesturectl keyboard add unknown args	sim-S2
+gesturectl keyboard add unknown exit	sim-S2
+gesturectl keyboard add unknown stderr	sim-S2
+gesturectl keyboard add unknown stdout	sim-S2
+gesturectl keyboard add wrong stderr	device-H8,sim-S2
+gesturectl keyboard caps help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl keyboard caps missing stderr	device-H8,sim-S2
+gesturectl keyboard caps omitted bare	sim-S2
+gesturectl keyboard caps omitted unknown	sim-S2
+gesturectl keyboard caps unknown args	sim-S2
+gesturectl keyboard caps unknown exit	sim-S2
+gesturectl keyboard caps unknown stderr	sim-S2
+gesturectl keyboard caps unknown stdout	sim-S2
+gesturectl keyboard caps wrong stderr	device-H8,sim-S2
+gesturectl keyboard catalog help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl keyboard catalog missing stderr	device-H8,sim-S2
+gesturectl keyboard catalog omitted bare	sim-S2
+gesturectl keyboard catalog omitted unknown	sim-S2
+gesturectl keyboard catalog unknown args	sim-S2
+gesturectl keyboard catalog unknown exit	sim-S2
+gesturectl keyboard catalog unknown stderr	sim-S2
+gesturectl keyboard catalog unknown stdout	sim-S2
+gesturectl keyboard catalog wrong stderr	device-H8,sim-S2
+gesturectl keyboard hardware help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl keyboard hardware missing stderr	device-H8,sim-S2
+gesturectl keyboard hardware omitted bare	sim-S2
+gesturectl keyboard hardware omitted unknown	sim-S2
+gesturectl keyboard hardware unknown args	sim-S2
+gesturectl keyboard hardware unknown exit	sim-S2
+gesturectl keyboard hardware unknown stderr	sim-S2
+gesturectl keyboard hardware unknown stdout	sim-S2
+gesturectl keyboard hardware wrong stderr	device-H8,sim-S2
+gesturectl keyboard help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl keyboard language help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl keyboard language missing stderr	device-H8,sim-S2
+gesturectl keyboard language omitted bare	sim-S2
+gesturectl keyboard language omitted unknown	sim-S2
+gesturectl keyboard language unknown args	sim-S2
+gesturectl keyboard language unknown exit	sim-S2
+gesturectl keyboard language unknown stderr	sim-S2
+gesturectl keyboard language unknown stdout	sim-S2
+gesturectl keyboard language wrong stderr	device-H8,sim-S2
+gesturectl keyboard missing stderr	device-H8,sim-S2
+gesturectl keyboard next help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl keyboard next missing stderr	device-H8,sim-S2
+gesturectl keyboard next omitted bare	sim-S2
+gesturectl keyboard next omitted unknown	sim-S2
+gesturectl keyboard next unknown args	sim-S2
+gesturectl keyboard next unknown exit	sim-S2
+gesturectl keyboard next unknown stderr	sim-S2
+gesturectl keyboard next unknown stdout	sim-S2
+gesturectl keyboard next wrong stderr	device-H8,sim-S2
+gesturectl keyboard omitted bare	sim-S2
+gesturectl keyboard omitted unknown	sim-S2
+gesturectl keyboard remove help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl keyboard remove missing stderr	device-H8,sim-S2
+gesturectl keyboard remove omitted bare	sim-S2
+gesturectl keyboard remove omitted unknown	sim-S2
+gesturectl keyboard remove unknown args	sim-S2
+gesturectl keyboard remove unknown exit	sim-S2
+gesturectl keyboard remove unknown stderr	sim-S2
+gesturectl keyboard remove unknown stdout	sim-S2
+gesturectl keyboard remove wrong stderr	device-H8,sim-S2
+gesturectl keyboard status help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl keyboard status missing stderr	device-H8,sim-S2
+gesturectl keyboard status omitted bare	sim-S2
+gesturectl keyboard status omitted unknown	sim-S2
+gesturectl keyboard status unknown args	sim-S2
+gesturectl keyboard status unknown exit	sim-S2
+gesturectl keyboard status unknown stderr	sim-S2
+gesturectl keyboard status unknown stdout	sim-S2
+gesturectl keyboard status wrong stderr	device-H8,sim-S2
+gesturectl keyboard toggle help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl keyboard toggle missing stderr	device-H8,sim-S2
+gesturectl keyboard toggle omitted bare	sim-S2
+gesturectl keyboard toggle omitted unknown	sim-S2
+gesturectl keyboard toggle unknown args	sim-S2
+gesturectl keyboard toggle unknown exit	sim-S2
+gesturectl keyboard toggle unknown stderr	sim-S2
+gesturectl keyboard toggle unknown stdout	sim-S2
+gesturectl keyboard toggle wrong stderr	device-H8,sim-S2
+gesturectl keyboard unknown args	sim-S2
+gesturectl keyboard unknown exit	sim-S2
+gesturectl keyboard unknown stderr	sim-S2
+gesturectl keyboard unknown stdout	sim-S2
+gesturectl keyboard wrong stderr	device-H8,sim-S2
+gesturectl lease acquire help stdout	PLAN:gesturectl-help,device-H19
+gesturectl lease acquire missing stderr	device-H8,device-S20
+gesturectl lease acquire omitted bare	device-S20
+gesturectl lease acquire omitted unknown	device-S20
+gesturectl lease acquire unknown args	device-S20
+gesturectl lease acquire unknown exit	device-S20
+gesturectl lease acquire unknown stderr	device-H8,device-S20
+gesturectl lease acquire unknown stdout	device-S20
+gesturectl lease acquire wrong stderr	device-H8,device-S20
+gesturectl lease help stdout	PLAN:gesturectl-help,device-H19
+gesturectl lease list help stdout	PLAN:gesturectl-help,device-H19
+gesturectl lease list missing stderr	device-H8,device-S20
+gesturectl lease list omitted bare	device-S20
+gesturectl lease list omitted unknown	device-S20
+gesturectl lease list unknown args	device-S20
+gesturectl lease list unknown exit	device-S20
+gesturectl lease list unknown stderr	device-H8,device-S20
+gesturectl lease list unknown stdout	device-S20
+gesturectl lease list wrong stderr	device-H8,device-S20
+gesturectl lease missing stderr	device-H8,device-S20
+gesturectl lease omitted bare	device-S20
+gesturectl lease omitted unknown	device-S20
+gesturectl lease release help stdout	PLAN:gesturectl-help,device-H19
+gesturectl lease release missing stderr	device-H8,device-S20
+gesturectl lease release omitted bare	device-S20
+gesturectl lease release omitted unknown	device-S20
+gesturectl lease release unknown args	device-S20
+gesturectl lease release unknown exit	device-S20
+gesturectl lease release unknown stderr	device-H8,device-S20
+gesturectl lease release unknown stdout	device-S20
+gesturectl lease release wrong stderr	device-H8,device-S20
+gesturectl lease renew help stdout	PLAN:gesturectl-help,device-H19
+gesturectl lease renew missing stderr	device-H8,device-S20
+gesturectl lease renew omitted bare	device-S20
+gesturectl lease renew omitted unknown	device-S20
+gesturectl lease renew unknown args	device-S20
+gesturectl lease renew unknown exit	device-S20
+gesturectl lease renew unknown stderr	device-H8,device-S20
+gesturectl lease renew unknown stdout	device-S20
+gesturectl lease renew wrong stderr	device-H8,device-S20
+gesturectl lease status help stdout	PLAN:gesturectl-help,device-H19
+gesturectl lease status missing stderr	device-H8,device-S20
+gesturectl lease status omitted bare	device-S20
+gesturectl lease status omitted unknown	device-S20
+gesturectl lease status unknown args	device-S20
+gesturectl lease status unknown exit	device-S20
+gesturectl lease status unknown stderr	device-H8,device-S20
+gesturectl lease status unknown stdout	device-S20
+gesturectl lease status wrong stderr	device-H8,device-S20
+gesturectl lease unknown args	device-S20
+gesturectl lease unknown exit	device-S20
+gesturectl lease unknown stderr	device-H8,device-S20
+gesturectl lease unknown stdout	device-S20
+gesturectl lease wrong stderr	device-H8,device-S20
+gesturectl list help stdout	PLAN:gesturectl-help,device-H19
+gesturectl list missing stderr	device-H8,device-S20
+gesturectl list omitted bare	device-S20
+gesturectl list omitted unknown	device-S20
+gesturectl list unknown args	device-S20
+gesturectl list unknown exit	device-S20
+gesturectl list unknown stderr	device-H8,device-S20
+gesturectl list unknown stdout	device-S20
+gesturectl list wrong stderr	device-H8,device-S20
+gesturectl logs help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl logs missing stderr	device-H8,sim-S2
+gesturectl logs omitted bare	sim-S2
+gesturectl logs omitted unknown	sim-S2
+gesturectl logs unknown args	sim-S2
+gesturectl logs unknown exit	sim-S2
+gesturectl logs unknown stderr	sim-S2
+gesturectl logs unknown stdout	sim-S2
+gesturectl logs wrong stderr	device-H8,sim-S2
+gesturectl longpress help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl longpress missing stderr	device-H8,sim-S2
+gesturectl longpress omitted bare	sim-S2
+gesturectl longpress omitted unknown	sim-S2
+gesturectl longpress unknown args	sim-S2
+gesturectl longpress unknown exit	sim-S2
+gesturectl longpress unknown stderr	sim-S2
+gesturectl longpress unknown stdout	sim-S2
+gesturectl longpress wrong stderr	device-H8,sim-S2
+gesturectl mcp help stdout	PLAN:gesturectl-help,device-H19
+gesturectl mcp missing stderr	device-H8,device-S20
+gesturectl mcp omitted bare	device-S20
+gesturectl mcp omitted unknown	device-S20
+gesturectl mcp unknown args	device-S20
+gesturectl mcp unknown exit	device-S20
+gesturectl mcp unknown stderr	device-H8,device-S20
+gesturectl mcp unknown stdout	device-S20
+gesturectl mcp wrong stderr	device-H8,device-S20
+gesturectl missing stderr	device-H8
+gesturectl monkey help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl monkey missing stderr	device-H8,sim-S2
+gesturectl monkey omitted bare	sim-S2
+gesturectl monkey omitted unknown	sim-S2
+gesturectl monkey unknown args	sim-S2
+gesturectl monkey unknown exit	sim-S2
+gesturectl monkey unknown stderr	sim-S2
+gesturectl monkey unknown stdout	sim-S2
+gesturectl monkey wrong stderr	device-H8,sim-S2
+gesturectl net capture help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl net capture missing stderr	device-H8,sim-S2
+gesturectl net capture omitted bare	sim-S2
+gesturectl net capture omitted unknown	sim-S2
+gesturectl net capture unknown args	sim-S2
+gesturectl net capture unknown exit	sim-S2
+gesturectl net capture unknown stderr	sim-S2
+gesturectl net capture unknown stdout	sim-S2
+gesturectl net capture wrong stderr	device-H8,sim-S2
+gesturectl net help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl net log help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl net log missing stderr	device-H8,sim-S2
+gesturectl net log omitted bare	sim-S2
+gesturectl net log omitted unknown	sim-S2
+gesturectl net log unknown args	sim-S2
+gesturectl net log unknown exit	sim-S2
+gesturectl net log unknown stderr	sim-S2
+gesturectl net log unknown stdout	sim-S2
+gesturectl net log wrong stderr	device-H8,sim-S2
+gesturectl net missing stderr	device-H8,sim-S2
+gesturectl net mock-add help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl net mock-add missing stderr	device-H8,sim-S2
+gesturectl net mock-add omitted bare	sim-S2
+gesturectl net mock-add omitted unknown	sim-S2
+gesturectl net mock-add unknown args	sim-S2
+gesturectl net mock-add unknown exit	sim-S2
+gesturectl net mock-add unknown stderr	sim-S2
+gesturectl net mock-add unknown stdout	sim-S2
+gesturectl net mock-add wrong stderr	device-H8,sim-S2
+gesturectl net mock-clear help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl net mock-clear missing stderr	device-H8,sim-S2
+gesturectl net mock-clear omitted bare	sim-S2
+gesturectl net mock-clear omitted unknown	sim-S2
+gesturectl net mock-clear unknown args	sim-S2
+gesturectl net mock-clear unknown exit	sim-S2
+gesturectl net mock-clear unknown stderr	sim-S2
+gesturectl net mock-clear unknown stdout	sim-S2
+gesturectl net mock-clear wrong stderr	device-H8,sim-S2
+gesturectl net mock-list help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl net mock-list missing stderr	device-H8,sim-S2
+gesturectl net mock-list omitted bare	sim-S2
+gesturectl net mock-list omitted unknown	sim-S2
+gesturectl net mock-list unknown args	sim-S2
+gesturectl net mock-list unknown exit	sim-S2
+gesturectl net mock-list unknown stderr	sim-S2
+gesturectl net mock-list unknown stdout	sim-S2
+gesturectl net mock-list wrong stderr	device-H8,sim-S2
+gesturectl net omitted bare	sim-S2
+gesturectl net omitted unknown	sim-S2
+gesturectl net unknown args	sim-S2
+gesturectl net unknown exit	sim-S2
+gesturectl net unknown stderr	sim-S2
+gesturectl net unknown stdout	sim-S2
+gesturectl net wrong stderr	device-H8,sim-S2
+gesturectl ocr help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ocr missing stderr	device-H8,sim-S2
+gesturectl ocr omitted bare	sim-S2
+gesturectl ocr omitted unknown	sim-S2
+gesturectl ocr tap help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ocr tap missing args	sim-S2
+gesturectl ocr tap missing exit	sim-S2
+gesturectl ocr tap missing stderr	sim-S2
+gesturectl ocr tap missing stdout	sim-S2
+gesturectl ocr tap omitted bare	sim-S2
+gesturectl ocr tap omitted missing	sim-S2
+gesturectl ocr tap omitted unknown	sim-S2
+gesturectl ocr tap omitted wrong	sim-S2
+gesturectl ocr tap wrong args	sim-S2
+gesturectl ocr tap wrong exit	sim-S2
+gesturectl ocr tap wrong stderr	sim-S2
+gesturectl ocr tap wrong stdout	sim-S2
+gesturectl ocr unknown args	sim-S2
+gesturectl ocr unknown exit	sim-S2
+gesturectl ocr unknown stderr	sim-S2
+gesturectl ocr unknown stdout	sim-S2
+gesturectl ocr wrong stderr	device-H8,sim-S2
+gesturectl omitted unknown	device-S20
+gesturectl orientation help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl orientation missing stderr	device-H8,sim-S2
+gesturectl orientation omitted bare	sim-S2
+gesturectl orientation omitted unknown	sim-S2
+gesturectl orientation unknown args	sim-S2
+gesturectl orientation unknown exit	sim-S2
+gesturectl orientation unknown stderr	sim-S2
+gesturectl orientation unknown stdout	sim-S2
+gesturectl orientation wrong stderr	device-H8,sim-S2
+gesturectl pair activate help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pair activate missing stderr	device-H8,device-S20
+gesturectl pair activate omitted bare	device-S20
+gesturectl pair activate omitted unknown	device-S20
+gesturectl pair activate unknown args	device-S20
+gesturectl pair activate unknown exit	device-S20
+gesturectl pair activate unknown stderr	device-H8,device-S20
+gesturectl pair activate unknown stdout	device-S20
+gesturectl pair activate wrong stderr	device-H8,device-S20
+gesturectl pair create help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pair create missing stderr	device-H8,device-S20
+gesturectl pair create omitted bare	device-S20
+gesturectl pair create omitted unknown	device-S20
+gesturectl pair create unknown args	device-S20
+gesturectl pair create unknown exit	device-S20
+gesturectl pair create unknown stderr	device-H8,device-S20
+gesturectl pair create unknown stdout	device-S20
+gesturectl pair create wrong stderr	device-H8,device-S20
+gesturectl pair help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pair list help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pair list missing stderr	device-H8,device-S20
+gesturectl pair list omitted bare	device-S20
+gesturectl pair list omitted unknown	device-S20
+gesturectl pair list unknown args	device-S20
+gesturectl pair list unknown exit	device-S20
+gesturectl pair list unknown stderr	device-H8,device-S20
+gesturectl pair list unknown stdout	device-S20
+gesturectl pair list wrong stderr	device-H8,device-S20
+gesturectl pair missing stderr	device-H8,device-S20
+gesturectl pair omitted bare	device-S20
+gesturectl pair omitted unknown	device-S20
+gesturectl pair unknown args	device-S20
+gesturectl pair unknown exit	device-S20
+gesturectl pair unknown stderr	device-H8,device-S20
+gesturectl pair unknown stdout	device-S20
+gesturectl pair unpair help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pair unpair missing stderr	device-H8,device-S20
+gesturectl pair unpair omitted bare	device-S20
+gesturectl pair unpair omitted unknown	device-S20
+gesturectl pair unpair unknown args	device-S20
+gesturectl pair unpair unknown exit	device-S20
+gesturectl pair unpair unknown stderr	device-H8,device-S20
+gesturectl pair unpair unknown stdout	device-S20
+gesturectl pair unpair wrong stderr	device-H8,device-S20
+gesturectl pair wrong stderr	device-H8,device-S20
+gesturectl photos help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl photos missing stderr	device-H8,sim-S2
+gesturectl photos omitted bare	sim-S2
+gesturectl photos omitted unknown	sim-S2
+gesturectl photos unknown args	sim-S2
+gesturectl photos unknown exit	sim-S2
+gesturectl photos unknown stderr	sim-S2
+gesturectl photos unknown stdout	sim-S2
+gesturectl photos wrong stderr	device-H8,sim-S2
+gesturectl physical button help stdout	PLAN:gesturectl-help,device-H19
+gesturectl physical button missing stderr	device-H8,device-S20
+gesturectl physical button omitted bare	device-S20
+gesturectl physical button omitted unknown	device-S20
+gesturectl physical button unknown args	device-S20
+gesturectl physical button unknown exit	device-S20
+gesturectl physical button unknown stderr	device-H8,device-S20
+gesturectl physical button unknown stdout	device-S20
+gesturectl physical button wrong stderr	device-H8,device-S20
+gesturectl physical help stdout	PLAN:gesturectl-help,device-H19
+gesturectl physical list help stdout	PLAN:gesturectl-help,device-H19
+gesturectl physical list missing stderr	device-H8,device-S20
+gesturectl physical list omitted bare	device-S20
+gesturectl physical list omitted unknown	device-S20
+gesturectl physical list unknown args	device-S20
+gesturectl physical list unknown exit	device-S20
+gesturectl physical list unknown stderr	device-H8,device-S20
+gesturectl physical list unknown stdout	device-S20
+gesturectl physical list wrong stderr	device-H8,device-S20
+gesturectl physical missing stderr	device-H8,device-S20
+gesturectl physical omitted bare	device-S20
+gesturectl physical omitted unknown	device-S20
+gesturectl physical screenshot help stdout	PLAN:gesturectl-help,device-H19
+gesturectl physical screenshot missing stderr	device-H8,device-S20
+gesturectl physical screenshot omitted bare	device-S20
+gesturectl physical screenshot omitted unknown	device-S20
+gesturectl physical screenshot unknown args	device-S20
+gesturectl physical screenshot unknown exit	device-S20
+gesturectl physical screenshot unknown stderr	device-H8,device-S20
+gesturectl physical screenshot unknown stdout	device-S20
+gesturectl physical screenshot wrong stderr	device-H8,device-S20
+gesturectl physical swipe help stdout	PLAN:gesturectl-help,device-H19
+gesturectl physical swipe missing stderr	device-H8,device-S20
+gesturectl physical swipe omitted bare	device-S20
+gesturectl physical swipe omitted unknown	device-S20
+gesturectl physical swipe unknown args	device-S20
+gesturectl physical swipe unknown exit	device-S20
+gesturectl physical swipe unknown stderr	device-H8,device-S20
+gesturectl physical swipe unknown stdout	device-S20
+gesturectl physical swipe wrong stderr	device-H8,device-S20
+gesturectl physical tap help stdout	PLAN:gesturectl-help,device-H19
+gesturectl physical tap missing stderr	device-H8,device-S20
+gesturectl physical tap omitted bare	device-S20
+gesturectl physical tap omitted unknown	device-S20
+gesturectl physical tap unknown args	device-S20
+gesturectl physical tap unknown exit	device-S20
+gesturectl physical tap unknown stderr	device-H8,device-S20
+gesturectl physical tap unknown stdout	device-S20
+gesturectl physical tap wrong stderr	device-H8,device-S20
+gesturectl physical type help stdout	PLAN:gesturectl-help,device-H19
+gesturectl physical type missing args	device-S20
+gesturectl physical type missing stderr	device-H8,device-S20
+gesturectl physical type omitted bare	device-S20
+gesturectl physical type omitted unknown	device-S20
+gesturectl physical type wrong args	device-S20
+gesturectl physical type wrong stderr	device-H8,device-S20
+gesturectl physical unknown args	device-S20
+gesturectl physical unknown exit	device-S20
+gesturectl physical unknown stderr	device-H8,device-S20
+gesturectl physical unknown stdout	device-S20
+gesturectl physical wrong stderr	device-H8,device-S20
+gesturectl pinch help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl pinch missing stderr	device-H8,sim-S2
+gesturectl pinch omitted bare	sim-S2
+gesturectl pinch omitted unknown	sim-S2
+gesturectl pinch unknown args	sim-S2
+gesturectl pinch unknown exit	sim-S2
+gesturectl pinch unknown stderr	sim-S2
+gesturectl pinch unknown stdout	sim-S2
+gesturectl pinch wrong stderr	device-H8,sim-S2
+gesturectl pointer at help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl pointer at missing stderr	device-H8,sim-S2
+gesturectl pointer at omitted bare	sim-S2
+gesturectl pointer at omitted unknown	sim-S2
+gesturectl pointer at unknown args	sim-S2
+gesturectl pointer at unknown exit	sim-S2
+gesturectl pointer at unknown stderr	sim-S2
+gesturectl pointer at unknown stdout	sim-S2
+gesturectl pointer at wrong stderr	device-H8,sim-S2
+gesturectl pointer click help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl pointer click missing stderr	device-H8,sim-S2
+gesturectl pointer click omitted bare	sim-S2
+gesturectl pointer click omitted unknown	sim-S2
+gesturectl pointer click unknown args	sim-S2
+gesturectl pointer click unknown exit	sim-S2
+gesturectl pointer click unknown stderr	sim-S2
+gesturectl pointer click unknown stdout	sim-S2
+gesturectl pointer click wrong stderr	device-H8,sim-S2
+gesturectl pointer down help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl pointer down missing stderr	device-H8,sim-S2
+gesturectl pointer down omitted bare	sim-S2
+gesturectl pointer down omitted unknown	sim-S2
+gesturectl pointer down unknown args	sim-S2
+gesturectl pointer down unknown exit	sim-S2
+gesturectl pointer down unknown stderr	sim-S2
+gesturectl pointer down unknown stdout	sim-S2
+gesturectl pointer down wrong stderr	device-H8,sim-S2
+gesturectl pointer help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl pointer missing stderr	device-H8,sim-S2
+gesturectl pointer move help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl pointer move missing stderr	device-H8,sim-S2
+gesturectl pointer move omitted bare	sim-S2
+gesturectl pointer move omitted unknown	sim-S2
+gesturectl pointer move unknown args	sim-S2
+gesturectl pointer move unknown exit	sim-S2
+gesturectl pointer move unknown stderr	sim-S2
+gesturectl pointer move unknown stdout	sim-S2
+gesturectl pointer move wrong stderr	device-H8,sim-S2
+gesturectl pointer omitted bare	sim-S2
+gesturectl pointer omitted unknown	sim-S2
+gesturectl pointer remove help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl pointer remove missing stderr	device-H8,sim-S2
+gesturectl pointer remove omitted bare	sim-S2
+gesturectl pointer remove omitted unknown	sim-S2
+gesturectl pointer remove unknown args	sim-S2
+gesturectl pointer remove unknown exit	sim-S2
+gesturectl pointer remove unknown stderr	sim-S2
+gesturectl pointer remove unknown stdout	sim-S2
+gesturectl pointer remove wrong stderr	device-H8,sim-S2
+gesturectl pointer scroll help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl pointer scroll missing stderr	device-H8,sim-S2
+gesturectl pointer scroll omitted bare	sim-S2
+gesturectl pointer scroll omitted unknown	sim-S2
+gesturectl pointer scroll unknown args	sim-S2
+gesturectl pointer scroll unknown exit	sim-S2
+gesturectl pointer scroll unknown stderr	sim-S2
+gesturectl pointer scroll unknown stdout	sim-S2
+gesturectl pointer scroll wrong stderr	device-H8,sim-S2
+gesturectl pointer unknown args	sim-S2
+gesturectl pointer unknown exit	sim-S2
+gesturectl pointer unknown stderr	sim-S2
+gesturectl pointer unknown stdout	sim-S2
+gesturectl pointer up help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl pointer up missing stderr	device-H8,sim-S2
+gesturectl pointer up omitted bare	sim-S2
+gesturectl pointer up omitted unknown	sim-S2
+gesturectl pointer up unknown args	sim-S2
+gesturectl pointer up unknown exit	sim-S2
+gesturectl pointer up unknown stderr	sim-S2
+gesturectl pointer up unknown stdout	sim-S2
+gesturectl pointer up wrong stderr	device-H8,sim-S2
+gesturectl pointer wrong stderr	device-H8,sim-S2
+gesturectl pool down help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pool down missing stderr	device-H8,device-S20
+gesturectl pool down omitted bare	device-S20
+gesturectl pool down omitted unknown	device-S20
+gesturectl pool down unknown args	device-S20
+gesturectl pool down unknown exit	device-S20
+gesturectl pool down unknown stderr	device-H8,device-S20
+gesturectl pool down unknown stdout	device-S20
+gesturectl pool down wrong stderr	device-H8,device-S20
+gesturectl pool help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pool list help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pool list missing stderr	device-H8,device-S20
+gesturectl pool list omitted bare	device-S20
+gesturectl pool list omitted unknown	device-S20
+gesturectl pool list unknown args	device-S20
+gesturectl pool list unknown exit	device-S20
+gesturectl pool list unknown stderr	device-H8,device-S20
+gesturectl pool list unknown stdout	device-S20
+gesturectl pool list wrong stderr	device-H8,device-S20
+gesturectl pool missing stderr	device-H8,device-S20
+gesturectl pool omitted bare	device-S20
+gesturectl pool omitted unknown	device-S20
+gesturectl pool prune help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pool prune missing stderr	device-H8,device-S20
+gesturectl pool prune omitted bare	device-S20
+gesturectl pool prune omitted unknown	device-S20
+gesturectl pool prune unknown args	device-S20
+gesturectl pool prune unknown exit	device-S20
+gesturectl pool prune unknown stderr	device-H8,device-S20
+gesturectl pool prune unknown stdout	device-S20
+gesturectl pool prune wrong stderr	device-H8,device-S20
+gesturectl pool release help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pool release missing stderr	device-H8,device-S20
+gesturectl pool release omitted bare	device-S20
+gesturectl pool release omitted unknown	device-S20
+gesturectl pool release unknown args	device-S20
+gesturectl pool release unknown exit	device-S20
+gesturectl pool release unknown stderr	device-H8,device-S20
+gesturectl pool release unknown stdout	device-S20
+gesturectl pool release wrong stderr	device-H8,device-S20
+gesturectl pool status help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pool status missing stderr	device-H8,device-S20
+gesturectl pool status omitted bare	device-S20
+gesturectl pool status omitted unknown	device-S20
+gesturectl pool status unknown args	device-S20
+gesturectl pool status unknown exit	device-S20
+gesturectl pool status unknown stderr	device-H8,device-S20
+gesturectl pool status unknown stdout	device-S20
+gesturectl pool status wrong stderr	device-H8,device-S20
+gesturectl pool take help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pool take missing stderr	device-H8,device-S20
+gesturectl pool take omitted bare	device-S20
+gesturectl pool take omitted unknown	device-S20
+gesturectl pool take unknown args	device-S20
+gesturectl pool take unknown exit	device-S20
+gesturectl pool take unknown stderr	device-H8,device-S20
+gesturectl pool take unknown stdout	device-S20
+gesturectl pool take wrong stderr	device-H8,device-S20
+gesturectl pool unknown args	device-S20
+gesturectl pool unknown exit	device-S20
+gesturectl pool unknown stderr	device-H8,device-S20
+gesturectl pool unknown stdout	device-S20
+gesturectl pool up help stdout	PLAN:gesturectl-help,device-H19
+gesturectl pool up missing stderr	device-H8,device-S20
+gesturectl pool up omitted bare	device-S20
+gesturectl pool up omitted unknown	device-S20
+gesturectl pool up unknown args	device-S20
+gesturectl pool up unknown exit	device-S20
+gesturectl pool up unknown stderr	device-H8,device-S20
+gesturectl pool up unknown stdout	device-S20
+gesturectl pool up wrong stderr	device-H8,device-S20
+gesturectl pool wrong stderr	device-H8,device-S20
+gesturectl profile help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl profile missing stderr	device-H8,sim-S2
+gesturectl profile omitted bare	sim-S2
+gesturectl profile omitted unknown	sim-S2
+gesturectl profile unknown args	sim-S2
+gesturectl profile unknown exit	sim-S2
+gesturectl profile unknown stderr	sim-S2
+gesturectl profile unknown stdout	sim-S2
+gesturectl profile wrong stderr	device-H8,sim-S2
+gesturectl protect help stdout	PLAN:gesturectl-help,device-H19
+gesturectl protect missing stderr	device-H8,device-S20
+gesturectl protect omitted bare	device-S20
+gesturectl protect omitted unknown	device-S20
+gesturectl protect unknown args	device-S20
+gesturectl protect unknown exit	device-S20
+gesturectl protect unknown stderr	device-H8,device-S20
+gesturectl protect unknown stdout	device-S20
+gesturectl protect wrong stderr	device-H8,device-S20
+gesturectl ps help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ps missing stderr	device-H8,sim-S2
+gesturectl ps omitted bare	sim-S2
+gesturectl ps omitted unknown	sim-S2
+gesturectl ps unknown args	sim-S2
+gesturectl ps unknown exit	sim-S2
+gesturectl ps unknown stderr	sim-S2
+gesturectl ps unknown stdout	sim-S2
+gesturectl ps wrong stderr	device-H8,sim-S2
+gesturectl queue help stdout	PLAN:gesturectl-help,device-H19
+gesturectl queue missing stderr	device-H8,device-S20
+gesturectl queue omitted bare	device-S20
+gesturectl queue omitted unknown	device-S20
+gesturectl queue unknown args	device-S20
+gesturectl queue unknown exit	device-S20
+gesturectl queue unknown stderr	device-H8,device-S20
+gesturectl queue unknown stdout	device-S20
+gesturectl queue wrong stderr	device-H8,device-S20
+gesturectl record help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl record missing stderr	device-H8,sim-S2
+gesturectl record omitted bare	sim-S2
+gesturectl record omitted unknown	sim-S2
+gesturectl record unknown args	sim-S2
+gesturectl record unknown exit	sim-S2
+gesturectl record unknown stderr	sim-S2
+gesturectl record unknown stdout	sim-S2
+gesturectl record wrong stderr	device-H8,sim-S2
+gesturectl remote help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl remote missing stderr	device-H8,sim-S2
+gesturectl remote omitted bare	sim-S2
+gesturectl remote omitted unknown	sim-S2
+gesturectl remote unknown args	sim-S2
+gesturectl remote unknown exit	sim-S2
+gesturectl remote unknown stderr	sim-S2
+gesturectl remote unknown stdout	sim-S2
+gesturectl remote wrong stderr	device-H8,sim-S2
+gesturectl restart help stdout	PLAN:gesturectl-help,device-H19
+gesturectl restart missing stderr	device-H8,device-S20
+gesturectl restart omitted bare	device-S20
+gesturectl restart omitted unknown	device-S20
+gesturectl restart unknown args	device-S20
+gesturectl restart unknown exit	device-S20
+gesturectl restart unknown stderr	device-H8,device-S20
+gesturectl restart unknown stdout	device-S20
+gesturectl restart wrong stderr	device-H8,device-S20
+gesturectl rotate help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl rotate missing stderr	device-H8,sim-S2
+gesturectl rotate omitted bare	sim-S2
+gesturectl rotate omitted unknown	sim-S2
+gesturectl rotate unknown args	sim-S2
+gesturectl rotate unknown exit	sim-S2
+gesturectl rotate unknown stderr	sim-S2
+gesturectl rotate unknown stdout	sim-S2
+gesturectl rotate wrong stderr	device-H8,sim-S2
+gesturectl run help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl run missing stderr	device-H8,sim-S2
+gesturectl run omitted bare	sim-S2
+gesturectl run omitted unknown	sim-S2
+gesturectl run unknown args	sim-S2
+gesturectl run unknown exit	sim-S2
+gesturectl run unknown stderr	sim-S2
+gesturectl run unknown stdout	sim-S2
+gesturectl run wrong stderr	device-H8,sim-S2
+gesturectl runtime add help stdout	PLAN:gesturectl-help,device-H19
+gesturectl runtime add missing stderr	device-H8,device-S20
+gesturectl runtime add omitted bare	device-S20
+gesturectl runtime add omitted unknown	device-S20
+gesturectl runtime add unknown args	device-S20
+gesturectl runtime add unknown exit	device-S20
+gesturectl runtime add unknown stderr	device-H8,device-S20
+gesturectl runtime add unknown stdout	device-S20
+gesturectl runtime add wrong stderr	device-H8,device-S20
+gesturectl runtime help stdout	PLAN:gesturectl-help,device-H19
+gesturectl runtime install help stdout	PLAN:gesturectl-help,device-H19
+gesturectl runtime install missing stderr	device-H8,device-S20
+gesturectl runtime install omitted bare	device-S20
+gesturectl runtime install omitted unknown	device-S20
+gesturectl runtime install unknown args	device-S20
+gesturectl runtime install unknown exit	device-S20
+gesturectl runtime install unknown stderr	device-H8,device-S20
+gesturectl runtime install unknown stdout	device-S20
+gesturectl runtime install wrong stderr	device-H8,device-S20
+gesturectl runtime missing stderr	device-H8,device-S20
+gesturectl runtime omitted bare	device-S20
+gesturectl runtime omitted unknown	device-S20
+gesturectl runtime unknown args	device-S20
+gesturectl runtime unknown exit	device-S20
+gesturectl runtime unknown stderr	device-H8,device-S20
+gesturectl runtime unknown stdout	device-S20
+gesturectl runtime wrong stderr	device-H8,device-S20
+gesturectl runtimes help stdout	PLAN:gesturectl-help,device-H19
+gesturectl runtimes missing stderr	device-H8,device-S20
+gesturectl runtimes omitted bare	device-S20
+gesturectl runtimes omitted unknown	device-S20
+gesturectl runtimes unknown args	device-S20
+gesturectl runtimes unknown exit	device-S20
+gesturectl runtimes unknown stderr	device-H8,device-S20
+gesturectl runtimes unknown stdout	device-S20
+gesturectl runtimes wrong stderr	device-H8,device-S20
+gesturectl saved delete help stdout	PLAN:gesturectl-help,device-H19
+gesturectl saved delete missing stderr	device-H8,device-S20
+gesturectl saved delete omitted bare	device-S20
+gesturectl saved delete omitted unknown	device-S20
+gesturectl saved delete unknown args	device-S20
+gesturectl saved delete unknown exit	device-S20
+gesturectl saved delete unknown stderr	device-H8,device-S20
+gesturectl saved delete unknown stdout	device-S20
+gesturectl saved delete wrong stderr	device-H8,device-S20
+gesturectl saved help stdout	PLAN:gesturectl-help,device-H19
+gesturectl saved list help stdout	PLAN:gesturectl-help,device-H19
+gesturectl saved list missing stderr	device-H8,device-S20
+gesturectl saved list omitted bare	device-S20
+gesturectl saved list omitted unknown	device-S20
+gesturectl saved list unknown args	device-S20
+gesturectl saved list unknown exit	device-S20
+gesturectl saved list unknown stderr	device-H8,device-S20
+gesturectl saved list unknown stdout	device-S20
+gesturectl saved list wrong stderr	device-H8,device-S20
+gesturectl saved missing stderr	device-H8,device-S20
+gesturectl saved omitted bare	device-S20
+gesturectl saved omitted unknown	device-S20
+gesturectl saved restore help stdout	PLAN:gesturectl-help,device-H19
+gesturectl saved restore missing stderr	device-H8,device-S20
+gesturectl saved restore omitted bare	device-S20
+gesturectl saved restore omitted unknown	device-S20
+gesturectl saved restore unknown args	device-S20
+gesturectl saved restore unknown exit	device-S20
+gesturectl saved restore unknown stderr	device-H8,device-S20
+gesturectl saved restore unknown stdout	device-S20
+gesturectl saved restore wrong stderr	device-H8,device-S20
+gesturectl saved save help stdout	PLAN:gesturectl-help,device-H19
+gesturectl saved save missing stderr	device-H8,device-S20
+gesturectl saved save omitted bare	device-S20
+gesturectl saved save omitted unknown	device-S20
+gesturectl saved save unknown args	device-S20
+gesturectl saved save unknown exit	device-S20
+gesturectl saved save unknown stderr	device-H8,device-S20
+gesturectl saved save unknown stdout	device-S20
+gesturectl saved save wrong stderr	device-H8,device-S20
+gesturectl saved unknown args	device-S20
+gesturectl saved unknown exit	device-S20
+gesturectl saved unknown stderr	device-H8,device-S20
+gesturectl saved unknown stdout	device-S20
+gesturectl saved wrong stderr	device-H8,device-S20
+gesturectl screenshot help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl screenshot missing stderr	device-H8,sim-S2
+gesturectl screenshot omitted bare	sim-S2
+gesturectl screenshot omitted unknown	sim-S2
+gesturectl screenshot unknown args	sim-S2
+gesturectl screenshot unknown exit	sim-S2
+gesturectl screenshot unknown stderr	sim-S2
+gesturectl screenshot unknown stdout	sim-S2
+gesturectl screenshot wrong stderr	device-H8,sim-S2
+gesturectl selftest help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl selftest missing stderr	device-H8,sim-S2
+gesturectl selftest omitted bare	sim-S2
+gesturectl selftest omitted unknown	sim-S2
+gesturectl selftest unknown args	sim-S2
+gesturectl selftest unknown exit	sim-S2
+gesturectl selftest unknown stderr	sim-S2
+gesturectl selftest unknown stdout	sim-S2
+gesturectl selftest wrong stderr	device-H8,sim-S2
+gesturectl sensor-replay help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl sensor-replay missing stderr	device-H8,sim-S2
+gesturectl sensor-replay omitted bare	sim-S2
+gesturectl sensor-replay omitted unknown	sim-S2
+gesturectl sensor-replay unknown args	sim-S2
+gesturectl sensor-replay unknown exit	sim-S2
+gesturectl sensor-replay unknown stderr	sim-S2
+gesturectl sensor-replay unknown stdout	sim-S2
+gesturectl sensor-replay wrong stderr	device-H8,sim-S2
+gesturectl serve help stdout	PLAN:gesturectl-help,device-H19
+gesturectl serve link help stdout	PLAN:gesturectl-help,device-H19
+gesturectl serve link missing stderr	device-H8,device-S20
+gesturectl serve link omitted bare	device-S20
+gesturectl serve link omitted unknown	device-S20
+gesturectl serve link unknown args	device-S20
+gesturectl serve link unknown exit	device-S20
+gesturectl serve link unknown stderr	device-H8,device-S20
+gesturectl serve link unknown stdout	device-S20
+gesturectl serve link wrong stderr	device-H8,device-S20
+gesturectl serve missing stderr	device-H8,device-S20
+gesturectl serve omitted bare	device-S20
+gesturectl serve omitted unknown	device-S20
+gesturectl serve start help stdout	PLAN:gesturectl-help,device-H19
+gesturectl serve start missing stderr	device-H8,device-S20
+gesturectl serve start omitted bare	device-S20
+gesturectl serve start omitted unknown	device-S20
+gesturectl serve start unknown args	device-S20
+gesturectl serve start unknown exit	device-S20
+gesturectl serve start unknown stderr	device-H8,device-S20
+gesturectl serve start unknown stdout	device-S20
+gesturectl serve start wrong stderr	device-H8,device-S20
+gesturectl serve status help stdout	PLAN:gesturectl-help,device-H19
+gesturectl serve status missing stderr	device-H8,device-S20
+gesturectl serve status omitted bare	device-S20
+gesturectl serve status omitted unknown	device-S20
+gesturectl serve status unknown args	device-S20
+gesturectl serve status unknown exit	device-S20
+gesturectl serve status unknown stderr	device-H8,device-S20
+gesturectl serve status unknown stdout	device-S20
+gesturectl serve status wrong stderr	device-H8,device-S20
+gesturectl serve unknown args	device-S20
+gesturectl serve unknown exit	device-S20
+gesturectl serve unknown stderr	device-H8,device-S20
+gesturectl serve unknown stdout	device-S20
+gesturectl serve wrong stderr	device-H8,device-S20
+gesturectl sessions help stdout	PLAN:gesturectl-help,device-H19
+gesturectl sessions missing stderr	device-H8,device-S20
+gesturectl sessions omitted bare	device-S20
+gesturectl sessions omitted unknown	device-S20
+gesturectl sessions unknown args	device-S20
+gesturectl sessions unknown exit	device-S20
+gesturectl sessions unknown stderr	device-H8,device-S20
+gesturectl sessions unknown stdout	device-S20
+gesturectl sessions wrong stderr	device-H8,device-S20
+gesturectl shake help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl shake missing stderr	device-H8,sim-S2
+gesturectl shake omitted bare	sim-S2
+gesturectl shake omitted unknown	sim-S2
+gesturectl shake unknown args	sim-S2
+gesturectl shake unknown exit	sim-S2
+gesturectl shake unknown stderr	sim-S2
+gesturectl shake unknown stdout	sim-S2
+gesturectl shake wrong stderr	device-H8,sim-S2
+gesturectl shutdown help stdout	PLAN:gesturectl-help,device-H19
+gesturectl shutdown missing stderr	device-H8,device-S20
+gesturectl shutdown omitted bare	device-S20
+gesturectl shutdown omitted unknown	device-S20
+gesturectl shutdown unknown args	device-S20
+gesturectl shutdown unknown exit	device-S20
+gesturectl shutdown unknown stderr	device-H8,device-S20
+gesturectl shutdown unknown stdout	device-S20
+gesturectl shutdown wrong stderr	device-H8,device-S20
+gesturectl side-button help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl side-button missing stderr	device-H8,sim-S2
+gesturectl side-button omitted bare	sim-S2
+gesturectl side-button omitted unknown	sim-S2
+gesturectl side-button unknown args	sim-S2
+gesturectl side-button unknown exit	sim-S2
+gesturectl side-button unknown stderr	sim-S2
+gesturectl side-button unknown stdout	sim-S2
+gesturectl side-button wrong stderr	device-H8,sim-S2
+gesturectl swipe help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl swipe missing stderr	device-H8,sim-S2
+gesturectl swipe omitted bare	sim-S2
+gesturectl swipe omitted unknown	sim-S2
+gesturectl swipe unknown args	sim-S2
+gesturectl swipe unknown exit	sim-S2
+gesturectl swipe unknown stderr	sim-S2
+gesturectl swipe unknown stdout	sim-S2
+gesturectl swipe wrong stderr	device-H8,sim-S2
+gesturectl tap help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl tap missing stderr	device-H8,sim-S2
+gesturectl tap omitted bare	sim-S2
+gesturectl tap omitted unknown	sim-S2
+gesturectl tap unknown args	sim-S2
+gesturectl tap unknown exit	sim-S2
+gesturectl tap unknown stderr	sim-S2
+gesturectl tap unknown stdout	sim-S2
+gesturectl tap wrong stderr	device-H8,sim-S2
+gesturectl telemetry help stdout	PLAN:gesturectl-help,device-H19
+gesturectl telemetry missing stderr	device-H8,device-S20
+gesturectl telemetry omitted bare	device-S20
+gesturectl telemetry omitted unknown	device-S20
+gesturectl telemetry unknown args	device-S20
+gesturectl telemetry unknown exit	device-S20
+gesturectl telemetry unknown stderr	device-H8,device-S20
+gesturectl telemetry unknown stdout	device-S20
+gesturectl telemetry wrong stderr	device-H8,device-S20
+gesturectl thaw help stdout	PLAN:gesturectl-help,device-H19
+gesturectl thaw missing stderr	device-H8,device-S20
+gesturectl thaw omitted bare	device-S20
+gesturectl thaw omitted unknown	device-S20
+gesturectl thaw unknown args	device-S20
+gesturectl thaw unknown exit	device-S20
+gesturectl thaw unknown stderr	device-H8,device-S20
+gesturectl thaw unknown stdout	device-S20
+gesturectl thaw wrong stderr	device-H8,device-S20
+gesturectl touch help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl touch missing stderr	device-H8,sim-S2
+gesturectl touch omitted bare	sim-S2
+gesturectl touch omitted unknown	sim-S2
+gesturectl touch unknown args	sim-S2
+gesturectl touch unknown exit	sim-S2
+gesturectl touch unknown stderr	sim-S2
+gesturectl touch unknown stdout	sim-S2
+gesturectl touch wrong stderr	device-H8,sim-S2
+gesturectl trackpad help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl trackpad missing stderr	device-H8,sim-S2
+gesturectl trackpad off help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl trackpad off missing stderr	device-H8,sim-S2
+gesturectl trackpad off omitted bare	sim-S2
+gesturectl trackpad off omitted unknown	sim-S2
+gesturectl trackpad off unknown args	sim-S2
+gesturectl trackpad off unknown exit	sim-S2
+gesturectl trackpad off unknown stderr	sim-S2
+gesturectl trackpad off unknown stdout	sim-S2
+gesturectl trackpad off wrong stderr	device-H8,sim-S2
+gesturectl trackpad omitted bare	sim-S2
+gesturectl trackpad omitted unknown	sim-S2
+gesturectl trackpad on help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl trackpad on missing stderr	device-H8,sim-S2
+gesturectl trackpad on omitted bare	sim-S2
+gesturectl trackpad on omitted unknown	sim-S2
+gesturectl trackpad on unknown args	sim-S2
+gesturectl trackpad on unknown exit	sim-S2
+gesturectl trackpad on unknown stderr	sim-S2
+gesturectl trackpad on unknown stdout	sim-S2
+gesturectl trackpad on wrong stderr	device-H8,sim-S2
+gesturectl trackpad unknown args	sim-S2
+gesturectl trackpad unknown exit	sim-S2
+gesturectl trackpad unknown stderr	sim-S2
+gesturectl trackpad unknown stdout	sim-S2
+gesturectl trackpad wrong stderr	device-H8,sim-S2
+gesturectl type help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl type missing args	sim-S2
+gesturectl type missing exit	sim-S2
+gesturectl type missing stderr	sim-S2
+gesturectl type missing stdout	sim-S2
+gesturectl type omitted bare	sim-S2
+gesturectl type omitted missing	sim-S2
+gesturectl type omitted unknown	sim-S2
+gesturectl type omitted wrong	sim-S2
+gesturectl type wrong args	sim-S2
+gesturectl type wrong exit	sim-S2
+gesturectl type wrong stderr	sim-S2
+gesturectl type wrong stdout	sim-S2
+gesturectl ui appearance help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ui appearance missing stderr	device-H8,sim-S2
+gesturectl ui appearance omitted bare	sim-S2
+gesturectl ui appearance omitted unknown	sim-S2
+gesturectl ui appearance unknown args	sim-S2
+gesturectl ui appearance unknown exit	sim-S2
+gesturectl ui appearance unknown stderr	sim-S2
+gesturectl ui appearance unknown stdout	sim-S2
+gesturectl ui appearance wrong stderr	device-H8,sim-S2
+gesturectl ui content-size help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ui content-size missing stderr	device-H8,sim-S2
+gesturectl ui content-size omitted bare	sim-S2
+gesturectl ui content-size omitted unknown	sim-S2
+gesturectl ui content-size unknown args	sim-S2
+gesturectl ui content-size unknown exit	sim-S2
+gesturectl ui content-size unknown stderr	sim-S2
+gesturectl ui content-size unknown stdout	sim-S2
+gesturectl ui content-size wrong stderr	device-H8,sim-S2
+gesturectl ui contrast help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ui contrast missing stderr	device-H8,sim-S2
+gesturectl ui contrast omitted bare	sim-S2
+gesturectl ui contrast omitted unknown	sim-S2
+gesturectl ui contrast unknown args	sim-S2
+gesturectl ui contrast unknown exit	sim-S2
+gesturectl ui contrast unknown stderr	sim-S2
+gesturectl ui contrast unknown stdout	sim-S2
+gesturectl ui contrast wrong stderr	device-H8,sim-S2
+gesturectl ui help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl ui missing stderr	device-H8,sim-S2
+gesturectl ui omitted bare	sim-S2
+gesturectl ui omitted unknown	sim-S2
+gesturectl ui unknown args	sim-S2
+gesturectl ui unknown exit	sim-S2
+gesturectl ui unknown stderr	sim-S2
+gesturectl ui unknown stdout	sim-S2
+gesturectl ui wrong stderr	device-H8,sim-S2
+gesturectl unknown args	device-S20
+gesturectl unknown exit	device-S20
+gesturectl unknown stderr	device-H8,device-S20
+gesturectl unknown stdout	device-S20
+gesturectl unprotect help stdout	PLAN:gesturectl-help,device-H19
+gesturectl unprotect missing stderr	device-H8,device-S20
+gesturectl unprotect omitted bare	device-S20
+gesturectl unprotect omitted unknown	device-S20
+gesturectl unprotect unknown args	device-S20
+gesturectl unprotect unknown exit	device-S20
+gesturectl unprotect unknown stderr	device-H8,device-S20
+gesturectl unprotect unknown stdout	device-S20
+gesturectl unprotect wrong stderr	device-H8,device-S20
+gesturectl vision camera help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl vision camera missing stderr	device-H8,sim-S2
+gesturectl vision camera move help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl vision camera move missing stderr	device-H8,sim-S2
+gesturectl vision camera move omitted bare	sim-S2
+gesturectl vision camera move omitted unknown	sim-S2
+gesturectl vision camera move unknown args	sim-S2
+gesturectl vision camera move unknown exit	sim-S2
+gesturectl vision camera move unknown stderr	sim-S2
+gesturectl vision camera move unknown stdout	sim-S2
+gesturectl vision camera move wrong stderr	device-H8,sim-S2
+gesturectl vision camera omitted bare	sim-S2
+gesturectl vision camera omitted unknown	sim-S2
+gesturectl vision camera orbit help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl vision camera orbit missing stderr	device-H8,sim-S2
+gesturectl vision camera orbit omitted bare	sim-S2
+gesturectl vision camera orbit omitted unknown	sim-S2
+gesturectl vision camera orbit unknown args	sim-S2
+gesturectl vision camera orbit unknown exit	sim-S2
+gesturectl vision camera orbit unknown stderr	sim-S2
+gesturectl vision camera orbit unknown stdout	sim-S2
+gesturectl vision camera orbit wrong stderr	device-H8,sim-S2
+gesturectl vision camera reset help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl vision camera reset missing stderr	device-H8,sim-S2
+gesturectl vision camera reset omitted bare	sim-S2
+gesturectl vision camera reset omitted unknown	sim-S2
+gesturectl vision camera reset unknown args	sim-S2
+gesturectl vision camera reset unknown exit	sim-S2
+gesturectl vision camera reset unknown stderr	sim-S2
+gesturectl vision camera reset unknown stdout	sim-S2
+gesturectl vision camera reset wrong stderr	device-H8,sim-S2
+gesturectl vision camera set help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl vision camera set missing stderr	device-H8,sim-S2
+gesturectl vision camera set omitted bare	sim-S2
+gesturectl vision camera set omitted unknown	sim-S2
+gesturectl vision camera set unknown args	sim-S2
+gesturectl vision camera set unknown exit	sim-S2
+gesturectl vision camera set unknown stderr	sim-S2
+gesturectl vision camera set unknown stdout	sim-S2
+gesturectl vision camera set wrong stderr	device-H8,sim-S2
+gesturectl vision camera show help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl vision camera show missing stderr	device-H8,sim-S2
+gesturectl vision camera show omitted bare	sim-S2
+gesturectl vision camera show omitted unknown	sim-S2
+gesturectl vision camera show unknown args	sim-S2
+gesturectl vision camera show unknown exit	sim-S2
+gesturectl vision camera show unknown stderr	sim-S2
+gesturectl vision camera show unknown stdout	sim-S2
+gesturectl vision camera show wrong stderr	device-H8,sim-S2
+gesturectl vision camera turn help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl vision camera turn missing stderr	device-H8,sim-S2
+gesturectl vision camera turn omitted bare	sim-S2
+gesturectl vision camera turn omitted unknown	sim-S2
+gesturectl vision camera turn unknown args	sim-S2
+gesturectl vision camera turn unknown exit	sim-S2
+gesturectl vision camera turn unknown stderr	sim-S2
+gesturectl vision camera turn unknown stdout	sim-S2
+gesturectl vision camera turn wrong stderr	device-H8,sim-S2
+gesturectl vision camera unknown args	sim-S2
+gesturectl vision camera unknown exit	sim-S2
+gesturectl vision camera unknown stderr	sim-S2
+gesturectl vision camera unknown stdout	sim-S2
+gesturectl vision camera wrong stderr	device-H8,sim-S2
+gesturectl vision drag help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl vision drag missing stderr	device-H8,sim-S2
+gesturectl vision drag omitted bare	sim-S2
+gesturectl vision drag omitted unknown	sim-S2
+gesturectl vision drag unknown args	sim-S2
+gesturectl vision drag unknown exit	sim-S2
+gesturectl vision drag unknown stderr	sim-S2
+gesturectl vision drag unknown stdout	sim-S2
+gesturectl vision drag wrong stderr	device-H8,sim-S2
+gesturectl vision help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl vision hover help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl vision hover missing stderr	device-H8,sim-S2
+gesturectl vision hover omitted bare	sim-S2
+gesturectl vision hover omitted unknown	sim-S2
+gesturectl vision hover unknown args	sim-S2
+gesturectl vision hover unknown exit	sim-S2
+gesturectl vision hover unknown stderr	sim-S2
+gesturectl vision hover unknown stdout	sim-S2
+gesturectl vision hover wrong stderr	device-H8,sim-S2
+gesturectl vision missing stderr	device-H8
+gesturectl vision omitted bare	sim-S2
+gesturectl vision omitted unknown	sim-S2
+gesturectl vision tap help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl vision tap missing stderr	device-H8,sim-S2
+gesturectl vision tap omitted bare	sim-S2
+gesturectl vision tap omitted unknown	sim-S2
+gesturectl vision tap unknown args	sim-S2
+gesturectl vision tap unknown exit	sim-S2
+gesturectl vision tap unknown stderr	sim-S2
+gesturectl vision tap unknown stdout	sim-S2
+gesturectl vision tap wrong stderr	device-H8,sim-S2
+gesturectl vision unknown args	sim-S2
+gesturectl vision unknown exit	sim-S2
+gesturectl vision unknown stderr	sim-S2
+gesturectl vision unknown stdout	sim-S2
+gesturectl vision wrong stderr	device-H8,sim-S2
+gesturectl vision zoom help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl vision zoom missing stderr	device-H8,sim-S2
+gesturectl vision zoom omitted bare	sim-S2
+gesturectl vision zoom omitted unknown	sim-S2
+gesturectl vision zoom unknown args	sim-S2
+gesturectl vision zoom unknown exit	sim-S2
+gesturectl vision zoom unknown stderr	sim-S2
+gesturectl vision zoom unknown stdout	sim-S2
+gesturectl vision zoom wrong stderr	device-H8,sim-S2
+gesturectl watch-gesture doubletap help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl watch-gesture doubletap missing stderr	device-H8,sim-S2
+gesturectl watch-gesture doubletap omitted bare	sim-S2
+gesturectl watch-gesture doubletap omitted unknown	sim-S2
+gesturectl watch-gesture doubletap unknown args	sim-S2
+gesturectl watch-gesture doubletap unknown exit	sim-S2
+gesturectl watch-gesture doubletap unknown stderr	sim-S2
+gesturectl watch-gesture doubletap unknown stdout	sim-S2
+gesturectl watch-gesture doubletap wrong stderr	device-H8,sim-S2
+gesturectl watch-gesture help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl watch-gesture missing stderr	device-H8
+gesturectl watch-gesture omitted bare	sim-S2
+gesturectl watch-gesture omitted unknown	sim-S2
+gesturectl watch-gesture unknown args	sim-S2
+gesturectl watch-gesture unknown exit	sim-S2
+gesturectl watch-gesture unknown stderr	sim-S2
+gesturectl watch-gesture unknown stdout	sim-S2
+gesturectl watch-gesture wristflick help stdout	PLAN:gesturectl-help,sim-H25
+gesturectl watch-gesture wristflick missing stderr	device-H8,sim-S2
+gesturectl watch-gesture wristflick omitted bare	sim-S2
+gesturectl watch-gesture wristflick omitted unknown	sim-S2
+gesturectl watch-gesture wristflick unknown args	sim-S2
+gesturectl watch-gesture wristflick unknown exit	sim-S2
+gesturectl watch-gesture wristflick unknown stderr	sim-S2
+gesturectl watch-gesture wristflick unknown stdout	sim-S2
+gesturectl watch-gesture wristflick wrong stderr	device-H8,sim-S2
+gesturectl watch-gesture wrong stderr	device-H8,sim-S2
+gesturectl webinspector console help stdout	PLAN:gesturectl-help,device-H19
+gesturectl webinspector console missing stderr	device-H8,device-S20
+gesturectl webinspector console omitted bare	device-S20
+gesturectl webinspector console omitted unknown	device-S20
+gesturectl webinspector console unknown args	device-S20
+gesturectl webinspector console unknown exit	device-S20
+gesturectl webinspector console unknown stderr	device-H8,device-S20
+gesturectl webinspector console unknown stdout	device-S20
+gesturectl webinspector console wrong stderr	device-H8,device-S20
+gesturectl webinspector cookies help stdout	PLAN:gesturectl-help,device-H19
+gesturectl webinspector cookies missing stderr	device-H8,device-S20
+gesturectl webinspector cookies omitted bare	device-S20
+gesturectl webinspector cookies omitted unknown	device-S20
+gesturectl webinspector cookies unknown args	device-S20
+gesturectl webinspector cookies unknown exit	device-S20
+gesturectl webinspector cookies unknown stderr	device-H8,device-S20
+gesturectl webinspector cookies unknown stdout	device-S20
+gesturectl webinspector cookies wrong stderr	device-H8,device-S20
+gesturectl webinspector eval help stdout	PLAN:gesturectl-help,device-H19
+gesturectl webinspector eval missing args	device-S20
+gesturectl webinspector eval missing stderr	device-H8,device-S20
+gesturectl webinspector eval omitted bare	device-S20
+gesturectl webinspector eval omitted unknown	device-S20
+gesturectl webinspector eval wrong args	device-S20
+gesturectl webinspector eval wrong stderr	device-H8,device-S20
+gesturectl webinspector help stdout	PLAN:gesturectl-help,device-H19
+gesturectl webinspector list help stdout	PLAN:gesturectl-help,device-H19
+gesturectl webinspector list missing stderr	device-H8,device-S20
+gesturectl webinspector list omitted bare	device-S20
+gesturectl webinspector list omitted unknown	device-S20
+gesturectl webinspector list unknown args	device-S20
+gesturectl webinspector list unknown exit	device-S20
+gesturectl webinspector list unknown stderr	device-H8,device-S20
+gesturectl webinspector list unknown stdout	device-S20
+gesturectl webinspector list wrong stderr	device-H8,device-S20
+gesturectl webinspector missing stderr	device-H8,device-S20
+gesturectl webinspector navigate help stdout	PLAN:gesturectl-help,device-H19
+gesturectl webinspector navigate missing stderr	device-H8,device-S20
+gesturectl webinspector navigate omitted bare	device-S20
+gesturectl webinspector navigate omitted unknown	device-S20
+gesturectl webinspector navigate unknown args	device-S20
+gesturectl webinspector navigate unknown exit	device-S20
+gesturectl webinspector navigate unknown stderr	device-H8,device-S20
+gesturectl webinspector navigate unknown stdout	device-S20
+gesturectl webinspector navigate wrong stderr	device-H8,device-S20
+gesturectl webinspector network help stdout	PLAN:gesturectl-help,device-H19
+gesturectl webinspector network missing stderr	device-H8,device-S20
+gesturectl webinspector network omitted bare	device-S20
+gesturectl webinspector network omitted unknown	device-S20
+gesturectl webinspector network unknown args	device-S20
+gesturectl webinspector network unknown exit	device-S20
+gesturectl webinspector network unknown stderr	device-H8,device-S20
+gesturectl webinspector network unknown stdout	device-S20
+gesturectl webinspector network wrong stderr	device-H8,device-S20
+gesturectl webinspector omitted bare	device-S20
+gesturectl webinspector omitted unknown	device-S20
+gesturectl webinspector reload help stdout	PLAN:gesturectl-help,device-H19
+gesturectl webinspector reload missing stderr	device-H8,device-S20
+gesturectl webinspector reload omitted bare	device-S20
+gesturectl webinspector reload omitted unknown	device-S20
+gesturectl webinspector reload unknown args	device-S20
+gesturectl webinspector reload unknown exit	device-S20
+gesturectl webinspector reload unknown stderr	device-H8,device-S20
+gesturectl webinspector reload unknown stdout	device-S20
+gesturectl webinspector reload wrong stderr	device-H8,device-S20
+gesturectl webinspector screenshot help stdout	PLAN:gesturectl-help,device-H19
+gesturectl webinspector screenshot missing stderr	device-H8,device-S20
+gesturectl webinspector screenshot omitted bare	device-S20
+gesturectl webinspector screenshot omitted unknown	device-S20
+gesturectl webinspector screenshot unknown args	device-S20
+gesturectl webinspector screenshot unknown exit	device-S20
+gesturectl webinspector screenshot unknown stderr	device-H8,device-S20
+gesturectl webinspector screenshot unknown stdout	device-S20
+gesturectl webinspector screenshot wrong stderr	device-H8,device-S20
+gesturectl webinspector unknown args	device-S20
+gesturectl webinspector unknown exit	device-S20
+gesturectl webinspector unknown stderr	device-H8,device-S20
+gesturectl webinspector unknown stdout	device-S20
+gesturectl webinspector wrong stderr	device-H8,device-S20
+gesturectl wrong stderr	device-H8,device-S20

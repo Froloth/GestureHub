@@ -1,0 +1,1122 @@
+{
+  "error": {
+    "error": {
+      "code": -32601,
+      "message": "Method not found: baseline/unknown"
+    },
+    "id": 3,
+    "jsonrpc": "2.0"
+  },
+  "initialize": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "capabilities": {
+        "tools": {
+          "listChanged": false
+        }
+      },
+      "instructions": "도구를 모르면 help를 부른다. help {\"query\":\"영어 낱말\"}로 찾고 help {\"tool\":\"tap\"}으로 자세히 본다.\nGestureHub는 Xcode 시뮬레이터(iPhone, iPad, Apple Watch, Apple TV, Apple Vision Pro)를 조작한다.\n여러 에이전트가 같은 기기를 동시에 조작하지 않도록 임대(lease)를 쓴다.\n1) list_devices로 기기와 사용 상태를 본다. 2) acquire_device로 기기를 빌려 token을 받는다\n(udid 대신 name/runtime/family 조건을 주면 빈 기기를 고르고, boot=true면 꺼진 기기를 켜고, create=true면 새로 만든다).\n3) 조작 도구에 token을 준다. 좌표는 세로 화면 대비 0~1 비율이다(왼쪽 위가 0,0, 기기를 돌려도 같다). 4) 끝나면 release_device.\n보호 기기는 빌릴 수 없다. 다른 에이전트가 쓰는 기기는 wait_seconds만큼 차례를 기다린다.\n맞는 기기가 없으면 list_device_types·create_device로 새로 만들고, 런타임이 없으면 list_runtimes(available=true)·install_runtime으로 받는다(임대 필요 없음).",
+      "protocolVersion": "2025-06-18",
+      "serverInfo": {
+        "name": "gesturehub",
+        "version": "1.0"
+      }
+    }
+  },
+  "refusal": {
+    "id": 4,
+    "jsonrpc": "2.0",
+    "result": {
+      "content": [
+        {
+          "text": "오류: token: is missing, expected text. Take it from acquire_device first. help {\"tool\":\"tap\"}",
+          "type": "text"
+        }
+      ],
+      "isError": true
+    }
+  },
+  "requests": [
+    {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "method": "initialize",
+      "params": {
+        "capabilities": {},
+        "clientInfo": {
+          "name": "fixture",
+          "version": "1"
+        },
+        "protocolVersion": "2025-06-18"
+      }
+    },
+    {
+      "id": 2,
+      "jsonrpc": "2.0",
+      "method": "tools/list",
+      "params": {}
+    },
+    {
+      "id": 3,
+      "jsonrpc": "2.0",
+      "method": "baseline/unknown",
+      "params": {}
+    },
+    {
+      "id": 4,
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+        "arguments": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "name": "tap"
+      }
+    }
+  ],
+  "tools_list": {
+    "id": 2,
+    "jsonrpc": "2.0",
+    "result": {
+      "tools": [
+        {
+          "description": "시뮬레이터 목록과 각 기기의 사용(임대)·보호 상태",
+          "inputSchema": {
+            "properties": {
+              "family": {
+                "description": "iPhone, iPad, watch, tv, vision",
+                "type": "string"
+              },
+              "name": {
+                "description": "이름 일부",
+                "type": "string"
+              },
+              "runtime": {
+                "description": "예: iOS 27.0",
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "list_devices"
+        },
+        {
+          "description": "기기를 빌린다. udid 또는 조건(name/runtime/family)을 준다. 받은 token을 다른 도구에 준다",
+          "inputSchema": {
+            "properties": {
+              "boot": {
+                "description": "빈 기기가 없으면 꺼진 기기를 켠다(기본 true)",
+                "type": "boolean"
+              },
+              "create": {
+                "description": "그래도 없으면 같은 종류의 새 기기를 만든다(기본 false)",
+                "type": "boolean"
+              },
+              "family": {
+                "description": "iPhone, iPad, watch, tv, vision",
+                "type": "string"
+              },
+              "name": {
+                "description": "기기 이름 일부(예: iPhone 17 Pro)",
+                "type": "string"
+              },
+              "purpose": {
+                "description": "무엇에 쓰는지(다른 에이전트에게 보임)",
+                "type": "string"
+              },
+              "runtime": {
+                "description": "런타임 이름 일부(예: iOS 27.0)",
+                "type": "string"
+              },
+              "ttl_seconds": {
+                "description": "임대 길이(기본 900). 도구를 쓸 때마다 늘어난다",
+                "type": "number"
+              },
+              "udid": {
+                "type": "string"
+              },
+              "wait_seconds": {
+                "description": "사용 중이면 기다릴 시간(기본 60)",
+                "type": "number"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "acquire_device"
+        },
+        {
+          "description": "빌린 기기를 돌려준다",
+          "inputSchema": {
+            "properties": {
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "release_device"
+        },
+        {
+          "description": "기기를 누가 쓰고 있는지",
+          "inputSchema": {
+            "properties": {
+              "udid": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "udid"
+            ],
+            "type": "object"
+          },
+          "name": "lease_status"
+        },
+        {
+          "description": "지금 화면을 PNG 이미지로",
+          "inputSchema": {
+            "properties": {
+              "max_size": {
+                "description": "긴 변 최대 픽셀(기본 1024)",
+                "type": "number"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "screenshot"
+        },
+        {
+          "description": "탭(여러 손가락·여러 번 가능)",
+          "inputSchema": {
+            "properties": {
+              "fingers": {
+                "type": "integer"
+              },
+              "taps": {
+                "type": "integer"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "token",
+              "x",
+              "y"
+            ],
+            "type": "object"
+          },
+          "name": "tap"
+        },
+        {
+          "description": "길게 누르기",
+          "inputSchema": {
+            "properties": {
+              "fingers": {
+                "type": "integer"
+              },
+              "seconds": {
+                "type": "number"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "token",
+              "x",
+              "y"
+            ],
+            "type": "object"
+          },
+          "name": "long_press"
+        },
+        {
+          "description": "끌기(손가락 여러 개 가능)",
+          "inputSchema": {
+            "properties": {
+              "fingers": {
+                "type": "integer"
+              },
+              "seconds": {
+                "type": "number"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              },
+              "x1": {
+                "type": "number"
+              },
+              "x2": {
+                "type": "number"
+              },
+              "y1": {
+                "type": "number"
+              },
+              "y2": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "token",
+              "x1",
+              "y1",
+              "x2",
+              "y2"
+            ],
+            "type": "object"
+          },
+          "name": "drag"
+        },
+        {
+          "description": "쓸기",
+          "inputSchema": {
+            "properties": {
+              "direction": {
+                "description": "",
+                "enum": [
+                  "up",
+                  "down",
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "distance": {
+                "description": "0~1",
+                "type": "number"
+              },
+              "fingers": {
+                "type": "integer"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "token",
+              "direction"
+            ],
+            "type": "object"
+          },
+          "name": "swipe"
+        },
+        {
+          "description": "핀치(from/to는 손가락이 중심에서 떨어진 거리, 0~1)",
+          "inputSchema": {
+            "properties": {
+              "fingers": {
+                "type": "integer"
+              },
+              "from": {
+                "type": "number"
+              },
+              "to": {
+                "type": "number"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "token",
+              "x",
+              "y",
+              "from",
+              "to"
+            ],
+            "type": "object"
+          },
+          "name": "pinch"
+        },
+        {
+          "description": "두 손가락 이상으로 돌리기",
+          "inputSchema": {
+            "properties": {
+              "degrees": {
+                "type": "number"
+              },
+              "fingers": {
+                "type": "integer"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "token",
+              "x",
+              "y",
+              "degrees"
+            ],
+            "type": "object"
+          },
+          "name": "rotate_gesture"
+        },
+        {
+          "description": "화면 가장자리에서 쓸기(홈으로 가기, 알림 센터 등 시스템 제스처)",
+          "inputSchema": {
+            "properties": {
+              "edge": {
+                "description": "",
+                "enum": [
+                  "top",
+                  "bottom",
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "edge"
+            ],
+            "type": "object"
+          },
+          "name": "edge_swipe"
+        },
+        {
+          "description": "손가락 위치를 그대로 한 번 보낸다(began → moved → ended 순서로 직접 조합)",
+          "inputSchema": {
+            "properties": {
+              "phase": {
+                "description": "",
+                "enum": [
+                  "began",
+                  "moved",
+                  "ended"
+                ],
+                "type": "string"
+              },
+              "points": {
+                "items": {
+                  "properties": {
+                    "x": {
+                      "description": "0~1",
+                      "type": "number"
+                    },
+                    "y": {
+                      "description": "0~1",
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "phase",
+              "points"
+            ],
+            "type": "object"
+          },
+          "name": "touch"
+        },
+        {
+          "description": "하드웨어 버튼",
+          "inputSchema": {
+            "properties": {
+              "button": {
+                "description": "",
+                "enum": [
+                  "home",
+                  "lock",
+                  "side",
+                  "siri",
+                  "volumeUp",
+                  "volumeDown",
+                  "applePay"
+                ],
+                "type": "string"
+              },
+              "hold": {
+                "description": "누르고 있을 초",
+                "type": "number"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "button"
+            ],
+            "type": "object"
+          },
+          "name": "press_button"
+        },
+        {
+          "description": "글자 입력. 기본(auto)은 영문·숫자·기호를 키로, 한글 등 그 밖의 문자는 붙여넣기로 보낸다(정확함). mode=keys면 한글도 두벌식 키로 친다(IME 시험용)",
+          "inputSchema": {
+            "properties": {
+              "mode": {
+                "description": "",
+                "enum": [
+                  "auto",
+                  "keys"
+                ],
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "text"
+            ],
+            "type": "object"
+          },
+          "name": "type_text"
+        },
+        {
+          "description": "화면 모드(라이트/다크)",
+          "inputSchema": {
+            "properties": {
+              "mode": {
+                "description": "",
+                "enum": [
+                  "light",
+                  "dark"
+                ],
+                "type": "string"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "mode"
+            ],
+            "type": "object"
+          },
+          "name": "set_appearance"
+        },
+        {
+          "description": "글자 크기(Dynamic Type)",
+          "inputSchema": {
+            "properties": {
+              "size": {
+                "description": "",
+                "enum": [
+                  "extra-small",
+                  "small",
+                  "medium",
+                  "large",
+                  "extra-large",
+                  "extra-extra-large",
+                  "extra-extra-extra-large",
+                  "accessibility-medium",
+                  "accessibility-large",
+                  "accessibility-extra-large",
+                  "accessibility-extra-extra-large",
+                  "accessibility-extra-extra-extra-large"
+                ],
+                "type": "string"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "size"
+            ],
+            "type": "object"
+          },
+          "name": "set_content_size"
+        },
+        {
+          "description": "대비 높이기",
+          "inputSchema": {
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "enabled"
+            ],
+            "type": "object"
+          },
+          "name": "set_increase_contrast"
+        },
+        {
+          "description": "지금 화면 모드·글자 크기·대비",
+          "inputSchema": {
+            "properties": {
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "get_ui_settings"
+        },
+        {
+          "description": "기기군별 조작. hinge(접는 iPhone Duo, value 0~1 또는 posture), crown(Watch·Vision 크라운, value=칸 수), crown_press, side_button(Watch), action_button(iPhone·Watch Ultra), camera_control(iPhone), remote(Apple TV, button)",
+          "inputSchema": {
+            "properties": {
+              "button": {
+                "description": "",
+                "enum": [
+                  "up",
+                  "down",
+                  "left",
+                  "right",
+                  "select",
+                  "back",
+                  "playPause",
+                  "home"
+                ],
+                "type": "string"
+              },
+              "control": {
+                "description": "",
+                "enum": [
+                  "hinge",
+                  "crown",
+                  "crown_press",
+                  "side_button",
+                  "action_button",
+                  "camera_control",
+                  "remote"
+                ],
+                "type": "string"
+              },
+              "hold": {
+                "description": "누르고 있을 초",
+                "type": "number"
+              },
+              "posture": {
+                "description": "",
+                "enum": [
+                  "closed",
+                  "book",
+                  "open"
+                ],
+                "type": "string"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              },
+              "value": {
+                "description": "hinge 위치(0 닫힘~1 펼침) 또는 crown 칸 수",
+                "type": "number"
+              }
+            },
+            "required": [
+              "token",
+              "control"
+            ],
+            "type": "object"
+          },
+          "name": "device_control"
+        },
+        {
+          "description": "입력 언어와 기기 키보드 목록",
+          "inputSchema": {
+            "properties": {
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "keyboard_status"
+        },
+        {
+          "description": "Mac 키보드를 하드웨어 키보드로 연결(true, 화면 키보드 숨김) / 화면 키보드로 입력(false)",
+          "inputSchema": {
+            "properties": {
+              "connected": {
+                "type": "boolean"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "connected"
+            ],
+            "type": "object"
+          },
+          "name": "set_hardware_keyboard"
+        },
+        {
+          "description": "화면 키보드 보이기·숨기기",
+          "inputSchema": {
+            "properties": {
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "toggle_software_keyboard"
+        },
+        {
+          "description": "입력 언어 바꾸기(ko, en, ja 또는 키보드 식별자). 기기 키보드 목록에 있는 언어만. 반영까지 최대 2초 기다린다",
+          "inputSchema": {
+            "properties": {
+              "language": {
+                "type": "string"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "language"
+            ],
+            "type": "object"
+          },
+          "name": "set_input_language"
+        },
+        {
+          "description": "기기에 키보드 추가(예: ko_KR, ja_JP-Romaji)",
+          "inputSchema": {
+            "properties": {
+              "keyboard": {
+                "type": "string"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "keyboard"
+            ],
+            "type": "object"
+          },
+          "name": "add_keyboard"
+        },
+        {
+          "description": "기기 화면 목록(접는 기기는 바깥·안쪽)과 지금 미러링하는 화면",
+          "inputSchema": {
+            "properties": {
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "list_displays"
+        },
+        {
+          "description": "기기 방향",
+          "inputSchema": {
+            "properties": {
+              "orientation": {
+                "description": "",
+                "enum": [
+                  "portrait",
+                  "landscapeLeft",
+                  "landscapeRight",
+                  "portraitUpsideDown"
+                ],
+                "type": "string"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "orientation"
+            ],
+            "type": "object"
+          },
+          "name": "set_orientation"
+        },
+        {
+          "description": "앱 실행(열리는 애니메이션이 끝날 때까지 기다림)",
+          "inputSchema": {
+            "properties": {
+              "bundle_id": {
+                "type": "string"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "bundle_id"
+            ],
+            "type": "object"
+          },
+          "name": "launch_app"
+        },
+        {
+          "description": "앱 종료",
+          "inputSchema": {
+            "properties": {
+              "bundle_id": {
+                "type": "string"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "bundle_id"
+            ],
+            "type": "object"
+          },
+          "name": "terminate_app"
+        },
+        {
+          "description": "앱 설치(.app 경로)",
+          "inputSchema": {
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "path"
+            ],
+            "type": "object"
+          },
+          "name": "install_app"
+        },
+        {
+          "description": "URL 열기(딥 링크 포함)",
+          "inputSchema": {
+            "properties": {
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "url"
+            ],
+            "type": "object"
+          },
+          "name": "open_url"
+        },
+        {
+          "description": "위치 설정",
+          "inputSchema": {
+            "properties": {
+              "latitude": {
+                "type": "number"
+              },
+              "longitude": {
+                "type": "number"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "latitude",
+              "longitude"
+            ],
+            "type": "object"
+          },
+          "name": "set_location"
+        },
+        {
+          "description": "GestureHub 시나리오(JSON 파일)를 테스트로 실행하고 결과를 돌려준다",
+          "inputSchema": {
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "token": {
+                "description": "acquire_device로 받은 임대 token",
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "path"
+            ],
+            "type": "object"
+          },
+          "name": "run_scenario"
+        },
+        {
+          "description": "설치된 시뮬레이터 런타임. available=true면 Apple 목록에서 내려받을 수 있는 런타임(설치 여부 포함)",
+          "inputSchema": {
+            "properties": {
+              "available": {
+                "type": "boolean"
+              },
+              "include_beta": {
+                "type": "boolean"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "list_runtimes"
+        },
+        {
+          "description": "만들 수 있는 기기 종류(카탈로그로 정한 기기군·능력 포함). runtime을 주면 그 런타임이 지원하는 것만",
+          "inputSchema": {
+            "properties": {
+              "family": {
+                "description": "iPhone, iPad, watch, tv, vision",
+                "type": "string"
+              },
+              "runtime": {
+                "description": "예: iOS 27.0",
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "list_device_types"
+        },
+        {
+          "description": "새 시뮬레이터 기기를 만든다(임대 필요 없음). 만든 뒤 acquire_device로 빌려 쓴다",
+          "inputSchema": {
+            "properties": {
+              "boot": {
+                "description": "만든 뒤 부팅(기본 false)",
+                "type": "boolean"
+              },
+              "device_type": {
+                "description": "기기 종류 이름 또는 식별자(예: iPhone Duo)",
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "runtime": {
+                "description": "런타임 이름 또는 식별자(예: iOS 27.0, 플랫폼 이름만 쓰면 최신)",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "device_type",
+              "runtime"
+            ],
+            "type": "object"
+          },
+          "name": "create_device"
+        },
+        {
+          "description": "런타임을 내려받아 설치한다(수 GB, 뒤에서 실행). 진행은 runtime_job_status로 본다",
+          "inputSchema": {
+            "properties": {
+              "build": {
+                "description": "빌드(비우면 이 Xcode에 맞는 최신)",
+                "type": "string"
+              },
+              "dry_run": {
+                "description": "실행하지 않고 명령만 돌려준다",
+                "type": "boolean"
+              },
+              "platform": {
+                "enum": [
+                  "iOS",
+                  "watchOS",
+                  "tvOS",
+                  "visionOS"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "platform"
+            ],
+            "type": "object"
+          },
+          "name": "install_runtime"
+        },
+        {
+          "description": "런타임 설치 작업 진행률",
+          "inputSchema": {
+            "properties": {
+              "job_id": {
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "runtime_job_status"
+        },
+        {
+          "description": "런타임 설치 작업 취소",
+          "inputSchema": {
+            "properties": {
+              "job_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "job_id"
+            ],
+            "type": "object"
+          },
+          "name": "cancel_runtime_job"
+        },
+        {
+          "description": "기기 프로필 카탈로그 상태. device_type을 주면 그 기기에 적용되는 프로필(버튼 HID usage 등)",
+          "inputSchema": {
+            "properties": {
+              "device_type": {
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "name": "device_catalog"
+        },
+        {
+          "description": "원격 기기 카탈로그를 받아 적용한다",
+          "inputSchema": {
+            "properties": {},
+            "required": [],
+            "type": "object"
+          },
+          "name": "update_device_catalog"
+        },
+        {
+          "description": "Every action in full: parameters, limits, errors, example. {} lists all names, query searches in English.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "name": "help"
+        }
+      ]
+    }
+  }
+}

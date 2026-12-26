@@ -1,0 +1,50 @@
+{"kind": "row", "list": "browserctl mcp", "name": "browser capabilities", "query": "capabilities of the webkit backend", "row": "browser-hidden-capabilities", "says": ["The build declares these features", "Installation and availability differ"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser open", "query": "new browser tab in webkit", "row": "browser-hidden-capabilities", "says": ["Now: "]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser open", "query": "keep sign-in with a persistent profile", "row": "browser-hidden-profile-presentation", "says": ["private loses storage on close. A name persists and is exclusive", "presentation: one of visible, offscreen"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser open", "query": "open private window", "row": "browser-hidden-idle-close", "says": ["Idle sessions close after 1800 seconds by default, losing temporary storage"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser control", "query": "who controls the browser session", "row": "browser-hidden-control-status", "says": ["MCP accepts status only", "Only a person can take or release control"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser network", "query": "filter network traffic", "row": "browser-hidden-limits", "says": ["limit: whole number 1 to 500; rows; Last matching rows.; default 50"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser response_body", "query": "HTTP response content", "row": "browser-hidden-limits", "says": ["body: 20000 characters", "A size gives no bytes"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser page", "query": "read web page element numbers", "row": "browser-hidden-limits", "says": ["elements shown: 500"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser wait", "query": "wait for CSS selector ready", "row": "browser-hidden-per-action-params", "says": ["selector: text; CSS in the top document", "seconds: number 0.5 to 30"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser fill", "query": "replace form input", "row": "browser-hidden-per-action-params", "says": ["element: whole number at least 0; Number printed by page", "text: text, may be empty"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser key", "query": "keyboard shortcut", "row": "browser-hidden-per-action-params", "says": ["Join modifiers and one key with +, e.g. shift+Tab"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser wait", "query": "wait page load", "row": "browser-hidden-wait-cap", "says": ["seconds: number 0.5 to 30; seconds"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser click", "query": "press button by number", "row": "browser-hidden-wait-cap", "says": ["number 0 to 120; seconds; Maximum wait for another writer"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser key", "query": "browser key", "row": "browser-hidden-fkeys", "says": ["Also accepts F1-F12 and forwarddelete", "No F1-F12 or forwarddelete spelling"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser cdp_function_keys", "query": "F5 in chromium", "row": "browser-hidden-fkeys", "says": ["F1 through F12", "Nearest: browser {\"action\":\"key\",\"engine\":\"apple_events\",\"key\":\"F1\"}"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser open", "query": "keep sign-in with a persistent profile", "row": "browser-hidden-profile-presentation", "says": ["private loses storage on close. A name persists and is exclusive", "presentation: one of visible, offscreen"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser open", "query": "open private window", "row": "browser-hidden-idle-close", "says": ["Idle sessions close after 1800 seconds by default, losing temporary storage"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser control", "query": "who controls the browser session", "row": "browser-hidden-control-status", "says": ["MCP accepts status only", "Only a person can take or release control"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser network", "query": "filter network traffic", "row": "browser-hidden-limits", "says": ["limit: whole number 1 to 500; rows; Last matching rows.; default 50"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser response_body", "query": "HTTP response content", "row": "browser-hidden-limits", "says": ["body: 20000 characters", "A size gives no bytes"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser page", "query": "read web page element numbers", "row": "browser-hidden-limits", "says": ["elements shown: 500"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser wait", "query": "wait for CSS selector ready", "row": "browser-hidden-per-action-params", "says": ["selector: text; CSS in the top document", "seconds: number 0.5 to 30"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser fill", "query": "replace form input", "row": "browser-hidden-per-action-params", "says": ["element: whole number at least 0; Number printed by page", "text: text, may be empty"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser key", "query": "browser key", "row": "browser-hidden-per-action-params", "says": ["Join modifiers and one key with +, e.g. shift+Tab"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser wait", "query": "wait page load", "row": "browser-hidden-wait-cap", "says": ["seconds: number 0.5 to 30; seconds"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser click", "query": "press button by number", "row": "browser-hidden-wait-cap", "says": ["number 0 to 120; seconds; Maximum wait for another writer"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser key", "query": "browser key", "row": "browser-hidden-fkeys", "says": ["Also accepts F1-F12 and forwarddelete", "No F1-F12 or forwarddelete spelling"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser cdp_function_keys", "query": "F5 in chromium", "row": "browser-hidden-fkeys", "says": ["F1 through F12", "Nearest: browser {\"action\":\"key\",\"engine\":\"apple_events\",\"key\":\"F1\"}"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser signed_in_console", "query": "console of the signed-in browser", "row": "browser-false-console", "says": ["Only an automation session collects console logs"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser console", "query": "browser console", "row": "browser-false-console", "says": ["Always refuses", "browserctl console capture on"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser cookies", "query": "cookie names", "row": "browser-hidden-cookies-scope", "says": ["No HttpOnly cookies. Values are printed, cut at 60 characters", "including HttpOnly. Values hidden"]}
+{"kind": "row", "list": "gesturectl mcp", "name": "browser cookies", "query": "cookie names", "row": "browser-hidden-cookies-scope", "says": ["No HttpOnly cookies. Values hidden", "including HttpOnly. Values hidden"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser select_tab", "query": "activate tab", "row": "browser-hidden-alias-env", "says": ["Old names: ", "browser select (browserctl mcp)"]}
+{"kind": "row", "list": "browserctl mcp", "name": "browser click", "query": "click by number", "row": "browser-R7", "says": ["All clients share the selected tab", "Numbers act on the currently selected tab"]}
+{"kind": "audit", "list": "browserctl mcp", "name": "browserctl wait", "query": "In my headless browser session \"shop\", wait up to 45 seconds until the element #spinner is gone."}
+{"kind": "audit", "list": "browserctl mcp", "name": "browser signed_in_console", "query": "Show me the JavaScript console errors of the page that is open in my own signed-in Chrome."}
+{"kind": "audit", "list": "browserctl mcp", "name": "browser open", "query": "Open https://example.com in a separate headless browser just for this task and tell me which links and buttons it has."}
+{"kind": "audit", "list": "browserctl mcp", "name": "browserctl eval", "query": "In the headless session \"shop\" the site's own script keeps its state in window.appState. What is in it?"}
+{"kind": "audit", "list": "browserctl mcp", "name": "browser geolocation", "query": "Make the site in my headless session \"shop\" believe I am in Tokyo, with that location and time zone."}
+{"kind": "audit", "list": "browserctl mcp", "name": "browserctl emulate viewport", "query": "Show the page in session \"shop\" as it looks on a phone: 390 by 844 with a pixel density of 3."}
+{"kind": "audit", "list": "browserctl mcp", "name": "browserctl cookie list", "query": "What is the actual value of the cookie \"sid\" in my headless session \"shop\"?"}
+{"kind": "audit", "list": "browserctl mcp", "name": "browser video", "query": "Record a video of the checkout in the headless browser and save it as an MP4."}
+{"kind": "question", "list": "browserctl mcp", "name": "browserctl wait", "query": "wait until an element is gone"}
+{"kind": "question", "list": "browserctl mcp", "name": "browser signed_in_console", "query": "console errors in my signed-in Chrome"}
+{"kind": "question", "list": "browserctl mcp", "name": "browser open", "query": "open a page in a headless browser"}
+{"kind": "question", "list": "browserctl mcp", "name": "browser page_globals", "query": "read window.appState of the page"}
+{"kind": "question", "list": "browserctl mcp", "name": "browser timezone", "query": "time zone and location of the page"}
+{"kind": "question", "list": "browserctl mcp", "name": "browserctl emulate viewport", "query": "show page like a phone"}
+{"kind": "question", "list": "browserctl mcp", "name": "browserctl cookie list", "query": "show the value of a cookie"}
+{"kind": "question", "list": "browserctl mcp", "name": "browser video", "query": "record a video of the browser"}

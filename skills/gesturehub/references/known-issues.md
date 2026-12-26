@@ -1,22 +1,16 @@
-# Known issues (Xcode 27.2, macOS 27)
+# When a simulator behaves strangely
 
-Other agents may use booted simulators. Before you shut down, reboot or change the state of a device, check
-`device` `lease_status` (or `gesturectl lease list`) and ask the user; shut down only what you booted. Check the
-table before you repeat a failing command.
+Seen with Xcode 27.2 on macOS 27. Others may use the booted simulators: check `device sessions` first, and shut down only what
+you started.
 
-| Symptom | Action |
+| What you see | What to do |
 | --- | --- |
-| Several simulators shut down together. A crash report names `XPC_EXIT_REASON_SIGTERM_TIMEOUT` and `coalitionName` `SimDevice.<UDID>` (`ls -t ~/Library/Logs/DiagnosticReports`) | The cause is outside GestureHub. Another session may have booted or shut down simulators. Run `xcrun simctl list devices booted` before and after, tell the user, then reboot what you need. |
-| SpringBoard crash loop after boot (`EXC_BREAKPOINT`, `BKSDisplayServicesStart` or `FBSDisplayMonitor _initWithDisplays`). Launch fails with `FBSOpenApplicationServiceErrorDomain 5`. `xcrun devicectl device info displays --device <UDID>` prints `No displays found` | A simulator booted at the same time as another one can come up without a display. Shut it down and boot **one** device alone. Seen on iPad Pro 13 M5 and repeated on iPhone Duo 27.2. `device` `displays` (token) lists the screens a booted device really has. |
-| Chained `simctl boot` fails with `NSPOSIXErrorDomain 22 Invalid argument` | Boot one device at a time and run `xcrun simctl bootstatus <UDID>` between boots. Prefer `device` `acquire` with `boot: true`; it respects the host boot budget. |
-| The first `input` `type` after a keyboard language change (`input_language`, `add_keyboard`) is dropped | Cause unknown. Send the text again, then confirm it with `inspect` `describe` (field values of secure fields are never shown). |
-| `inspect` `describe` shows the old screen after a screen change inside the same app | The tree can lag a few seconds. `inspect` `wait` for an element that only the new screen has before you tap. |
+| Several simulators go off together. The crash report (`~/Library/Logs/DiagnosticReports`) names `XPC_EXIT_REASON_SIGTERM_TIMEOUT` | The cause is outside GestureHub; another session may have started or stopped simulators. Compare `device list` before and after, tell the person, and start again only what you need |
+| The home screen crashes again and again after a start; a launch fails with `FBSOpenApplicationServiceErrorDomain 5` | The device came up without a display, because two started at the same time. Shut it down and start it alone. `device displays` shows which screens it has |
+| Starting several devices fails with `NSPOSIXErrorDomain 22` | Start one after another. `device acquire` waits until the device is ready, `xcrun simctl boot` does not |
+| The first text after a change of the keyboard language is lost | The cause is not known. Read the field, and send the text again only when it is missing |
+| `inspect describe` still shows the old screen | The tree can be some seconds late. Use `inspect wait` for an element that only the new screen has |
+| Another tool hangs on a device | It may be paused: `device frozen`, then `device thaw` for your own |
+| A hinge or a rotation seems to have no effect | Read the angle with `input control`, or look at the picture. An app can refuse an orientation |
 
-## Pose confirmation (hinge and rotation)
-
-Raw HID and AX input is not read back. A reply that says the input was sent proves delivery, not the result. Treat a
-hinge posture or an orientation change as confirmed only when you observe it:
-
-- Hinge: `input` `control` `hinge` with no `value` reads the live angle; compare it with the one you asked for.
-- Orientation: take a screenshot or `describe` and check that the frame size and layout match.
-- If neither readback is available, report the pose as unverified instead of continuing as if it were set.
+Still wrong: tell the person what you saw, with the exact message. Do not start all simulators again.

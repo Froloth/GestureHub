@@ -1,0 +1,1 @@
+{"command":"--backend chromium --batch","effects":[["batch",{"_interface":"terminal","action":"screenshot","backend":"chromium","session":"work"}]],"result":{"jpeg":"/9j/2Q==","text":"Screenshot."},"stdin":{"action":"screenshot","session":"work"}}

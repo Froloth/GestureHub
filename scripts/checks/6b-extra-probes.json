@@ -1,0 +1,1783 @@
+{
+  "strings": [
+    "OVERVIEW: Navigate a tab to a URL.\n\nUSAGE: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n\nARGUMENTS:\n  <url>                   URL to open (http, https, or about:blank).\n\nOPTIONS:\n  --session <session>     Session name. Defaults to $BROWSERHUB_SESSION, then\n                          \"default\".\n  --json                  Print exactly one JSON object on stdout.\n  --tab <tab>             Target tab identifier, such as t1. Defaults to the\n                          active tab.\n  --timeout-ms <timeout-ms>\n                          Timeout in milliseconds.\n  --version               Show the version.\n  -h, --help              Show help information.\n\n",
+    "",
+    "OVERVIEW: Manage browser sessions.\n\nUSAGE: browserctl session <subcommand>\n\nOPTIONS:\n  --version               Show the version.\n  -h, --help              Show help information.\n\nSUBCOMMANDS:\n  open                    Start the session's browser, or reuse it. It is a\n                          dedicated Chrome that sites can recognize as\n                          automated (navigator.webdriver is true; headless\n                          reports HeadlessChrome in its user agent).\n  list                    List live sessions.\n  close                   Close the session and its browser.\n  resume                  Reopen a session from its journal: profile, policy,\n                          mode, and tabs.\n  relaunch                Restart the session's browser on the same profile,\n                          keeping cookies and tabs.\n\n  See 'browserctl help session <subcommand>' for detailed help.\n",
+    "OVERVIEW: Start the session's browser, or reuse it. It is a dedicated Chrome\nthat sites can recognize as automated (navigator.webdriver is true; headless\nreports HeadlessChrome in its user agent).\n\nUSAGE: browserctl session open [--session <session>] [--json] [--profile <profile>] [--allow-domain <allow-domain> ...] [--deny-domain <deny-domain> ...] [--no-eval] [--headed]\n\nOPTIONS:\n  --session <session>     Session name. Defaults to $BROWSERHUB_SESSION, then\n                          \"default\".\n  --json                  Print exactly one JSON object on stdout.\n  --profile <profile>     Named profile that outlives the session. Without it\n                          the profile is deleted on close.\n  --allow-domain <allow-domain>\n                          Host the session may open (example.com or\n                          *.example.com). Repeatable; others are blocked.\n  --deny-domain <deny-domain>\n                          Host the session may never open. Repeatable; deny\n                          rules win over allow rules.\n  --no-eval               Block eval and wait --fn page scripts.\n  --headed                Show the browser window. Without it the browser runs\n                          headless.\n  --version               Show the version.\n  -h, --help              Show help information.\n\n",
+    "OVERVIEW: Automated Chrome commands: a headless Chrome per session that sites\ncan tell is automated.\n\nUSAGE: browserctl <subcommand>\n\nOPTIONS:\n  --version               Show the version.\n  -h, --help              Show help information.\n\nSUBCOMMANDS:\n  open                    Navigate a tab to a URL.\n  snapshot                Capture the semantic accessibility tree with element\n                          refs.\n  click                   Click an element.\n  fill                    Clear and fill an editable element or select option.\n  type                    Type text into an element one character at a time.\n  press                   Press a key or key combination.\n  hover                   Move the pointer over an element.\n  select                  Select options of a select element by value or label.\n  drag                    Drag one element onto another.\n  scroll                  Turn the mouse wheel over an element, a viewport\n                          point, or the page.\n  wait                    Wait for an element state, text, URL, load, or\n                          predicate.\n  eval                    Evaluate a JavaScript expression in the page's\n                          isolated world: it sees the DOM, not page variables.\n  screenshot              Capture a PNG screenshot of the page.\n  get                     Read a property of the page or an element.\n  back                    Navigate back in session history.\n  forward                 Navigate forward in session history.\n  reload                  Reload the current page.\n  tab                     Manage browser tabs in a session.\n  dialog                  Inspect and answer JavaScript dialogs (alert,\n                          confirm, prompt, beforeunload).\n  cookie                  List, set, and delete browser cookies. Values stay\n                          redacted unless asked for.\n  storage                 Read and write localStorage (or sessionStorage) of\n                          the tab's origin.\n  download                Inspect downloads. Use `wait --download` to wait for\n                          one to finish.\n  upload                  Set the files of a file input.\n  pdf                     Print the page to a PDF file.\n  network                 Inspect the network requests of a tab. Credential\n                          headers stay redacted unless asked for.\n  console                 Inspect the console messages and uncaught exceptions\n                          of a tab.\n  route                   Block, mock, or let through the requests of a tab\n                          whose URL matches a glob.\n  emulate                 Override the viewport or user agent of a tab.\n  events                  Print the session's events as NDJSON, one\n                          SessionEvent per line; --watch streams new ones.\n  request-human           Ask a person to take control of the session.\n  takeover                Give control of the session to a person.\n  handback                Return control of the session to the agent and clear\n                          element refs.\n  tui                     Browse in the terminal, or watch and take over a\n                          browser session.\n  session                 Manage browser sessions.\n  connect                 Attach the session to a browser started elsewhere\n                          with --remote-debugging-port.\n  trace                   Capture a Chromium performance trace for a session.\n  record                  Record session actions as a redacted, replayable\n                          sequence.\n  replay                  Replay a recorded action sequence against a session.\n  schema                  Emit the canonical schema JSON document of the\n                          commands and daemon methods.\n  daemon                  Inspect or stop the background daemon.\n  install                 Install, inspect or remove the managed Chrome for\n                          Testing browser.\n\n  See 'browserctl help <subcommand>' for detailed help.\n",
+    "0.2.1\n",
+    "Error: Missing value for '--version <version>'\nHelp:  --version <version>  Exact Chrome version, such as 131.0.6778.85. Excludes --channel.\nUsage: browserctl install [--session <session>] [--json] [--channel <channel>] [--version <version>] [--manifest-url <manifest-url>] [--sha256 <sha256>] [--status] [--remove]\n  See 'browserctl install --help' for more information.\n",
+    "Error: Unknown option '--unknown-option'\nUsage: browserctl install [--session <session>] [--json] [--channel <channel>] [--version <version>] [--manifest-url <manifest-url>] [--sha256 <sha256>] [--status] [--remove]\n  See 'browserctl install --help' for more information.\n",
+    "Error: Missing expected argument '--action <action>'\nHelp:  --action <action>  What to do: block, mock, or continue.\nUsage: browserctl route add [--session <session>] [--json] <pattern> --action <action> [--status <status>] [--body <body>] [--content-type <content-type>] [--header <header> ...] [--tab <tab>]\n  See 'browserctl route add --help' for more information.\n",
+    "Error: Missing expected argument '<destination>'\nHelp:  <destination>  Element to drop on: @eN ref, css=<selector>, text=<text>, or role=<role>[name=\"…\"].\nUsage: browserctl drag [--session <session>] [--json] <source> <destination> [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl drag --help' for more information.\n",
+    "Error: Missing expected argument '<text>'\nHelp:  <text>  Text to type.\nUsage: browserctl type [--session <session>] [--json] <target> <text> [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl type --help' for more information.\n",
+    "Error: Missing expected argument '<value>'\nHelp:  <value>  Cookie value.\nUsage: browserctl cookie set [--session <session>] [--json] <name> <value> [--url <url>] [--domain <domain>] [--path <path>] [--tab <tab>] [--secure] [--http-only] [--same-site <same-site>]\n  See 'browserctl cookie set --help' for more information.\n",
+    "Error: Missing expected argument '<value>'\nHelp:  <value>  Value to store.\nUsage: browserctl storage set [--session <session>] [--json] <key> <value> [--session-storage] [--tab <tab>]\n  See 'browserctl storage set --help' for more information.\n",
+    "Error: Missing expected argument '<height>'\nHelp:  <height>  Height in CSS pixels.\nUsage: browserctl emulate viewport [--session <session>] [--json] <width> <height> [--scale <scale>] [--mobile] [--tab <tab>]\n  See 'browserctl emulate viewport --help' for more information.\n",
+    "Error: Missing expected argument '<values> ...'\nHelp:  <values>  Option values or labels to select. More than one needs a multiple select.\nUsage: browserctl select [--session <session>] [--json] <target> <values> ... [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl select --help' for more information.\n",
+    "Error: Missing expected argument '<files> ...'\nHelp:  <files>  Files to set; relative paths start at the current directory.\nUsage: browserctl upload [--session <session>] [--json] <target> <files> ... [--tab <tab>] [--gen <gen>] [--timeout-ms <timeout-ms>]\n  See 'browserctl upload --help' for more information.\n",
+    "Error: Value to be set with flag '--headless' had already been set with flag '--headed'\nUsage: browserctl session resume [--session <session>] [--json] [<id>] [--headed] [--headless]\n  See 'browserctl session resume --help' for more information.\n",
+    "Error: Value to be set with flag '--headless' had already been set with flag '--headed'\nUsage: browserctl session relaunch [--session <session>] [--json] [--headed] [--headless]\n  See 'browserctl session relaunch --help' for more information.\n",
+    "Error: The option '--headed' does not take any value, but 'bad' was specified.\nUsage: browserctl session resume [--session <session>] [--json] [<id>] [--headed] [--headless]\n  See 'browserctl session resume --help' for more information.\n",
+    "Error: The option '--headless' does not take any value, but 'bad' was specified.\nUsage: browserctl session relaunch [--session <session>] [--json] [--headed] [--headless]\n  See 'browserctl session relaunch --help' for more information.\n",
+    "error: no session named default [session_not_found]\nhint: run `browserctl session list`\n",
+    "Error: Unknown option '--unknown-option'\nUsage: browserctl scroll [--session <session>] [--json] [<target>] [--dx <dx>] [--dy <dy>] [--x <x>] [--y <y>] [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl scroll --help' for more information.\n",
+    "Error: The value '--json' is invalid for '--dx <dx>'\nHelp:  --dx <dx>  Horizontal wheel delta in CSS pixels.\nUsage: browserctl scroll [--session <session>] [--json] [<target>] [--dx <dx>] [--dy <dy>] [--x <x>] [--y <y>] [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl scroll --help' for more information.\n",
+    "Error: The value '--' is invalid for '--dx <dx>'\nHelp:  --dx <dx>  Horizontal wheel delta in CSS pixels.\nUsage: browserctl scroll [--session <session>] [--json] [<target>] [--dx <dx>] [--dy <dy>] [--x <x>] [--y <y>] [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl scroll --help' for more information.\n",
+    "Error: The value '-abc' is invalid for '--dx <dx>'\nHelp:  --dx <dx>  Horizontal wheel delta in CSS pixels.\nUsage: browserctl scroll [--session <session>] [--json] [<target>] [--dx <dx>] [--dy <dy>] [--x <x>] [--y <y>] [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl scroll --help' for more information.\n",
+    "Error: Missing value for '--timeout-ms <timeout-ms>'\nHelp:  --timeout-ms <timeout-ms>  Timeout in milliseconds.\nUsage: browserctl click [--session <session>] [--json] <target> [--tab <tab>] [--button <button>] [--double] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl click --help' for more information.\n",
+    "error: invalid target [invalid_arguments]\nhint: use an @eN ref from `snapshot`, css=<selector>, text=<text>, or role=<role>[name=\"…\"]\n",
+    "Error: Missing value for '--session <session>'\nHelp:  --session <session>  Session name. Defaults to $BROWSERHUB_SESSION, then \"default\".\nUsage: browserctl click [--session <session>] [--json] <target> [--tab <tab>] [--button <button>] [--double] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl click --help' for more information.\n",
+    "Error: Missing value for '--session <session>'\nHelp:  --session <session>  Session name. Defaults to $BROWSERHUB_SESSION, then \"default\".\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: The value 'abc' is invalid for '--timeout-ms <timeout-ms>'\nHelp:  --timeout-ms <timeout-ms>  Timeout in milliseconds.\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: The value 'abc' is invalid for '--dy <dy>'\nHelp:  --dy <dy>  Vertical wheel delta in CSS pixels.\nUsage: browserctl scroll [--session <session>] [--json] [<target>] [--dx <dx>] [--dy <dy>] [--x <x>] [--y <y>] [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl scroll --help' for more information.\n",
+    "Error: Unknown option '--unknown-option'\nUsage: browserctl emulate viewport [--session <session>] [--json] <width> <height> [--scale <scale>] [--mobile] [--tab <tab>]\n  See 'browserctl emulate viewport --help' for more information.\n",
+    "Error: Missing value for '--scale <scale>'\nHelp:  --scale <scale>  Device scale factor (default 1).\nUsage: browserctl emulate viewport [--session <session>] [--json] <width> <height> [--scale <scale>] [--mobile] [--tab <tab>]\n  See 'browserctl emulate viewport --help' for more information.\n",
+    "Error: Unknown option '--unknown'\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '--sesion'. Did you mean '--session'?\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unexpected argument 'surplus'\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: The value 'abc' is invalid for '<width>'\nHelp:  <width>  Width in CSS pixels.\nUsage: browserctl emulate viewport [--session <session>] [--json] <width> <height> [--scale <scale>] [--mobile] [--tab <tab>]\n  See 'browserctl emulate viewport --help' for more information.\n",
+    "Error: The value 'abc' is invalid for '<height>'\nHelp:  <height>  Height in CSS pixels.\nUsage: browserctl emulate viewport [--session <session>] [--json] <width> <height> [--scale <scale>] [--mobile] [--tab <tab>]\n  See 'browserctl emulate viewport --help' for more information.\n",
+    "Error: Missing expected argument '<url>'\nHelp:  <url>  URL to open (http, https, or about:blank).\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "error: invalid url [invalid_arguments]\nhint: give an http:// or https:// URL, or about:blank\n",
+    "Error: Unknown option '--unknown-option'\nUsage: browserctl session open [--session <session>] [--json] [--profile <profile>] [--allow-domain <allow-domain> ...] [--deny-domain <deny-domain> ...] [--no-eval] [--headed]\n  See 'browserctl session open --help' for more information.\n",
+    "Error: Missing value for '--allow-domain <allow-domain>'\nHelp:  --allow-domain <allow-domain>  Host the session may open (example.com or *.example.com). Repeatable; others are blocked.\nUsage: browserctl session open [--session <session>] [--json] [--profile <profile>] [--allow-domain <allow-domain> ...] [--deny-domain <deny-domain> ...] [--no-eval] [--headed]\n  See 'browserctl session open --help' for more information.\n",
+    "Error: Missing value for '--header <header>'\nHelp:  --header <header>  Mock response header as Name:Value. Repeatable.\nUsage: browserctl route add [--session <session>] [--json] <pattern> --action <action> [--status <status>] [--body <body>] [--content-type <content-type>] [--header <header> ...] [--tab <tab>]\n  See 'browserctl route add --help' for more information.\n",
+    "Error: Missing value for '--categories <categories>'\nHelp:  --categories <categories>  Chromium trace categories to include. Repeatable; defaults to timeline categories.\nUsage: browserctl trace start [--session <session>] [--json] [--categories <categories> ...]\n  See 'browserctl trace start --help' for more information.\n",
+    "{\"command\":\"click\",\"error\":{\"code\":\"invalid_arguments\",\"details\":{\"target\":\"bad\"},\"hint\":\"use an @eN ref from `snapshot`, css=<selector>, text=<text>, or role=<role>[name=\\\"…\\\"]\",\"message\":\"invalid target\",\"retryable\":false},\"ok\":false,\"v\":1}\n",
+    "Error: Unknown option '--unknown-option'\nUsage: browserctl route add [--session <session>] [--json] <pattern> --action <action> [--status <status>] [--body <body>] [--content-type <content-type>] [--header <header> ...] [--tab <tab>]\n  See 'browserctl route add --help' for more information.\n",
+    "Error: Unexpected argument 'bogus'\nUsage: browserctl <subcommand>\n  See 'browserctl --help' for more information.\n",
+    "Error: 2 unexpected arguments: 'bogus', 'extra'\nUsage: browserctl <subcommand>\n  See 'browserctl --help' for more information.\n",
+    "Error: Unexpected argument 'opne'\nUsage: browserctl <subcommand>\n  See 'browserctl --help' for more information.\n",
+    "Error: Unexpected argument 'bogus'\nUsage: browserctl session <subcommand>\n  See 'browserctl session --help' for more information.\n",
+    "Error: 2 unexpected arguments: 'bogus', 'extra'\nUsage: browserctl session <subcommand>\n  See 'browserctl session --help' for more information.\n",
+    "Error: Unexpected argument 'opn'\nUsage: browserctl session <subcommand>\n  See 'browserctl session --help' for more information.\n",
+    "Error: Unknown option '-x'\nUsage: browserctl <subcommand>\n  See 'browserctl --help' for more information.\n",
+    "Error: Unknown option '-x'\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '-x'\nUsage: browserctl daemon <subcommand>\n  See 'browserctl daemon --help' for more information.\n",
+    "Error: Unknown option '-x'\nUsage: browserctl scroll [--session <session>] [--json] [<target>] [--dx <dx>] [--dy <dy>] [--x <x>] [--y <y>] [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl scroll --help' for more information.\n",
+    "Error: Unknown option '-dx'. Did you mean '--dx'?\nUsage: browserctl scroll [--session <session>] [--json] [<target>] [--dx <dx>] [--dy <dy>] [--x <x>] [--y <y>] [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl scroll --help' for more information.\n",
+    "OVERVIEW: Show subcommand help information.\n\nUSAGE: browserctl help [<subcommands> ...]\n\nARGUMENTS:\n  <subcommands>\n\nOPTIONS:\n  --version               Show the version.\n\n",
+    "Error: Unknown option '--unknown-option'\nUsage: browserctl help [<subcommands> ...]\n",
+    "Error: The value '1.5' is invalid for '--timeout-ms <timeout-ms>'\nHelp:  --timeout-ms <timeout-ms>  Timeout in milliseconds.\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: The value '99999999999999999999999' is invalid for '--timeout-ms <timeout-ms>'\nHelp:  --timeout-ms <timeout-ms>  Timeout in milliseconds.\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: The value '' is invalid for '--timeout-ms <timeout-ms>'\nHelp:  --timeout-ms <timeout-ms>  Timeout in milliseconds.\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: The value '' is invalid for '--dy <dy>'\nHelp:  --dy <dy>  Vertical wheel delta in CSS pixels.\nUsage: browserctl scroll [--session <session>] [--json] [<target>] [--dx <dx>] [--dy <dy>] [--x <x>] [--y <y>] [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl scroll --help' for more information.\n",
+    "Error: Unknown option '--sessio'. Did you mean '--session'?\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '--sessi'. Did you mean '--session'?\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '--sess'. Did you mean '--session'?\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '--ses'. Did you mean '--json'?\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '--timeout-m'. Did you mean '--timeout-ms'?\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '--timout-ms'. Did you mean '--timeout-ms'?\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '--head'. Did you mean '--headed'?\nUsage: browserctl session relaunch [--session <session>] [--json] [--headed] [--headless]\n  See 'browserctl session relaunch --help' for more information.\n",
+    "Error: Unknown option '--heade'. Did you mean '--headed'?\nUsage: browserctl session relaunch [--session <session>] [--json] [--headed] [--headless]\n  See 'browserctl session relaunch --help' for more information.\n",
+    "Error: Unknown option '--heades'. Did you mean '--headed'?\nUsage: browserctl session relaunch [--session <session>] [--json] [--headed] [--headless]\n  See 'browserctl session relaunch --help' for more information.\n",
+    "Error: Unknown option '--zzzzzz'\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '--hel'. Did you mean '--tab'?\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '--versio'. Did you mean '--session'?\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '--versio'\nUsage: browserctl daemon <subcommand>\n  See 'browserctl daemon --help' for more information.\n",
+    "Error: Unknown option '--versio'\nUsage: browserctl <subcommand>\n  See 'browserctl --help' for more information.\n",
+    "Error: Unknown option '--jnos'. Did you mean '--json'?\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '-j'\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '--unknown-option'\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: The value 'abc' is invalid for '--status <status>'\nHelp:  --status <status>  Mock response status (default 200).\nUsage: browserctl route add [--session <session>] [--json] <pattern> --action <action> [--status <status>] [--body <body>] [--content-type <content-type>] [--header <header> ...] [--tab <tab>]\n  See 'browserctl route add --help' for more information.\n",
+    "Error: 2 unexpected arguments: 'b', 'c'\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '--aaaaaaa'\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '-1'\nUsage: browserctl click [--session <session>] [--json] <target> [--tab <tab>] [--button <button>] [--double] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl click --help' for more information.\n",
+    "Error: The value '-' is invalid for '<width>'\nHelp:  <width>  Width in CSS pixels.\nUsage: browserctl emulate viewport [--session <session>] [--json] <width> <height> [--scale <scale>] [--mobile] [--tab <tab>]\n  See 'browserctl emulate viewport --help' for more information.\n",
+    "Error: The option '--json' does not take any value, but '1' was specified.\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '-header'\nUsage: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n  See 'browserctl open --help' for more information.\n",
+    "Error: Unknown option '-channel'. Did you mean '--channel'?\nUsage: browserctl install [--session <session>] [--json] [--channel <channel>] [--version <version>] [--manifest-url <manifest-url>] [--sha256 <sha256>] [--status] [--remove]\n  See 'browserctl install --help' for more information.\n",
+    "Error: Unknown option '-header'. Did you mean '--header'?\nUsage: browserctl route add [--session <session>] [--json] <pattern> --action <action> [--status <status>] [--body <body>] [--content-type <content-type>] [--header <header> ...] [--tab <tab>]\n  See 'browserctl route add --help' for more information.\n",
+    "Error: Invalid option: ---foo\nUsage: browserctl <subcommand>\n  See 'browserctl --help' for more information.\n",
+    "Error: Invalid option: -=x\nUsage: browserctl <subcommand>\n  See 'browserctl --help' for more information.\n",
+    "Error: Unknown option '-e'\nUsage: browserctl help [<subcommands> ...]\n",
+    "Error: Unknown option '-c'\nUsage: browserctl help [<subcommands> ...]\n",
+    "Error: The option '--help' does not take any value, but '1' was specified.\nUsage: browserctl help [<subcommands> ...]\n",
+    "Error: The option '-h' does not take any value, but '1' was specified.\nUsage: browserctl help [<subcommands> ...]\n",
+    "Error: The option '-help' does not take any value, but '1' was specified.\nUsage: browserctl help [<subcommands> ...]\n",
+    "Error: Unexpected argument 'close'\nUsage: browserctl session <subcommand>\n  See 'browserctl session --help' for more information.\n",
+    "OVERVIEW: List, set, and delete browser cookies. Values stay redacted unless\nasked for.\n\nUSAGE: browserctl cookie <subcommand>\n\nOPTIONS:\n  --version               Show the version.\n  -h, --help              Show help information.\n\nSUBCOMMANDS:\n  list                    List browser cookies; values stay redacted unless\n                          asked for.\n  set                     Set a cookie.\n  delete                  Delete cookies by name.\n  clear                   Delete every browser cookie of the session.\n\n  See 'browserctl help cookie <subcommand>' for detailed help.\n",
+    "Error: Missing value for '--dx <dx>'\nHelp:  --dx <dx>  Horizontal wheel delta in CSS pixels.\nUsage: browserctl scroll [--session <session>] [--json] [<target>] [--dx <dx>] [--dy <dy>] [--x <x>] [--y <y>] [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl scroll --help' for more information.\n",
+    "Error: The value '-h' is invalid for '--dy <dy>'\nHelp:  --dy <dy>  Vertical wheel delta in CSS pixels.\nUsage: browserctl scroll [--session <session>] [--json] [<target>] [--dx <dx>] [--dy <dy>] [--x <x>] [--y <y>] [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl scroll --help' for more information.\n",
+    "Error: Unknown option '--unknown-option'\nUsage: browserctl select [--session <session>] [--json] <target> <values> ... [--tab <tab>] [--gen <gen>] [--snapshot] [--timeout-ms <timeout-ms>]\n  See 'browserctl select --help' for more information.\n",
+    "Error: Unknown option '--unknown-option'\nUsage: browserctl upload [--session <session>] [--json] <target> <files> ... [--tab <tab>] [--gen <gen>] [--timeout-ms <timeout-ms>]\n  See 'browserctl upload --help' for more information.\n",
+    "OVERVIEW: Navigate a tab to a URL.\n\nUSAGE: browserctl open [--session <session>] [--json] <url> [--tab <tab>] [--timeout-ms <timeout-ms>]\n\nARGUMENTS:\n  <url>                   URL to open (http, https, or about:blank).\n\nOPTIONS:\n  --session <session>     Session name. Defaults to $BROWSERHUB_SESSION, then \"default\".\n  --json                  Print exactly one JSON object on stdout.\n  --tab <tab>             Target tab identifier, such as t1. Defaults to the active tab.\n  --timeout-ms <timeout-ms>\n                          Timeout in milliseconds.\n  --version               Show the version.\n  -h, --help              Show help information.\n\n",
+    "OVERVIEW: Manage browser sessions.\n\nUSAGE: browserctl session <subcommand>\n\nOPTIONS:\n  --version               Show the version.\n  -h, --help              Show help information.\n\nSUBCOMMANDS:\n  open                    Start the session's browser, or reuse it. It is a dedicated Chrome that sites can recognize\n                          as automated (navigator.webdriver is true; headless reports HeadlessChrome in its user agent).\n  list                    List live sessions.\n  close                   Close the session and its browser.\n  resume                  Reopen a session from its journal: profile, policy, mode, and tabs.\n  relaunch                Restart the session's browser on the same profile, keeping cookies and tabs.\n\n  See 'browserctl help session <subcommand>' for detailed help.\n",
+    "usage: browserctl browser [--engine apple_events|extension|devtools|automated_chrome] [--browser B] <action> [arguments] [options]\n       browserctl browser --backend chromium|webkit [--session S] [--profile P] [--presentation visible|offscreen] <action> …\n       browserctl [--engine E] [--browser B] --batch   one JSON object of browser tool arguments per stdin line\n       browserctl <command> [arguments] [options]      automated Chrome commands (list below)\n       browserctl mcp                            MCP server over stdio with the browser tool\n       browserctl status                         sessions holding or waiting for a browser engine\n       browserctl daemon                         runs the daemon (started on demand; daemon status|stop inspect it)\n       browserctl remote pair|serve|devices|revoke   a paired BrowserHubMobile phone takes over sessions (remote --help)\n       browserctl portal --session S [--full | --crop x,y,w,h]   a window on a session's gate for a person (portal --help)\n       browserctl --native-host                  the native messaging host that Chrome starts for the extension\n\nbrowser engines\n  apple_events (default)  the user's own browser: --browser chrome (default), safari, a Chromium name or a bundle ID.\n                          Needs the browser's \"Allow JavaScript from Apple Events\" for page actions; tabs work without it.\n                          click, fill and key are macOS mouse and key events, so the browser window must be uncovered.\n  extension               the user's Chrome with the BrowserHub extension; --profile <id> picks one of several\n                          connected Chrome profiles. scripts/install-extension.sh sets it up.\n  devtools                a separate Chrome with the BrowserHub profile, on an owned loopback port\n  automated_chrome        a headless Chrome per --session (default \"default\"), opened on first use.\n                          quit closes the session. Legacy engine:\n                          kept until the independent backends reach parity (docs/AGENT_BROWSER_PLAN.md).\n\nindependent backends (experimental; instead of --engine, no extension)\n  chromium                the automated Chrome session of --session, launched only from a pinned Chromium\n                          (BROWSERHUB_AUTOMATED_CHROME; docs/AGENT_SETUP.md), never an installed Chrome. Same queue\n                          and control as automated_chrome and `browserctl tui --session S`.\n  webkit                  a WKWebView window in the daemon per --session. No network inspection or console.\n  --presentation offscreen (default) or visible, --profile NAME or private; both fixed when a session opens. By\n                          default a session uses its own persistent profile, bh-auto-<24 hex of SHA-256(session)>.\n                          An offscreen session takes no agent input on webkit; control take shows its window to the\n                          person and release hides it again. On chromium control take keeps the same headless page\n                          (watch it with `browserctl tui --session S`); only control take --headed relaunches it.\n  capabilities            what the backend implements in this build (not proof; see docs/CAPABILITY_LEDGER.md)\n  control take [--owner NAME] [--headed]\n  control release [--owner NAME] [--force]\n  control status\n                          a person takes or returns control (terminal only; MCP may only read status). While a person\n                          controls a session, agent input and page reads are refused; writes that waited are refused\n                          after a handoff. --force recovers a lease left by an owner that went away. take --headed\n                          (chromium) relaunches a headless session with a window, keeping cookies and tabs; pages\n                          load again, so unsent form text is lost.\n  click/fill on a backend accept --ref from the page result; without it, your own latest page read of the session counts.\n  BROWSERHUB_DEFAULT_BACKEND=chromium|webkit|required makes a launcher use a backend when neither is given\n                          (the standalone launcher sets chromium; unset keeps apple_events for older callers).\n\nbrowser actions\n  tabs | open <url> | navigate <url> | select_tab <id> | close_tab <id> | back | forward | reload\n  page [--text-limit N] [--tree full]       numbered elements and page text\n  click <element> [--read]                  refuses a covered, hidden or detached element before input\n  fill <element> <text> [--read]\n  key <combination> [--read]                after page: Enter, Tab, ArrowDown, shift+Tab, cmd+a\n  wait [--selector S] [--seconds N]\n  js <expression>\n  screenshot --out <file.jpg>\n  network [--filter F] [--limit N] | response_body <request_id> | console [--limit N] | cookies\n  quit                                      closes the Chrome that BrowserHub started (devtools, automated_chrome)\n\nThe automated Chrome commands (snapshot, click @eN, har, trace, record, dialog, download, request-human, tui, …)\ndrive a headless Chrome per --session by default. Element numbers belong to\n`browserctl browser page`; @eN refs belong to `browserctl snapshot`. A call that mixes them is refused with a hint.\n\nCalls go through the BrowserHub daemon (started on demand, standalone builds exit 60 s after the last client), which owns the Chrome\nand makes write actions of different sessions wait their turn. Results go to stdout, errors to stderr.\n\nExit codes\n  browserctl browser …, --batch, --engine …    0 ok, 1 error (the browser tool's isError), 64 usage\n  automated Chrome commands                   0 ok, 1 action failed, 2 usage, 3 timeout, 4 target not found,\n                                              5 navigation, 6 policy blocked, 7 human required, 8 session,\n                                              9 browser, 10 daemon, 130 interrupted\nBROWSERHUB_HOME sets the folder of the profiles and state (default ~/Library/Application Support/BrowserHub).\nOVERVIEW: Automated Chrome commands: a headless Chrome per session that sites can tell is automated.\n\nUSAGE: browserctl <subcommand>\n\nOPTIONS:\n  --version               Show the version.\n  -h, --help              Show help information.\n\nSUBCOMMANDS:\n  open                    Navigate a tab to a URL.\n  snapshot                Capture the semantic accessibility tree with element refs.\n  click                   Click an element.\n  fill                    Clear and fill an editable element or select option.\n  type                    Type text into an element one character at a time.\n  press                   Press a key or key combination.\n  hover                   Move the pointer over an element.\n  select                  Select options of a select element by value or label.\n  drag                    Drag one element onto another.\n  scroll                  Turn the mouse wheel over an element, a viewport point, or the page.\n  wait                    Wait for an element state, text, URL, load, or predicate.\n  eval                    Evaluate a JavaScript expression in the page's isolated world: it sees the DOM, not page\n                          variables.\n  screenshot              Capture a PNG screenshot of the page.\n  get                     Read a property of the page or an element.\n  back                    Navigate back in session history.\n  forward                 Navigate forward in session history.\n  reload                  Reload the current page.\n  tab                     Manage browser tabs in a session.\n  dialog                  Inspect and answer JavaScript dialogs (alert, confirm, prompt, beforeunload).\n  cookie                  List, set, and delete browser cookies. Values stay redacted unless asked for.\n  storage                 Read and write localStorage (or sessionStorage) of the tab's origin.\n  download                Inspect downloads. Use `wait --download` to wait for one to finish.\n  upload                  Set the files of a file input.\n  pdf                     Print the page to a PDF file.\n  network                 Inspect the network requests of a tab. Credential headers stay redacted unless asked for.\n  console                 Inspect the console messages and uncaught exceptions of a tab.\n  route                   Block, mock, or let through the requests of a tab whose URL matches a glob.\n  emulate                 Override the viewport or user agent of a tab.\n  events                  Print the session's events as NDJSON, one SessionEvent per line; --watch streams new ones.\n  request-human           Ask a person to take control of the session.\n  takeover                Give control of the session to a person.\n  handback                Return control of the session to the agent and clear element refs.\n  tui                     Browse in the terminal, or watch and take over a browser session.\n  session                 Manage browser sessions.\n  connect                 Attach the session to a browser started elsewhere with --remote-debugging-port.\n  trace                   Capture a Chromium performance trace for a session.\n  record                  Record session actions as a redacted, replayable sequence.\n  replay                  Replay a recorded action sequence against a session.\n  schema                  Emit the canonical schema JSON document of the commands and daemon methods.\n  daemon                  Inspect or stop the background daemon.\n  install                 Install, inspect or remove the managed Chrome for Testing browser.\n\n  See 'browserctl help <subcommand>' for detailed help.\n",
+    "OVERVIEW: Attach the session to a browser started elsewhere\nwith --remote-debugging-port.\n\nStart the browser yourself with\n--remote-debugging-port=<port>, then pass\nws://127.0.0.1:<port>/devtools/browser/<id>,\nhttp://127.0.0.1:<port>, or 127.0.0.1:<port>. Only loopback\nendpoints are accepted. Closing the session disconnects and\nleaves the browser running.\n\nUSAGE: browserctl connect [--session <session>] [--json] <endpoint> [--allow-domain <allow-domain> ...] [--deny-domain <deny-domain> ...] [--no-eval]\n\nARGUMENTS:\n  <endpoint>              DevTools endpoint of the running\n                          browser.\n\nOPTIONS:\n  --session <session>     Session name. Defaults to\n                          $BROWSERHUB_SESSION, then\n                          \"default\".\n  --json                  Print exactly one JSON object on\n                          stdout.\n  --allow-domain <allow-domain>\n                          Host the session may open\n                          (example.com or *.example.com).\n                          Repeatable; others are blocked.\n  --deny-domain <deny-domain>\n                          Host the session may never open.\n                          Repeatable; deny rules win over\n                          allow rules.\n  --no-eval               Block eval and wait --fn page\n                          scripts.\n  --version               Show the version.\n  -h, --help              Show help information.\n\n",
+    "OVERVIEW: Print the session's events as NDJSON, one\nSessionEvent per line; --watch streams new ones.\n\nEach line is a SessionEvent with a seq that grows by one\nper event. Pass the last seq you saw as --since to continue\nwhere you stopped. Kinds: sessionOpened, sessionClosed,\nsessionRelaunched, tabOpened, tabSwitched, tabClosed,\nnavigated, dialogOpened, dialogClosed, actionCompleted,\nconsoleAdded, networkRecorded, control.requested,\ncontrol.taken, control.released, control.humanInput.\n\nUSAGE: browserctl events [--session <session>] [--json] [--watch] [--since <since>] [--limit <limit>] [--kinds <kinds>] [--max-events <max-events>] [--timeout-ms <timeout-ms>]\n\nOPTIONS:\n  --session <session>     Session name. Defaults to\n                          $BROWSERHUB_SESSION, then\n                          \"default\".\n  --json                  Print exactly one JSON object on\n                          stdout.\n  --watch                 Keep the connection open and\n                          print new events as they happen.\n  --since <since>         Only events with a larger seq.\n                          With --watch, replay retained\n                          events first.\n  --limit <limit>         Print at most this many events,\n                          from 1 to 500 (not with --watch).\n  --kinds <kinds>         Comma-separated event kinds to\n                          keep, such as\n                          navigated,consoleAdded.\n  --max-events <max-events>\n                          With --watch: stop after this\n                          many events.\n  --timeout-ms <timeout-ms>\n                          With --watch: stop after this\n                          many milliseconds.\n  --version               Show the version.\n  -h, --help              Show help information.\n\n"
+  ],
+  "probes": {
+    "short_h_open": {
+      "args": [
+        "open",
+        "-h"
+      ],
+      "exit": 0,
+      "stdout": 0,
+      "stderr": 1
+    },
+    "short_h_session": {
+      "args": [
+        "session",
+        "-h"
+      ],
+      "exit": 0,
+      "stdout": 2,
+      "stderr": 1
+    },
+    "short_h_session_open": {
+      "args": [
+        "session",
+        "open",
+        "-h"
+      ],
+      "exit": 0,
+      "stdout": 3,
+      "stderr": 1
+    },
+    "short_h_help": {
+      "args": [
+        "help",
+        "-h"
+      ],
+      "exit": 0,
+      "stdout": 4,
+      "stderr": 1
+    },
+    "short_h_after_pos": {
+      "args": [
+        "open",
+        "value",
+        "-h"
+      ],
+      "exit": 0,
+      "stdout": 0,
+      "stderr": 1
+    },
+    "short_h_combo": {
+      "args": [
+        "open",
+        "value",
+        "-hx"
+      ],
+      "exit": 0,
+      "stdout": 0,
+      "stderr": 1
+    },
+    "version_open": {
+      "args": [
+        "open",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": 5,
+      "stderr": 1
+    },
+    "version_session": {
+      "args": [
+        "session",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": 5,
+      "stderr": 1
+    },
+    "version_session_open": {
+      "args": [
+        "session",
+        "open",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": 5,
+      "stderr": 1
+    },
+    "version_install_bare": {
+      "args": [
+        "install",
+        "--version"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 6
+    },
+    "version_install_val_unk": {
+      "args": [
+        "install",
+        "--version",
+        "131.0.0.0",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 7
+    },
+    "version_install_eq_unk": {
+      "args": [
+        "install",
+        "--version=131.0.0.0",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 7
+    },
+    "missing_req_opt": {
+      "args": [
+        "route",
+        "add",
+        "value"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 8
+    },
+    "missing_req_opt_unk": {
+      "args": [
+        "route",
+        "add",
+        "value",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 8
+    },
+    "missing_arg2_drag": {
+      "args": [
+        "drag",
+        "src"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 9
+    },
+    "missing_arg2_type": {
+      "args": [
+        "type",
+        "target"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 10
+    },
+    "missing_arg2_cookie_set": {
+      "args": [
+        "cookie",
+        "set",
+        "name"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 11
+    },
+    "missing_arg2_storage_set": {
+      "args": [
+        "storage",
+        "set",
+        "key"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 12
+    },
+    "missing_arg2_viewport": {
+      "args": [
+        "emulate",
+        "viewport",
+        "100"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 13
+    },
+    "missing_variadic_select": {
+      "args": [
+        "select",
+        "target"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 14
+    },
+    "missing_variadic_upload": {
+      "args": [
+        "upload",
+        "target"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 15
+    },
+    "enum_mutex_resume": {
+      "args": [
+        "session",
+        "resume",
+        "--headed",
+        "--headless"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 16
+    },
+    "enum_mutex_relaunch": {
+      "args": [
+        "session",
+        "relaunch",
+        "--headed",
+        "--headless"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 17
+    },
+    "enum_val_headed": {
+      "args": [
+        "session",
+        "resume",
+        "--headed=bad"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 18
+    },
+    "enum_val_headless": {
+      "args": [
+        "session",
+        "relaunch",
+        "--headless=bad"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 19
+    },
+    "enum_dup_relaunch": {
+      "args": [
+        "session",
+        "relaunch",
+        "--headed",
+        "--headed"
+      ],
+      "exit": 8,
+      "stdout": 1,
+      "stderr": 20
+    },
+    "uncond_neg_dy": {
+      "args": [
+        "scroll",
+        "--dy",
+        "-50",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 21
+    },
+    "uncond_neg_all": {
+      "args": [
+        "scroll",
+        "--dx",
+        "-10.5",
+        "--dy",
+        "-20",
+        "--x",
+        "-1",
+        "--y",
+        "-2",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 21
+    },
+    "uncond_dash_val": {
+      "args": [
+        "scroll",
+        "--dx",
+        "--json"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 22
+    },
+    "uncond_dashdash": {
+      "args": [
+        "scroll",
+        "--dx",
+        "--"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 23
+    },
+    "uncond_neg_bad": {
+      "args": [
+        "scroll",
+        "--dx",
+        "-abc"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 24
+    },
+    "normal_neg_int": {
+      "args": [
+        "click",
+        "bad",
+        "--timeout-ms",
+        "-50"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 25
+    },
+    "normal_neg_int_eq": {
+      "args": [
+        "click",
+        "bad",
+        "--timeout-ms=-50"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 26
+    },
+    "normal_opt_next_flag": {
+      "args": [
+        "click",
+        "bad",
+        "--session",
+        "--json"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 27
+    },
+    "normal_opt_dashdash": {
+      "args": [
+        "open",
+        "--session",
+        "--",
+        "a"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 28
+    },
+    "eq_invalid_int": {
+      "args": [
+        "open",
+        "value",
+        "--timeout-ms=abc"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 29
+    },
+    "eq_empty_str": {
+      "args": [
+        "open",
+        "--session=",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 28
+    },
+    "eq_uncond_neg": {
+      "args": [
+        "scroll",
+        "--dy=-50",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 21
+    },
+    "eq_uncond_bad": {
+      "args": [
+        "scroll",
+        "--dy=abc"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 30
+    },
+    "eq_neg_double": {
+      "args": [
+        "emulate",
+        "viewport",
+        "1",
+        "1",
+        "--scale=-2.5",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 31
+    },
+    "sp_neg_double": {
+      "args": [
+        "emulate",
+        "viewport",
+        "1",
+        "1",
+        "--scale",
+        "-2.5",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 32
+    },
+    "eq_unknown": {
+      "args": [
+        "open",
+        "value",
+        "--unknown=1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 33
+    },
+    "eq_near": {
+      "args": [
+        "open",
+        "value",
+        "--sesion=1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 34
+    },
+    "dashdash_surplus": {
+      "args": [
+        "open",
+        "--",
+        "value",
+        "surplus"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 35
+    },
+    "dashdash_viewport_bad": {
+      "args": [
+        "emulate",
+        "viewport",
+        "--",
+        "abc",
+        "1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 36
+    },
+    "dashdash_viewport_neg": {
+      "args": [
+        "emulate",
+        "viewport",
+        "--",
+        "-10",
+        "abc"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 37
+    },
+    "nodashdash_viewport_neg": {
+      "args": [
+        "emulate",
+        "viewport",
+        "-10",
+        "1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 13
+    },
+    "dashdash_help_as_pos": {
+      "args": [
+        "click",
+        "--",
+        "--help"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 26
+    },
+    "dashdash_only": {
+      "args": [
+        "open",
+        "--"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 38
+    },
+    "dashdash_after_val": {
+      "args": [
+        "open",
+        "a",
+        "--"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 39
+    },
+    "repeat_opt_unk": {
+      "args": [
+        "session",
+        "open",
+        "--allow-domain",
+        "a.com",
+        "--allow-domain",
+        "b.com",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 40
+    },
+    "repeat_opt_missing": {
+      "args": [
+        "session",
+        "open",
+        "--allow-domain"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 41
+    },
+    "repeat_header_missing": {
+      "args": [
+        "route",
+        "add",
+        "value",
+        "--action",
+        "block",
+        "--header"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 42
+    },
+    "repeat_cat_missing": {
+      "args": [
+        "trace",
+        "start",
+        "--categories"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 43
+    },
+    "dup_scalar_opt": {
+      "args": [
+        "click",
+        "bad",
+        "--session",
+        "a",
+        "--session",
+        "b"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 26
+    },
+    "dup_bool_flag": {
+      "args": [
+        "click",
+        "bad",
+        "--json",
+        "--json"
+      ],
+      "exit": 2,
+      "stdout": 44,
+      "stderr": 1
+    },
+    "dup_req_opt": {
+      "args": [
+        "route",
+        "add",
+        "value",
+        "--action",
+        "block",
+        "--action",
+        "mock",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 45
+    },
+    "unk_subcmd_root": {
+      "args": [
+        "bogus"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 46
+    },
+    "unk_2_subcmd_root": {
+      "args": [
+        "bogus",
+        "extra"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 47
+    },
+    "near_subcmd_root": {
+      "args": [
+        "opne"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 48
+    },
+    "unk_subcmd_group": {
+      "args": [
+        "session",
+        "bogus"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 49
+    },
+    "unk_2_subcmd_group": {
+      "args": [
+        "session",
+        "bogus",
+        "extra"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 50
+    },
+    "near_subcmd_group": {
+      "args": [
+        "session",
+        "opn"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 51
+    },
+    "unk_short_root": {
+      "args": [
+        "-x"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 52
+    },
+    "unk_short_leaf": {
+      "args": [
+        "open",
+        "value",
+        "-x"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 53
+    },
+    "unk_short_eq": {
+      "args": [
+        "open",
+        "a",
+        "-x=1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 53
+    },
+    "unk_short_before_pos": {
+      "args": [
+        "open",
+        "-x"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 38
+    },
+    "unk_short_group": {
+      "args": [
+        "daemon",
+        "-x"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 54
+    },
+    "unk_short_scroll_x": {
+      "args": [
+        "scroll",
+        "-x"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 55
+    },
+    "near_short_scroll_dx": {
+      "args": [
+        "scroll",
+        "-dx"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 56
+    },
+    "help_group_bogus": {
+      "args": [
+        "help",
+        "session",
+        "bogus"
+      ],
+      "exit": 0,
+      "stdout": 2,
+      "stderr": 1
+    },
+    "help_leaf_extra": {
+      "args": [
+        "help",
+        "open",
+        "extra"
+      ],
+      "exit": 0,
+      "stdout": 0,
+      "stderr": 1
+    },
+    "help_help_help": {
+      "args": [
+        "help",
+        "help",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": 57,
+      "stderr": 1
+    },
+    "help_sub_unk": {
+      "args": [
+        "help",
+        "open",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 58
+    },
+    "int_float": {
+      "args": [
+        "open",
+        "value",
+        "--timeout-ms",
+        "1.5"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 59
+    },
+    "int_overflow": {
+      "args": [
+        "open",
+        "value",
+        "--timeout-ms",
+        "99999999999999999999999"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 60
+    },
+    "int_empty": {
+      "args": [
+        "open",
+        "value",
+        "--timeout-ms",
+        ""
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 61
+    },
+    "double_empty": {
+      "args": [
+        "scroll",
+        "--dy",
+        ""
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 62
+    },
+    "double_nan": {
+      "args": [
+        "scroll",
+        "--dy",
+        "NaN",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 21
+    },
+    "double_inf": {
+      "args": [
+        "scroll",
+        "--dy",
+        "inf",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 21
+    },
+    "near_dist2": {
+      "args": [
+        "open",
+        "value",
+        "--sessio",
+        "unused"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 63
+    },
+    "near_dist3": {
+      "args": [
+        "open",
+        "value",
+        "--sessi",
+        "unused"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 64
+    },
+    "near_dist4": {
+      "args": [
+        "open",
+        "value",
+        "--sess",
+        "unused"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 65
+    },
+    "near_dist5": {
+      "args": [
+        "open",
+        "value",
+        "--ses",
+        "unused"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 66
+    },
+    "near_timeout1": {
+      "args": [
+        "open",
+        "value",
+        "--timeout-m",
+        "1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 67
+    },
+    "near_timeout2": {
+      "args": [
+        "open",
+        "value",
+        "--timout-ms",
+        "1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 68
+    },
+    "near_head": {
+      "args": [
+        "session",
+        "relaunch",
+        "--head"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 69
+    },
+    "near_heade": {
+      "args": [
+        "session",
+        "relaunch",
+        "--heade"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 70
+    },
+    "near_heades": {
+      "args": [
+        "session",
+        "relaunch",
+        "--heades"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 71
+    },
+    "near_acton": {
+      "args": [
+        "route",
+        "add",
+        "value",
+        "--acton",
+        "block"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 8
+    },
+    "near_nomatch": {
+      "args": [
+        "open",
+        "value",
+        "--zzzzzz"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 72
+    },
+    "near_help_excluded": {
+      "args": [
+        "open",
+        "value",
+        "--hel"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 73
+    },
+    "near_version_excluded": {
+      "args": [
+        "open",
+        "value",
+        "--versio"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 74
+    },
+    "near_daemon_ver": {
+      "args": [
+        "daemon",
+        "--versio"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 75
+    },
+    "near_root_ver": {
+      "args": [
+        "--versio"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 76
+    },
+    "near_transp": {
+      "args": [
+        "open",
+        "value",
+        "--jnos"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 77
+    },
+    "near_short_none": {
+      "args": [
+        "open",
+        "value",
+        "-j"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 78
+    },
+    "opt_before_pos_badint": {
+      "args": [
+        "open",
+        "--timeout-ms",
+        "abc",
+        "value"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 29
+    },
+    "opt_before_pos_unk": {
+      "args": [
+        "open",
+        "--unknown-option",
+        "value"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 79
+    },
+    "help_after_badint": {
+      "args": [
+        "open",
+        "--timeout-ms",
+        "abc",
+        "--help"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 29
+    },
+    "ver_after_badint": {
+      "args": [
+        "open",
+        "--timeout-ms",
+        "abc",
+        "--version"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 29
+    },
+    "route_badstat_before_req": {
+      "args": [
+        "route",
+        "add",
+        "value",
+        "--status",
+        "abc"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 80
+    },
+    "viewport_2bad": {
+      "args": [
+        "emulate",
+        "viewport",
+        "abc",
+        "def"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 36
+    },
+    "surplus_2_args": {
+      "args": [
+        "open",
+        "a",
+        "b",
+        "c"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 81
+    },
+    "unk_2_opts": {
+      "args": [
+        "open",
+        "a",
+        "--aaaaaaa",
+        "--bbbbbbb"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 82
+    },
+    "neg_pos_after_val": {
+      "args": [
+        "click",
+        "a",
+        "-1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 83
+    },
+    "single_dash_surplus": {
+      "args": [
+        "open",
+        "-",
+        "surplus"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 35
+    },
+    "single_dash_viewport": {
+      "args": [
+        "emulate",
+        "viewport",
+        "-",
+        "1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 84
+    },
+    "ver_then_help_root": {
+      "args": [
+        "--version",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": 4,
+      "stderr": 1
+    },
+    "open_ver_help": {
+      "args": [
+        "open",
+        "value",
+        "--version",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": 0,
+      "stderr": 1
+    },
+    "open_help_badint": {
+      "args": [
+        "open",
+        "https://x.io",
+        "--help",
+        "--timeout-ms",
+        "abc"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 29
+    },
+    "click_h_missing": {
+      "args": [
+        "click",
+        "css=a",
+        "-h",
+        "--session"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 27
+    },
+    "viewport_bad_help": {
+      "args": [
+        "emulate",
+        "viewport",
+        "abc",
+        "600",
+        "--help"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 36
+    },
+    "viewport_bad_ver": {
+      "args": [
+        "emulate",
+        "viewport",
+        "abc",
+        "600",
+        "--version"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 36
+    },
+    "open_ver_json1": {
+      "args": [
+        "open",
+        "https://x.io",
+        "--version",
+        "--json=1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 85
+    },
+    "open_eq_empty_url": {
+      "args": [
+        "open",
+        "--session=",
+        "badurl"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 38
+    },
+    "click_json_eq_empty": {
+      "args": [
+        "click",
+        "bad",
+        "--json="
+      ],
+      "exit": 2,
+      "stdout": 44,
+      "stderr": 1
+    },
+    "scroll_dy_eq_empty": {
+      "args": [
+        "scroll",
+        "--dy=",
+        "-50",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 21
+    },
+    "open_single_dash_eq_h": {
+      "args": [
+        "open",
+        "val",
+        "-header=X:1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 86
+    },
+    "install_single_dash_eq_c": {
+      "args": [
+        "install",
+        "-channel=x"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 87
+    },
+    "route_single_dash_eq": {
+      "args": [
+        "route",
+        "add",
+        "p",
+        "--action",
+        "block",
+        "-header=X:1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 88
+    },
+    "open_single_dash_eq_empty": {
+      "args": [
+        "open",
+        "val",
+        "-header="
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 86
+    },
+    "open_short_h_eq": {
+      "args": [
+        "open",
+        "val",
+        "-h=1"
+      ],
+      "exit": 0,
+      "stdout": 0,
+      "stderr": 1
+    },
+    "open_long_help_eq": {
+      "args": [
+        "open",
+        "val",
+        "--help=1"
+      ],
+      "exit": 0,
+      "stdout": 0,
+      "stderr": 1
+    },
+    "open_ver_eq1": {
+      "args": [
+        "open",
+        "value",
+        "--version=1"
+      ],
+      "exit": 0,
+      "stdout": 5,
+      "stderr": 1
+    },
+    "open_single_help": {
+      "args": [
+        "open",
+        "-help"
+      ],
+      "exit": 0,
+      "stdout": 0,
+      "stderr": 1
+    },
+    "three_dashes_root": {
+      "args": [
+        "---foo"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 89
+    },
+    "three_dashes_leaf": {
+      "args": [
+        "open",
+        "---foo"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 89
+    },
+    "dash_eq_root": {
+      "args": [
+        "-=x"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 90
+    },
+    "dash_eq_leaf": {
+      "args": [
+        "open",
+        "-=x"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 90
+    },
+    "dash_eq_after_dashdash": {
+      "args": [
+        "open",
+        "--",
+        "-=x",
+        "surplus"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 35
+    },
+    "three_dashes_after_dd": {
+      "args": [
+        "open",
+        "--",
+        "---foo",
+        "surplus"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 35
+    },
+    "help_flag_open": {
+      "args": [
+        "help",
+        "--help",
+        "open"
+      ],
+      "exit": 0,
+      "stdout": 0,
+      "stderr": 1
+    },
+    "help_h_session_open": {
+      "args": [
+        "help",
+        "-h",
+        "session",
+        "open"
+      ],
+      "exit": 0,
+      "stdout": 3,
+      "stderr": 1
+    },
+    "help_open_help_ver": {
+      "args": [
+        "help",
+        "open",
+        "--help",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": 5,
+      "stderr": 1
+    },
+    "help_open_unk_ver": {
+      "args": [
+        "help",
+        "open",
+        "--unknown-option",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": 5,
+      "stderr": 1
+    },
+    "help_unk_help_open": {
+      "args": [
+        "help",
+        "--unknown-option",
+        "--help",
+        "open"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 58
+    },
+    "help_route_add_header": {
+      "args": [
+        "help",
+        "route",
+        "add",
+        "-header"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 91
+    },
+    "help_install_channel": {
+      "args": [
+        "help",
+        "install",
+        "-channel"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 92
+    },
+    "help_open_help_eq1": {
+      "args": [
+        "help",
+        "open",
+        "--help=1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 93
+    },
+    "help_open_help_eq1_ver": {
+      "args": [
+        "help",
+        "open",
+        "--help=1",
+        "--version"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 93
+    },
+    "help_open_h_eq1": {
+      "args": [
+        "help",
+        "open",
+        "-h=1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 94
+    },
+    "help_open_hh": {
+      "args": [
+        "help",
+        "open",
+        "-hh"
+      ],
+      "exit": 0,
+      "stdout": 0,
+      "stderr": 1
+    },
+    "help_open_help_single_eq1": {
+      "args": [
+        "help",
+        "open",
+        "-help=1"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 95
+    },
+    "session_dashdash_only": {
+      "args": [
+        "session",
+        "--"
+      ],
+      "exit": 0,
+      "stdout": 2,
+      "stderr": 1
+    },
+    "root_dashdash_only": {
+      "args": [
+        "--"
+      ],
+      "exit": 0,
+      "stdout": 4,
+      "stderr": 1
+    },
+    "session_dd_close": {
+      "args": [
+        "session",
+        "--",
+        "close"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 96
+    },
+    "open_unk_help": {
+      "args": [
+        "open",
+        "value",
+        "--unknown-option",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": 0,
+      "stderr": 1
+    },
+    "bogus_help": {
+      "args": [
+        "bogus",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": 4,
+      "stderr": 1
+    },
+    "cookie_bogus_help": {
+      "args": [
+        "cookie",
+        "bogus",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": 97,
+      "stderr": 1
+    },
+    "scroll_dx_bare": {
+      "args": [
+        "scroll",
+        "--dx"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 98
+    },
+    "scroll_dy_h": {
+      "args": [
+        "scroll",
+        "--dy",
+        "-h"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 99
+    },
+    "select_ab_unk": {
+      "args": [
+        "select",
+        "target",
+        "a",
+        "b",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 100
+    },
+    "upload_ab_unk": {
+      "args": [
+        "upload",
+        "target",
+        "a",
+        "b",
+        "--unknown-option"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 101
+    },
+    "help_version": {
+      "args": [
+        "help",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": 5,
+      "stderr": 1
+    },
+    "click_session_dash": {
+      "args": [
+        "click",
+        "bad",
+        "--session",
+        "-"
+      ],
+      "exit": 2,
+      "stdout": 1,
+      "stderr": 26
+    },
+    "cols120_open": {
+      "args": [
+        "open",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": 102,
+      "stderr": 1,
+      "env": {
+        "COLUMNS": "120"
+      }
+    },
+    "cols120_session": {
+      "args": [
+        "session",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": 103,
+      "stderr": 1,
+      "env": {
+        "COLUMNS": "120"
+      }
+    },
+    "cols120_help": {
+      "args": [
+        "help"
+      ],
+      "exit": 0,
+      "stdout": 104,
+      "stderr": 1,
+      "env": {
+        "COLUMNS": "120"
+      }
+    },
+    "cols60_connect": {
+      "args": [
+        "connect",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": 105,
+      "stderr": 1,
+      "env": {
+        "COLUMNS": "60"
+      }
+    },
+    "cols60_events": {
+      "args": [
+        "events",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": 106,
+      "stderr": 1,
+      "env": {
+        "COLUMNS": "60"
+      }
+    }
+  }
+}

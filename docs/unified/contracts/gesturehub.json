@@ -1,0 +1,864 @@
+{
+  "error": {
+    "error": {
+      "code": -32601,
+      "message": "Method not found: baseline/unknown"
+    },
+    "id": 3,
+    "jsonrpc": "2.0"
+  },
+  "initialize": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "capabilities": {
+        "tools": {
+          "listChanged": false
+        }
+      },
+      "instructions": "Call help when you do not know an action: help {} lists all, help {\"query\":\"…\"} finds one, help {\"tool\":\"gesture\",\"action\":\"tap\"} gives its parameters, limits and errors.\nGestureHub drives Xcode simulators (iPhone, iPad, Watch, TV, Vision Pro) and allowed physical devices.\n1) device list → device acquire (udid or name/runtime/family; boot, create) → token. 2) Pass token to gesture/input/inspect/app.\n3) device release when done. Coordinates: x,y are 0-1 fractions of the portrait screen, also after rotation, origin top-left\n(physical: points).\ngesture/input/inspect/app need the token. Prefer inspect describe (AX tree, changes on repeat) or describe:true on\ngesture/input/app launch|open_url/ax_action (appends the AX delta) over screenshots; screenshots are 1x JPEG.\nProtected devices cannot be leased; busy ones wait wait_seconds. Ask a holder with device handoff_request; never force.\nUse device sessions to inspect active agents and queues; finish or release promptly when a Handoff: or Queue: line appears.\nlibrary needs no lease. physical needs physical allow first and acts only on that one device.",
+      "protocolVersion": "2025-06-18",
+      "serverInfo": {
+        "name": "gesturehub",
+        "version": "2.0"
+      }
+    }
+  },
+  "refusal": {
+    "id": 4,
+    "jsonrpc": "2.0",
+    "result": {
+      "content": [
+        {
+          "text": "Error: token: is missing, expected text. Take it from device acquire first. help {\"tool\":\"gesture\",\"action\":\"tap\"}",
+          "type": "text"
+        }
+      ],
+      "isError": true
+    }
+  },
+  "requests": [
+    {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "method": "initialize",
+      "params": {
+        "capabilities": {},
+        "clientInfo": {
+          "name": "fixture",
+          "version": "1"
+        },
+        "protocolVersion": "2025-06-18"
+      }
+    },
+    {
+      "id": 2,
+      "jsonrpc": "2.0",
+      "method": "tools/list",
+      "params": {}
+    },
+    {
+      "id": 3,
+      "jsonrpc": "2.0",
+      "method": "baseline/unknown",
+      "params": {}
+    },
+    {
+      "id": 4,
+      "jsonrpc": "2.0",
+      "method": "tools/call",
+      "params": {
+        "arguments": {
+          "action": "tap"
+        },
+        "name": "gesture"
+      }
+    }
+  ],
+  "tools_list": {
+    "id": 2,
+    "jsonrpc": "2.0",
+    "result": {
+      "tools": [
+        {
+          "description": "Leases, freeze/thaw, telemetry, saved(op), pool(op).",
+          "inputSchema": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "list",
+                  "acquire",
+                  "release",
+                  "lease_status",
+                  "sessions",
+                  "budget",
+                  "handoff_request",
+                  "handoff_decline",
+                  "handoff_release",
+                  "notices",
+                  "displays",
+                  "caps",
+                  "freeze",
+                  "thaw",
+                  "frozen",
+                  "telemetry",
+                  "saved",
+                  "pool"
+                ],
+                "type": "string"
+              },
+              "boot": {
+                "type": "boolean"
+              },
+              "count": {
+                "type": "integer"
+              },
+              "create": {
+                "type": "boolean"
+              },
+              "family": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "op": {
+                "type": "string"
+              },
+              "request_id": {
+                "type": "string"
+              },
+              "runtime": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "token": {
+                "type": "string"
+              },
+              "ttl_seconds": {
+                "type": "number"
+              },
+              "udid": {
+                "type": "string"
+              },
+              "wait_seconds": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          "name": "device"
+        },
+        {
+          "description": "Touch (x,y: 0-1 of the portrait screen, top-left). tap|long_press|drag|swipe|pinch|rotate|edge_swipe|touch; vision_*; describe:true.",
+          "inputSchema": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "tap",
+                  "long_press",
+                  "drag",
+                  "swipe",
+                  "pinch",
+                  "rotate",
+                  "edge_swipe",
+                  "touch",
+                  "vision_tap",
+                  "vision_drag",
+                  "vision_zoom",
+                  "vision_hover",
+                  "vision_camera"
+                ],
+                "type": "string"
+              },
+              "degrees": {
+                "type": "number"
+              },
+              "describe": {
+                "type": "boolean"
+              },
+              "direction": {
+                "enum": [
+                  "up",
+                  "down",
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "distance": {
+                "type": "number"
+              },
+              "edge": {
+                "enum": [
+                  "top",
+                  "bottom",
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "fingers": {
+                "type": "integer"
+              },
+              "from": {
+                "type": "number"
+              },
+              "op": {
+                "enum": [
+                  "show",
+                  "reset",
+                  "set",
+                  "move",
+                  "turn",
+                  "orbit"
+                ],
+                "type": "string"
+              },
+              "phase": {
+                "enum": [
+                  "began",
+                  "moved",
+                  "ended"
+                ],
+                "type": "string"
+              },
+              "pitch": {
+                "type": "number"
+              },
+              "points": {
+                "items": {
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "scale": {
+                "type": "number"
+              },
+              "scroll": {
+                "type": "boolean"
+              },
+              "seconds": {
+                "type": "number"
+              },
+              "taps": {
+                "type": "integer"
+              },
+              "target": {
+                "type": "object"
+              },
+              "to": {
+                "type": "number"
+              },
+              "token": {
+                "type": "string"
+              },
+              "x": {
+                "type": "number"
+              },
+              "x2": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "y2": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "action",
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "gesture"
+        },
+        {
+          "description": "button, control, biometric, pointer, trackpad, type, keyboard, orientation.",
+          "inputSchema": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "button",
+                  "control",
+                  "type",
+                  "keyboard_status",
+                  "hardware_keyboard",
+                  "toggle_keyboard",
+                  "input_language",
+                  "add_keyboard",
+                  "orientation",
+                  "shake",
+                  "biometric",
+                  "pointer",
+                  "trackpad"
+                ],
+                "type": "string"
+              },
+              "button": {
+                "enum": [
+                  "home",
+                  "lock",
+                  "side",
+                  "siri",
+                  "volumeUp",
+                  "volumeDown",
+                  "applePay"
+                ],
+                "type": "string"
+              },
+              "connected": {
+                "type": "boolean"
+              },
+              "control": {
+                "enum": [
+                  "hinge",
+                  "crown",
+                  "crown_press",
+                  "side_button",
+                  "action_button",
+                  "camera_control",
+                  "remote",
+                  "double_tap",
+                  "wrist_flick"
+                ],
+                "type": "string"
+              },
+              "describe": {
+                "type": "boolean"
+              },
+              "dx": {
+                "type": "number"
+              },
+              "dy": {
+                "type": "number"
+              },
+              "hold": {
+                "type": "number"
+              },
+              "keyboard": {
+                "type": "string"
+              },
+              "language": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string"
+              },
+              "orientation": {
+                "enum": [
+                  "portrait",
+                  "landscapeLeft",
+                  "landscapeRight",
+                  "portraitUpsideDown"
+                ],
+                "type": "string"
+              },
+              "posture": {
+                "enum": [
+                  "closed",
+                  "book",
+                  "open"
+                ],
+                "type": "string"
+              },
+              "remote": {
+                "enum": [
+                  "up",
+                  "down",
+                  "left",
+                  "right",
+                  "select",
+                  "back",
+                  "playPause",
+                  "home"
+                ],
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "token": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "action",
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "input"
+        },
+        {
+          "description": "screenshot(guides,dual), describe(full,ocr), ocr, audit, ps, profile, benchmark, compare, wait, ax_action, logs.",
+          "inputSchema": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "screenshot",
+                  "describe",
+                  "wait",
+                  "ax_action",
+                  "logs",
+                  "ocr",
+                  "audit",
+                  "ps",
+                  "profile",
+                  "benchmark",
+                  "compare"
+                ],
+                "type": "string"
+              },
+              "ax": {
+                "enum": [
+                  "press",
+                  "increment",
+                  "decrement",
+                  "escape"
+                ],
+                "type": "string"
+              },
+              "bundle_id": {
+                "type": "string"
+              },
+              "console": {
+                "type": "boolean"
+              },
+              "debug": {
+                "type": "boolean"
+              },
+              "describe": {
+                "type": "boolean"
+              },
+              "dual": {
+                "type": "boolean"
+              },
+              "filter": {
+                "type": "string"
+              },
+              "format": {
+                "type": "string"
+              },
+              "full": {
+                "type": "boolean"
+              },
+              "grid_step": {
+                "type": "number"
+              },
+              "guides": {
+                "type": "boolean"
+              },
+              "max_size": {
+                "type": "number"
+              },
+              "ocr": {
+                "type": "boolean"
+              },
+              "path": {
+                "type": "string"
+              },
+              "quality": {
+                "type": "number"
+              },
+              "seconds": {
+                "type": "number"
+              },
+              "target": {
+                "type": "object"
+              },
+              "token": {
+                "type": "string"
+              },
+              "tolerance": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "action",
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "inspect"
+        },
+        {
+          "description": "launch|terminate|install|open_url|location|push|privacy|status_bar|ui_*|photos|scenario|sensor_replay|net(op)|app_cache(op)|env|fidelity.",
+          "inputSchema": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "launch",
+                  "terminate",
+                  "install",
+                  "open_url",
+                  "location",
+                  "push",
+                  "privacy",
+                  "status_bar",
+                  "ui_get",
+                  "ui_appearance",
+                  "ui_content_size",
+                  "ui_contrast",
+                  "photos",
+                  "scenario",
+                  "sensor_replay",
+                  "net",
+                  "app_cache",
+                  "env",
+                  "fidelity"
+                ],
+                "type": "string"
+              },
+              "bundle_id": {
+                "type": "string"
+              },
+              "describe": {
+                "type": "boolean"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "fail": {
+                "type": "string"
+              },
+              "grant": {
+                "type": "boolean"
+              },
+              "latitude": {
+                "type": "number"
+              },
+              "longitude": {
+                "type": "number"
+              },
+              "mode": {
+                "type": "string"
+              },
+              "op": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "paths": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "payload": {
+                "type": "string"
+              },
+              "service": {
+                "type": "string"
+              },
+              "size": {
+                "enum": [
+                  "extra-small",
+                  "small",
+                  "medium",
+                  "large",
+                  "extra-large",
+                  "extra-extra-large",
+                  "extra-extra-extra-large",
+                  "accessibility-medium",
+                  "accessibility-large",
+                  "accessibility-extra-large",
+                  "accessibility-extra-extra-large",
+                  "accessibility-extra-extra-extra-large"
+                ],
+                "type": "string"
+              },
+              "status": {
+                "type": "integer"
+              },
+              "timeline": {
+                "type": "string"
+              },
+              "token": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action",
+              "token"
+            ],
+            "type": "object"
+          },
+          "name": "app"
+        },
+        {
+          "description": "No lease: runtimes, device_types, create_device, install_runtime, job_status, cancel_job, catalog, update_catalog, pair(op).",
+          "inputSchema": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "runtimes",
+                  "device_types",
+                  "create_device",
+                  "install_runtime",
+                  "job_status",
+                  "cancel_job",
+                  "catalog",
+                  "update_catalog",
+                  "pair"
+                ],
+                "type": "string"
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "boot": {
+                "type": "boolean"
+              },
+              "build": {
+                "type": "string"
+              },
+              "device_type": {
+                "type": "string"
+              },
+              "dry_run": {
+                "type": "boolean"
+              },
+              "family": {
+                "type": "string"
+              },
+              "include_beta": {
+                "type": "boolean"
+              },
+              "job_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "op": {
+                "type": "string"
+              },
+              "platform": {
+                "enum": [
+                  "iOS",
+                  "watchOS",
+                  "tvOS",
+                  "visionOS"
+                ],
+                "type": "string"
+              },
+              "runtime": {
+                "type": "string"
+              },
+              "udid": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          "name": "library"
+        },
+        {
+          "description": "WKWebView inspector: list, eval, navigate, reload, screenshot, console, network, cookies.",
+          "inputSchema": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "list",
+                  "eval",
+                  "navigate",
+                  "reload",
+                  "screenshot",
+                  "console",
+                  "network",
+                  "cookies"
+                ],
+                "type": "string"
+              },
+              "app": {
+                "type": "string"
+              },
+              "await": {
+                "type": "boolean"
+              },
+              "bodies": {
+                "type": "boolean"
+              },
+              "code": {
+                "type": "string"
+              },
+              "device": {
+                "type": "string"
+              },
+              "headers": {
+                "type": "boolean"
+              },
+              "name": {
+                "type": "string"
+              },
+              "page": {
+                "type": "string"
+              },
+              "reload": {
+                "type": "boolean"
+              },
+              "seconds": {
+                "type": "number"
+              },
+              "token": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "values": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          "name": "webinspector"
+        },
+        {
+          "description": "Real device: allow(device UUID) first; screenshot|tap|swipe|button|type|sensor_replay|xctest_*.",
+          "inputSchema": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "list",
+                  "allow",
+                  "release",
+                  "screenshot",
+                  "tap",
+                  "swipe",
+                  "button",
+                  "type",
+                  "sensor_replay",
+                  "xctest_start",
+                  "xctest_status",
+                  "xctest_ping",
+                  "xctest_activate",
+                  "xctest_describe",
+                  "xctest_wait",
+                  "xctest_tap",
+                  "xctest_type",
+                  "xctest_stop"
+                ],
+                "type": "string"
+              },
+              "bundle_id": {
+                "type": "string"
+              },
+              "button": {
+                "enum": [
+                  "home",
+                  "lock",
+                  "side",
+                  "volumeUp",
+                  "volumeDown"
+                ],
+                "type": "string"
+              },
+              "device": {
+                "type": "string"
+              },
+              "identifier": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "max_size": {
+                "type": "number"
+              },
+              "seconds": {
+                "type": "number"
+              },
+              "text": {
+                "type": "string"
+              },
+              "timeline": {
+                "type": "string"
+              },
+              "x": {
+                "type": "number"
+              },
+              "x2": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "y2": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "type": "object"
+          },
+          "name": "physical"
+        },
+        {
+          "description": "Every action in full: parameters, limits, errors, example. {} lists all names, query searches in English.",
+          "inputSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "name": "help"
+        }
+      ]
+    }
+  }
+}
