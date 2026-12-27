@@ -2,8 +2,8 @@
 # frozen_string_literal: true
 
 cask "gesturehub" do
-  version "3.0.0"
-  sha256 "54034d0bc7d21766c73c3ff593a09168e53d31f19cead12ac8332a9f0139023f"
+  version "3.0.1"
+  sha256 "5765021714329a5695b62164ad08be6af02277e72909e3b19c021c4ee2aca3c5"
 
   url "https://github.com/Froloth/GestureHub/releases/download/v#{version}/GestureHub-#{version}.dmg"
   name "GestureHub"

@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.1 (13) — 2026-12-27
+
+- GestureHub.app remembers approval for each physical device UUID for 24 hours (86400 s) from the first `allow`, or until the app quits. Check `daily_allowed` and select the device with `physical allow` on each connection.
+- The app keeps the XCTest runner ready after `physical release` or an MCP or bundled CLI disconnect. Call `xctest_start` with a different `bundle_id` to bring that app to the foreground. A `reused: true` reply confirms the same runner handled the switch.
+- Ready runners ping automatically after 20 s of inactivity over USB or 120 s over wireless/file transport. When xcodebuild reports exit 65, GestureHub flags a likely CoreDevice tunnel disconnect if the log shows one.
+- Use `xctest_stop` to stop the shared runner and keep approval. Use `physical release` with the device UUID and `revoke: true` to withdraw approval and stop the runner across connections.
+
+Rebuild older signed runners once with the current `PhysicalRunner/prepare.py`.
+
 ## 3.0.0
 
 GestureHub now combines Xcode Simulator automation, MacPilot for Mac apps (`mac-cu`) and BrowserHub for desktop browsers (`browserctl`) in one macOS app and one MCP server. Both command names use the bundled `gesturectl` executable.

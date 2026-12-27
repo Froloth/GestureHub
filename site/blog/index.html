@@ -175,7 +175,7 @@
 
         <h3 id="mcp-v2-design">스키마를 46% 줄인 MCP v2와 호스트 부팅 예산·협력 핸드오프</h3>
         <p>AI 에이전트에게 수십 개의 잘게 쪼개진 도구를 그대로 노출하면 매 턴마다 컨텍스트 토큰이 낭비됩니다. GestureHub MCP v2는 41개 기능을 8개 도메인 도구(<code>device</code>, <code>gesture</code>, <code>input</code>, <code>inspect</code>, <code>app</code>, <code>library</code>, <code>webinspector</code>, <code>physical</code>)로 묶어 <code>tools/list</code> 페이로드를 <strong>46.2%</strong> 줄였고, 조작 직후 변경된 접근성(AX) 줄만 돌려주는 <code>describe: true</code> 델타 응답으로 스크린샷 왕복을 최소화했습니다.</p>
-        <p>또한 여러 에이전트가 동시에 시뮬레이터를 부팅하다가 Mac 메모리가 고갈되지 않도록 호스트 RAM·디스크 기반 부팅 천장(Xcode Previews 슬롯 1개 상시 예약)과 FIFO 대기열, 강제 탈취 없는 협력 핸드오프(<code>handoff_request</code>), Safari 없는 시크릿 마스킹 <code>WKWebView</code> 인스펙터, 독립 MIT 라이선스 <code>SensorReplay</code> SDK, 세션별 UUID 허용 기반 실기기 암호화 XCTest 러너까지 하나의 일관된 안전 모델로 통합했습니다.</p>
+        <p>또한 여러 에이전트가 동시에 시뮬레이터를 부팅하다가 Mac 메모리가 고갈되지 않도록 호스트 RAM·디스크 기반 부팅 천장(Xcode Previews 슬롯 1개 상시 예약)과 FIFO 대기열, 강제 탈취 없는 협력 핸드오프(<code>handoff_request</code>), Safari 없는 시크릿 마스킹 <code>WKWebView</code> 인스펙터, 독립 MIT 라이선스 <code>SensorReplay</code> SDK, 기기 UUID별 24시간 승인을 사용하는 실기기 암호화 XCTest 러너까지 하나의 일관된 안전 모델로 통합했습니다.</p>
 
         <div class="callout">
           <p><span class="callout-title">더 깊이 살펴보기</span>세부 프로토콜 바이트 레이아웃과 런타임별 실측 결과는 GitHub 저장소의 <a href="https://github.com/Froloth/GestureHub/blob/main/ARCHITECTURE.md">ARCHITECTURE.md</a>와 <a href="https://github.com/Froloth/GestureHub/blob/main/docs/CAPABILITY_LEDGER.md">기능 기록표(CAPABILITY_LEDGER.md)</a>에서 언제든 확인하실 수 있습니다.</p>
