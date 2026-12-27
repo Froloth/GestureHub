@@ -60,7 +60,9 @@ use `--force`; only the person may. When a line with `Handoff:` or `Queue:` is i
 - Read text before pictures: `inspect describe`, `get_app_state`, `browser page`. Take a picture only for what the text leaves out.
 - A result says what was **sent**, seldom what the app did. Look again before you report success, and before you repeat.
 - Name elements instead of guessing places: `target` on a simulator, `element` on the Mac and in a browser.
-- Ask the person right before you delete, send, pay, change settings, upload, or act on a real device.
+- Ask before selecting a real device unless `physical list` shows `daily_allowed: true` for the intended UUID.
+  During that approval, do not ask again for routine inspection or testing.
+- Always ask right before you delete, send, pay, change settings or upload, even on an approved device.
 - Never automate a password, a passcode or a sign-in, and never ask for a secret in the chat.
 - A refusal by the person ends that way. Do not look for another one.
 
