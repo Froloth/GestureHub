@@ -16,7 +16,7 @@
           "listChanged": false
         }
       },
-      "instructions": "Call help when you do not know an action: help {} lists all, help {\"query\":\"…\"} finds one, help {\"tool\":\"gesture\",\"action\":\"tap\"} gives its parameters, limits and errors.\nGestureHub drives Xcode simulators (iPhone, iPad, Watch, TV, Vision Pro) and allowed physical devices.\n1) device list → device acquire (udid or name/runtime/family; boot, create) → token. 2) Pass token to gesture/input/inspect/app.\n3) device release when done. Coordinates: x,y are 0-1 fractions of the portrait screen, also after rotation, origin top-left\n(physical: points).\ngesture/input/inspect/app need the token. Prefer inspect describe (AX tree, changes on repeat) or describe:true on\ngesture/input/app launch|open_url/ax_action (appends the AX delta) over screenshots; screenshots are 1x JPEG.\nProtected devices cannot be leased; busy ones wait wait_seconds. Ask a holder with device handoff_request; never force.\nUse device sessions to inspect active agents and queues; finish or release promptly when a Handoff: or Queue: line appears.\nlibrary needs no lease. physical needs physical allow first and acts only on that one device.",
+      "instructions": "Call help when you do not know an action: help {} lists all, help {\"query\":\"…\"} finds one, help {\"tool\":\"gesture\",\"action\":\"tap\"} gives its parameters, limits and errors.\nGestureHub drives Xcode simulators (iPhone, iPad, Watch, TV, Vision Pro) and allowed physical devices.\n1) device list → device acquire (udid or name/runtime/family; boot, create) → token. 2) Pass token to gesture/input/inspect/app.\n3) device release when done. Coordinates: x,y are 0-1 fractions of the portrait screen, also after rotation, origin top-left\n(physical: points).\ngesture/input/inspect/app need the token. Prefer inspect describe (AX tree, changes on repeat) or describe:true on\ngesture/input/app launch|open_url/ax_action (appends the AX delta) over screenshots; screenshots are 1x JPEG.\nProtected devices cannot be leased; busy ones wait wait_seconds. Ask a holder with device handoff_request; never force.\nUse device sessions to inspect active agents and queues; finish or release promptly when a Handoff: or Queue: line appears.\nlibrary needs no lease. physical needs allow on each connection. The app retains approval and XCTest for 24h (86400 s) across release.",
       "protocolVersion": "2025-06-18",
       "serverInfo": {
         "name": "gesturehub",
@@ -759,7 +759,7 @@
           "name": "webinspector"
         },
         {
-          "description": "Real device. Allow UUID first. HID uses portrait points, XCTest app fractions (0-1).",
+          "description": "Allow UUID. Release keeps XCTest 24h. Start switches apps.",
           "inputSchema": {
             "properties": {
               "action": {
@@ -810,6 +810,9 @@
               },
               "max_size": {
                 "type": "number"
+              },
+              "revoke": {
+                "type": "boolean"
               },
               "seconds": {
                 "type": "number"

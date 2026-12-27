@@ -77,7 +77,10 @@ public final class GestureMCPServer: @unchecked Sendable {
     private let heartbeat: Bool
     private(set) var heartbeatTimer: DispatchSourceTimer?
 
-    // Physical devices: one manager and one XCTest session per device for the whole MCP session.
+    // A connection owns its selection and target binding. The listener owns warm runners.
+    private let physicalHost: PhysicalDeviceHost
+    private let ownsPhysicalHost: Bool
+    private var physicalBinding: UUID?
     private let runners: PhysicalRunnerProcesses
     private let physicalStop = DispatchGroup()
     private let physicalQueue = DispatchQueue(label: "gesturehub.mcp.physical")
@@ -86,20 +89,10 @@ public final class GestureMCPServer: @unchecked Sendable {
     private let physicalDevicectl: PhysicalDeviceManager.DeviceCtl?
     /// The one physical device this session allowed (`physical allow`). WebInspector device actions also check it.
     let physicalAllowance: PhysicalDeviceAllowanceStore
-    private lazy var physical: PhysicalDeviceManager = {
-        let manager = PhysicalDeviceManager(allowance: physicalAllowance, devicectl: physicalDevicectl)
-        manager.allowance.onRelease = { [weak self] id in
-            guard let self else { return }
-            if let session = self.xctestSessions.removeValue(forKey: id) {
-                session.stop()
-            }
-        }
-        return manager
-    }()
-    var startXCTest: (PhysicalDeviceInfo, PhysicalDeviceManager, String, PhysicalRunnerProcesses) throws -> PhysicalXCTestSession = {
+    private lazy var physical = PhysicalDeviceManager(allowance: physicalAllowance, devicectl: physicalDevicectl)
+    var startXCTest: PhysicalDeviceHost.Launch = {
         try PhysicalXCTestSession.start(device: $0, manager: $1, target: $2, runners: $3)
     }
-    private var xctestSessions: [UUID: PhysicalXCTestSession] = [:]
     let webInspector: WebInspectorBackend
 
     /// - Parameters:
@@ -112,7 +105,8 @@ public final class GestureMCPServer: @unchecked Sendable {
                 identity: AgentIdentity = .detectedFromEnvironment(), output: ((Data) -> Void)? = nil,
                 budget: SimulatorBudgetInspector? = nil, budgetDevices: (() throws -> [SimulatorBudgetDevice])? = nil,
                 webInspector: WebInspectorBackend? = nil,
-                physicalAllowance: PhysicalDeviceAllowanceStore = PhysicalDeviceAllowanceStore(),
+                physicalAllowance: PhysicalDeviceAllowanceStore? = nil,
+                physicalHost: PhysicalDeviceHost? = nil,
                 physicalDevicectl: PhysicalDeviceManager.DeviceCtl? = nil,
                 physicalCallLimit: Double = PhysicalCallGate.defaultLimit,
                 connection: ClientConnection? = nil,
@@ -154,8 +148,10 @@ public final class GestureMCPServer: @unchecked Sendable {
         self.budget = inspector
         self.budgetDevices = budgetDevices
         self.webInspector = webInspector ?? WebInspectorClient()
-        self.physicalAllowance = physicalAllowance
-        self.physicalDevicectl = physicalDevicectl
+        self.ownsPhysicalHost = physicalHost == nil
+        self.physicalHost = physicalHost ?? PhysicalDeviceHost(runners: runners)
+        self.physicalAllowance = physicalAllowance ?? self.physicalHost.selection()
+        self.physicalDevicectl = physicalDevicectl ?? physicalHost?.devicectl
         self.physicalGate = PhysicalCallGate(queue: physicalQueue, limit: physicalCallLimit)
         self.write = output
         if EngineEnvironment.shared.beforeSimulatorCommand == nil {
@@ -765,7 +761,7 @@ public final class GestureMCPServer: @unchecked Sendable {
     gesture/input/app launch|open_url/ax_action (appends the AX delta) over screenshots; screenshots are 1x JPEG.
     Protected devices cannot be leased; busy ones wait wait_seconds. Ask a holder with device handoff_request; never force.
     Use device sessions to inspect active agents and queues; finish or release promptly when a Handoff: or Queue: line appears.
-    library needs no lease. physical needs physical allow first and acts only on that one device.
+    library needs no lease. physical needs allow on each connection. The app retains approval and XCTest for 24h (86400 s) across release.
     """
 
     static let legacyInstructions = """
@@ -846,8 +842,8 @@ public final class GestureMCPServer: @unchecked Sendable {
                  ["action": e(webActions), "token": s, "device": s, "app": s, "page": s, "code": s, "await": b, "url": s, "seconds": n, "reload": b,
                   "headers": b, "bodies": b, "name": s, "values": b],
                  ["action"]),
-            tool("physical", "Real device. Allow UUID first. HID uses portrait points, XCTest app fractions (0-1).",
-                 ["action": e(physicalActions), "device": s, "x": n, "y": n, "x2": n, "y2": n, "seconds": n, "max_size": n,
+            tool("physical", "Allow UUID. Release keeps XCTest 24h. Start switches apps.",
+                 ["action": e(physicalActions), "device": s, "revoke": b, "x": n, "y": n, "x2": n, "y2": n, "seconds": n, "max_size": n,
                   "button": e(PhysicalButton.allCases.map(\.rawValue)), "text": s, "bundle_id": s, "timeline": s,
                   "identifier": s, "label": s],
                  ["action"]),
@@ -1485,13 +1481,6 @@ public final class GestureMCPServer: @unchecked Sendable {
         return .label(try args.require("label"))
     }
 
-    private func xctest(_ device: PhysicalDeviceInfo) throws -> PhysicalXCTestSession {
-        guard let session = xctestSessions[device.identifier] else {
-            throw PhysicalXCTestError.refused("No XCTest session: physical xctest_start first.")
-        }
-        return session
-    }
-
     // One queue per CoreDevice identifier across the sessions hosted in this process.
     private static let deviceWrites = CoordinationCoordinator()
     static let deviceWaitLimit: TimeInterval = 60
@@ -1529,6 +1518,10 @@ public final class GestureMCPServer: @unchecked Sendable {
 
     private func performPhysical(_ action: PhysicalAction, _ args: Arguments, cancel: CancellationFlag?) throws -> Output {
         precondition(!Thread.isMainThread, "physical calls must run off the main thread")
+        func xctest<T>(_ body: (PhysicalXCTestSession) throws -> T) throws -> T {
+            let device = try physicalDevice(args)
+            return try physicalHost.withSession(device.identifier, binding: physicalBinding, body)
+        }
         func report(_ r: PhysicalInputReport) -> Output {
             .object(["action": r.action, "acknowledged": r.acknowledged, "message": r.message],
                     summary: r.acknowledged ? "\(r.action) sent; connection drained (\(r.barrierMilliseconds ?? 0) ms). Check the screen to confirm"
@@ -1537,20 +1530,32 @@ public final class GestureMCPServer: @unchecked Sendable {
         switch action {
         case .list:
             let devices = try physical.listDevices()
-            let rows: Any = list == .new ? devices.map(Self.physicalListing) : Self.plain(devices)
+            let rows = devices.map { device in
+                var row = list == .new ? Self.physicalListing(device) : Self.plain(device) as? [String: Any] ?? [:]
+                let approved = physicalHost.approved(device)
+                // Preserve the simulator list's original shape for unapproved devices.
+                if list == .new || approved { row["daily_allowed"] = approved }
+                return row
+            }
             return .object(["devices": rows,
                             "allowed": physical.allowance.allowedDevice.map { $0.identifier.uuidString } ?? NSNull()])
         case .allow:
+            let previous = physicalAllowance.allowedDevice
             let allowed = try physical.allow(deviceID: try args.require("device"))
+            if previous?.identifier != allowed.identifier { physicalBinding = nil }
             var result = ["allowed": Self.plain(allowed)]
             if list == .new, let size = physical.knownPortraitSize(allowed.identifier) {
                 result["portrait_points"] = ["width": size.width, "height": size.height]
             }
             return .object(result, summary: "allowed identifier=\(allowed.identifier.uuidString) platform=\(allowed.platform.rawValue)")
         case .release:
+            let revoke = try args.require("revoke", as: Bool.self)
             let raw = try args.value("device", as: String.self) ?? physicalDevice(args).identifier.uuidString
-            if let id = UUID(uuidString: raw), let session = xctestSessions.removeValue(forKey: id) { session.stop() }
-            return .object(["released": try physical.release(deviceID: raw)])
+            let id = try PhysicalDeviceAllowanceStore.parseIdentifier(raw)
+            let released = try physical.release(deviceID: raw)
+            if released { physicalBinding = nil }
+            if revoke { return .object(["released": released, "revoked": physicalHost.revoke(id)]) }
+            return .object(["released": released])
         case .screenshot:
             let maxSide = try args.require("max_size", as: Int.self)
             let device = try physicalDevice(args)
@@ -1578,19 +1583,25 @@ public final class GestureMCPServer: @unchecked Sendable {
             let target: String = try args.require("bundle_id")
             try PhysicalXCTestPolicy.checkTarget(target)
             let device = try physicalDevice(args)
-            if let old = xctestSessions.removeValue(forKey: device.identifier) { old.stop() }
-            let session = try startXCTest(device, physical, target, runners)
-            xctestSessions[device.identifier] = session
-            return .object(["session": session.sessionID.uuidString, "transport": session.transportKind.rawValue, "state": session.state.rawValue])
+            let start = try physicalHost.start(device, target: target, manager: physical, launch: startXCTest)
+            physicalBinding = start.binding
+            let session = start.session
+            return .object(["session": session.sessionID.uuidString, "transport": session.transportKind.rawValue,
+                            "state": session.state.rawValue, "reused": start.reused])
+        case .stop:
+            let device = try physicalDevice(args)
+            physicalBinding = nil
+            guard let clean = physicalHost.stop(device.identifier) else { return .object(["stopped": false]) }
+            return .object(["stopped": true, "clean": clean])
         case .status:
-            return .object(["state": try xctest(try physicalDevice(args)).status().rawValue])
+            return .object(["state": try xctest { try $0.status().rawValue }])
         case .ping:
-            return .text(try xctest(try physicalDevice(args)).ping())
+            return .text(try xctest { try $0.ping() })
         case .activate:
-            try xctest(try physicalDevice(args)).activate()
+            try xctest { try $0.activate() }
             return .text("Activated")
         case .describe:
-            let snapshot = try xctest(try physicalDevice(args)).describe()
+            let snapshot = try xctest { try $0.describe() }
             let lines = snapshot.elements.map { e in
                 String(repeating: " ", count: e.depth) + "type=\(e.type) id=\(e.identifier) label=\(e.label)" + (e.value.map { " value=\($0)" } ?? "")
                     + (e.enabled ? "" : " disabled")
@@ -1599,33 +1610,25 @@ public final class GestureMCPServer: @unchecked Sendable {
         case .wait:
             let target = try selector(args)
             let seconds: Double = try args.require("seconds")
-            let found = try xctest(try physicalDevice(args)).wait(for: target, seconds: seconds)
+            let found = try xctest { try $0.wait(for: target, seconds: seconds) }
             return .object(["found": found])
         case .testTap, .testSwipe:
             let input = try PhysicalXCTestInput(action.rawValue, args)
-            return .text(try input.send(to: xctest(physicalDevice(args))))
+            return .text(try xctest { try input.send(to: $0) })
         case .testType:
             let target = try selector(args)
             let text: String = try args.require("text")
-            try xctest(try physicalDevice(args)).type(text, into: target)
+            try xctest { try $0.type(text, into: target) }
             return .text("Typed")
-        case .stop:
-            let device = try physicalDevice(args)
-            guard let session = xctestSessions.removeValue(forKey: device.identifier) else { return .object(["stopped": false]) }
-            return .object(["stopped": true, "clean": session.stop()])
         }
     }
 
     private func stopPhysicalSessions() {
-        // A stuck CoreDevice call may outlive this connection. Revoke immediately,
-        // then drain just this connection's runners on their owning queue.
-        physicalAllowance.onRelease = nil
         physicalAllowance.releaseAll()
         physicalQueue.async(group: physicalStop) { [self] in
             physicalAllowance.releaseAll()
-            let sessions = Array(xctestSessions.values)
-            xctestSessions.removeAll()
-            sessions.forEach { $0.stop() }
+            physicalBinding = nil
+            if ownsPhysicalHost { physicalHost.shutdown(until: .now() + physicalStopLimit) }
         }
     }
 
@@ -1947,7 +1950,7 @@ public struct GestureMCPTimedOut: Error, Sendable { public let seconds: Double }
 public final class PhysicalCallGate: @unchecked Sendable {
     /// Seconds. Longer than the slowest healthy call (XCTest over devicectl files, about 45 s), well under client timeouts.
     public static let defaultLimit: Double = 60
-    static let inputActions: Set<String> = ["tap", "swipe", "button", "type", "xctest_tap", "xctest_swipe", "xctest_type", "xctest_activate"]
+    static let inputActions: Set<String> = ["tap", "swipe", "button", "type", "xctest_tap", "xctest_swipe", "xctest_type", "xctest_activate", "xctest_start"]
 
     let queue: DispatchQueue
     let limit: Double

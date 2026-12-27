@@ -102,7 +102,7 @@ claude mcp add gesturehub -- /path/to/GestureHub.app/Contents/MacOS/gesturectl -
 | `app` | launch, terminate, install, open_url, location, push, privacy, status_bar, ui_get, ui_appearance, ui_content_size, ui_contrast, photos, scenario, sensor_replay | 필요 |
 | `library` | runtimes, device_types, create_device, install_runtime, job_status, cancel_job, catalog, update_catalog | 없음 |
 | `webinspector` | list, eval, navigate, reload, screenshot, console, network, cookies | 없음 |
-| `physical` | list, allow, release, screenshot, tap, swipe, button, type, sensor_replay, xctest_start…xctest_stop | 세션 허용(UUID 한 대) |
+| `physical` | list, allow, release, screenshot, tap, swipe, button, type, sensor_replay, xctest_start…xctest_stop | 연결마다 UUID 한 대 선택. 앱은 기기별 승인과 XCTest 러너를 최초 승인부터 24시간(86400초) 유지 |
 
 프로토콜 규칙:
 - 객체 결과는 `structuredContent`와 140자 이하 한 줄 요약(예: `booted=0, can_boot=true, …`, 배열은 개수)으로 돌려줍니다. 요약에 JSON을 다시 넣지 않습니다. AX 트리·로그처럼 글이 본체인 결과는 글만 보냅니다. `--legacy-tools`는 예전처럼 텍스트에 compact JSON(`sortedKeys`, 슬래시 이스케이프 없음)만 넣고, `gesturectl … --json`도 한 줄 compact JSON을 냅니다.

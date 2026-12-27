@@ -23,7 +23,7 @@ import tempfile
 from pathlib import Path
 
 TARGET = "GestureHubRunner"
-EXECUTION_ALLOWANCE = 14_400  # Also applied to cached configurations by PhysicalRunnerRegistration.inject.
+EXECUTION_ALLOWANCE = 86_400  # Also applied to cached configurations by PhysicalRunnerRegistration.inject.
 HERE = Path(__file__).resolve().parent
 RUNNER_SOURCE = HERE / "Runner" / "Runner.swift"
 
@@ -312,7 +312,7 @@ def main():
     xcodeproj = write_project(build / "project", bundle_id, args)
     signing = ["CODE_SIGNING_ALLOWED=NO"] if args.unsigned else ["CODE_SIGN_STYLE=Automatic", f"DEVELOPMENT_TEAM={args.team}"]
     cmd = ["xcodebuild", "-project", str(xcodeproj), "-scheme", TARGET, "-configuration", "Debug",
-           "-destination", f"generic/platform={args.platform}", "-derivedDataPath", str(build / "DerivedData"),
+           "-destination", f"generic/platform={args.platform}", "-derivedDataPath", os.environ.get("GESTUREHUB_RUNNER_DERIVED_DATA", str(build / "DerivedData")),
            f"OBJROOT={build / 'Build/Intermediates.noindex'}", f"SYMROOT={build / 'Build/Products'}",
            f"SHARED_PRECOMPS_DIR={build / 'Build/Intermediates.noindex/PrecompiledHeaders'}",
            f"CLANG_MODULE_CACHE_PATH={build / 'ModuleCache.noindex'}", f"PRODUCT_BUNDLE_IDENTIFIER={bundle_id}",

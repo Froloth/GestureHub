@@ -196,7 +196,7 @@ private struct LoopbackSocket {
 #endif
 
 final class GestureHubRunnerTests: XCTestCase {
-    private static let idleTimeout: TimeInterval = 1_800
+    private static let idleTimeout: TimeInterval = 86_400
     private let issueLock = NSLock()
     private var issueCount = 0
 
@@ -305,6 +305,7 @@ final class GestureHubRunnerTests: XCTestCase {
             let seq = codec.nextSend
             try reply(codec.seal(JSONSerialization.data(withJSONObject: payload)), seq)
         }
+        var activeTarget = target
         try send(["state": "ready"])
         while true {
             let data: Data
@@ -322,8 +323,10 @@ final class GestureHubRunnerTests: XCTestCase {
             var result: [String: Any]
             do {
                 let before = issueLock.withLock { issueCount }
-                let value = try await execute(request, bundleID: target)
+                let next = request.action == "retarget" ? request.target : activeTarget
+                let value = try await execute(request, bundleID: next)
                 try check(issueLock.withLock { issueCount == before }, "XCTest reported an interaction failure. Observe the app before retrying.")
+                activeTarget = next
                 result = value
             } catch {
                 result = ["error": error.localizedDescription]
@@ -338,7 +341,7 @@ final class GestureHubRunnerTests: XCTestCase {
         guard let bundleID, !bundleID.isEmpty else { throw RunnerFailure.message("This session has no target application.") }
         let app = XCUIApplication(bundleIdentifier: bundleID)
         func requireForeground() throws { try check(app.state == .runningForeground, "The selected app must already be in the foreground.") }
-        if request.action == "activate" {
+        if request.action == "activate" || request.action == "retarget" {
             app.activate()
             try requireForeground()
             return ["state": "foreground"]

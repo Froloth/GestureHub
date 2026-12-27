@@ -55,7 +55,8 @@ enum PhysicalAction: String, CaseIterable, Sendable {
         case .list:
             own = page("List real iPhones, iPads and Apple Watches visible to devicectl", [], words: ["connected", "USB", "paired", "UUID", "devices"],
                        commands: [CommandUse("physical"), CommandUse("physical list")]).with {
-                $0.notes = [.new: Self.problem + Self.connection, .simulator: Self.connection,
+                let daily = " daily_allowed:true means this UUID already has 24h approval. Missing or false means ask first."
+                $0.notes = [.new: Self.problem + Self.connection + daily, .simulator: Self.connection + daily,
                             .command: "With --json, " + Self.problem + Self.connection]
                 $0.effect = Effect(unproved: "reachability, lock state or readiness for input")
             }
@@ -65,17 +66,22 @@ enum PhysicalAction: String, CaseIterable, Sendable {
             ], example: "\"device\":\"\(Self.id)\"", words: ["select", "authorize", "pair", "trust", "UUID", "switch", "another", "choose", "permission"]).with {
                 $0.needs = [.state(Self.connection)]
                 $0.notes[.new] = "Returns the portrait size in points read by the last input on this connection, if any. After a display change it can be old."
-                $0.effect = Effect(changes: "Switching devices revokes the previous selection and stops its XCTest session. "
-                    + "Ask the person first which device to use. This call asks nobody. Each connection selects its own device. "
-                    + "Calls that write to one device take turns in the app, one call at a time. Nothing is reserved between your calls. "
-                    + "A session without the app, a gesturectl command or Xcode does not wait for these turns. "
-                    + "The allowance also lets webinspector open its pages. It ends on release "
-                    + "or when this MCP connection ends. Removing the cable does not end it.", unproved: "that the device is unlocked. The xctest actions also need "
-                        + "the ready runner of xctest_start")
+                $0.effect = Effect(changes: "Ask the person once per UUID for 24h (86400 s), unless daily_allowed is true. This call asks nobody. "
+                    + "Select it on each connection. GestureHub.app reuses the approval across release, device switches and MCP restarts "
+                    + "without extending it. Only the selected UUID is available to physical and USB webinspector. "
+                    + "Calls that write to one device take turns in the app. Nothing is reserved between your calls. "
+                    + "Standalone clients, direct HID commands and Xcode do not wait for these turns.",
+                    unproved: "that the device is unlocked. XCTest needs xctest_start on this connection")
+                $0.limits.append(Limit("daily approval from first allow", Self.lifetime, "s"))
             }
         case .release:
-            own = selected("Revoke this connection's physical device allowance", [], words: ["disconnect", "forget"]).with {
-                $0.effect = Effect(changes: "Stops its XCTest session. A false release result means no matching allowance was removed.")
+            own = selected("Clear this connection’s physical device selection", [
+                D.flag("revoke", "Immediately revoke daily approval for this UUID across all app connections and stop its runner")
+            ], words: ["disconnect", "forget", "revoke"]).with {
+                for list in Simulator.mcp { $0.notes[list] = "Omit device to use the current selection." }
+                $0.effect = Effect(changes: "Release and MCP disconnect keep approval and the warm runner in GestureHub.app for the "
+                    + "remaining 24h (86400 s) window. Use xctest_stop for teardown only, or revoke:true to clear both. "
+                    + "With an explicit UUID you can revoke after release. released reports a matching selection, revoked reports a removed approval.")
             }
         case .screenshot:
             own = selected("Capture a single frame of the allowed iPhone, iPad or Apple Watch, even when locked", [
@@ -149,7 +155,7 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                 $0.notes[.simulator, default: ""] += " timeline also accepts JSON text." + cli
             }
         case .start:
-            own = selected("Start an XCTest runner that prepare.py built and signed before, for one app on iPhone, iPad or Apple Watch", [
+            own = selected("Start or reuse a signed XCTest runner on iPhone, iPad or Apple Watch and select the target app", [
                 Parameter("bundle_id", .limited(bytes: 255), "Installed target app. Dotted ASCII letters, digits and hyphens. "
                     + "Excludes the home screen (com.apple.springboard), Settings, the Watch app, App Store, TestFlight, "
                     + "Wallet and system apps for sign-in and approvals", required: true)
@@ -157,7 +163,7 @@ enum PhysicalAction: String, CaseIterable, Sendable {
             ], example: #""bundle_id":"org.example""#, words: ["test", "prepare", "sign", "runner", "timeout", "session", "idle", "UI", "build", "settings", "set"],
                            cli: ["org.example"]).with {
                 $0.notes[.command] = "Keeps this terminal open and prints a CLI session UUID when ready. Bring the app forward on the device. "
-                    + "Use that UUID in another terminal for xctest_tap or xctest_swipe. Ctrl-C ends the session and releases the device."
+                    + "Use that UUID in another terminal for xctest_tap or xctest_swipe. Ctrl-C detaches from the app-hosted runner. Standalone CLI and --no-app stop their own runner."
                 $0.validation = Validation("The target must pass the XCTest bundle policy") { input, _ in
                     try Policy.checkTarget(try input.require("bundle_id", as: String.self))
                 }
@@ -166,14 +172,16 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     + "--bundle-prefix <PREFIX> --output <DIR> first. Use watchOS for Watch. Prepare once per platform. "
                     + "Ask the person for the team and prefix. Keep the output folder for every session. "
                     + "Add --allow-provisioning-updates when Xcode lacks a runner profile. It can change the developer account.")]
-                $0.effect = Effect(changes: "Stops the previous runner and starts xcodebuild. This can end another agent's runner on the same device. "
-                    + "The previous runner also ends if the new start fails, for example on a locked device. "
-                    + "After switching between cable and network, call physical allow again before xctest_start. "
-                    + "Installs the app built for the GestureHubRunner target. xctest_stop leaves it installed. Only the "
-                    + "person can approve a first request to enable UI Automation. Then call xctest_start again. "
-                    + "The result names the transport, usbLoopback or containerFiles. Poll xctest_status until ready, "
-                    + "then xctest_activate to bring the app forward.", unproved: "readiness or foreground state")
-                $0.limits += [Limit("idle between runner requests", 1_800, "s"), Limit("runner lifetime", Self.lifetime, "s"),
+                $0.effect = Effect(changes: "GestureHub.app keeps the runner for the remaining 24h (86400 s) from first allow, "
+                    + "across physical release and MCP connections. A ready runner activates bundle_id, even a different app, "
+                    + "without restarting xcodebuild. After a target change other connections must call xctest_start again. "
+                    + "Poll xctest_status before changing apps during startup. A cold start runs xcodebuild and installs the signed runner. "
+                    + "Only the person may approve UI Automation. Retry start after a failed launch. Rebuild older runners with prepare.py. "
+                    + "The result reports reused and transport (usbLoopback or containerFiles). Poll xctest_status until ready, "
+                    + "then xctest_activate if needed. xctest_stop, revocation, disconnection, expiry or app quit ends the runner. "
+                    + "After a transport change, allow again. Without the app, runner reuse ends at process exit.",
+                    unproved: "readiness or foreground state")
+                $0.limits += [Limit("idle between runner requests", Self.lifetime, "s"), Limit("runner lifetime", Self.lifetime, "s"),
                               Limit("automatic keep-alive ping on USB", PhysicalXCTestTransportKind.usbLoopback.keepAliveInterval, "s"),
                               Limit("automatic keep-alive ping on Watch or network", PhysicalXCTestTransportKind.containerFiles.keepAliveInterval, "s"),
                               Limit("USB iPhone or iPad startup", 90, "s"), Limit("Watch or network file transport startup", 240, "s")]
@@ -219,7 +227,7 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                               "Text sent with XCTest", required: true)
                 ], text: true)
         case .stop:
-            own = runner("Stop the XCTest runner and remove temporary test files. stopped is false without a session. "
+            own = runner("Stop the shared XCTest runner for this UUID and remove temporary test files. stopped is false without a session. "
                 + "clean is there only with stopped true and reports a normal successful process exit. The physical device stays allowed.",
                          words: ["close", "end", "terminate"], ready: false)
         }

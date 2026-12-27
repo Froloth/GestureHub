@@ -1,9 +1,13 @@
 import Foundation
-import GestureAutomationServer
+@testable import GestureAutomationServer
 import GestureCore
 @testable import gesturectl
 import HubCatalog
+import HubIPC
+import HubMCP
+@testable import HubServer
 @testable import PhysicalDeviceKit
+import Synchronization
 import Testing
 
 struct XCTestCommandTests {
@@ -21,8 +25,13 @@ struct XCTestCommandTests {
             requests.append(try JSONDecoder().decode(RunnerRequest.self, from: data))
         }
 
-        func receive(sequence: UInt64, deadline _: Double) throws -> Data? {
-            let reply = sequence == 0 ? #"{"state":"ready"}"# : #"{"frame":{"width":1180,"height":820}}"#
+        func receive(sequence _: UInt64, deadline _: Double) throws -> Data? {
+            let reply: String
+            switch requests.last?.action {
+            case "activate", "retarget": reply = #"{"state":"foreground"}"#
+            case nil: reply = #"{"state":"ready"}"#
+            default: reply = #"{"frame":{"width":1180,"height":820}}"#
+            }
             return try codec.seal(Data(reply.utf8))
         }
     }
@@ -108,5 +117,68 @@ struct XCTestCommandTests {
             RunnerRequest(action: "stop")
         ]
         #expect(runner.requests == expected)
+    }
+}
+
+extension XCTestCommandTests {
+    private func makeHost(_ uuid: String) -> PhysicalDeviceHost {
+        PhysicalDeviceHost { args, _ in
+            #expect(args == ["list", "devices"])
+            let row: [String: Any] = [
+                "identifier": uuid, "deviceProperties": ["name": "Fixture"],
+                "connectionProperties": ["tunnelState": "connected", "transportType": "wired"],
+                "hardwareProperties": ["deviceType": "iPhone", "reality": "physical", "udid": "fixture"]
+            ]
+            return ["devices": [row]]
+        }
+    }
+
+    @Test func hostedCLIEOFAndNewAppConnectionShareOneRunner() throws {
+        let path = "/tmp/gh-\(UUID()).sock"
+        defer { unlink(path + ".lock") }
+        let versions = Versions(app: "3")
+        let uuid = UUID().uuidString
+        let physical = makeHost(uuid)
+        let launches = Mutex<[PhysicalXCTestSession]>([])
+        let verify: @Sendable (FrameChannel) -> Int32 = { _ in getpid() }
+        let listener = try HubListener(path: path, versions: versions, physical: physical,
+                                       verify: verify) { hello, client in
+            let area = try SimulatorArea(hello: hello, connection: client, helper: nil, physical: physical)
+            area.server.startXCTest = { device, manager, target, runners in
+                let key = EncryptedRunnerFrame.makeKey(), id = UUID()
+                let runner = try Runner(EncryptedRunnerFrame(key: key, session: id, sending: .serverToClient))
+                let session = try PhysicalXCTestSession(
+                    device: device, sessionID: id, key: key, target: target, transport: runner,
+                    accessCheck: {}, runners: runners, allowance: manager.allowance
+                )
+                launches.withLock { $0.append(session) }
+                return session
+            }
+            return [area]
+        }
+        defer { listener.shutdown() }
+        for target in ["org.example.first", "org.example.second"] {
+            let channel = try FramedChannels.connect(unixDomainSocketPath: path)
+            defer { channel.close() }
+            var hello = Hello(versions: versions, owner: "test")
+            hello.areas = "simulator"
+            try channel.write(JSONEncoder().encode(hello), deadline: .now() + 5)
+            let frame = try #require(try channel.read(deadline: .now() + 5))
+            #expect(try JSONDecoder().decode(Welcome.self, from: frame).refusal == nil)
+            let cancel = CancellationFlag()
+            try XCTestCommand.serveHosted(channel: channel, device: uuid, target: target, cancel: cancel) { id, kind in
+                defer { cancel.cancel() }
+                #expect(kind == "usbLoopback")
+                let session = try #require(launches.withLock { $0.first })
+                #expect(session.targetBundleID == target)
+                #expect(id != session.sessionID.uuidString)
+                let words = ["physical", "xctest_tap", id, "0.4", "0.8"]
+                #expect(try XCTestCommand.request(words, session: id).contains("1180.0 x 820.0"))
+            }
+        }
+        #expect(launches.withLock { $0.count } == 1)
+        #expect(listener.needsDrain)
+        listener.shutdown()
+        #expect(launches.withLock { $0.first?.state } == .stopped)
     }
 }

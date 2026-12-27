@@ -81,7 +81,8 @@ Every accepted connection gets a `ConnectionID`. For the HTTP server, one owner 
 
 | Owned by | Things | Ends with |
 | --- | --- | --- |
-| Connection | device leases taken over MCP, queue tickets, Mac element refs and snapshots, app approvals, focus chain, tutor, physical-device allowance, the record of which page this caller read | end of the connection |
+| Connection | device leases taken over MCP, queue tickets, Mac element refs and snapshots, app approvals, focus chain, tutor, physical-device selection and target binding, the record of which page this caller read | end of the connection |
+| App listener | Per-UUID approval and signed XCTest process. Release and MCP EOF detach. A warm `xctest_start` activates the requested bundle and invalidates stale target bindings. | 24h (86400 s) from first allow, explicit `release` with `revoke:true`, or app quit. `xctest_stop` and transport loss end only the runner. |
 | Token | leases from `lease acquire` and `pool take` | `release` or the time limit; each `gesturectl` command that shows the token may use them; the MCP tools refuse them, as today |
 | Browser session | element numbers and `@eN` refs, the person's control lease | end of the browser session, hand back, or `--force` |
 | Person's window | that window's lease | closing the window |
@@ -100,7 +101,7 @@ After an app crash the client reconnects and shows the tokens it holds. The toke
 
 A client that returns to the app keeps its own PID on its leases. When the return ends before the app has read a request, the app stops its keepers and leaves the leases in the registry, and the client takes them back. In an ordinary reconnect with several tokens, the claimed leases stay, and the next tool reply names each refused device and the reason once.
 
-Calls that write to one physical device take turns in the app, one call at a time, for at most 60 s of waiting. Nothing is reserved between two calls. A session without the app, a `gesturectl` command and Xcode do not wait for these turns.
+Calls that write to one physical device take turns in the app, one call at a time, for at most 60 s of waiting. Nothing is reserved between two calls. The bundled `gesturectl physical xctest_start` uses the same queue through the app. Standalone sessions, direct HID commands and Xcode do not wait for these turns.
 
 ### Crash containment
 

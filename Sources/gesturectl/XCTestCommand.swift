@@ -2,8 +2,9 @@ import Darwin
 import Foundation
 import GestureKit
 import HubIPC
+import HubMCP
 
-/// A CLI session has a single owner. It never attaches to an MCP connection or exports the runner key.
+/// Each CLI has a private input socket. A bundled CLI uses its own verified app connection.
 enum XCTestCommand {
     private static let framing = Framing.ndjson(maxFrameLength: 16_384)
     private static var parent: String { "/tmp/gh-xctest-\(geteuid())" }
@@ -50,7 +51,7 @@ enum XCTestCommand {
         let reply: Reply
         do {
             try channel.write(JSONEncoder().encode(words), deadline: .now() + 5)
-            guard let data = try channel.read(deadline: .now() + 65) else { throw ChannelError.ended }
+            guard let data = try channel.read(deadline: .now() + 130) else { throw ChannelError.ended }
             reply = try JSONDecoder().decode(Reply.self, from: data)
         } catch {
             throw PhysicalXCTestError.unconfirmed(error.localizedDescription)
@@ -65,7 +66,49 @@ enum XCTestCommand {
             try cancel.check()
             Thread.sleep(forTimeInterval: 0.25)
         }
-        let id = session.sessionID
+        try serve(id: session.sessionID, cancel: cancel, ready: ready,
+                  check: { _ = try session.status() }, send: { try $0.send(to: session) })
+    }
+
+    static func serveHosted(device: String, target: String, cancel: CancellationFlag,
+                            ready: (String, String) throws -> Void) throws -> Bool {
+        let executable = try ClientImage.executable()
+        let app = executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        guard app.pathExtension == "app", let bundle = Bundle(url: app), let version = ClientImage.version(at: app) else { return false }
+        var hello = Hello(versions: Versions(app: version), owner: agentName(nil))
+        hello.areas = "simulator"
+        guard let (channel, welcome) = try AppHost(bundle: bundle).connect(hello, wait: true) else {
+            throw CLIError(description: "Open GestureHub.app to use the shared runner, or use --no-app for a private runner.")
+        }
+        defer { channel.close() }
+        guard welcome.versions.catalog == hello.versions.catalog else {
+            throw CLIError(description: "Reopen the matching GestureHub.app before starting XCTest.")
+        }
+        try serveHosted(channel: channel, device: device, target: target, cancel: cancel, ready: ready)
+        return true
+    }
+
+    static func serveHosted(channel: FrameChannel, device: String, target: String, cancel: CancellationFlag,
+                            ready: (String, String) throws -> Void) throws {
+        let host = HostedXCTest(channel)
+        _ = try host.call(["action": "allow", "device": device])
+        try cancel.check()
+        let start = try host.call(["action": "xctest_start", "bundle_id": target])
+        guard let transport = start.data["transport"] as? String else { throw ChannelError.invalidFrame }
+        while try host.call(["action": "xctest_status"]).data["state"] as? String != "ready" {
+            try cancel.check()
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        // This token names the CLI socket only. EOF detaches the app connection.
+        try serve(id: UUID(), cancel: cancel, ready: { try ready($0, transport) }, check: {
+            if channel.disconnected { throw ChannelError.ended }
+        }, send: { input in
+            try host.call(input.arguments).text
+        })
+    }
+
+    private static func serve(id: UUID, cancel: CancellationFlag, ready: (String) throws -> Void,
+                              check: () throws -> Void, send: @escaping (PhysicalXCTestInput) throws -> String) throws {
         try cancel.check()
         let path = try createDirectory(id)
         defer { try? FileManager.default.removeItem(atPath: path) }
@@ -85,7 +128,7 @@ enum XCTestCommand {
                 defer { turn.unlock() }
                 try cancel.check()
                 let input = try PhysicalXCTestInput(call.entry.action, call.arguments)
-                reply = Reply(message: try input.send(to: session), failed: false)
+                reply = Reply(message: try send(input), failed: false)
             } catch {
                 reply = Reply(message: error.localizedDescription, failed: true)
             }
@@ -95,7 +138,48 @@ enum XCTestCommand {
         try ready(id.uuidString)
         while !cancel.isCancelled {
             Thread.sleep(forTimeInterval: 0.5)
-            _ = try session.status()
+            try check()
+        }
+    }
+}
+
+/// Synchronous calls are serialized by the CLI input turn. Never retry after losing a reply.
+private struct HostedXCTest {
+    let channel: FrameChannel
+    init(_ channel: FrameChannel) { self.channel = channel }
+
+    func call(_ args: [String: Any]) throws -> (data: [String: Any], text: String) {
+        let id = UUID().uuidString
+        let frame = GestureMCPServer.encode(["jsonrpc": "2.0", "id": id, "method": "tools/call",
+                                             "params": ["name": "physical", "arguments": args]])
+        let result: [String: Any]
+        do {
+            try channel.write(frame, deadline: .now() + 5)
+            guard let bytes = try channel.read(deadline: .now() + 125) else { throw ChannelError.ended }
+            let reply = try JSONDecoder().decode(HubReply.self, from: bytes)
+            guard let message = try JSONSerialization.jsonObject(with: reply.response) as? [String: Any],
+                  message["id"] as? String == id, let body = message["result"] as? [String: Any] else {
+                throw ChannelError.invalidFrame
+            }
+            result = body
+        } catch {
+            channel.close()
+            throw PhysicalXCTestError.unconfirmed(error.localizedDescription)
+        }
+        let text = (result["content"] as? [[String: Any]])?.first?["text"] as? String ?? ""
+        if result["isError"] as? Bool == true { throw CLIError(description: text) }
+        return (result["structuredContent"] as? [String: Any] ?? [:], text)
+    }
+}
+
+private extension PhysicalXCTestInput {
+    var arguments: [String: Any] {
+        switch self {
+        case .element(.identifier(let id)): ["action": "xctest_tap", "identifier": id]
+        case .element(.label(let label)): ["action": "xctest_tap", "label": label]
+        case .tap(let x, let y): ["action": "xctest_tap", "x": x, "y": y]
+        case .swipe(let x, let y, let x2, let y2, let seconds):
+            ["action": "xctest_swipe", "x": x, "y": y, "x2": x2, "y2": y2, "seconds": seconds]
         }
     }
 }

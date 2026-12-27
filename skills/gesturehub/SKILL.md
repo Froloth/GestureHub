@@ -39,6 +39,12 @@ tool is long, and [commands](catalog/commands.md) for the shell.
 | Permissions, approvals, modes, missing tools | all | [setup](references/setup.md) |
 | A simulator behaves strangely | all | [known-issues](references/known-issues.md) |
 
+## Real devices
+
+Select one UUID per connection with `physical allow`. GestureHub.app retains its approval and warm runner
+for 24h (86400 s) across `physical release` and MCP sessions. `xctest_start` reuses the runner and switches
+to the requested app. Use `xctest_stop` for teardown and `release` with `revoke:true` to withdraw approval.
+
 ## Simulators: lease, work, release
 
 1. `device {"action":"list"}` shows who uses what. `device {"action":"acquire","family":"iPhone"}` leases a free one, and

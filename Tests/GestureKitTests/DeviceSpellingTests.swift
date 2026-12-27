@@ -27,7 +27,7 @@ struct DeviceSpellingTests {
         "webinspector screenshot": "device app page token", "webinspector console": "device app page token seconds reload url",
         "webinspector network": "device app page token seconds reload url headers bodies",
         "webinspector cookies": "device app page token name values",
-        "physical list": "", "physical allow": "device", "physical release": "device", "physical screenshot": "device max_size",
+        "physical list": "", "physical allow": "device", "physical release": "device revoke", "physical screenshot": "device max_size",
         "physical tap": "device x y seconds", "physical swipe": "device x y x1 y1 x2 y2 seconds",
         "physical button": "device button seconds", "physical type": "device text",
         "physical sensor_replay": "device bundle_id timeline path", "physical xctest_start": "device bundle_id",

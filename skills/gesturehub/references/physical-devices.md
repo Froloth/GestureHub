@@ -7,10 +7,15 @@ Parameters: `help {"tool":"physical"}`.
 
 1. `physical {"action":"list"}`. `connection_problem` says what the person must do first: connect, trust, pair. The list knows
    pairing and connection, not whether the screen is unlocked.
-2. Ask the person, then `physical allow` with the UUID of the list, not with the name. One device for each connection.
-3. `physical release` at the end. It also stops the test runner.
-
-`physical allow` asks nobody. The question to the person is your job.
+2. Check `daily_allowed` for the CoreDevice UUID. Ask the person which device to approve when there is no
+   current approval. When it is true and this is the intended device, reuse that choice across tasks.
+   Call `physical allow` with its UUID on each connection. This selects one device and shows no prompt.
+3. Finish with `physical release`. Release, selecting another device and MCP disconnect clear this connection’s
+   selection. GestureHub.app keeps each UUID’s approval and warm runner in memory for **24h (86400 s)** from
+   first allow. Reconnecting, reselecting and switching apps do not extend that deadline.
+4. To withdraw approval across connections, use `physical {"action":"release","device":"<UUID>","revoke":true}`.
+   This also stops the runner. App quit clears all approvals and runners. Pairing, trust, unlocking, UI Automation
+   prompts and permission for sensitive actions remain with the person.
 
 ## What works on which device
 
@@ -43,13 +48,23 @@ the actions below need a runner that is started and ready, an unlocked device, a
 
 1. Once for each platform the person builds a signed runner. Ask for the team and the bundle prefix; never write them into the
    repository. `help {"tool":"physical","action":"xctest_start"}` has the command.
-2. `physical xctest_start` with the app. The first time, the person must allow UI Automation on the device; then start again.
-3. Ask `physical xctest_status` until it says ready. Only this call moves it on. A Watch or a network connection takes longer.
-   `physical xctest_ping` asks a ready runner whether it still answers.
-4. `physical xctest_activate` brings the app to the front.
-5. `physical xctest_describe`, then `physical xctest_tap` or `physical xctest_type` with one `identifier` or `label`, exactly as
-   it stands there.
-6. `physical xctest_stop`.
+2. Call `physical xctest_start` with `bundle_id` on each connection. On a cold start the device may request
+   UI Automation approval. If startup fails, let the person approve it before starting again.
+   With a ready runner, `reused:true` means the same runner activated the requested app. Changing `bundle_id`
+   switches apps without launching xcodebuild again. Other connections must call `xctest_start` again after a switch.
+3. Poll `physical xctest_status` until ready before changing apps or sending input. Only status advances startup.
+   `physical xctest_ping` checks that a ready runner still answers.
+4. Use `physical xctest_activate` to bring the app forward if needed.
+5. Use `physical xctest_describe`, then `physical xctest_tap` or `physical xctest_type` with one exact
+   `identifier` or `label`.
+6. Use `physical xctest_stop` only to **end** the shared runner. It keeps the daily approval.
+
+Ready runners ping after 20 s idle on USB or 120 s on Watch and network file transport. Status polls do not
+postpone pings. The runner has 86400 s idle and total execution limits. The app enforces the earlier approval
+deadline even when no clients remain. Rebuild older signed runners once with the current `PhysicalRunner/prepare.py`.
+
+Disconnect, transport failure and xcodebuild exit end the runner. Check the screen before repeating any input.
+After reconnecting, select the UUID again and call `xctest_start`. The signed build remains cached.
 
 ### Coordinates in the foreground app
 
@@ -64,17 +79,10 @@ from the top. The reply includes the normalized points and the app width and hei
 ### Command line
 
 Run `gesturectl physical xctest_start <device> org.example` with the CoreDevice UUID and your app’s bundle ID. Keep that terminal open.
-Bring the target app forward on the device. Use the printed CLI session UUID in another terminal. CLI and MCP sessions
-are separate. Press Ctrl-C in the first terminal to stop the runner and release the device.
+Bring the target app forward on the device. Use the printed CLI session UUID in another terminal. The CLI bundled in GestureHub.app shares the
+app’s daily runner with MCP. Ctrl-C closes the CLI input socket and detaches. Standalone binaries, `--no-app`
+and local MCP fallback have process-local state. Exiting that process stops its private runner.
 
 - `gesturectl physical xctest_tap <session> 0.5 0.4`
 - `gesturectl physical xctest_tap <session> --label Next`
 - `gesturectl physical xctest_swipe <session> 0.5 0.8 0.5 0.2 --seconds 0.05`
-
-Once ready, CLI and MCP sessions send a keep-alive ping after 20 s of idle time on USB or 120 s on Apple Watch and
-network connections. Polling `xctest_status` does not postpone the next ping. The runner exits after 30 minutes
-(1800 s) without a request. XCTest allows up to 4 hours (14400 s) in total.
-
-Rebuild a cached runner with the old 900 s limit once using `PhysicalRunner/prepare.py`. Later reconnects reuse
-the signed runner. If the session ends, check the screen before repeating any input. Call `xctest_start` to
-reconnect. A new start ends the runner of another agent on the same device.

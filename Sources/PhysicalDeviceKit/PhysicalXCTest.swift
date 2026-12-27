@@ -284,6 +284,7 @@ public final class USBMuxLoopbackTransport: PhysicalXCTestTransport {
     public let hardwareUDID: String
     public let port: UInt16
     private var socket: PhysicalSocket?
+    private var monitor: DispatchSourceRead?
 
     public init(hardwareUDID: String, port: UInt16) {
         self.hardwareUDID = hardwareUDID
@@ -312,7 +313,39 @@ public final class USBMuxLoopbackTransport: PhysicalXCTestTransport {
         return header + body
     }
 
-    public func close() { socket?.close(); socket = nil }
+    /// Observe EOF while idle without polling or consuming a reply. The session
+    /// checks the socket under the same lock that serializes frame exchanges.
+    fileprivate func monitorIdle(_ check: @escaping () -> Void) {
+        guard let socket, monitor == nil else { return }
+        let fd = fcntl(socket.fd, F_DUPFD_CLOEXEC, 0)
+        guard fd >= 0 else { return } // The bounded ping remains a fallback.
+        let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .global(qos: .utility))
+        source.setEventHandler(handler: check)
+        source.setCancelHandler { Darwin.close(fd) }
+        monitor = source
+        source.activate()
+    }
+
+    fileprivate var idleLinkFailed: Bool {
+        guard let socket else { return true }
+        var byte: UInt8 = 0
+        let count = recv(socket.fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT)
+        // No unsolicited frames are valid between commands.
+        return count >= 0 || (errno != EINTR && errno != EAGAIN)
+    }
+
+    public func close() {
+        monitor?.cancel()
+        monitor = nil
+        socket?.close()
+        socket = nil
+    }
+
+    init(connected: PhysicalSocket) {
+        hardwareUDID = ""
+        port = 0
+        socket = connected
+    }
 }
 
 /// devicectl `appDataContainer` 파일 교환. 러너가 request-N을 읽고 reply-N을 쓴다.
@@ -526,7 +559,7 @@ public enum PhysicalXCTestPolicy {
 /// prepare.py가 남긴 등록 정보. `~/Library/Application Support/GestureHub/physical-runner-<platform>.json`.
 public struct PhysicalRunnerRegistration: Codable, Hashable, Sendable {
     public static let runnerTarget = "GestureHubRunner"
-    package static let executionAllowance = 14_400
+    package static let executionAllowance = 86_400
     static let timeoutArguments = [
         "-test-timeouts-enabled", "YES",
         "-default-test-execution-time-allowance", String(executionAllowance),
@@ -627,7 +660,8 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
 
     public let device: PhysicalDeviceInfo
     public let sessionID: UUID
-    public let targetBundleID: String?
+    private var target: String?
+    public var targetBundleID: String? { lock.withLock { target } }
     public var transportKind: PhysicalXCTestTransportKind { transport.kind }
 
     private let transport: PhysicalXCTestTransport
@@ -657,7 +691,7 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
          keepAlive: DispatchSourceTimer? = nil) throws {
         self.device = device
         self.sessionID = sessionID
-        self.targetBundleID = target
+        self.target = target
         self.transport = transport
         self.codec = try EncryptedRunnerFrame(key: key, session: sessionID, sending: .clientToServer)
         self.accessCheck = accessCheck
@@ -672,6 +706,8 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         self.keepAlive = keepAlive ?? DispatchSource.makeTimerSource(queue: .global(qos: .utility))
         self.keepAlive.setEventHandler { [weak self] in self?.pingIfIdle() }
         self.keepAlive.activate()
+        // A client can detach between launch and the first status poll.
+        self.keepAlive.schedule(deadline: .now() + startupLimit)
         process?.terminationHandler = { [weak self] _ in
             guard let self else { return }
             self.lock.withLock { self.recordExitIfNeeded() }
@@ -706,6 +742,7 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
             throw PhysicalXCTestError.refused("Select a paired Apple Watch, or an iPhone or iPad over USB or paired on the network, for XCTest.")
         }
         guard try !manager.isPasscodeRequired(id) else { throw PhysicalDeviceError.locked }
+        try manager.allowance.requireAllowed(id)
     }
 
     /// 허용된 기기에서 러너를 띄운다. 기기가 잠겨 있으면 거부한다.
@@ -779,14 +816,20 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         }
     }
 
-    public var state: State { lock.withLock { finished ? .stopped : ready ? .ready : .starting } }
+    public var state: State {
+        lock.withLock {
+            recordExitIfNeeded()
+            return finished ? .stopped : ready ? .ready : .starting
+        }
+    }
 
     // Called under the request lock, including from the process termination callback.
     private func recordExitIfNeeded() {
         guard !cleaned, !recordedExit, let process, !process.isRunning else { return }
         recordedExit = true
-        if let configuration { try? FileManager.default.removeItem(at: configuration) }
         let log = PhysicalRunnerExit.tail(in: work)
+        // Drop session secrets before observers receive the timer cancellation.
+        cleanup()
         let status = process.terminationStatus
         // EOF may arrive before xcodebuild writes its tunnel diagnosis. Never replace the
         // original error with a generic SIGTERM from our own abort.
@@ -809,6 +852,10 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         failure = error
         interrupt(allowExitReport: ready)
         if let configuration { try? FileManager.default.removeItem(at: configuration) }
+        // Bound cleanup even if xcodebuild ignores SIGTERM. Give exit 65 time to flush.
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2) { [weak self] in
+            self?.stop()
+        }
         return error
     }
 
@@ -831,6 +878,15 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
             let reply = try JSONDecoder().decode(RunnerReply.self, from: codec.open(frame))
             guard reply.state == "ready" else { throw RunnerFrameError.malformed }
             ready = true
+            if let usb = transport as? USBMuxLoopbackTransport {
+                usb.monitorIdle { [weak self, weak usb] in
+                    guard let self, let usb else { return }
+                    self.lock.withLock {
+                        guard !self.finished, usb.idleLinkFailed else { return }
+                        _ = self.abort(.ended("The USB runner disconnected. " + PhysicalRunnerExit.reconnect + "."))
+                    }
+                }
+            }
             schedulePing()
         } catch let e as PhysicalXCTestError {
             throw abort(e)
@@ -847,7 +903,11 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
 
     private func pingIfIdle() {
         lock.withLock {
-            guard ready, !finished else { return }
+            guard !finished else { return }
+            guard ready else {
+                _ = abort(.ended("XCTest did not report ready within \(Int(startupLimit)) seconds."))
+                return
+            }
             // A foreground request may have reset the deadline while this callback waited for the lock.
             guard DispatchTime.now() >= nextPing else {
                 keepAlive.schedule(deadline: nextPing)
@@ -868,11 +928,23 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         }
     }
 
+    private func verifyAccess() throws {
+        do { try accessCheck() }
+        catch let error as PhysicalDeviceError {
+            switch error {
+            case .unreachable, .unavailable, .noSuchDevice:
+                _ = abort(.ended(error.localizedDescription + " " + PhysicalRunnerExit.reconnect + "."))
+            default: break
+            }
+            throw error
+        }
+    }
+
     private func command(_ request: RunnerRequest) throws -> RunnerReply {
         try lock.withLock {
             try checkAlive()
             guard ready else { throw PhysicalXCTestError.refused("Poll physical xctest_status until ready.") }
-            try accessCheck()
+            try verifyAccess()
             return try exchangeLocked(request, deadline: PhysicalClock.now + commandWait)
         }
     }
@@ -897,6 +969,27 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         }
         if let message = reply.error { throw PhysicalXCTestError.runner(message) }
         return reply
+    }
+
+    /// A repeated start never replaces a live process. Commit a new target only
+    /// after the runner confirms foreground activation on the authenticated channel.
+    package func resume(target requested: String) throws {
+        try PhysicalXCTestPolicy.checkTarget(requested)
+        try lock.withLock {
+            try checkAlive()
+            try verifyAccess()
+            guard ready else {
+                guard requested == target else { throw PhysicalXCTestError.refused("Poll xctest_status until ready before changing apps.") }
+                return
+            }
+            let changed = requested != target
+            let request = changed ? RunnerRequest(action: "retarget", target: requested) : RunnerRequest(action: "activate")
+            let reply = try exchangeLocked(request, deadline: PhysicalClock.now + commandWait)
+            guard reply.state == "foreground" else {
+                throw PhysicalXCTestError.runner("Target activation unconfirmed. Rebuild the runner with PhysicalRunner/prepare.py.")
+            }
+            target = requested
+        }
     }
 
     public func ping() throws -> String {
@@ -974,17 +1067,20 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         keepAlive.cancel()
         transport.close()
         guard let process, process.isRunning else { return }
-        guard allowExitReport else { process.terminate(); return }
-        // Let xcodebuild flush its own exit status after transport EOF, without holding the request lock.
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2) { [weak process] in
-            if let process, process.isRunning { process.terminate() }
-        }
+        if !allowExitReport { process.terminate() }
     }
 
     private func waitForExit(_ seconds: Double) {
         guard let process else { return }
         let end = PhysicalClock.now + seconds
         while process.isRunning && PhysicalClock.now < end { Thread.sleep(forTimeInterval: 0.05) }
+    }
+
+    private func cleanup() {
+        cleaned = true
+        if let process { runners.remove(process) }
+        if let configuration { try? FileManager.default.removeItem(at: configuration) }
+        if let work { try? FileManager.default.removeItem(at: work) }
     }
 
     /// 러너에 stop을 보내고 끝날 때까지 기다린 뒤 임시 파일을 지운다. 깨끗이 끝났으면 true.
@@ -1007,10 +1103,8 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
             }
             interrupt()
             // waitUntilExit()는 기기에 닿지 못해 멈춘 xcodebuild를 끝없이 기다릴 수 있다. 시한을 둔다.
-            if let process { Shell.terminate(process, grace: 2); runners.remove(process) }
-            cleaned = true
-            if let configuration { try? FileManager.default.removeItem(at: configuration) }
-            if let work { try? FileManager.default.removeItem(at: work) }
+            if let process { Shell.terminate(process, grace: 2) }
+            cleanup()
             return clean
         }
     }

@@ -356,6 +356,7 @@ private final class FakeRunnerTransport: PhysicalXCTestTransport {
     var elements: [PhysicalXCTestElement]
     var coordinateReply = #"{"frame":{"width":1180,"height":820}}"#
     var closed = false
+    var onClose: (() -> Void)?
     var beforeReply: ((String) throws -> Void)?
 
     init(key: SymmetricKey, session: UUID, elements: [PhysicalXCTestElement]) throws {
@@ -370,6 +371,7 @@ private final class FakeRunnerTransport: PhysicalXCTestTransport {
         let reply: RunnerReply
         switch request.action {
         case "ping": reply = RunnerReply(state: "pong")
+        case "activate", "retarget": reply = RunnerReply(state: "foreground")
         case "describe": reply = RunnerReply(elements: elements, truncated: false)
         case "wait": reply = RunnerReply(found: request.label == "Done")
         case "tap" where request.x != nil, "swipe":
@@ -384,7 +386,7 @@ private final class FakeRunnerTransport: PhysicalXCTestTransport {
         if let action = requests.last?.action { try beforeReply?(action) }
         return replies[sequence]
     }
-    func close() { closed = true }
+    func close() { closed = true; onClose?() }
 }
 
 struct PhysicalKeepAliveTests {
@@ -551,8 +553,8 @@ struct PhysicalKeepAliveTests {
         } else {
             try #require(cancelled.wait(timeout: .now() + 0.5) == .success)
         }
-        #expect(!FileManager.default.fileExists(atPath: configuration.path))
         #expect(session.state == .stopped)
+        #expect(!FileManager.default.fileExists(atPath: configuration.path))
         for _ in 0..<2 {
             #expect { try session.status() } throws: { error in
                 let message = error.localizedDescription
@@ -775,7 +777,7 @@ struct PhysicalDeviceTests {
     #expect(targets[0]["EnvironmentVariables"] == nil)
     #expect(targets[0]["TestTimeoutsEnabled"] == nil)
     let allowance = PhysicalRunnerRegistration.executionAllowance
-    #expect(allowance >= 7_200)
+    #expect(allowance == 86_400)
     for target in [t1, targets[1]] {
         #expect(target["TestTimeoutsEnabled"] as? Bool == true)
         #expect(target["DefaultTestExecutionTimeAllowance"] as? Int == allowance)
@@ -1021,4 +1023,198 @@ private enum WireVector {
         #expect(source.contains(needle), "Runner.swift no longer contains: \(needle)")
     }
     #expect(!source.contains(".prefix(256)"), "describe fields must be bounded in UTF-8 bytes, not characters")
+}
+
+struct DailyPhysicalTests {
+    private final class Fixture {
+        let host: PhysicalDeviceHost
+        let store = connectionStore()
+        var launches = [FakeRunnerTransport]()
+        var locked = false
+        var connections = [GestureMCPServer]()
+        var interval: TimeInterval = 120
+
+        init(lifetime: TimeInterval = PhysicalDeviceHost.lifetime) {
+            host = PhysicalDeviceHost(lifetime: lifetime)
+        }
+
+        deinit {
+            connections.forEach { $0.closeConnection() }
+            host.shutdown(until: .now() + 2)
+            try? FileManager.default.removeItem(at: store.directory)
+        }
+
+        func connect(list: ToolList = .new) -> GestureMCPServer {
+            let server = GestureMCPServer(hub: nil, owner: UUID().uuidString, list: list, store: store, physicalHost: host,
+                                          physicalDevicectl: { [unowned self] args, _ in
+                if args == ["list", "devices"] {
+                    let json = try JSONSerialization.jsonObject(with: Data(devicectlJSON.utf8)) as? [String: Any]
+                    return try #require(json?["result"] as? [String: Any])
+                }
+                #expect(args.prefix(3) == ["device", "info", "lockState"])
+                return ["passcodeRequired": self.locked]
+            }, heartbeat: false)
+            server.startXCTest = { [unowned self] device, manager, target, runners in
+                let key = EncryptedRunnerFrame.makeKey(), id = UUID()
+                let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
+                launches.append(runner)
+                return try PhysicalXCTestSession(device: device, sessionID: id, key: key, target: target,
+                    transport: runner, accessCheck: {
+                        try PhysicalXCTestSession.checkForegroundAccess(device.identifier, manager: manager)
+                    }, runners: runners, allowance: manager.allowance, keepAliveInterval: interval)
+            }
+            connections.append(server)
+            return server
+        }
+    }
+
+    @discardableResult
+    private func call(_ server: GestureMCPServer, _ action: String, _ fields: [String: Any] = [:],
+                      refused: Bool = false) -> [String: Any] {
+        let reply = connectionCall(server, fields.merging(["action": action]) { $1 }, tool: "physical")
+        #expect(reply["isError"] as? Bool == refused, "\(action): \(reply)")
+        return reply["structuredContent"] as? [String: Any] ?? [:]
+    }
+
+    private let select = ["device": padID.uuidString]
+    private let start = ["bundle_id": "org.example.one"]
+    private let other = ["bundle_id": "org.example.two"]
+
+    @Test func releaseReconnectAndRetargetDoNotLaunchAgain() throws {
+        let fixture = Fixture()
+        let a = fixture.connect()
+        call(a, "allow", select)
+        let initial = call(a, "xctest_start", start)
+        #expect(initial["reused"] as? Bool == false)
+        #expect(call(a, "xctest_start", start)["state"] as? String == "starting")
+        call(a, "xctest_start", other, refused: true)
+        call(a, "xctest_status")
+        call(a, "release")
+        call(a, "xctest_status", refused: true)
+        let b = fixture.connect()
+        let rows = try #require(call(b, "list")["devices"] as? [[String: Any]])
+        #expect(rows.filter { $0["daily_allowed"] as? Bool == true }.map { $0["identifier"] as? String } == [padID.uuidString])
+        call(b, "xctest_start", start, refused: true)
+        call(b, "allow", select)
+        call(b, "xctest_status", refused: true)
+        let reused = call(b, "xctest_start", start)
+        #expect(reused["session"] as? String == initial["session"] as? String)
+        #expect(reused["reused"] as? Bool == true)
+        b.finishForExit()
+        call(a, "allow", select)
+        call(a, "xctest_start", start)
+        let c = fixture.connect(list: .simulator)
+        let legacyRows = try #require(call(c, "list")["devices"] as? [[String: Any]])
+        #expect(legacyRows.filter { $0["daily_allowed"] as? Bool == true }.count == 1)
+        call(c, "allow", select)
+        fixture.locked = true
+        call(c, "xctest_start", other, refused: true)
+        fixture.locked = false
+        call(c, "xctest_start", ["bundle_id": "com.apple.Preferences"], refused: true)
+        call(a, "xctest_ping")
+        #expect(call(c, "xctest_start", other)["state"] as? String == "ready")
+        call(a, "xctest_tap", ["label": "Next"], refused: true)
+        call(a, "xctest_describe", refused: true)
+        call(c, "xctest_tap", ["label": "Next"])
+        try #require(fixture.launches.count == 1)
+        let runner = fixture.launches[0]
+        #expect(runner.requests.map(\.action) == ["activate", "activate", "ping", "retarget", "tap"])
+        #expect(runner.requests[3].target == "org.example.two")
+        call(c, "allow", ["device": phoneID.uuidString])
+        #expect(!runner.closed)
+        call(c, "allow", select)
+        #expect(call(c, "xctest_stop")["stopped"] as? Bool == true)
+        #expect(runner.closed && runner.requests.last?.action == "stop")
+        #expect(c.physicalAllowance.isAllowed(padID))
+        #expect(call(c, "xctest_stop")["stopped"] as? Bool == false)
+    }
+
+    @Test func revokeAfterReleaseInvalidatesOtherConnectionsAndOldGrants() throws {
+        let fixture = Fixture()
+        let a = fixture.connect(), b = fixture.connect()
+        call(a, "allow", select)
+        call(b, "allow", select)
+        call(b, "xctest_start", start)
+        call(b, "xctest_status")
+        call(a, "release")
+        let revoked = call(a, "release", ["device": padID.uuidString, "revoke": true])
+        #expect(revoked["revoked"] as? Bool == true)
+        #expect(fixture.launches.first?.closed == true)
+        #expect(!b.physicalAllowance.isAllowed(padID))
+        call(a, "allow", select)
+        call(b, "xctest_ping", refused: true)
+        #expect(b.physicalAllowance.allowedDevice == nil)
+        #expect(call(a, "xctest_start", start)["reused"] as? Bool == false)
+        fixture.host.shutdown(until: .now() + 2)
+        #expect(fixture.launches.last?.closed == true)
+        #expect(!fixture.host.needsDrain)
+        call(a, "allow", select, refused: true)
+    }
+
+    @Test func expiryStopsEvenDetachedRunner() throws {
+        #expect(PhysicalDeviceHost.lifetime == 86_400)
+        let fixture = Fixture(lifetime: 0.6)
+        let a = fixture.connect()
+        call(a, "allow", select)
+        call(a, "xctest_start", start)
+        call(a, "xctest_status")
+        let runner = try #require(fixture.launches.first)
+        let closed = DispatchSemaphore(value: 0)
+        runner.onClose = { closed.signal() }
+        a.finishForExit()
+        #expect(fixture.host.needsDrain)
+        try #require(closed.wait(timeout: .now() + 3) == .success)
+        #expect(!fixture.host.needsDrain)
+        #expect(runner.requests.map(\.action) == ["stop"])
+    }
+
+    @Test func detachedRunnerDetectsTransportLoss() throws {
+        let fixture = Fixture()
+        fixture.interval = 0.1
+        let a = fixture.connect()
+        call(a, "allow", select)
+        call(a, "xctest_start", start)
+        let runner = try #require(fixture.launches.first)
+        let closed = DispatchSemaphore(value: 0)
+        runner.onClose = { closed.signal() }
+        runner.beforeReply = { _ in throw PhysicalXCTestError.transport("unplugged") }
+        call(a, "xctest_status")
+        a.finishForExit()
+        try #require(closed.wait(timeout: .now() + 3) == .success)
+        #expect(runner.requests.map(\.action) == ["ping"])
+        let b = fixture.connect()
+        call(b, "allow", select)
+        #expect(call(b, "xctest_start", start)["reused"] as? Bool == false)
+        #expect(fixture.launches.count == 2)
+    }
+}
+
+@Test func usbEOFStopsAnIdleRunnerBeforeTheNextPing() throws {
+    var pair = [Int32](repeating: -1, count: 2)
+    try #require(socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0)
+    let transport = USBMuxLoopbackTransport(connected: PhysicalSocket(fd: pair[0]))
+    let peer = PhysicalSocket(fd: pair[1])
+    let id = UUID(), key = EncryptedRunnerFrame.makeKey()
+    var codec = try EncryptedRunnerFrame(key: key, session: id, sending: .serverToClient)
+    let timer = DispatchSource.makeTimerSource()
+    let ended = DispatchSemaphore(value: 0)
+    timer.setCancelHandler { ended.signal() }
+    let session = try PhysicalXCTestSession(device: phone, sessionID: id, key: key, target: "org.example",
+                                             transport: transport, accessCheck: {}, keepAlive: timer)
+    try peer.write(codec.seal(JSONEncoder().encode(RunnerReply(state: "ready"))), deadline: PhysicalClock.now + 2)
+    #expect(try session.status() == .ready)
+    peer.close()
+    try #require(ended.wait(timeout: .now() + 3) == .success)
+    #expect(session.state == .stopped)
+    #expect { try session.status() } throws: { $0.localizedDescription.contains("USB runner disconnected") }
+}
+
+@Test func unreachableForegroundProbeEndsRunnerWithoutSendingInput() throws {
+    let id = UUID(), key = EncryptedRunnerFrame.makeKey()
+    let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
+    let session = try PhysicalXCTestSession(device: pad, sessionID: id, key: key, target: "org.example",
+                                             transport: runner, accessCheck: { throw PhysicalDeviceError.unreachable("offline") })
+    #expect(try session.status() == .ready)
+    #expect(throws: PhysicalDeviceError.unreachable("offline")) { try session.tap(.label("Next")) }
+    #expect(session.state == .stopped && runner.closed && runner.requests.isEmpty)
 }
