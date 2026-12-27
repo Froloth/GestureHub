@@ -255,6 +255,8 @@ public enum PhysicalDevicePlatformPolicy {
 public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     private let lock = NSLock()
     private var selection: PhysicalDeviceInfo?
+    private let approval: ((PhysicalDeviceInfo) throws -> () -> Bool)?
+    private var valid: (() -> Bool)?
     private var _onRelease: ((UUID) -> Void)?
     /// 허용이 풀린 기기(다른 기기 허용, release)를 알린다. XCTest·HID 세션 정리에 쓴다.
     public var onRelease: ((UUID) -> Void)? {
@@ -262,9 +264,13 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
         set { lock.withLock { _onRelease = newValue } }
     }
 
-    public init() {}
+    public init() { approval = nil }
 
-    public var allowedDevice: PhysicalDeviceInfo? { lock.withLock { selection } }
+    package init(approval: @escaping (PhysicalDeviceInfo) throws -> () -> Bool) {
+        self.approval = approval
+    }
+
+    public var allowedDevice: PhysicalDeviceInfo? { lock.withLock { valid?() == false ? nil : selection } }
 
     public static func parseIdentifier(_ raw: String) throws -> UUID {
         guard let id = UUID(uuidString: raw.trimmingCharacters(in: .whitespaces)) else {
@@ -279,7 +285,9 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
         let id = try Self.parseIdentifier(raw)
         guard let found = devices.first(where: { $0.identifier == id }) else { throw PhysicalDeviceError.noSuchDevice(raw) }
         if let problem = found.connectionProblem { throw PhysicalDeviceError.unavailable(problem) }
+        let validate = try approval?(found)
         let (previous, callback): (UUID?, ((UUID) -> Void)?) = lock.withLock {
+            valid = validate
             defer { selection = found }
             return (selection.flatMap { $0.identifier == id ? nil : $0.identifier }, _onRelease)
         }
@@ -293,6 +301,7 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
         let (released, callback): (Bool, ((UUID) -> Void)?) = lock.withLock {
             guard selection?.identifier == id else { return (false, nil) }
             selection = nil
+            valid = nil
             return (true, _onRelease)
         }
         if released { callback?(id) }
@@ -301,17 +310,17 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
 
     public func releaseAll() {
         let (previous, callback): (UUID?, ((UUID) -> Void)?) = lock.withLock {
-            defer { selection = nil }
+            defer { selection = nil; valid = nil }
             return (selection?.identifier, _onRelease)
         }
         if let previous { callback?(previous) }
     }
 
-    public func isAllowed(_ id: UUID) -> Bool { lock.withLock { selection?.identifier == id } }
+    public func isAllowed(_ id: UUID) -> Bool { allowedDevice?.identifier == id }
 
     @discardableResult
     public func requireAllowed(_ id: UUID) throws -> PhysicalDeviceInfo {
-        guard let s = lock.withLock({ selection }), s.identifier == id else { throw PhysicalDeviceError.notAllowed(id) }
+        guard let s = allowedDevice, s.identifier == id else { throw PhysicalDeviceError.notAllowed(id) }
         return s
     }
 }
@@ -372,7 +381,7 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
     public let allowance: PhysicalDeviceAllowanceStore
     public let hid: PhysicalHIDBridge
     public var deviceGuard: PhysicalDeviceGuard { PhysicalDeviceGuard(allowance: allowance) }
-    let devicectl: DeviceCtl
+    package let devicectl: DeviceCtl
     private let lock = NSLock()
     private var sizes: [UUID: CGSize] = [:]
 
@@ -389,6 +398,9 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
 
     // MARK: devicectl
 
+    // A background file exchange has one deadline across both copies and all reply polls.
+    @TaskLocal static var devicectlDeadline: Double?
+
     /// devicectl 자체 `--timeout` 뒤에 더 기다리는 시간. 이 시간이 지나면 프로세스를 끝낸다.
     static let devicectlGraceSeconds: Double = 10
     /// devicectl은 `--timeout`이 5 미만이면 기기에 묻지도 않고 사용법 오류(exit 64)로 끝난다.
@@ -398,14 +410,16 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
     /// 한 번도 기기에 닿지 못한다. 넘치는 시간은 몇 초이고, 벽시계 시한과 physical 호출 상한(60초)이 여전히 끝을 보장한다.
     static func devicectlCommand(_ arguments: [String], json: String, timeoutSeconds: Int) -> (arguments: [String], wallClock: Double) {
         let seconds = max(devicectlMinimumTimeout, timeoutSeconds)
-        return (["devicectl"] + arguments + ["--json-output", json, "--quiet", "--timeout", "\(seconds)"],
-                Double(seconds) + devicectlGraceSeconds)
+        let normal = Double(seconds) + devicectlGraceSeconds
+        let wallClock = devicectlDeadline.map { max(0, min(normal, $0 - PhysicalClock.now)) } ?? normal
+        return (["devicectl"] + arguments + ["--json-output", json, "--quiet", "--timeout", "\(seconds)"], wallClock)
     }
 
     public static func runDevicectl(_ arguments: [String], timeoutSeconds: Int) throws -> [String: Any] {
         let json = FileManager.default.temporaryDirectory.appendingPathComponent("gesturehub-devicectl-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: json) }
         let command = devicectlCommand(arguments, json: json.path, timeoutSeconds: timeoutSeconds)
+        guard command.wallClock > 0 else { throw PhysicalDeviceError.unreachable("The device copy deadline expired.") }
         var failure: Error?
         do {
             // devicectl의 --timeout은 터널·CoreDeviceService 대기를 다 덮지 못한다. 벽시계 시한을 따로 둔다.
@@ -653,6 +667,7 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
         let input = try hid.openInput(deviceID: deviceID, features: [PhysicalHIDFeature.digitizer, feature])
         try allowance.requireAllowed(deviceID)
         guard try !isPasscodeRequired(deviceID) else { throw PhysicalDeviceError.lockedBeforeSend }
+        try allowance.requireAllowed(deviceID)
         try deliver(input, size)
         let drained = input.drain(feature)
         if drained.barrier == .acknowledged {

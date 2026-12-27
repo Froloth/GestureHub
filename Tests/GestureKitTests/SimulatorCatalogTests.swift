@@ -37,7 +37,7 @@ struct SimulatorCatalogTests {
         }
         let changes = PhysicalAction.allow.entry.effect.changes
         #expect(changes.contains("Nothing is reserved between your calls."))
-        #expect(changes.contains("A session without the app, a gesturectl command or Xcode does not wait for these turns."))
+        #expect(changes.contains("Standalone clients, direct HID commands and Xcode do not wait for these turns."))
     }
 
     /// F6: a list or a text that the server puts together in another way is another content too.

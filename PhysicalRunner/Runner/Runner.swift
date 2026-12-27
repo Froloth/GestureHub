@@ -196,6 +196,7 @@ private struct LoopbackSocket {
 #endif
 
 final class GestureHubRunnerTests: XCTestCase {
+    private static let idleTimeout: TimeInterval = 86_400
     private let issueLock = NSLock()
     private var issueCount = 0
 
@@ -278,7 +279,7 @@ final class GestureHubRunnerTests: XCTestCase {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(listener, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
         try check(bound == 0 && listen(listener, 1) == 0, "Cannot listen on the runner loopback port.")
-        try LoopbackSocket(fd: listener).wait(Int16(POLLIN), until: now + 90)
+        try LoopbackSocket(fd: listener).wait(Int16(POLLIN), until: now + Self.idleTimeout)
         let fd = accept(listener, nil, nil)
         try check(fd >= 0, "Cannot accept the USB connection.")
         defer { close(fd) }
@@ -304,18 +305,28 @@ final class GestureHubRunnerTests: XCTestCase {
             let seq = codec.nextSend
             try reply(codec.seal(JSONSerialization.data(withJSONObject: payload)), seq)
         }
+        var activeTarget = target
         try send(["state": "ready"])
-        let expiry = now + 900
-        while now < expiry {
+        while true {
             let data: Data
-            do { data = try await receive(min(expiry, now + 120)) } catch RunnerFailure.closed, RunnerFailure.timeout { return }
+            do {
+                data = try await receive(now + Self.idleTimeout)
+            } catch RunnerFailure.timeout {
+                print("GestureHub runner idle timeout")
+                return
+            } catch RunnerFailure.closed {
+                print("GestureHub runner connection closed")
+                return
+            }
             let request = try JSONDecoder().decode(Request.self, from: data)
             if request.action == "stop" { return }
             var result: [String: Any]
             do {
                 let before = issueLock.withLock { issueCount }
-                let value = try await execute(request, bundleID: target)
+                let next = request.action == "retarget" ? request.target : activeTarget
+                let value = try await execute(request, bundleID: next)
                 try check(issueLock.withLock { issueCount == before }, "XCTest reported an interaction failure. Observe the app before retrying.")
+                activeTarget = next
                 result = value
             } catch {
                 result = ["error": error.localizedDescription]
@@ -330,7 +341,7 @@ final class GestureHubRunnerTests: XCTestCase {
         guard let bundleID, !bundleID.isEmpty else { throw RunnerFailure.message("This session has no target application.") }
         let app = XCUIApplication(bundleIdentifier: bundleID)
         func requireForeground() throws { try check(app.state == .runningForeground, "The selected app must already be in the foreground.") }
-        if request.action == "activate" {
+        if request.action == "activate" || request.action == "retarget" {
             app.activate()
             try requireForeground()
             return ["state": "foreground"]

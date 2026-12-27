@@ -24,6 +24,12 @@ private func pid(from url: URL) throws -> pid_t {
 
 private func isAlive(_ pid: pid_t) -> Bool { kill(pid, 0) == 0 }
 
+@Test func shellRunDeadlineIncludesExitAfterBothOutputPipesClose() {
+    #expect(throws: ShellTimeout.self) {
+        try Shell.run("/bin/sh", ["-c", "exec 1>&- 2>&-; exec /bin/sleep 2"], timeout: 0.1)
+    }
+}
+
 @Test func shellRunStopsAChildThatNeverAnswers() throws {
     let file = tempFile("pid")
     defer { try? FileManager.default.removeItem(at: file) }

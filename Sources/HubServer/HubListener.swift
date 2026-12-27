@@ -1,7 +1,7 @@
 import ABCore
 import BrowserKit
 public import Foundation
-import GestureAutomationServer
+package import GestureAutomationServer
 import HubCatalog
 public import HubCore
 import HubInput
@@ -33,29 +33,33 @@ private struct Worker: Sendable {
 public final class HubListener: Sendable {
     private let listener: FrameListener
     private let sessions = LiveSessions()
+    private let physical: PhysicalDeviceHost
     private let mac: MacHost?
     let browser: BrowserService
 
     package var macArea: HostedMac? { mac?.currentArea }
     public var hasMacSessions: Bool { macArea?.busy() == true }
-    package var needsDrain: Bool { hasMacSessions || sessions.hasSessions || browser.needsDrain }
+    package var needsDrain: Bool { hasMacSessions || sessions.hasSessions || browser.needsDrain || physical.needsDrain }
 
     public convenience init(path: String, client: URL, version: String, helper: URL? = nil,
                             mac configuration: MacConfiguration? = nil) throws {
         let versions = Versions(app: version)
         if configuration != nil { _ = resolveLayoutKey(for: "a") }
         let host = configuration.map { config in MacHost { try HostedMac(config) } }
-        try self.init(path: path, versions: versions, mac: host, verify: { channel in
+        let devices = PhysicalDeviceHost()
+        try self.init(path: path, versions: versions, mac: host, physical: devices, verify: { channel in
             try channel.verifiedPeer(executable: client, identifier: "gesturectl")
         }, factory: { hello, connection in
-            [try SimulatorArea(hello: hello, connection: connection, helper: helper)]
+            [try SimulatorArea(hello: hello, connection: connection, helper: helper, physical: devices)]
         })
     }
 
     package init(path: String, versions: Versions, mac: MacHost? = nil,
+                 physical: PhysicalDeviceHost = PhysicalDeviceHost(),
                  verify: @escaping @Sendable (FrameChannel) throws -> Int32,
                  factory: @escaping AreaFactory) throws {
         self.mac = mac
+        self.physical = physical
         let folder = URL(fileURLWithPath: path).deletingLastPathComponent()
         let production = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support/GestureHub")
@@ -98,6 +102,11 @@ public final class HubListener: Sendable {
         ended.enter()
         Thread.detachNewThread { [browser] in
             browser.shutdown(until: deadline)
+            ended.leave()
+        }
+        ended.enter()
+        Thread.detachNewThread { [physical] in
+            physical.shutdown(until: deadline)
             ended.leave()
         }
         sessions.shutdown(until: deadline)
@@ -290,9 +299,10 @@ final class SimulatorArea: HubArea {
     let server: GestureMCPServer
     let tools: [String: Set<String>]
 
-    init(hello: Hello, connection: ClientConnection, helper: URL?) throws {
+    init(hello: Hello, connection: ClientConnection, helper: URL?, physical: PhysicalDeviceHost? = nil) throws {
         provisional = Mutex(true)
-        server = GestureMCPServer(hub: nil, owner: hello.owner, list: hello.list, connection: connection)
+        server = GestureMCPServer(hub: nil, owner: hello.owner, list: hello.list,
+                                  physicalHost: physical, connection: connection)
         if let helper {
             server.makeHelper = { token in
                 let session = HelperSession(hello: hello, client: connection, token: token)

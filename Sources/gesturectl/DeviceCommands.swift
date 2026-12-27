@@ -274,15 +274,22 @@ func runPhysicalCommand(_ call: CommandCall, words: [String]) throws -> Int32 {
         return 0
     }
     let raw: String = try args.require("device")
+    func ready(_ id: String, _ transport: String) {
+        if json { printJSON(["state": "ready", "session": id, "transport": transport]) }
+        else { print(id) }
+        fflush(stdout)
+    }
+    if call.entry.action == "xctest_start", try !call.common.require("no_app", as: Bool.self),
+       try XCTestCommand.serveHosted(device: raw, target: args.require("bundle_id"), cancel: Interrupt.cancel, ready: ready) {
+        return 0
+    }
     let device = try manager.allow(deviceID: raw)
     defer { _ = try? manager.release(deviceID: raw) }
     if call.entry.action == "xctest_start" {
         try Interrupt.cancel.check()
         let session = try PhysicalXCTestSession.start(device: device, manager: manager, target: args.require("bundle_id", as: String.self))
         try XCTestCommand.serve(session, cancel: Interrupt.cancel) { id in
-            if json { printJSON(["state": "ready", "session": id, "transport": session.transportKind.rawValue]) }
-            else { print(id) }
-            fflush(stdout)
+            ready(id, session.transportKind.rawValue)
         }
         return 0
     }

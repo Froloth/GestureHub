@@ -7,7 +7,10 @@
 - Old clients keep their lists: `gesturectl mcp --areas simulator`, `gesturectl mcp --legacy-tools`, and the program `mac-cu`, which
   lies beside `gesturectl` in the app. `help` works on each of them.
 - An agent reads the list when it starts. After an installation or an update it needs a new session.
-- Commands about runtimes, models, real devices and web pages do not start the app. `--no-app` is valid there too.
+- Bundled `gesturectl physical xctest_start` connects to GestureHub.app and starts it if needed to share the
+  24-hour runner with MCP. With `--no-app`, it runs a private runner that stops when the command exits.
+- Other real-device commands and commands about runtimes, models and web pages do not start the app.
+  They also accept `--no-app`.
 
 ## Permissions of macOS
 

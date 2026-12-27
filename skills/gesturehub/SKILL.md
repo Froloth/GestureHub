@@ -2,7 +2,7 @@
 name: gesturehub
 description: Drive Xcode simulators (iPhone, iPad, Apple Watch, Apple TV, Vision Pro, foldable iPhone Duo), allowed physical iPhone, iPad or Apple Watch, Mac desktop apps and desktop browsers through the GestureHub MCP server or the gesturectl, mac-cu and browserctl commands. Use for touch gestures, hardware buttons, screenshots, AX-tree reading and element taps, app logs, scenarios, WKWebView inspection and sensor replay; for reading and operating Mac apps (get_app_state, act) and guided walkthroughs where the person does each step (tutor); for web pages in the person's Chrome or Safari, WebKit or a separate Chromium (browser, browserctl); and for wait queues and handoffs between agent sessions. 시뮬레이터·실기기 실행과 조작, 터치·스크린샷·AX 트리·앱 테스트, 맥 앱 조작과 화면 확인, 단계별 따라하기, 웹 페이지 열기·읽기·클릭·입력, 사용 대기열과 에이전트 협조에 사용한다.
 metadata:
-  version: "3.0.0"
+  version: "3.0.1"
 ---
 
 # GestureHub
@@ -39,6 +39,12 @@ tool is long, and [commands](catalog/commands.md) for the shell.
 | Permissions, approvals, modes, missing tools | all | [setup](references/setup.md) |
 | A simulator behaves strangely | all | [known-issues](references/known-issues.md) |
 
+## Real devices
+
+Select one UUID per connection with `physical allow`. GestureHub.app retains its approval and warm runner
+for 24h (86400 s) across `physical release` and MCP sessions. `xctest_start` reuses the runner and switches
+to the requested app. Use `xctest_stop` for teardown and `release` with `revoke:true` to withdraw approval.
+
 ## Simulators: lease, work, release
 
 1. `device {"action":"list"}` shows who uses what. `device {"action":"acquire","family":"iPhone"}` leases a free one, and
@@ -54,7 +60,9 @@ use `--force`; only the person may. When a line with `Handoff:` or `Queue:` is i
 - Read text before pictures: `inspect describe`, `get_app_state`, `browser page`. Take a picture only for what the text leaves out.
 - A result says what was **sent**, seldom what the app did. Look again before you report success, and before you repeat.
 - Name elements instead of guessing places: `target` on a simulator, `element` on the Mac and in a browser.
-- Ask the person right before you delete, send, pay, change settings, upload, or act on a real device.
+- Ask before selecting a real device unless `physical list` shows `daily_allowed: true` for the intended UUID.
+  During that approval, do not ask again for routine inspection or testing.
+- Always ask right before you delete, send, pay, change settings or upload, even on an approved device.
 - Never automate a password, a passcode or a sign-in, and never ask for a secret in the chat.
 - A refusal by the person ends that way. Do not look for another one.
 
