@@ -1,6 +1,7 @@
 import Foundation
 @testable import GestureAutomationServer
 @testable import PhysicalDeviceKit
+import os
 import SimulatorCoordination
 import Testing
 
@@ -226,11 +227,16 @@ struct PhysicalWorkTests {
         #expect(try end(call(second, "allow", select.merging(["undo_revoke": true]) { $1 })) == day)
     }
 
-    /// The real clock calls back for a moment that has passed, as after the sleep of the Mac.
+    /// The real clock calls back for a moment that has passed, as after the sleep of the Mac. It does not need a thread of the shared
+    /// queues, which can all be in use.
     @Test func aPassedMomentWakesAtOnce() {
-        let woken = DispatchSemaphore(value: 0)
-        PhysicalClockSource().wake(Date(timeIntervalSinceNow: -60)) { woken.signal() }
+        let woken = DispatchSemaphore(value: 0), queue = OSAllocatedUnfairLock(initialState: "")
+        PhysicalClockSource().wake(Date(timeIntervalSinceNow: -60)) {
+            queue.withLock { $0 = String(cString: __dispatch_queue_get_label(nil)) }
+            woken.signal()
+        }
         // Only a clock that does not wake reaches this limit.
         #expect(woken.wait(timeout: .now() + 30) == .success)
+        #expect(queue.withLock { $0 } == "gesturehub.physical.end")
     }
 }

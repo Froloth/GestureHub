@@ -33,11 +33,13 @@ package struct PhysicalAccess {
 /// The wall clock, because the work goes on while the Mac sleeps. Tests give their own.
 package struct PhysicalClockSource: Sendable {
     package var now: @Sendable () -> Date
-    /// Calls back at a moment, or at once after the Mac wakes when that moment has passed.
+    /// Calls back at a moment, or at once after the Mac wakes when that moment has passed. Each call has a queue of its own: the
+    /// shared queues call nobody while all their threads wait, and one end can wait for the running input of its device.
     package var wake: @Sendable (Date, @escaping @Sendable () -> Void) -> Void
 
     package init(now: @escaping @Sendable () -> Date = { Date() },
                  wake: @escaping @Sendable (Date, @escaping @Sendable () -> Void) -> Void = { date, body in
-                     DispatchQueue.global(qos: .utility).asyncAfter(wallDeadline: .now() + max(0, date.timeIntervalSinceNow), execute: body)
+                     DispatchQueue(label: "gesturehub.physical.end", qos: .utility)
+                         .asyncAfter(wallDeadline: .now() + max(0, date.timeIntervalSinceNow), execute: body)
                  }) { (self.now, self.wake) = (now, wake) }
 }
