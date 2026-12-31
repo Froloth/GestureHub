@@ -55,8 +55,8 @@ enum PhysicalAction: String, CaseIterable, Sendable {
         case .list:
             own = page("List real iPhones, iPads and Apple Watches visible to devicectl", [], words: ["connected", "USB", "paired", "UUID", "devices"],
                        commands: [CommandUse("physical"), CommandUse("physical list")]).with {
-                let daily = " daily_allowed:true means this UUID already has 24h approval. Missing or false means ask first."
-                $0.notes = [.new: Self.problem + Self.connection + daily, .simulator: Self.connection + daily,
+                let approved = " approved:true means the person already chose this UUID. Missing or false means ask first."
+                $0.notes = [.new: Self.problem + Self.connection + approved, .simulator: Self.connection + approved,
                             .command: "With --json, " + Self.problem + Self.connection]
                 $0.effect = Effect(unproved: "reachability, lock state or readiness for input")
             }
@@ -66,21 +66,20 @@ enum PhysicalAction: String, CaseIterable, Sendable {
             ], example: "\"device\":\"\(Self.id)\"", words: ["select", "authorize", "pair", "trust", "UUID", "switch", "another", "choose", "permission"]).with {
                 $0.needs = [.state(Self.connection)]
                 $0.notes[.new] = "Returns the portrait size in points read by the last input on this connection, if any. After a display change it can be old."
-                $0.effect = Effect(changes: "Ask the person once per UUID for 24h (86400 s), unless daily_allowed is true. This call asks nobody. "
-                    + "Select it on each connection. GestureHub.app reuses the approval across release, device switches and MCP restarts "
-                    + "without extending it. Only the selected UUID is available to physical and USB webinspector. "
+                $0.effect = Effect(changes: "Ask the person before the first allow of a UUID, unless approved is true. This call asks nobody. "
+                    + "Select it on each connection. GestureHub.app remembers the approval without a time limit, also after a restart, "
+                    + "until release with revoke:true. Without the app it ends with the process. Only the selected UUID is available to physical and USB webinspector. "
                     + "Calls that write to one device take turns in the app. Nothing is reserved between your calls. "
                     + "Standalone clients, direct HID commands and Xcode do not wait for these turns.",
                     unproved: "that the device is unlocked. XCTest needs xctest_start on this connection")
-                $0.limits.append(Limit("daily approval from first allow", Self.lifetime, "s"))
             }
         case .release:
             own = selected("Clear this connection’s physical device selection", [
-                D.flag("revoke", "Immediately revoke daily approval for this UUID across all app connections and stop its runner")
+                D.flag("revoke", "Withdraw the approval of this UUID, end its selection on all app connections and stop its runner")
             ], words: ["disconnect", "forget", "revoke"]).with {
                 for list in Simulator.mcp { $0.notes[list] = "Omit device to use the current selection." }
-                $0.effect = Effect(changes: "Release and MCP disconnect keep approval and the warm runner in GestureHub.app for the "
-                    + "remaining 24h (86400 s) window. Use xctest_stop for teardown only, or revoke:true to clear both. "
+                $0.effect = Effect(changes: "Release and MCP disconnect keep the approval and the warm runner in GestureHub.app. "
+                    + "Use xctest_stop for teardown only, or revoke:true to clear both. "
                     + "With an explicit UUID you can revoke after release. released reports a matching selection, revoked reports a removed approval.")
             }
         case .screenshot:
@@ -172,13 +171,13 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     + "--bundle-prefix <PREFIX> --output <DIR> first. Use watchOS for Watch. Prepare once per platform. "
                     + "Ask the person for the team and prefix. Keep the output folder for every session. "
                     + "Add --allow-provisioning-updates when Xcode lacks a runner profile. It can change the developer account.")]
-                $0.effect = Effect(changes: "GestureHub.app keeps the runner for the remaining 24h (86400 s) from first allow, "
+                $0.effect = Effect(changes: "GestureHub.app keeps the runner for at most 24h (86400 s) from its start, "
                     + "across physical release and MCP connections. A ready runner activates bundle_id, even a different app, "
                     + "without restarting xcodebuild. After a target change other connections must call xctest_start again. "
                     + "Poll xctest_status before changing apps during startup. A cold start runs xcodebuild and installs the signed runner. "
                     + "Only the person may approve UI Automation. Retry start after a failed launch. Rebuild older runners with prepare.py. "
                     + "The result reports reused and transport (usbLoopback or containerFiles). Poll xctest_status until ready, "
-                    + "then xctest_activate if needed. xctest_stop, revocation, disconnection, expiry or app quit ends the runner. "
+                    + "then xctest_activate if needed. xctest_stop, revocation, disconnection, the time limit or app quit ends the runner. "
                     + "After a transport change, allow again. Without the app, runner reuse ends at process exit.",
                     unproved: "readiness or foreground state")
                 $0.limits += [Limit("idle between runner requests", Self.lifetime, "s"), Limit("runner lifetime", Self.lifetime, "s"),

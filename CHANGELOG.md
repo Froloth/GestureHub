@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The approval of a physical device has no time limit now. GestureHub.app remembers each approved UUID, also after a restart, until `physical release` with `revoke: true`. Each connection still selects its device with `physical allow`.
+- `physical list` reports `approved` instead of `daily_allowed`. Scripts that read `daily_allowed` must change.
+- The 24-hour (86400 s) limit of the XCTest runner starts with the runner, not with the approval.
+
 ## 3.0.1 (13) — 2026-12-27
 
 - GestureHub.app remembers approval for each physical device UUID for 24 hours (86400 s) from the first `allow`, or until the app quits. Check `daily_allowed` and select the device with `physical allow` on each connection.

@@ -117,6 +117,6 @@ extension GestureMCPServer {
     Prefer inspect describe (AX tree, changes on repeat), or describe:true where an action has it, over screenshots.
     Protected devices cannot be leased; busy ones wait wait_seconds. Ask a holder with device handoff_request; never force.
     Use device sessions to inspect active agents and queues; finish or release promptly when a Handoff: or Queue: line appears.
-    library needs no lease. physical needs allow on each connection. The app retains approval and XCTest for 24h (86400 s) across release.
+    library needs no lease. physical needs allow on each connection. The app keeps approval until revoke, and XCTest across release.
     """
 }

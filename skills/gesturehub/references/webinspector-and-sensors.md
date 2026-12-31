@@ -8,7 +8,7 @@ the wrong tool.
 1. `webinspector {"action":"list"}` needs no lease. Each page has a `ref`.
 2. Get the right to the device:
    - **Simulator:** `device acquire` on this connection. Then leave `token` out, or give it to look only at that simulator.
-   - **USB device:** check [daily approval](physical-devices.md#start), then `physical allow` the UUID on this connection.
+   - **USB device:** check [`approved`](physical-devices.md#start), then `physical allow` the UUID on this connection.
 3. Act on one page with its `ref` as `page`:
    `webinspector {"action":"eval","page":"A1/app7/page3","code":"document.title"}`. When a part of a title fits several pages,
    the call fails and does not guess.

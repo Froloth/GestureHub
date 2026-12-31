@@ -761,7 +761,7 @@ public final class GestureMCPServer: @unchecked Sendable {
     gesture/input/app launch|open_url/ax_action (appends the AX delta) over screenshots; screenshots are 1x JPEG.
     Protected devices cannot be leased; busy ones wait wait_seconds. Ask a holder with device handoff_request; never force.
     Use device sessions to inspect active agents and queues; finish or release promptly when a Handoff: or Queue: line appears.
-    library needs no lease. physical needs allow on each connection. The app retains approval and XCTest for 24h (86400 s) across release.
+    library needs no lease. physical needs allow on each connection. The app keeps approval until revoke, and XCTest across release.
     """
 
     static let legacyInstructions = """
@@ -1532,9 +1532,9 @@ public final class GestureMCPServer: @unchecked Sendable {
             let devices = try physical.listDevices()
             let rows = devices.map { device in
                 var row = list == .new ? Self.physicalListing(device) : Self.plain(device) as? [String: Any] ?? [:]
-                let approved = physicalHost.approved(device)
+                let approved = physicalHost.isApproved(device)
                 // Preserve the simulator list's original shape for unapproved devices.
-                if list == .new || approved { row["daily_allowed"] = approved }
+                if list == .new || approved { row["approved"] = approved }
                 return row
             }
             return .object(["devices": rows,
@@ -1554,7 +1554,7 @@ public final class GestureMCPServer: @unchecked Sendable {
             let id = try PhysicalDeviceAllowanceStore.parseIdentifier(raw)
             let released = try physical.release(deviceID: raw)
             if released { physicalBinding = nil }
-            if revoke { return .object(["released": released, "revoked": physicalHost.revoke(id)]) }
+            if revoke { return .object(["released": released, "revoked": try physicalHost.revoke(id)]) }
             return .object(["released": released])
         case .screenshot:
             let maxSide = try args.require("max_size", as: Int.self)

@@ -41,9 +41,9 @@ tool is long, and [commands](catalog/commands.md) for the shell.
 
 ## Real devices
 
-Select one UUID per connection with `physical allow`. GestureHub.app retains its approval and warm runner
-for 24h (86400 s) across `physical release` and MCP sessions. `xctest_start` reuses the runner and switches
-to the requested app. Use `xctest_stop` for teardown and `release` with `revoke:true` to withdraw approval.
+Select one UUID per connection with `physical allow`. GestureHub.app remembers the approval, also after
+a restart, and keeps the runner warm across `physical release` and MCP sessions. `xctest_start` reuses the runner and
+switches to the requested app. Use `xctest_stop` for teardown and `release` with `revoke:true` to withdraw approval.
 
 ## Simulators: lease, work, release
 
@@ -60,8 +60,8 @@ use `--force`; only the person may. When a line with `Handoff:` or `Queue:` is i
 - Read text before pictures: `inspect describe`, `get_app_state`, `browser page`. Take a picture only for what the text leaves out.
 - A result says what was **sent**, seldom what the app did. Look again before you report success, and before you repeat.
 - Name elements instead of guessing places: `target` on a simulator, `element` on the Mac and in a browser.
-- Ask before selecting a real device unless `physical list` shows `daily_allowed: true` for the intended UUID.
-  During that approval, do not ask again for routine inspection or testing.
+- Ask before selecting a real device unless `physical list` shows `approved: true` for the intended UUID.
+  With that approval, do not ask again for routine inspection or testing.
 - Always ask right before you delete, send, pay, change settings or upload, even on an approved device.
 - Never automate a password, a passcode or a sign-in, and never ask for a secret in the chat.
 - A refusal by the person ends that way. Do not look for another one.

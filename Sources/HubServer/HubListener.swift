@@ -46,7 +46,9 @@ public final class HubListener: Sendable {
         let versions = Versions(app: version)
         if configuration != nil { _ = resolveLayoutKey(for: "a") }
         let host = configuration.map { config in MacHost { try HostedMac(config) } }
-        let devices = PhysicalDeviceHost()
+        let approvals = URL(fileURLWithPath: path).deletingLastPathComponent()
+            .appendingPathComponent("physical-devices.json")
+        let devices = PhysicalDeviceHost(approvals: approvals)
         try self.init(path: path, versions: versions, mac: host, physical: devices, verify: { channel in
             try channel.verifiedPeer(executable: client, identifier: "gesturectl")
         }, factory: { hello, connection in

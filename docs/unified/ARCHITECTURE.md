@@ -82,7 +82,7 @@ Every accepted connection gets a `ConnectionID`. For the HTTP server, one owner 
 | Owned by | Things | Ends with |
 | --- | --- | --- |
 | Connection | device leases taken over MCP, queue tickets, Mac element refs and snapshots, app approvals, focus chain, tutor, physical-device selection and target binding, the record of which page this caller read | end of the connection |
-| App listener | Per-UUID approval and signed XCTest process. Release and MCP EOF detach. A warm `xctest_start` activates the requested bundle and invalidates stale target bindings. | 24h (86400 s) from first allow, explicit `release` with `revoke:true`, or app quit. `xctest_stop` and transport loss end only the runner. |
+| App listener | Per-UUID approval and signed XCTest process. Release and MCP EOF detach. A warm `xctest_start` activates the requested bundle and invalidates stale target bindings. | The approval ends with an explicit `release` with `revoke:true`; `physical-devices.json` in the state folder keeps it across app restarts. App quit ends selections and the runner. `xctest_stop`, transport loss and 24h (86400 s) of test time end only the runner. |
 | Token | leases from `lease acquire` and `pool take` | `release` or the time limit; each `gesturectl` command that shows the token may use them; the MCP tools refuse them, as today |
 | Browser session | element numbers and `@eN` refs, the person's control lease | end of the browser session, hand back, or `--force` |
 | Person's window | that window's lease | closing the window |

@@ -229,7 +229,7 @@ swift test                       # unit tests
 
 - GestureHub relies on Xcode's **private frameworks**, so a major Xcode change can break it. It looks up what it needs at runtime and tells you what is not available.
 - The message format for three or more fingers is not published by Apple; it was built from observation and verified on the iOS 27.0 runtime.
-- For a physical iPhone, iPad or Apple Watch, select the intended UUID on each MCP connection with `physical allow`. GestureHub.app keeps its approval and warm XCTest runner for 24 hours (86400 s) from first approval across `physical release` and reconnects. `xctest_start` switches apps on a ready runner. Use `xctest_stop` to end the runner or `release` with `revoke:true` to clear both. A locked device refuses input but allows screenshots. See [physical devices](skills/gesturehub/references/physical-devices.md) for CLI and standalone behavior.
+- For a physical iPhone, iPad or Apple Watch, select the intended UUID on each MCP connection with `physical allow`. GestureHub.app remembers the approval without a time limit, also after a restart, until `release` with `revoke:true`. It keeps the XCTest runner warm across `physical release` and reconnects, for at most 24 hours (86400 s). `xctest_start` switches apps on a ready runner. Use `xctest_stop` to end the runner or `release` with `revoke:true` to clear both. A locked device refuses input but allows screenshots. See [physical devices](skills/gesturehub/references/physical-devices.md) for CLI and standalone behavior.
 
 ## About Froloth
 
