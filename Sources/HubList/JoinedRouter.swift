@@ -84,7 +84,6 @@ package struct JoinedRouter: Sendable {
 
     private func failure(_ id: Any, _ message: String) -> Decision {
         // The call never leaves this router, so it is always the call that is wrong.
-        answer(id, ["content": [["type": "text", "text": message]], "isError": true,
-                    "structuredContent": ProgramContract.error("invalid_arguments", message)])
+        answer(id, ProgramContract.failure("invalid_arguments", message))
     }
 }

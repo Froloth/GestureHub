@@ -1029,6 +1029,17 @@ private enum WireVector {
     #expect(!source.contains(".prefix(256)"), "describe fields must be bounded in UTF-8 bytes, not characters")
 }
 
+/// A file in a folder of its own, removed after `body`.
+func withApprovals(_ body: (URL) throws -> Void) throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("approvals-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer {
+        try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        try? FileManager.default.removeItem(at: folder)
+    }
+    try body(folder.appendingPathComponent("physical-devices.json"))
+}
+
 /// Connections to one host with a fake iPad runner.
 final class PhysicalFixture {
     let device: UUID
@@ -1036,6 +1047,8 @@ final class PhysicalFixture {
     let store = connectionStore()
     var launches = [FakeRunnerTransport]()
     var locked = false
+    /// The hardware that the inventory shows for the UUID of the iPad.
+    var hardware = "00008000-000B"
     /// The picture of the whole screen.
     var picture: Data?
     /// The picture that a runner takes of its app.
@@ -1047,6 +1060,7 @@ final class PhysicalFixture {
     init(approvals: URL? = nil, device: UUID = padID) {
         self.device = device
         host = PhysicalDeviceHost(approvals: approvals)
+        host.openApprovals()
     }
 
     deinit {
@@ -1055,11 +1069,13 @@ final class PhysicalFixture {
         try? FileManager.default.removeItem(at: store.directory)
     }
 
-    func connect(list: ToolList = .new, owner: String = UUID().uuidString) -> GestureMCPServer {
-        let server = GestureMCPServer(hub: nil, owner: owner, list: list, store: store, physicalHost: host,
+    /// - Parameter isShared: `false` gives the connection approvals of its own, as without GestureHub.app.
+    func connect(list: ToolList = .new, owner: String = UUID().uuidString, isShared: Bool = true) -> GestureMCPServer {
+        let server = GestureMCPServer(hub: nil, owner: owner, list: list, store: store, physicalHost: isShared ? host : nil,
                                       physicalDevicectl: { [unowned self] args, _ in
             if args == ["list", "devices"] {
                 let list = devicectlJSON.replacingOccurrences(of: padID.uuidString, with: device.uuidString)
+                    .replacingOccurrences(of: "00008000-000B", with: hardware)
                 let json = try JSONSerialization.jsonObject(with: Data(list.utf8)) as? [String: Any]
                 return try #require(json?["result"] as? [String: Any])
             }
@@ -1177,17 +1193,6 @@ struct PhysicalApprovalTests {
         return rows.filter { $0["approved"] as? Bool == true }.compactMap { $0["identifier"] as? String }
     }
 
-    /// A file in a folder of its own, removed after `body`.
-    private func withApprovals(_ body: (URL) throws -> Void) throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("approvals-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer {
-            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
-            try? FileManager.default.removeItem(at: folder)
-        }
-        try body(folder.appendingPathComponent("physical-devices.json"))
-    }
-
     @Test func restartKeepsTheApprovalButNoSelectionOrRunner() throws {
         try withApprovals { (file: URL) throws in
             do {
@@ -1257,12 +1262,13 @@ struct PhysicalApprovalTests {
                 let row = ["identifier": padID.uuidString, "hardwareUDID": udid].compactMapValues { $0 }
                 try JSONSerialization.data(withJSONObject: [row]).write(to: file)
             }
+            func isApproved() -> Bool { Fixture(approvals: file).host.isApproved(pad) }
             try write(pad.hardwareUDID)
-            #expect(PhysicalDeviceHost(approvals: file).isApproved(pad))
+            #expect(isApproved())
             try write("00000000-OTHER")
-            #expect(!PhysicalDeviceHost(approvals: file).isApproved(pad))
+            #expect(!isApproved())
             try Data("[{".utf8).write(to: file)
-            #expect(!PhysicalDeviceHost(approvals: file).isApproved(pad))
+            #expect(!isApproved())
         }
     }
 

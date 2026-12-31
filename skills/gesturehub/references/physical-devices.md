@@ -10,6 +10,10 @@ Parameters: `help {"tool":"physical"}`.
 2. Check `approved` for the CoreDevice UUID. When it is missing or false, ask the person which device to use.
    When it is true and this is the intended device, reuse that choice across tasks.
    Call `physical allow` with its UUID on each connection. This selects one device and shows no prompt.
+   When nobody can be asked, for example in a script, add `approved_only:true`. It fails with `not_approved` instead of
+   approving, also when somebody revoked the approval after your `list`. When `approval_saved` is false, tell the person:
+   the approval does not outlive the process, and `warning` says why GestureHub.app could not save it.
+   `approvals_shared:false` in `list` means that this connection runs without GestureHub.app and has its own approvals.
 3. Finish with `physical release`. Release, selecting another device and MCP disconnect clear this connection’s
    selection. GestureHub.app keeps the approval of each UUID without a time limit, also after a restart, and
    keeps its runner warm. Without the app, both end with the process.

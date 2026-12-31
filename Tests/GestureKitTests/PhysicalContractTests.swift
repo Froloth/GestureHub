@@ -26,6 +26,23 @@ struct PhysicalContractTests {
         return (data, error?["code"] as? String)
     }
 
+    /// Vision works on the threads that run the tests. A test that waited on one of them could stop it when many tests run.
+    private func reading(_ server: GestureMCPServer, _ action: String, _ fields: [String: Any] = [:]) async
+        -> (data: [String: Any], code: String?) {
+        let message: [String: Any] = ["id": 1, "method": "tools/call",
+                                      "params": ["name": "physical", "arguments": fields.merging(["action": action]) { $1 }]]
+        let request = GestureMCPServer.encode(message)
+        let reply = await withCheckedContinuation { (done: CheckedContinuation<Data, Never>) in
+            Thread.detachNewThread {
+                let message = (try? JSONSerialization.jsonObject(with: request)) as? [String: Any] ?? [:]
+                done.resume(returning: GestureMCPServer.encode(server.handleRequest(message) ?? [:]))
+            }
+        }
+        let result = ((try? JSONSerialization.jsonObject(with: reply)) as? [String: Any])?["result"] as? [String: Any]
+        let data = result?["structuredContent"] as? [String: Any] ?? [:]
+        return (data, (data["error"] as? [String: Any])?["code"] as? String)
+    }
+
     private func start(_ server: GestureMCPServer, reuseOnly: Bool) -> (data: [String: Any], code: String?) {
         physical(server, "xctest_start", ["bundle_id": app, "reuse_only": reuseOnly])
     }
@@ -110,13 +127,140 @@ struct PhysicalContractTests {
         #expect(tree["count"] as? Int == 1 && tree["truncated"] as? Bool == false)
     }
 
+    private func row(_ server: GestureMCPServer) throws -> [String: Any] {
+        let rows = try #require(physical(server, "list").data["devices"] as? [[String: Any]])
+        return try #require(rows.first { $0["identifier"] as? String == device })
+    }
+
+    /// The script of a handoff: it saw the approval, and then somebody ended it.
+    @Test func approvedOnlyNeverApproves() throws {
+        try withApprovals { (file: URL) throws in
+            let fixture = PhysicalFixture(approvals: file, device: id)
+            let agent = fixture.connect(), script = fixture.connect()
+            let handoff: [String: Any] = ["device": device, "approved_only": true]
+            func isApproved() throws -> Bool? { try row(script)["approved"] as? Bool }
+            #expect(physical(script, "allow", handoff).code == "not_approved")
+            #expect(try isApproved() == false)
+            #expect(!FileManager.default.fileExists(atPath: file.path))
+
+            #expect(physical(agent, "allow", ["device": device]).code == nil)
+            #expect(try isApproved() == true)
+            #expect(physical(agent, "release", ["device": device, "revoke": true]).data["revoked"] as? Bool == true)
+            #expect(physical(script, "allow", handoff).code == "not_approved")
+            #expect(physical(script, "screenshot").code == "not_allowed")
+            #expect(try isApproved() == false)
+            #expect(try JSONDecoder().decode([[String: String]].self, from: Data(contentsOf: file)).isEmpty)
+
+            // With an approval the same call selects the device. A runner that does not start changes no approval.
+            #expect(physical(agent, "allow", ["device": device]).code == nil)
+            let before = try Data(contentsOf: file)
+            script.startXCTest = { _, _, _, _ in throw PhysicalXCTestError.transport("no runner") }
+            #expect(physical(script, "allow", handoff).data["approval_saved"] as? Bool == true)
+            #expect(start(script, reuseOnly: true).code == "no_runner")
+            #expect(start(script, reuseOnly: false).code != nil)
+            #expect(try Data(contentsOf: file) == before)
+            #expect(physical(agent, "release", ["device": device, "revoke": true]).code == nil)
+            #expect(start(script, reuseOnly: false).code == "not_allowed")
+            #expect(try isApproved() == false)
+
+            // The approval is for the hardware that the person saw.
+            #expect(physical(agent, "allow", ["device": device]).code == nil)
+            fixture.hardware = "00008000-OTHER"
+            #expect(physical(script, "allow", handoff).code == "not_approved")
+            #expect(try isApproved() == false)
+        }
+    }
+
+    @Test func anApprovalThatCannotBeSavedSaysSo() throws {
+        try withApprovals { (file: URL) throws in
+            let folder = file.deletingLastPathComponent().path
+            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
+            for list in [ToolList.new, .simulator] {
+                let fixture = PhysicalFixture(approvals: file, device: id)
+                let agent = fixture.connect(list: list)
+                let reply = connectionCall(agent, ["action": "allow", "device": device], tool: "physical")
+                let data = try #require(reply["structuredContent"] as? [String: Any])
+                let warning = try #require(data["warning"] as? String, "\(reply)")
+                #expect(warning.contains("could not be saved"))
+                #expect((reply["content"] as? [[String: Any]])?.contains { ($0["text"] as? String)?.contains(warning) == true } == true)
+                // The device can be used in this run all the same.
+                #expect(reply["isError"] as? Bool != true && agent.physicalAllowance.isAllowed(id))
+                #expect(data["approval_saved"] as? Bool == (list == .new ? false : nil))
+            }
+            let fixture = PhysicalFixture(approvals: file, device: id)
+            let agent = fixture.connect()
+            #expect(physical(agent, "allow", ["device": device]).data["approval_saved"] as? Bool == false)
+            // A later allow tries again.
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+            let again = physical(agent, "allow", ["device": device]).data
+            #expect(again["approval_saved"] as? Bool == true && again["warning"] == nil, "\(again)")
+        }
+    }
+
+    /// Without the app a connection has approvals of its own, and a program must see that.
+    @Test func theListSaysWhoseApprovalsItHas() throws {
+        try withApprovals { (file: URL) throws in
+            let fixture = PhysicalFixture(approvals: file, device: id)
+            let shared = fixture.connect(), alone = fixture.connect(isShared: false)
+            #expect(physical(shared, "allow", ["device": device]).code == nil)
+            #expect(physical(shared, "list").data["approvals_shared"] as? Bool == true)
+            #expect(physical(alone, "list").data["approvals_shared"] as? Bool == false)
+            #expect(try row(alone)["approved"] as? Bool == false)
+            #expect(physical(alone, "allow", ["device": device]).data["approval_saved"] as? Bool == false)
+            let revoked = physical(alone, "release", ["device": device, "revoke": true]).data
+            #expect(revoked["revoked"] as? Bool == true && revoked["approvals_shared"] as? Bool == false)
+            #expect(try row(shared)["approved"] as? Bool == true)
+            #expect(physical(shared, "release", ["device": device, "revoke": true]).data["approvals_shared"] as? Bool == true)
+        }
+    }
+
+    @Test(arguments: ["xctest_tap", "xctest_swipe", "xctest_type", "xctest_activate", "xctest_describe"])
+    func aLateCancellationDoesNotHideAnInput(_ action: String) throws {
+        let fixture = PhysicalFixture(device: id)
+        let server = fixture.connect()
+        #expect(physical(server, "allow", ["device": device]).code == nil)
+        #expect(start(server, reuseOnly: false).code == nil)
+        #expect(physical(server, "xctest_status").code == nil)
+        let runner = try #require(fixture.launches.first)
+        let fields: [String: Any] = switch action {
+        case "xctest_tap": ["x": 0.5, "y": 0.5]
+        case "xctest_swipe": ["x": 0.5, "y": 0.8, "x2": 0.5, "y2": 0.2]
+        case "xctest_type": ["identifier": "field", "text": "a"]
+        default: [:]
+        }
+        // The runner has the request, and the client cancels before the answer.
+        let sent = runner.requests.count
+        runner.beforeReply = { _ in
+            _ = server.handleRequest(["method": "notifications/cancelled", "params": ["requestId": 1]])
+        }
+        let reply = physical(server, action, fields)
+        #expect(runner.requests.count > sent)
+        if action == "xctest_describe" {
+            #expect(reply.code == "cancelled")
+        } else {
+            #expect(reply.code == nil && reply.data["acknowledged"] as? Bool == true, "\(reply)")
+        }
+        guard action == "xctest_tap" else { return }
+        runner.beforeReply = { _ in
+            _ = server.handleRequest(["method": "notifications/cancelled", "params": ["requestId": 1]])
+            throw PhysicalXCTestError.transport("unplugged")
+        }
+        #expect(physical(server, action, fields).code == "unconfirmed")
+    }
+
+    @Test func aSelectionOfOtherHardwareIsNotNamed() throws {
+        let fixture = PhysicalFixture(device: id)
+        let agent = fixture.connect(owner: "agent"), script = fixture.connect(owner: "nightly")
+        #expect(physical(script, "allow", ["device": device]).code == nil)
+        #expect(try row(agent)["selected_by"] as? [String] == ["nightly"])
+        fixture.hardware = "00008000-OTHER"
+        let other = try row(agent)
+        #expect(other["selected_by"] == nil && other["approved"] as? Bool == false)
+    }
+
     @Test func theListNamesTheOtherUsers() throws {
         let fixture = PhysicalFixture(device: id)
         let agent = fixture.connect(owner: "agent"), script = fixture.connect(owner: "nightly")
-        func row(_ server: GestureMCPServer) throws -> [String: Any] {
-            let rows = try #require(physical(server, "list").data["devices"] as? [[String: Any]])
-            return try #require(rows.first { $0["identifier"] as? String == device })
-        }
         #expect(try row(agent)["selected_by"] == nil)
         #expect(physical(script, "allow", ["device": device]).code == nil)
         #expect(try row(agent)["selected_by"] as? [String] == ["nightly"])
@@ -141,7 +285,7 @@ struct PhysicalContractTests {
         }
     }
 
-    @Test func ocrReadsTheScreenAndTheApp() throws {
+    @Test func ocrReadsTheScreenAndTheApp() async throws {
         let fixture = PhysicalFixture(device: id)
         // The app fills the right half of the screen, so the same text has other fractions in each picture.
         fixture.picture = try Self.picture("START", centerX: 0.75, centerY: 0.5)
@@ -149,13 +293,13 @@ struct PhysicalContractTests {
         let server = fixture.connect()
         #expect(physical(server, "ocr").code == "not_allowed")
         #expect(physical(server, "allow", ["device": device]).code == nil)
-        let screen = physical(server, "ocr").data
+        let screen = await reading(server, "ocr").data
         #expect(abs(try #require(words(screen)["START"], "\(screen)").x - 0.75) < 0.02)
         #expect(screen["image_width"] as? Int == 1000 && screen["image_height"] as? Int == 800)
         #expect(physical(server, "xctest_ocr").code == "no_session")
         #expect(start(server, reuseOnly: false).code == nil)
         #expect(physical(server, "xctest_status").code == nil)
-        let app = physical(server, "xctest_ocr").data
+        let app = await reading(server, "xctest_ocr").data
         let point = try #require(words(app)["START"], "\(app)")
         #expect(abs(point.x - 0.5) < 0.02 && abs(point.y - 0.5) < 0.02)
         #expect(fixture.launches.first?.requests.last?.action == "picture")
@@ -174,17 +318,17 @@ struct PhysicalContractTests {
     }
 
     /// Vision reads nothing, without an error, when it does not know a language. The fixed three languages miss most others.
-    @Test func languagesAreDetectedOrGiven() throws {
+    @Test func languagesAreDetectedOrGiven() async throws {
         let fixture = PhysicalFixture(device: id)
         fixture.picture = try Self.picture("Начать игру", centerX: 0.5, centerY: 0.5)
         let server = fixture.connect()
         #expect(physical(server, "allow", ["device": device]).code == nil)
         for fields in [[:], ["languages": ["ru"]], ["languages": ["ru-RU", "en"]]] as [[String: Any]] {
-            let data = physical(server, "ocr", fields).data
+            let data = await reading(server, "ocr", fields).data
             // Vision writes the first letter small.
             #expect(words(data).keys.map { $0.lowercased() } == ["начать игру"], "\(fields): \(data)")
         }
-        let wrong = physical(server, "ocr", ["languages": ["en", "xx"]])
+        let wrong = await reading(server, "ocr", ["languages": ["en", "xx"]])
         #expect(wrong.code == "invalid_arguments")
         #expect(((wrong.data["error"] as? [String: Any])?["message"] as? String)?.contains("de-DE") == true)
         #expect(physical(server, "ocr", ["languages": [String]()]).code == "invalid_arguments")
@@ -238,72 +382,141 @@ struct PhysicalContractTests {
     private static let examples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().appendingPathComponent("Examples/PhysicalLoop")
 
-    @Test(arguments: ["python", "swift"]) func examplesRun(_ language: String) throws {
+    /// Builds the example of a language and gives `body` its command up to the one of the server.
+    private func withExample(_ language: String, text: String = "start", seconds: Double = 60,
+                             _ body: ([String], URL) async throws -> Void) async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("loop-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        var command: [String]
-        if language == "python" {
-            command = ["/usr/bin/python3", "-B", Self.examples.appendingPathComponent("physical_loop.py").path, device, app, "start",
-                       "--rounds", "2", "--pause", "0", "--server"]
-        } else {
-            let binary = folder.appendingPathComponent("physical-loop").path
-            let build = try Self.run(["/usr/bin/xcrun", "swiftc", "-parse-as-library", "-module-cache-path", folder.path,
-                                      Self.examples.appendingPathComponent("PhysicalLoop.swift").path, "-o", binary])
-            try #require(build.status == 0, "\(build.output)")
-            command = [binary, device, app, "start", "2"]
+        guard language == "swift" else {
+            return try await body(["/usr/bin/python3", "-B", Self.examples.appendingPathComponent("physical_loop.py").path, device, app, text,
+                                   "--rounds", "2", "--pause", "0", "--seconds", "\(seconds)", "--server"], folder)
         }
+        let binary = folder.appendingPathComponent("physical-loop").path
+        let build = try await Self.run(["/usr/bin/xcrun", "swiftc", "-parse-as-library", "-module-cache-path", folder.path,
+                                        Self.examples.appendingPathComponent("PhysicalLoop.swift").path, "-o", binary], in: folder)
+        try #require(build.status == 0, "\(build.output)")
+        try await body([binary, device, app, text, "2", "\(seconds)"], folder)
+    }
+
+    /// A fixture with a ready runner whose device and app show other pictures.
+    private func ready(_ screen: Data, _ appPicture: Data) -> PhysicalFixture {
         let fixture = PhysicalFixture(device: id)
-        // The text has other fractions on the whole screen, so a tap shows which picture the example read.
-        fixture.picture = try Self.picture("START", centerX: 0.6, centerY: 0.4)
-        fixture.appPicture = try Self.picture("START", centerX: 0.25, centerY: 0.75)
-
-        // Nobody approved the device.
-        #expect(try Self.loop(command, fixture.connect(), folder).status != 0)
-        #expect(fixture.launches.isEmpty)
-
-        // Approved, but no runner is alive.
+        (fixture.picture, fixture.appPicture) = (screen, appPicture)
         let agent = fixture.connect()
         #expect(physical(agent, "allow", ["device": device]).code == nil)
-        let refused = try Self.loop(command, fixture.connect(), folder)
-        #expect(refused.status == 2 && refused.output.contains("refused no_runner:"), "\(refused)")
-        #expect(fixture.launches.isEmpty)
-
         #expect(start(agent, reuseOnly: false).code == nil)
         #expect(physical(agent, "xctest_status").data["state"] as? String == "ready")
         #expect(physical(agent, "release").code == nil)
-        let done = try Self.loop(command, fixture.connect(), folder)
-        #expect(done.status == 0, "\(done)")
-        #expect(done.output.lowercased().contains("reused true"))
-        #expect(done.output.components(separatedBy: "tapped START").count == 3)
-        let runner = try #require(fixture.launches.first)
-        #expect(fixture.launches.count == 1 && !runner.closed)
-        let taps = runner.requests.filter { $0.action == "tap" }
-        #expect(taps.count == 2)
-        #expect(taps.allSatisfy { abs(($0.x ?? 0) - 0.25) < 0.02 && abs(($0.y ?? 0) - 0.75) < 0.02 })
+        return fixture
+    }
+
+    @Test(arguments: ["python", "swift"]) func examplesRun(_ language: String) async throws {
+        // The text has other fractions on the whole screen, so a tap shows which picture the example read.
+        let screen = try Self.picture("START", centerX: 0.6, centerY: 0.4)
+        let app = try Self.picture("START", centerX: 0.25, centerY: 0.75)
+        try await withExample(language) { command, folder in
+            let fixture = PhysicalFixture(device: id)
+            // Nobody approved the device. The example must not do it.
+            let alone = try await Self.loop(command, fixture.connect(), folder)
+            #expect(alone.status == 2 && alone.output.contains("refused not_approved:"), "\(alone)")
+            let agent = fixture.connect()
+            #expect(try row(agent)["approved"] as? Bool == false)
+
+            // Approved, but no runner is alive.
+            #expect(physical(agent, "allow", ["device": device]).code == nil)
+            let refused = try await Self.loop(command, fixture.connect(), folder)
+            #expect(refused.status == 2 && refused.output.contains("refused no_runner:"), "\(refused)")
+            #expect(fixture.launches.isEmpty)
+
+            // Without GestureHub.app the approvals are not the ones of the person.
+            let own = try await Self.loop(command, fixture.connect(isShared: false), folder)
+            #expect(own.status != 0 && own.output.contains("GestureHub.app does not run"), "\(own)")
+            #expect(fixture.launches.isEmpty)
+
+            let live = ready(screen, app)
+            let done = try await Self.loop(command, live.connect(), folder)
+            #expect(done.status == 0, "\(done)")
+            #expect(done.output.lowercased().contains("reused true"))
+            #expect(done.output.components(separatedBy: "tapped START").count == 3)
+            let runner = try #require(live.launches.first)
+            #expect(live.launches.count == 1 && !runner.closed)
+            let taps = runner.requests.filter { $0.action == "tap" }
+            #expect(taps.count == 2)
+            #expect(taps.allSatisfy { abs(($0.x ?? 0) - 0.25) < 0.02 && abs(($0.y ?? 0) - 0.75) < 0.02 })
+        }
+    }
+
+    /// The first list is what the app shows, from the top. Only one of its rows may be tapped.
+    @Test(arguments: ["python", "swift"]) func examplesTapOnlyTheWantedText(_ language: String) async throws {
+        try await withExample(language, text: "Continue") { command, folder in
+            for (rows, y, status) in [(["Discontinue", "Continue"], 0.75, 0), (["Discontinue"], nil, 0),
+                                      (["Continue", "Continue"], nil, 2)] as [([String], Double?, Int32)] {
+                let picture = try Self.picture(rows.enumerated().map { ($1, 0.5, rows.count == 1 ? 0.5 : 0.25 + 0.5 * Double($0)) })
+                let fixture = ready(picture, picture)
+                let result = try await Self.loop(command, fixture.connect(), folder)
+                #expect(result.status == status, "\(rows) \(result)")
+                #expect(status == 0 || result.output.contains("refused ambiguous:"), "\(result)")
+                let taps = fixture.launches.first?.requests.filter { $0.action == "tap" } ?? []
+                #expect(taps.count == (y == nil ? 0 : 2), "\(rows) \(result)")
+                #expect(taps.allSatisfy { abs(($0.y ?? 0) - (y ?? 0)) < 0.02 })
+            }
+        }
+    }
+
+    /// Every wait of the examples ends, and no child stays behind.
+    @Test(arguments: ["python", "swift"]) func examplesEndWhenTheServerStalls(_ language: String) async throws {
+        try await withExample(language, seconds: 1) { command, folder in
+            let pid = folder.appendingPathComponent("pid").path
+            // It stops in the middle of a line, or ends there. The last one also ignores the end of its input and SIGTERM.
+            for (script, code) in [(#"printf '{"id":1'; exec sleep 30"#, "no_answer"), (#"printf '{"id":1'"#, "closed"),
+                                   (#"trap '' TERM; printf '{"id":1'; while :; do sleep 0.2; done"#, "no_answer")] {
+                let result = try await Self.run(command + ["/bin/sh", "-c", "echo $$ > '\(pid)'; " + script], in: folder, limit: 15)
+                #expect(result.status == 2 && result.output.contains("refused \(code):"), "\(script) \(result)")
+                let child = try #require(Int32(String(contentsOfFile: pid, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+                #expect(kill(child, 0) == -1 && errno == ESRCH, "\(script)")
+            }
+            // A runner that never gets ready.
+            let picture = try Self.picture("START", centerX: 0.5, centerY: 0.5)
+            let fixture = ready(picture, picture)
+            let result = try await Self.loop(command, fixture.connect(), folder, limit: 15) { action, reply in
+                action == "xctest_status" ? Self.starting(reply) : reply
+            }
+            #expect(result.status == 2 && result.output.contains("refused not_ready:"), "\(result)")
+            #expect(fixture.launches.count == 1)
+        }
+    }
+
+    private static func starting(_ reply: [String: Any]) -> [String: Any] {
+        var reply = reply, result = reply["result"] as? [String: Any] ?? [:]
+        result["structuredContent"] = ["state": "starting"]
+        reply["result"] = result
+        return reply
     }
 
     /// Runs an example whose server is this process: a relay copies its input and output through two named pipes.
-    private static func loop(_ command: [String], _ server: GestureMCPServer, _ folder: URL) throws -> (status: Int32, output: String) {
+    private static func loop(_ command: [String], _ server: GestureMCPServer, _ folder: URL, limit: Double = 90,
+                             changing: @escaping (String?, [String: Any]) -> [String: Any] = { $1 }) async throws -> (status: Int32, output: String) {
         let pipes = ["in", "out"].map { folder.appendingPathComponent("\($0)-\(UUID().uuidString)").path }
         for pipe in pipes { try #require(mkfifo(pipe, 0o600) == 0) }
-        let ended = DispatchSemaphore(value: 0)
+        let (ended, end) = AsyncStream.makeStream(of: Void.self)
         Thread.detachNewThread {
-            defer { ended.signal() }
+            defer { end.finish() }
             guard let input = fopen(pipes[0], "r"), let output = fopen(pipes[1], "w") else { return }
             defer { fclose(input); fclose(output) }
             while let line = readLine(from: input) {
                 guard let message = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
                       let reply = server.handleRequest(message) else { continue }
-                fputs(GestureMCPServer.compactJSON(reply) + "\n", output)
+                let arguments = (message["params"] as? [String: Any])?["arguments"] as? [String: Any]
+                fputs(GestureMCPServer.compactJSON(changing(arguments?["action"] as? String, reply)) + "\n", output)
                 fflush(output)
             }
         }
-        let result = try run(command + ["/bin/sh", "-c", #"cat "$2" & exec cat > "$1""#, "relay"] + pipes)
+        let result = try await run(command + ["/bin/sh", "-c", #"cat "$2" & exec cat > "$1""#, "relay"] + pipes, in: folder, limit: limit)
         // The relay may have failed before it opened the pipes. Opening both ends lets the thread go.
         let rescue = pipes.map { open($0, O_RDWR | O_NONBLOCK) }
         rescue.forEach { close($0) }
-        #expect(ended.wait(timeout: .now() + 10) == .success)
+        for await _ in ended {}
         return result
     }
 
@@ -314,32 +527,48 @@ struct PhysicalContractTests {
         return String(cString: line)
     }
 
-    private static func run(_ command: [String]) throws -> (status: Int32, output: String) {
-        let process = Process(), output = Pipe()
+    /// A process that does not end in `limit` seconds is killed. The output goes to a file: a pipe stays open
+    /// as long as any child of the process has it. No thread of the tests waits here, because Vision needs one.
+    private static func run(_ command: [String], in folder: URL, limit: Double = 90) async throws -> (status: Int32, output: String) {
+        let log = folder.appendingPathComponent("output-\(UUID().uuidString)")
+        try Data().write(to: log)
+        let process = Process(), output = try FileHandle(forWritingTo: log)
+        defer { try? output.close() }
         process.executableURL = URL(fileURLWithPath: command[0])
         process.arguments = Array(command.dropFirst())
         process.standardOutput = output
         process.standardError = output
-        try process.run()
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return (process.terminationStatus, String(decoding: data, as: UTF8.self))
+        let late = DispatchWorkItem { kill(process.processIdentifier, SIGKILL) }
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, any Error>) in
+            process.terminationHandler = { _ in done.resume() }
+            do { try process.run() } catch { return done.resume(throwing: error) }
+            DispatchQueue.global().asyncAfter(deadline: .now() + limit, execute: late)
+        }
+        late.cancel()
+        #expect(process.terminationReason == .exit, "\(command[0]) crashed, or did not end in \(limit) seconds.")
+        return (process.terminationStatus, String(decoding: try Data(contentsOf: log), as: UTF8.self))
     }
 
     private static func picture(_ text: String, centerX: Double, centerY: Double) throws -> Data {
+        try picture([(text, centerX, centerY)])
+    }
+
+    private static func picture(_ texts: [(text: String, x: Double, y: Double)]) throws -> Data {
         let width = 1000, height = 800
         let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         let font = CTFontCreateWithName("Helvetica-Bold" as CFString, 60, nil)
-        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
-            NSAttributedString.Key(kCTFontAttributeName as String): font,
-            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1)
-        ]))
-        let box = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
-        context.textPosition = CGPoint(x: Double(width) * centerX - box.midX, y: Double(height) * (1 - centerY) - box.midY)
-        CTLineDraw(line, context)
+        for row in texts {
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: row.text, attributes: [
+                NSAttributedString.Key(kCTFontAttributeName as String): font,
+                NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1)
+            ]))
+            let box = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+            context.textPosition = CGPoint(x: Double(width) * row.x - box.midX, y: Double(height) * (1 - row.y) - box.midY)
+            CTLineDraw(line, context)
+        }
         let data = NSMutableData()
         let destination = try #require(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
         CGImageDestinationAddImage(destination, try #require(context.makeImage()), nil)

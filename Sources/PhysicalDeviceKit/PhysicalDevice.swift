@@ -104,6 +104,8 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
     case commandFailed(String)
     /// This connection has not selected a device.
     case nothingSelected
+    /// The caller asked for a device with an approval, and there is none.
+    case notApproved(UUID)
     /// Another connection is writing to the device.
     case busy(String)
     /// The call took too long after it may have sent something.
@@ -115,6 +117,7 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
         case .identifierRequired, .invalidArgument: "invalid_arguments"
         case .noSuchDevice: "no_such_device"
         case .notAllowed, .nothingSelected: "not_allowed"
+        case .notApproved: "not_approved"
         case .unavailable: "unavailable"
         case .unreachable: "unreachable"
         case .locked, .lockedBeforeSend: "locked"
@@ -147,6 +150,9 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
         case .connectionRefused(let d): return "Device connection refused: \(d)"
         case .commandFailed(let d), .busy(let d): return d
         case .nothingSelected: return "No allowed device: physical allow(device UUID) first."
+        case .notApproved(let id):
+            return "Nobody has approved device \(id.uuidString), or somebody revoked it. Nothing was selected or saved. "
+                + "The person must choose it first."
         }
     }
 }
@@ -281,7 +287,7 @@ public enum PhysicalDevicePlatformPolicy {
 public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     private let lock = NSLock()
     private var selection: PhysicalDeviceInfo?
-    private let approval: ((PhysicalDeviceInfo) throws -> () -> Bool)?
+    private let approval: ((PhysicalDeviceInfo, _ approvedOnly: Bool) throws -> () -> Bool)?
     private var valid: (() -> Bool)?
     private var _onRelease: ((UUID) -> Void)?
     /// 허용이 풀린 기기(다른 기기 허용, release)를 알린다. XCTest·HID 세션 정리에 쓴다.
@@ -292,7 +298,7 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
 
     public init() { approval = nil }
 
-    package init(approval: @escaping (PhysicalDeviceInfo) throws -> () -> Bool) {
+    package init(approval: @escaping (PhysicalDeviceInfo, _ approvedOnly: Bool) throws -> () -> Bool) {
         self.approval = approval
     }
 
@@ -306,12 +312,15 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     }
 
     /// `devices`는 방금 읽은 목록이다. 연결 문제가 있으면 허용하지 않는다.
+    /// With `approvedOnly` it takes only a device that a person approved before, and approves nothing.
     @discardableResult
-    public func allow(deviceID raw: String, in devices: [PhysicalDeviceInfo]) throws -> PhysicalDeviceInfo {
+    public func allow(deviceID raw: String, in devices: [PhysicalDeviceInfo], approvedOnly: Bool = false) throws -> PhysicalDeviceInfo {
         let id = try Self.parseIdentifier(raw)
         guard let found = devices.first(where: { $0.identifier == id }) else { throw PhysicalDeviceError.noSuchDevice(raw) }
         if let problem = found.connectionProblem { throw PhysicalDeviceError.unavailable(problem) }
-        let validate = try approval?(found)
+        // A store without a host remembers no approval.
+        if approvedOnly, approval == nil { throw PhysicalDeviceError.notApproved(id) }
+        let validate = try approval?(found, approvedOnly)
         let (previous, callback): (UUID?, ((UUID) -> Void)?) = lock.withLock {
             valid = validate
             defer { selection = found }
@@ -569,9 +578,9 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
     }
 
     @discardableResult
-    public func allow(deviceID: String) throws -> PhysicalDeviceInfo {
+    public func allow(deviceID: String, approvedOnly: Bool = false) throws -> PhysicalDeviceInfo {
         _ = try PhysicalDeviceAllowanceStore.parseIdentifier(deviceID)  // 이름이면 목록을 읽기 전에 거부한다.
-        return try allowance.allow(deviceID: deviceID, in: listDevices())
+        return try allowance.allow(deviceID: deviceID, in: listDevices(), approvedOnly: approvedOnly)
     }
 
     @discardableResult

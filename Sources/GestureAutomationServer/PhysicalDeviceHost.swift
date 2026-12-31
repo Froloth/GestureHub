@@ -1,4 +1,5 @@
 import Foundation
+import GestureCore
 import PhysicalDeviceKit
 
 /// One per verified app listener. A standalone server owns a private instance.
@@ -17,11 +18,12 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
 
     private let lock = NSLock()
     private var grants: [UUID: Grant] = [:]
-    private var approved: Set<Approval>
+    private var approved: Set<Approval> = []
     private var closed = false
     private let approvals: URL?
     /// What the file has. `saving` guards it and is taken before `lock`, so the last write has the last change.
-    private var saved: Set<Approval>
+    private var saved: Set<Approval> = []
+    private var ownsFile = false
     private let saving = NSLock()
     /// The selections of the connections, with the name of each. A closed connection drops out by itself.
     private var selections: [(name: String, store: Weak)] = []
@@ -36,17 +38,33 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         self.approvals = approvals
         self.devicectl = devicectl
         self.runners = runners
-        // A missing or damaged file means that the person is asked again.
-        let data = approvals.flatMap { try? Data(contentsOf: $0) }
-        saved = data.flatMap { try? JSONDecoder().decode(Set<Approval>.self, from: $0) } ?? []
-        approved = saved
     }
 
-    private func saveApprovals() throws {
+    /// Reads the file. Only the process that owns the listener may call it: until then another one can still revoke
+    /// an approval, and that change would be lost.
+    package func openApprovals() {
+        guard let approvals else { return }
+        saving.withLock {
+            // A missing or damaged file means that the person is asked again.
+            let data = try? Data(contentsOf: approvals)
+            saved = data.flatMap { try? JSONDecoder().decode(Set<Approval>.self, from: $0) } ?? []
+            ownsFile = true
+            lock.withLock { approved = saved }
+        }
+    }
+
+    /// Ends the writing. Call it before this process gives the listener up, because the next owner reads the file then.
+    package func closeApprovals() { saving.withLock { ownsFile = false } }
+
+    /// Whether an approval is still there after a restart.
+    func isSaved(_ device: PhysicalDeviceInfo) -> Bool { saving.withLock { saved.contains(Approval(device)) } }
+
+    func saveApprovals() throws {
         guard let approvals else { return }
         try saving.withLock {
             let current = lock.withLock { approved }
             guard current != saved else { return }
+            guard ownsFile else { throw GestureHubError("GestureHub is quitting. Call again.", code: "unavailable") }
             try JSONEncoder().encode(current).write(to: approvals, options: .atomic)
             saved = current
         }
@@ -78,9 +96,9 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
     func isApproved(_ device: PhysicalDeviceInfo) -> Bool { lock.withLock { approved.contains(Approval(device)) } }
 
     func selection(name: String) -> PhysicalDeviceAllowanceStore {
-        let store = PhysicalDeviceAllowanceStore { [weak self] device in
+        let store = PhysicalDeviceAllowanceStore { [weak self] device, approvedOnly in
             guard let self else { throw CancellationError() }
-            let grant = try self.authorize(device)
+            let grant = try self.authorize(device, approvedOnly: approvedOnly)
             return self.validity(of: grant, for: device.identifier)
         }
         lock.withLock {
@@ -90,11 +108,12 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         return store
     }
 
-    /// The names of the other connections that have selected a device.
-    func others(using id: UUID, than own: PhysicalDeviceAllowanceStore) -> [String] {
+    /// The names of the other connections that have selected a device. The same UUID with other hardware is another device.
+    func others(using device: PhysicalDeviceInfo, than own: PhysicalDeviceAllowanceStore) -> [String] {
         // Outside the lock: a store asks `current` whether its selection is still valid.
         let all = lock.withLock { selections }
-        return all.filter { $0.store.store !== own && $0.store.store?.isAllowed(id) == true }.map(\.name).sorted()
+        return all.filter { $0.store.store !== own && $0.store.store?.allowedDevice.map(Approval.init) == Approval(device) }
+            .map(\.name).sorted()
     }
 
     private func validity(of grant: Grant, for id: UUID) -> () -> Bool {
@@ -104,24 +123,27 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         }
     }
 
-    private func authorize(_ device: PhysicalDeviceInfo) throws -> Grant {
+    /// The approval is checked and made under one lock, so a revoke is never undone by a caller that saw the approval before.
+    /// The caller saves it.
+    private func authorize(_ device: PhysicalDeviceInfo, approvedOnly: Bool) throws -> Grant {
         let id = device.identifier
         var previous: Grant?
         let result = try lock.withLock {
             guard !closed else { throw CancellationError() }
+            guard !approvedOnly || approved.contains(Approval(device)) else { throw PhysicalDeviceError.notApproved(id) }
             if let grant = grants[id] {
                 if grant.hardwareUDID == device.hardwareUDID { return grant }
                 previous = grant
             }
             let grant = Grant(device)
             grants[id] = grant
-            approved = approved.filter { $0.identifier != id }
-            approved.insert(Approval(device))
+            if !approvedOnly {
+                approved = approved.filter { $0.identifier != id }
+                approved.insert(Approval(device))
+            }
             return grant
         }
         _ = previous?.stop()
-        // An approval that cannot be saved still counts in this process. After a restart the person is asked again.
-        try? saveApprovals()
         return result
     }
 
@@ -163,7 +185,7 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
             grant.session = nil
             // The runner uses its own allowance bound to this grant, never the originating connection.
             let authorized = validity(of: grant, for: id)
-            let allowance = PhysicalDeviceAllowanceStore { _ in authorized }
+            let allowance = PhysicalDeviceAllowanceStore { _, _ in authorized }
             try allowance.allow(deviceID: id.uuidString, in: [device])
             let owner = PhysicalDeviceManager(allowance: allowance, devicectl: manager.devicectl)
             let session = try launch(device, owner, target, runners)

@@ -10,6 +10,10 @@
 - `physical ocr` reads the text on the screen of a real device. `physical xctest_ocr` reads the text of the app and gives points for `xctest_tap`. For `xctest_ocr` build the runner again with `prepare.py`.
 - `physical ocr` and `physical xctest_ocr` detect the language. They and `inspect ocr` have `languages`.
 - `physical list` names the other connections that use a device.
+- `physical allow` has `approved_only` for scripts. It selects a device only while the approval exists, and fails with `not_approved` otherwise. It never approves a device, so a script cannot undo a revoke.
+- `physical allow` reports `approval_saved`, and a warning when the approval could not be saved. `physical list` reports `approvals_shared`: with `false` the connection runs without GestureHub.app and has its own approvals and runners.
+- GestureHub.app reads the approvals only after it owns its socket, and does not write them after it gives the socket up. A revoke during a restart is not lost.
+- A physical input that is cancelled after it went out keeps its answer. A missing timeline file gives `invalid_arguments`, a full browser queue `busy`, and a missing app `unavailable`, instead of a JSON-RPC error.
 
 ## 3.0.1 (13) — 2026-12-27
 

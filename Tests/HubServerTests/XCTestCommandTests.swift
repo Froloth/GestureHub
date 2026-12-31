@@ -7,6 +7,7 @@ import HubIPC
 import HubMCP
 @testable import HubServer
 @testable import PhysicalDeviceKit
+import SimulatorCoordination
 import Synchronization
 import Testing
 
@@ -121,8 +122,8 @@ struct XCTestCommandTests {
 }
 
 extension XCTestCommandTests {
-    private func makeHost(_ uuid: String) -> PhysicalDeviceHost {
-        PhysicalDeviceHost { args, _ in
+    private func makeHost(_ uuid: String, approvals: URL? = nil) -> PhysicalDeviceHost {
+        PhysicalDeviceHost(approvals: approvals) { args, _ in
             #expect(args == ["list", "devices"])
             let row: [String: Any] = [
                 "identifier": uuid, "deviceProperties": ["name": "Fixture"],
@@ -131,6 +132,97 @@ extension XCTestCommandTests {
             ]
             return ["devices": [row]]
         }
+    }
+
+    /// Two copies of the app overlap: the second one starts before the first one has revoked an approval and quit.
+    @Test func theNextOwnerOfTheSocketReadsTheLastRevoke() throws {
+        let folder = URL(fileURLWithPath: "/tmp/gh-" + UUID().uuidString.prefix(10))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("hub.sock").path
+        let file = folder.appendingPathComponent("approvals.json")
+        let uuid = UUID().uuidString
+        func listen(_ host: PhysicalDeviceHost) throws -> HubListener {
+            try HubListener(path: path, versions: Versions(app: "3"), physical: host,
+                            verify: { _ in getpid() }, factory: { _, _ in [] })
+        }
+        func call(_ host: PhysicalDeviceHost, _ fields: [String: Any]) throws -> [String: Any] {
+            let store = LeaseStore(directory: folder.appendingPathComponent("leases"))
+            let server = GestureMCPServer(hub: nil, owner: "test", list: .new, store: store,
+                                          physicalHost: host, heartbeat: false)
+            defer { server.closeConnection() }
+            let params: [String: Any] = ["name": "physical", "arguments": fields]
+            let request: [String: Any] = ["id": 1, "method": "tools/call", "params": params]
+            let result = try #require(server.handleRequest(request)?["result"] as? [String: Any])
+            return try #require(result["structuredContent"] as? [String: Any])
+        }
+        func isApproved(_ host: PhysicalDeviceHost) throws -> Bool? {
+            (try call(host, ["action": "list"])["devices"] as? [[String: Any]])?.first?["approved"] as? Bool
+        }
+        let allow = ["action": "allow", "device": uuid]
+        let first = makeHost(uuid, approvals: file), old = try listen(first)
+        #expect(try call(first, allow)["approval_saved"] as? Bool == true)
+        let second = makeHost(uuid, approvals: file)
+        // The lock of the socket keeps the second one out, and it must not read the file yet.
+        #expect(throws: ChannelError.self) { try listen(second) }
+        #expect(try isApproved(second) == false)
+        #expect(try call(first, ["action": "release", "device": uuid, "revoke": true])["revoked"] as? Bool == true)
+        old.close()
+
+        var next: HubListener?
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while next == nil, Date() < deadline {
+            next = try? listen(second)
+            if next == nil { Thread.sleep(forTimeInterval: 0.01) }
+        }
+        defer { next?.shutdown() }
+        try #require(next != nil)
+        #expect(try isApproved(second) == false)
+
+        // A late call to the first one must not write over the file of the new owner.
+        let late = try call(first, allow)
+        #expect(late["approval_saved"] as? Bool == false && late["warning"] != nil, "\(late)")
+        #expect(try JSONDecoder().decode([[String: String]].self, from: Data(contentsOf: file)).isEmpty)
+        #expect(try call(second, allow)["approval_saved"] as? Bool == true)
+        old.shutdown()
+        #expect(try JSONDecoder().decode([[String: String]].self, from: Data(contentsOf: file)).count == 1)
+    }
+
+    /// `gesturectl` reads a timeline in a protected folder itself, so the app never sees this mistake.
+    @Test func aMissingLocalFileIsAWrongArgument() throws {
+        let call: [String: Any] = ["action": "sensor_replay", "bundle_id": "org.example",
+                                   "timeline": "/tmp/\(UUID().uuidString).json"]
+        for list in [ToolList.new, .simulator] {
+            let error = try #require(throws: InputError.self) {
+                try GestureMCPServer.physicalFileArguments(call, on: list)
+            }
+            let reply = RelayCatalog.refusal(error, id: 7, on: list)
+            #expect(reply["id"] as? Int == 7)
+            guard list == .new else {
+                #expect((reply["error"] as? [String: Any])?["code"] as? Int == -32000 && reply["result"] == nil)
+                continue
+            }
+            let result = try #require(reply["result"] as? [String: Any], "\(reply)")
+            #expect(result["isError"] as? Bool == true)
+            let named = (result["structuredContent"] as? [String: Any])?["error"] as? [String: Any]
+            #expect(named?["code"] as? String == "invalid_arguments")
+        }
+    }
+
+    /// The app was needed and did not come. Nothing was sent, unlike in a call that ran when the app was lost.
+    @Test func aMissingAppIsUnavailable() throws {
+        let params: [String: Any] = ["name": "physical", "arguments": ["action": "list"]]
+        let message: [String: Any] = ["jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": params]
+        let call = RelayCall(message: message, id: 7, key: Data("7".utf8), flag: CancellationFlag())
+        let hello = Hello(versions: Versions(app: "5"), owner: "test"), host = AppHost(bundle: .main)
+        #expect(try RelayCatalog.offline(call, hello: hello, host: host) == nil)
+        let failure = HostFailure.unavailable("No app here")
+        let data = try #require(try RelayCatalog.offline(call, hello: hello, host: host, failure: failure))
+        let reply = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let result = try #require(reply["result"] as? [String: Any], "\(reply)")
+        let named = (result["structuredContent"] as? [String: Any])?["error"] as? [String: Any]
+        #expect(result["isError"] as? Bool == true && named?["code"] as? String == "unavailable")
+        #expect((named?["message"] as? String)?.isEmpty == false)
     }
 
     @Test func hostedCLIEOFAndNewAppConnectionShareOneRunner() throws {

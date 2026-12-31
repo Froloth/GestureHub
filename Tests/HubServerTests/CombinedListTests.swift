@@ -142,19 +142,21 @@ extension CombinedListTests {
         }
     }
 
-    private func checkFields(_ node: Schema, key: String) throws {
+    /// - Parameter shared: the unit that the object of the field says for all its parts.
+    private func checkFields(_ node: Schema, key: String, shared: String? = nil) throws {
         #expect(node["$ref"] == nil && node["$defs"] == nil)
         if node["type"] as? String == "object" {
             #expect(node["additionalProperties"] as? Bool == false)
             let fields = try #require(node["properties"] as? [String: Schema])
-            for (name, field) in fields { try checkFields(field, key: name) }
+            let unit = key.isEmpty ? nil : node["description"] as? String
+            for (name, field) in fields { try checkFields(field, key: name, shared: unit) }
         }
         let measured = ["x", "x2", "y", "y2", "dx", "dy", "from", "to", "at", "width", "height",
                         "distance", "scale", "pages", "text_limit", "grid_step", "max_size",
                         "hold", "hold_before_move", "pitch", "latitude", "longitude",
                         "x_px", "y_px", "to_x_px", "to_y_px"]
         if measured.contains(key), ["integer", "number"].contains(node["type"] as? String) {
-            let unit = node["description"] as? String ?? ""
+            let unit = node["description"] as? String ?? shared ?? ""
             #expect(!unit.isEmpty, "\(key) lacks a unit")
         }
         if ["engine", "command", "op", "mode", "direction", "button", "state", "property", "level"].contains(key),

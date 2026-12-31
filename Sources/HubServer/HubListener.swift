@@ -71,8 +71,14 @@ public final class HubListener: Sendable {
         }
         self.browser = service
         var installed = false
-        defer { if !installed { mac?.stop {} } }
-        listener = try FramedChannels.listen(unixDomainSocketPath: path) { [sessions] channel in
+        defer {
+            if !installed {
+                mac?.stop {}
+                physical.closeApprovals()
+            }
+        }
+        listener = try FramedChannels.listen(unixDomainSocketPath: path,
+                                             owned: physical.openApprovals) { [sessions] channel in
             defer { channel.close() }
             do {
                 let pid = try verify(channel)
@@ -89,12 +95,16 @@ public final class HubListener: Sendable {
         installed = true
     }
 
-    public func close() { listener.close() }
+    public func close() {
+        // Closing lets another process own the approvals.
+        physical.closeApprovals()
+        listener.close()
+    }
 
     public func shutdown() { shutdown(until: .now() + 5) }
 
     func shutdown(until deadline: DispatchTime) {
-        listener.close()
+        close()
         sessions.interrupt()
         let ended = DispatchGroup()
         if let mac {

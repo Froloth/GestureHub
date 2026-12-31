@@ -334,7 +334,7 @@ extension Relay {
             do {
                 if try serveFile(&message, call) { return }
             } catch {
-                self.error(message["id"] ?? NSNull(), error.localizedDescription)
+                send(GestureMCPServer.encode(RelayCatalog.refusal(error, id: call.id, on: hello.list)))
                 return
             }
         }

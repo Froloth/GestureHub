@@ -194,7 +194,11 @@ extension MacListenerTests {
         }
         let overflow = try read()
         #expect(overflow["id"] as? Int == limit + 1)
-        #expect((overflow["error"] as? [String: Any])?["code"] as? Int == -32000)
+        // Nothing was sent, and a program must be able to see that.
+        let refused = try #require(overflow["result"] as? [String: Any], "\(overflow)")
+        #expect(refused["isError"] as? Bool == true)
+        let named = (refused["structuredContent"] as? [String: Any])?["error"] as? [String: Any]
+        #expect(named?["code"] as? String == "busy")
         for id in (0...limit).reversed() {
             try peer.write(Data("""
             {"method":"notifications/cancelled","params":{"requestId":\(id)}}

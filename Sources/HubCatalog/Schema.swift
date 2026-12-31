@@ -35,7 +35,8 @@ extension Catalog {
             var schema = ValueType.schema(of: shown.map(\.type), on: list)
             if list == .new {
                 let units = Set(shown.map(\.unit)).subtracting([""])
-                schema["description"] = shortUnit(units, name: same.first?.name ?? "")
+                // An object can have said the unit of its parts.
+                if let unit = shortUnit(units, name: same.first?.name ?? "") { schema["description"] = unit }
             } else if let unit = shown.first?.unit, !unit.isEmpty, shown.allSatisfy({ $0.unit == unit }) {
                 schema["description"] = unit
             }
@@ -105,9 +106,23 @@ extension ValueType {
         case "object":
             // An open object takes the keys of the closed ones.
             types.contains { if case .anyObject = $0 { true } else { false } } ? ["type": kind]
-                : Catalog.schema(of: types.flatMap(\.shapes).flatMap { $0.alternatives(on: list) }, on: list)
+                : objectSchema(types, on: list)
         default: ["type": kind]
         }
+    }
+
+    /// An object whose parts all have one unit says it once, for example the points of a rectangle in a window.
+    private static func objectSchema(_ types: [Self], on list: ToolList) -> [String: Any] {
+        let schema = Catalog.schema(of: types.flatMap(\.shapes).flatMap { $0.alternatives(on: list) }, on: list)
+        guard list == .new, var parts = schema["properties"] as? [String: [String: Any]], parts.count > 1 else {
+            return schema
+        }
+        // `points` of a size and `window points` of a corner are the same unit.
+        let units = parts.values.map { $0["description"] as? String ?? "" }
+        let unit = units.max { $0.count < $1.count } ?? ""
+        guard units.allSatisfy({ !$0.isEmpty && unit.hasSuffix($0) }) else { return schema }
+        parts = parts.mapValues { $0.filter { $0.key != "description" } }
+        return schema.merging(["properties": parts, "description": unit]) { $1 }
     }
 
     private static func textSchema(_ types: [Self]) -> [String: Any] {

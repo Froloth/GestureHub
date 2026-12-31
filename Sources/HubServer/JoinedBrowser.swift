@@ -75,8 +75,9 @@ final class JoinedBrowser: HubArea {
             return true
         }
         guard let start else {
-            let error: [String: Any] = ["code": -32000, "message": "The browser queue is full. Wait for a reply."]
-            let data = GestureMCPServer.encode(["jsonrpc": "2.0", "id": value, "error": error])
+            let text = "The browser queue is full. Wait for a reply. Nothing was sent."
+            let result = ProgramContract.failure("busy", text)
+            let data = GestureMCPServer.encode(["jsonrpc": "2.0", "id": value, "result": result])
             return { HubReply(data) }
         }
         if start { Thread.detachNewThread { [self] in work() } }

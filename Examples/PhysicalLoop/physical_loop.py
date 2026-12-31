@@ -3,13 +3,16 @@
 
     python3 physical_loop.py DEVICE_UUID BUNDLE_ID TEXT [--rounds 3] [--server /path/to/gesturectl --owner my-loop mcp]
 
-It only uses a device that a person approved before, and a runner that is already alive. It never makes the device ask.
+It only uses a device that a person approved before, and a runner that is already alive. It never approves a device and
+never makes the device ask. It taps a text only when exactly one text on the screen is equal to TEXT, except for case.
 The contract is docs/INTEGRATION.md.
 """
 import argparse
 import contextlib
 import itertools
 import json
+import os
+import select
 import subprocess
 import sys
 import time
@@ -22,14 +25,30 @@ class Refused(Exception):
 
 
 class GestureHub:
-    """One connection. The device selection ends with it."""
+    """One connection. The device selection ends with it. Leaving the `with` block always ends the child process."""
 
-    def __init__(self, command):
+    def __init__(self, command, seconds):
+        self.seconds, self.buffer, self.ids = seconds, b"", itertools.count(1)
         try:
-            self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+            self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         except FileNotFoundError:
             raise SystemExit(f"{command[0]} is not there. Give its path after --server. docs/INTEGRATION.md says how to find it.")
-        self.ids = itertools.count(1)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        with contextlib.suppress(OSError):
+            self.process.stdin.close()
+        # The end of its input asks gesturectl to finish. A process that does not is stopped.
+        for stop in (lambda: None, self.process.terminate, self.process.kill):
+            stop()
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                self.process.wait(timeout=min(10, self.seconds))
+                break
+        self.process.stdout.close()
+
+    def hello(self):
         hello = self.request("initialize", protocolVersion="2025-06-18", capabilities={},
                              clientInfo={"name": "physical_loop", "version": "1"})
         contract = hello["capabilities"].get("experimental", {}).get("gesturehub", {}).get("contract")
@@ -38,19 +57,32 @@ class GestureHub:
         self.send({"method": "notifications/initialized"})
 
     def send(self, message):
-        self.process.stdin.write(json.dumps({"jsonrpc": "2.0", **message}) + "\n")
-        self.process.stdin.flush()
+        try:
+            self.process.stdin.write(json.dumps({"jsonrpc": "2.0", **message}).encode() + b"\n")
+            self.process.stdin.flush()
+        except OSError:
+            raise Refused("closed", "GestureHub closed the connection.")
+
+    def line(self, deadline):
+        while b"\n" not in self.buffer:
+            if not select.select([self.process.stdout], [], [], max(0, deadline - time.monotonic()))[0]:
+                raise Refused("no_answer", f"No answer in {self.seconds:g} seconds. If this was an input, it may have gone out.")
+            more = os.read(self.process.stdout.fileno(), 65536)
+            if not more:
+                raise Refused("closed", "GestureHub closed the connection.")
+            self.buffer += more
+        line, self.buffer = self.buffer.split(b"\n", 1)
+        return line
 
     def request(self, method, **params):
-        number = next(self.ids)
+        number, deadline = next(self.ids), time.monotonic() + self.seconds
         self.send({"id": number, "method": method, "params": params})
-        for line in self.process.stdout:
-            reply = json.loads(line)
+        while True:
+            reply = json.loads(self.line(deadline))
             if reply.get("id") == number:
                 if "error" in reply:
                     raise Refused("protocol", reply["error"]["message"])
                 return reply["result"]
-        raise SystemExit("GestureHub closed the connection.")
 
     def call(self, tool, action, **arguments):
         result = self.request("tools/call", name=tool, arguments={"action": action, **arguments})
@@ -59,36 +91,45 @@ class GestureHub:
             raise Refused(fields["error"]["code"], fields["error"]["message"])
         return fields
 
-    def close(self):
-        self.process.stdin.close()
-        self.process.wait(timeout=30)
+
+def wait_until_ready(hub):
+    deadline = time.monotonic() + hub.seconds
+    while hub.call("physical", "xctest_status")["state"] != "ready":
+        if time.monotonic() > deadline:
+            raise Refused("not_ready", f"The runner was not ready in {hub.seconds:g} seconds.")
+        time.sleep(0.5)
+
+
+def find(words, text):
+    """The one word that is equal to the text. "Discontinue" is not "Continue", and of two equal ones nobody knows which."""
+    same = [w for w in words if w["text"].strip().casefold() == text.strip().casefold()]
+    if len(same) > 1:
+        raise Refused("ambiguous", f"{len(same)} texts on the screen are {text!r}. Nothing was tapped.")
+    return same[0] if same else None
 
 
 def run(hub, options):
-    device = next((d for d in hub.call("physical", "list")["devices"] if d["identifier"] == options.device.upper()), None)
-    if device is None or not device["approved"]:
-        raise SystemExit("A person must choose this device once, in an agent, before a script uses it.")
+    listing = hub.call("physical", "list")
+    if not listing["approvals_shared"]:
+        raise SystemExit("GestureHub.app does not run, so this connection does not know its approvals and runners. Open the app first.")
+    device = next((d for d in listing["devices"] if d["identifier"] == options.device.upper()), {})
     if device.get("in_use"):
         print("in use by", device["in_use"]["by"], file=sys.stderr)
-    hub.call("physical", "allow", device=options.device)
-    try:
-        started = hub.call("physical", "xctest_start", bundle_id=options.bundle, reuse_only=True)
-        print("reused", started["reused"])
-        while hub.call("physical", "xctest_status")["state"] != "ready":
-            time.sleep(0.5)
-        for _ in range(options.rounds):
-            words = hub.call("physical", "xctest_ocr")["items"]
-            hit = next((w for w in words if options.text.lower() in w["text"].lower()), None)
-            if hit is None:
-                print("not there")
-                time.sleep(options.pause)
-                continue
-            hub.call("physical", "xctest_tap", x=hit["center_x"], y=hit["center_y"])
-            print("tapped", hit["text"])
-    finally:
-        # The runner stays alive for the next agent or script.
-        with contextlib.suppress(Refused):
-            hub.call("physical", "release")
+    # Never without `approved_only`: that would approve the device again after a person revoked it.
+    hub.call("physical", "allow", device=options.device, approved_only=True)
+    started = hub.call("physical", "xctest_start", bundle_id=options.bundle, reuse_only=True)
+    print("reused", started["reused"])
+    wait_until_ready(hub)
+    for _ in range(options.rounds):
+        hit = find(hub.call("physical", "xctest_ocr")["items"], options.text)
+        if hit is None:
+            print("not there")
+            time.sleep(options.pause)
+            continue
+        hub.call("physical", "xctest_tap", x=hit["center_x"], y=hit["center_y"])
+        print("tapped", hit["text"])
+    # The runner stays alive for the next agent or script. After an error the end of the connection releases the device.
+    hub.call("physical", "release")
 
 
 def main():
@@ -98,17 +139,18 @@ def main():
     parser.add_argument("text")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--pause", type=float, default=1)
+    parser.add_argument("--seconds", type=float, default=240, help="longest wait for one answer, and for the runner to be ready")
     parser.add_argument("--server", nargs=argparse.REMAINDER, default=["gesturectl", "--owner", "physical-loop", "mcp"])
     options = parser.parse_args()
-    hub = GestureHub(options.server)
     try:
-        run(hub, options)
+        with GestureHub(options.server, options.seconds) as hub:
+            hub.hello()
+            run(hub, options)
     except Refused as error:
         print("refused", error)
-        # `no_runner`: let an agent or a person start one. Never repeat an input after `unconfirmed`.
+        # `not_approved`: a person must choose the device in an agent. `no_runner`: let an agent or a person start one.
+        # Never repeat an input after `unconfirmed` or `no_answer`.
         sys.exit(2)
-    finally:
-        hub.close()
 
 
 if __name__ == "__main__":

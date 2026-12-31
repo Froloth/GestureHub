@@ -640,8 +640,10 @@ public final class GestureMCPServer: @unchecked Sendable {
                    let response = try forwarded(name, arguments: arguments, id: id,
                                                 params: params) { return response }
                 let output = legacyTools ? try run(call, cancel: cancel) : try self.call(name, arguments, call)
-                // Keep the result when cancellation raced an irreversible change or a running installation.
-                if cancel?.isCancelled == true, try !LibraryAction.completedChange(call) { throw CancellationError() }
+                // Keep the result when cancellation raced an irreversible change, a running installation or an input to a device.
+                if cancel?.isCancelled == true, !PhysicalAction.completedChange(call), try !LibraryAction.completedChange(call) {
+                    throw CancellationError()
+                }
                 let omit = legacyTools || (list == .simulator && ["device", "library", "webinspector", "physical"].contains(name))
                 return result((omit ? output : withWaiters(output)).payload)
             } catch {
@@ -664,7 +666,7 @@ public final class GestureMCPServer: @unchecked Sendable {
     }
 
     /// The names of `docs/INTEGRATION.md`. Never rename one.
-    static func code(of error: Error) -> String {
+    package static func code(of error: Error) -> String {
         switch error {
         case is InputError: "invalid_arguments"
         case is CancellationError: "cancelled"
@@ -1558,6 +1560,10 @@ public final class GestureMCPServer: @unchecked Sendable {
             guard list == .new else { return .text(text) }
             return .object(data.merging(["action": action.rawValue, "message": text]) { $1 }, summary: text)
         }
+        /// Without the app a connection has approvals and runners of its own, so what it says or ends does not count for others.
+        func shared(_ data: [String: Any]) -> [String: Any] {
+            list == .new ? data.merging(["approvals_shared": !ownsPhysicalHost]) { $1 } : data
+        }
         switch action {
         case .list:
             let devices = try physical.listDevices(), turns = Self.deviceWrites.snapshot()
@@ -1567,7 +1573,7 @@ public final class GestureMCPServer: @unchecked Sendable {
                 // Preserve the simulator list's original shape for unapproved devices.
                 if list == .new || approved { row["approved"] = approved }
                 guard list == .new else { return row }
-                let others = physicalHost.others(using: device.identifier, than: physicalAllowance)
+                let others = physicalHost.others(using: device, than: physicalAllowance)
                 if !others.isEmpty { row["selected_by"] = others }
                 let resource = CoordinationResource.device(device.identifier.uuidString)
                 if let holder = turns.holders[resource] {
@@ -1575,24 +1581,36 @@ public final class GestureMCPServer: @unchecked Sendable {
                 }
                 return row
             }
-            return .object(["devices": rows,
-                            "allowed": physical.allowance.allowedDevice.map { $0.identifier.uuidString } ?? NSNull()])
+            return .object(shared(["devices": rows,
+                                   "allowed": physical.allowance.allowedDevice.map { $0.identifier.uuidString } ?? NSNull()]))
         case .allow:
             let previous = physicalAllowance.allowedDevice
-            let allowed = try physical.allow(deviceID: try args.require("device"))
+            let approvedOnly = try args.value("approved_only") ?? false
+            let allowed = try physical.allow(deviceID: try args.require("device"), approvedOnly: approvedOnly)
             if previous?.identifier != allowed.identifier { physicalBinding = nil }
             var result = ["allowed": Self.plain(allowed)]
             if list == .new, let size = physical.knownPortraitSize(allowed.identifier) {
                 result["portrait_points"] = ["width": size.width, "height": size.height]
             }
-            return .object(result, summary: "allowed identifier=\(allowed.identifier.uuidString) platform=\(allowed.platform.rawValue)")
+            var warning: String?
+            if !approvedOnly {
+                do { try physicalHost.saveApprovals() } catch {
+                    warning = "The approval could not be saved: \(error.localizedDescription) It counts until GestureHub.app quits. "
+                        + "After that the person must choose the device again."
+                }
+            }
+            if list == .new { result["approval_saved"] = physicalHost.isSaved(allowed) }
+            result["warning"] = warning
+            var output = Output.object(result, summary: "allowed identifier=\(allowed.identifier.uuidString) platform=\(allowed.platform.rawValue)")
+            if let warning { output.appendText(warning) }
+            return output
         case .release:
             let revoke = try args.require("revoke", as: Bool.self)
             let raw = try args.value("device", as: String.self) ?? physicalDevice(args).identifier.uuidString
             let id = try PhysicalDeviceAllowanceStore.parseIdentifier(raw)
             let released = try physical.release(deviceID: raw)
             if released { physicalBinding = nil }
-            if revoke { return .object(["released": released, "revoked": try physicalHost.revoke(id)]) }
+            if revoke { return .object(shared(["released": released, "revoked": try physicalHost.revoke(id)])) }
             return .object(["released": released])
         case .screenshot:
             let maxSide = try args.require("max_size", as: Int.self)

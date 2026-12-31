@@ -1,5 +1,6 @@
 import ABCore
 import Foundation
+import GestureKit
 import HubCatalog
 import HubList
 import HubMCP
@@ -23,13 +24,21 @@ struct RelayCatalog {
                                        macHelp: { _ in state })
         let router = JoinedRouter(list: list, server: hello.versions, client: hello.versions)
         switch router.route(call.message) {
-        case .ignore, .call(.simulator, _): return nil
+        case .ignore: return nil
+        // Without a failure this process runs the call itself.
+        case .call(.simulator, _) where failure == nil: return nil
         case .reply(let reply): return reply.response
         case .call:
-            let result: [String: Any] = ["isError": true, "content": [["type": "text", "text": state.text]],
-                                         "structuredContent": ProgramContract.error("unavailable", state.text)]
+            let result = ProgramContract.failure("unavailable", state.text)
             return try JSONSerialization.data(withJSONObject: ["jsonrpc": "2.0", "id": call.id, "result": result])
         }
+    }
+
+    /// The answer to a call whose file could not be read here. Nothing was sent to the app.
+    static func refusal(_ error: Error, id: Any, on list: ToolList) -> [String: Any] {
+        let text = error.localizedDescription
+        guard list == .new else { return ["jsonrpc": "2.0", "id": id, "error": ["code": -32000, "message": text] as [String: Any]] }
+        return ["jsonrpc": "2.0", "id": id, "result": ProgramContract.failure(GestureMCPServer.code(of: error), text)]
     }
 
     /// Keep a bad browser option local until a browser call. No other area acquires its limits.

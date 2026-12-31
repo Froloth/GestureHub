@@ -61,16 +61,21 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                        commands: [CommandUse("physical"), CommandUse("physical list")]).with {
                 let approved = " approved:true means the person already chose this UUID. Missing or false means ask first."
                 let users = " selected_by names other connections that selected the device. in_use names the one that writes now."
+                    + " approvals_shared:false means that GestureHub.app is not behind this connection. Then its approvals and runners"
+                    + " are its own and end with it."
                 $0.notes = [.new: Self.problem + Self.connection + approved + users, .simulator: Self.connection + approved,
                             .command: "With --json, " + Self.problem + Self.connection]
                 $0.effect = Effect(unproved: "reachability, lock state or readiness for input")
             }
         case .allow:
             own = page("Allow one connected physical device on this connection", [
-                Parameter("device", .string, Self.uuid, required: true)
+                Parameter("device", .string, Self.uuid, required: true),
+                D.flag("approved_only", "For scripts. Fail with the code not_approved when the person has not approved the UUID or somebody "
+                    + "revoked it. Approves and saves nothing").with { $0.lists = [.new] }
             ], example: "\"device\":\"\(Self.id)\"", words: ["select", "authorize", "pair", "trust", "UUID", "switch", "another", "choose", "permission"]).with {
                 $0.needs = [.state(Self.connection)]
-                $0.notes[.new] = "Returns the portrait size in points read by the last input on this connection, if any. After a display change it can be old."
+                $0.notes[.new] = "Returns the portrait size in points read by the last input on this connection, if any. After a display change it can be old. "
+                    + "approval_saved:false means that the approval does not outlive the process. A warning says why GestureHub.app could not save it."
                 $0.effect = Effect(changes: "Ask the person before the first allow of a UUID, unless approved is true. This call asks nobody. "
                     + "Select it on each connection. GestureHub.app remembers the approval without a time limit, also after a restart, "
                     + "until release with revoke:true. Without the app it ends with the process. Only the selected UUID is available to physical and USB webinspector. "
@@ -86,6 +91,7 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                 $0.effect = Effect(changes: "Release and MCP disconnect keep the approval and the warm runner in GestureHub.app. "
                     + "Use xctest_stop for teardown only, or revoke:true to clear both. "
                     + "With an explicit UUID you can revoke after release. released reports a matching selection, revoked reports a removed approval.")
+                $0.notes[.new, default: ""] += " With revoke, approvals_shared:false means that the approvals of GestureHub.app were not changed."
             }
         case .screenshot:
             own = selected("Capture a single frame of the allowed iPhone, iPad or Apple Watch, even when locked", [

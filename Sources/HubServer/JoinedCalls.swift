@@ -88,8 +88,7 @@ final class JoinedCalls: Sendable {
         if let code {
             message["error"] = ["code": code, "message": text] as [String: Any]
         } else {
-            message["result"] = ["isError": true, "content": [["type": "text", "text": text]],
-                                 "structuredContent": ProgramContract.error(name, text)] as [String: Any]
+            message["result"] = ProgramContract.failure(name, text)
         }
         finish(ticket, HubReply(GestureMCPServer.encode(message)))
     }

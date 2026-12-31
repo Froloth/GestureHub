@@ -11,6 +11,11 @@ package enum ProgramContract {
         ["error": ["code": code, "message": message]]
     }
 
+    /// The result of a call that failed before a tool got it.
+    package static func failure(_ code: String, _ message: String) -> [String: Any] {
+        ["isError": true, "content": [["type": "text", "text": message]], "structuredContent": error(code, message)]
+    }
+
     /// Simulators and real devices name their errors themselves. The browser and the Mac tools have fields of their
     /// own, so this gives a failed answer the common name when it has none.
     package static func naming(_ reply: Data) -> Data {

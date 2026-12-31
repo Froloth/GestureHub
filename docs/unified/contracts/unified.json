@@ -300,13 +300,12 @@
               "points": {
                 "items": {
                   "additionalProperties": false,
+                  "description": "fraction 0-1",
                   "properties": {
                     "x": {
-                      "description": "fraction 0-1",
                       "type": "number"
                     },
                     "y": {
-                      "description": "fraction 0-1",
                       "type": "number"
                     }
                   },
@@ -1065,6 +1064,9 @@
                 ],
                 "type": "string"
               },
+              "approved_only": {
+                "type": "boolean"
+              },
               "bundle_id": {
                 "type": "string"
               },
@@ -1401,21 +1403,18 @@
                               },
                               "rect": {
                                 "additionalProperties": false,
+                                "description": "window points",
                                 "properties": {
                                   "height": {
-                                    "description": "points",
                                     "type": "number"
                                   },
                                   "width": {
-                                    "description": "points",
                                     "type": "number"
                                   },
                                   "x": {
-                                    "description": "window points",
                                     "type": "number"
                                   },
                                   "y": {
-                                    "description": "window points",
                                     "type": "number"
                                   }
                                 },
@@ -1468,21 +1467,18 @@
                       },
                       "rect": {
                         "additionalProperties": false,
+                        "description": "window points",
                         "properties": {
                           "height": {
-                            "description": "points",
                             "type": "number"
                           },
                           "width": {
-                            "description": "points",
                             "type": "number"
                           },
                           "x": {
-                            "description": "window points",
                             "type": "number"
                           },
                           "y": {
-                            "description": "window points",
                             "type": "number"
                           }
                         },
@@ -1563,21 +1559,18 @@
                                 },
                                 "rect": {
                                   "additionalProperties": false,
+                                  "description": "window points",
                                   "properties": {
                                     "height": {
-                                      "description": "points",
                                       "type": "number"
                                     },
                                     "width": {
-                                      "description": "points",
                                       "type": "number"
                                     },
                                     "x": {
-                                      "description": "window points",
                                       "type": "number"
                                     },
                                     "y": {
-                                      "description": "window points",
                                       "type": "number"
                                     }
                                   },
@@ -1633,21 +1626,18 @@
                         },
                         "rect": {
                           "additionalProperties": false,
+                          "description": "window points",
                           "properties": {
                             "height": {
-                              "description": "points",
                               "type": "number"
                             },
                             "width": {
-                              "description": "points",
                               "type": "number"
                             },
                             "x": {
-                              "description": "window points",
                               "type": "number"
                             },
                             "y": {
-                              "description": "window points",
                               "type": "number"
                             }
                           },
