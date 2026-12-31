@@ -29,12 +29,16 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
 
         init() {}
 
-        /// Both keys can be missing. The first form of the file was a list of the approved devices.
+        /// The first form of the file was a list of the approved devices. The present one always has both keys, and no device
+        /// in both. Everything else is damaged: a guess could lose a revoke.
         init(from decoder: any Decoder) throws {
             if let list = try? Set<Approval>(from: decoder) { approved = list; return }
             let fields = try decoder.container(keyedBy: CodingKeys.self)
-            approved = try fields.decodeIfPresent(Set<Approval>.self, forKey: .approved) ?? []
-            revoked = try fields.decodeIfPresent(Set<Approval>.self, forKey: .revoked) ?? []
+            approved = try fields.decode(Set<Approval>.self, forKey: .approved)
+            revoked = try fields.decode(Set<Approval>.self, forKey: .revoked)
+            guard !approved.contains(where: { device in revoked.contains { $0.canBe(device) } }) else {
+                throw DecodingError.dataCorruptedError(forKey: .revoked, in: fields, debugDescription: "A device is approved and revoked.")
+            }
         }
     }
 
@@ -45,6 +49,8 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
     private let approvals: URL?
     /// What the file has. `saving` guards it and is taken before `lock`, so the last write has the last change.
     private var saved = Decisions()
+    /// The bytes that this process read or wrote last, `nil` when there was no file.
+    private var content: Data?
     private var ownsFile = false
     private var isRead = false
     private var writeProblem: String?
@@ -79,9 +85,8 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
             guard !isRead else { return }
             guard ownsFile else { throw Self.quitting }
             do {
-                saved = try JSONDecoder().decode(Decisions.self, from: Data(contentsOf: approvals))
-            } catch CocoaError.fileReadNoSuchFile {
-                saved = Decisions()
+                content = try Self.content(of: approvals)
+                saved = try content.map { try JSONDecoder().decode(Decisions.self, from: $0) } ?? Decisions()
             } catch {
                 let path = (approvals.path as NSString).abbreviatingWithTildeInPath
                 throw GestureHubError("GestureHub cannot read which real devices are approved or revoked: \(error.localizedDescription) "
@@ -91,6 +96,10 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
             isRead = true
             lock.withLock { decisions = saved }
         }
+    }
+
+    private static func content(of file: URL) throws -> Data? {
+        do { return try Data(contentsOf: file) } catch CocoaError.fileReadNoSuchFile { return nil }
     }
 
     private static let quitting = GestureHubError("GestureHub is quitting. Call again.", code: "unavailable")
@@ -110,7 +119,14 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
             guard current != saved else { return }
             do {
                 guard ownsFile else { throw Self.quitting }
-                try JSONEncoder().encode(current).write(to: approvals, options: .atomic)
+                // Another program can have written a revoke that this process does not know.
+                guard try Self.content(of: approvals) == content else {
+                    throw GestureHubError("Another program changed the file while GestureHub.app was running, so it was not replaced. "
+                        + "Quit GestureHub.app and open it again, so that it reads the file.")
+                }
+                let new = try JSONEncoder().encode(current)
+                try new.write(to: approvals, options: .atomic)
+                content = new
             } catch {
                 writeProblem = error.localizedDescription
                 throw error
@@ -141,11 +157,13 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
 
     package var needsDrain: Bool { lock.withLock { !grants.isEmpty } || !runners.running.isEmpty }
 
-    /// The person chose this device before and did not revoke it.
-    func isApproved(_ device: PhysicalDeviceInfo) -> Bool { lock.withLock { decisions.approved.contains(Approval(device)) } }
-
-    func isRevoked(_ device: PhysicalDeviceInfo) -> Bool {
-        lock.withLock { decisions.revoked.contains { $0.canBe(Approval(device)) } }
+    /// What the person decided about each device, all from one moment.
+    func decided() -> (PhysicalDeviceInfo) -> (isApproved: Bool, isRevoked: Bool) {
+        let now = lock.withLock { decisions }
+        return { device in
+            let row = Approval(device)
+            return (now.approved.contains(row), now.revoked.contains { $0.canBe(row) })
+        }
     }
 
     func isRevoked(_ id: UUID) -> Bool {
@@ -191,6 +209,11 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
             let revoked = decisions.revoked.filter { $0.canBe(approval) }
             guard choice == .undoRevoke || revoked.isEmpty else { throw PhysicalDeviceError.approvalRevoked(id) }
             guard choice != .approvedOnly || decisions.approved.contains(approval) else { throw PhysicalDeviceError.notApproved(id) }
+            // Two devices had this UUID. Without the hardware nobody knows which one the person means.
+            guard revoked.count < 2 || approval.hardwareUDID != nil else {
+                throw PhysicalDeviceError.unavailable("two devices with this UUID were revoked, and devicectl does not say now which one this is. "
+                    + "Nothing was approved. Unlock the device, connect it with a cable, and call again when physical list has its hardwareUDID")
+            }
             if choice != .approvedOnly {
                 decisions.revoked.subtract(revoked)
                 decisions.approved = decisions.approved.filter { $0.identifier != id }

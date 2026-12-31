@@ -77,8 +77,8 @@ enum XCTestCommand {
         /// The person typed `--undo-revoke`.
         var undoRevoke = false
         var warn: (String) -> Void = { FileHandle.standardError.write(Data(($0 + "\n").utf8)) }
-        /// Throws when the runner cannot start. The app approves a device only after this.
-        let check: () throws -> Void
+        /// Throws when the runner cannot start. The app approves a device only after this, and only the hardware that it returns.
+        let check: () throws -> String
     }
 
     static func serveHosted(_ wanted: Hosted, cancel: CancellationFlag, ready: (String, String) throws -> Void) throws -> Bool {
@@ -125,9 +125,11 @@ enum XCTestCommand {
             answer = try host.call(allow.merging(["approved_only": true]) { $1 })
         } catch let refusal as HostedXCTest.Refusal where refusal.code == "not_approved"
             || refusal.code == "approval_revoked" && wanted.undoRevoke {
-            try wanted.check()
+            var approve = allow
+            approve["hardware_udid"] = try wanted.check()
+            if wanted.undoRevoke { approve["undo_revoke"] = true }
             try cancel.check()
-            answer = try host.call(wanted.undoRevoke ? allow.merging(["undo_revoke": true]) { $1 } : allow)
+            answer = try host.call(approve)
         }
         if let warning = answer.data["warning"] as? String { wanted.warn(warning) }
     }

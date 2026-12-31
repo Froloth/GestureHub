@@ -220,9 +220,9 @@ extension ReviewRepairTests {
         }
     }
 
-    /// `cancelled` says that the page was not changed. A finished change keeps its answer, and one without an answer is unconfirmed.
-    @Test(.watchdog, arguments: ["eval", "navigate", "reload", "console"], ["before", "answered", "unanswered", "closed", "threw"])
-    func aLateCancellationDoesNotHideAPageChange(_ action: String, _ moment: String) throws {
+    /// A page on a real device that `body` can use through `webinspector`. The device is selected, and nothing is left open.
+    private func withPage(_ react: @escaping (PageService, PhysicalFixture, GestureMCPServer, _ method: String, _ id: Int) throws -> Void,
+                          _ body: (PageService, PhysicalFixture, GestureMCPServer) throws -> Void) throws {
         var pair: [Int32] = [-1, -1]
         try #require(socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0)
         let stream = FDStream(fd: pair[0]), page = FDStream(fd: pair[1])
@@ -232,8 +232,29 @@ extension ReviewRepairTests {
         client.usbServices = { [.init(id: device.uuidString, name: "iPad", kind: .device, version: "27") { (page, nil, nil) }] }
         client.discoveryTimeout = 3
         let server = fixture.connect(inspector: client)
+        let service = PageService(stream) { try react($0, fixture, server, $1, $2) }
+        #expect(connectionCall(server, ["action": "allow", "device": device.uuidString], tool: "physical")["isError"] as? Bool == false)
+        try body(service, fixture, server)
+        page.close()
+        stream.close()
+        #expect(service.end())
+    }
+
+    /// The code of the error of a call, `nil` for an answer.
+    private func code(_ server: GestureMCPServer, _ action: String, _ fields: [String: Any]) -> String? {
+        let reply = connectionCall(server, fields.merging(["action": action]) { $1 }, tool: "webinspector")
+        return ((reply["structuredContent"] as? [String: Any])?["error"] as? [String: Any])?["code"] as? String
+    }
+
+    private static let changes: [String: [String: Any]] = [
+        "eval": ["code": "act()"], "navigate": ["url": "https://example.org"], "console": ["reload": true, "seconds": 1], "reload": [:]
+    ]
+
+    /// `cancelled` says that the page was not changed. A finished change keeps its answer, and one without an answer is unconfirmed.
+    @Test(.watchdog, arguments: ["eval", "navigate", "reload", "console"], ["before", "answered", "unanswered", "closed", "threw"])
+    func aLateCancellationDoesNotHideAPageChange(_ action: String, _ moment: String) throws {
         let change = action == "reload" || action == "console" ? "Page.reload" : "Runtime.evaluate"
-        let service = PageService(stream) { service, method, id in
+        try withPage({ service, _, server, method, id in
             guard method == (moment == "before" ? "open" : change) else {
                 if method != "open" { try service.reply(id) }
                 return
@@ -245,28 +266,68 @@ extension ReviewRepairTests {
             case "closed": service.stream.close()
             default: break
             }
+        }, { service, _, server in
+            // The call can see the cancellation before the reply. Then it does not know the answer. It always knows that a change went out.
+            let expected: Set<String?> = switch moment {
+            case "before": ["cancelled"]
+            // The reload is over and its log is not, so nobody has the answer that the call asked for.
+            case "answered": action == "console" ? ["unconfirmed"] : [nil, "unconfirmed"]
+            case "threw": ["failed", "unconfirmed"]
+            default: ["unconfirmed"]
+            }
+            let answer = code(server, action, Self.changes[action] ?? [:])
+            #expect(expected.contains(answer), "\(answer ?? "an answer")")
+            #expect(service.methods.contains(change) == (moment != "before"))
+        })
+    }
+
+    /// Without the race of the test above: the answer is there, and then somebody cancels.
+    @Test func anAnswerIsKeptWhenTheCancellationComesAfterIt() throws {
+        final class Backend: WebInspectorBackend {
+            var cancel: () -> Void = {}
+            func perform(_: WebInspectorAction, on _: WebInspectorQuery, authorize _: WebInspectorAuthorizer?) throws -> WebInspectorResult {
+                cancel()
+                return .text("7")
+            }
         }
-        #expect(connectionCall(server, ["action": "allow", "device": device.uuidString], tool: "physical")["isError"] as? Bool == false)
-        let fields: [String: Any] = switch action {
-        case "eval": ["code": "act()"]
-        case "navigate": ["url": "https://example.org"]
-        case "console": ["reload": true, "seconds": 1]
-        default: [:]
-        }
-        let reply = connectionCall(server, fields.merging(["action": action]) { $1 }, tool: "webinspector")
-        let error = (reply["structuredContent"] as? [String: Any])?["error"] as? [String: Any]
-        let expected: String? = switch moment {
-        case "before": "cancelled"
-        // The reload is over and its log is not, so nobody has the answer that the call asked for.
-        case "answered": action == "console" ? "unconfirmed" : nil
-        case "threw": "failed"
-        default: "unconfirmed"
-        }
-        #expect(error?["code"] as? String == expected, "\(reply)")
-        #expect(service.methods.contains(change) == (moment != "before"))
-        page.close()
-        stream.close()
-        #expect(service.end())
+        let fixture = PhysicalFixture(), backend = Backend(), server = fixture.connect(inspector: backend)
+        backend.cancel = { [unowned server] in _ = server.handleRequest(["method": "notifications/cancelled", "params": ["requestId": 1]]) }
+        for (action, fields) in Self.changes { #expect(code(server, action, fields) == nil, "\(action)") }
+        // A read changed nothing, so nobody misses its answer.
+        #expect(code(server, "cookies", [:]) == "cancelled")
+    }
+
+    /// A revoke that was successful before a change goes out wins, also while the call waits for its turn.
+    @Test(.watchdog, arguments: ["eval", "navigate", "reload", "console"], ["queued", "open"])
+    func aRevokeStopsAPageChange(_ action: String, _ moment: String) throws {
+        try withPage({ service, fixture, _, method, id in
+            if method == "open" {
+                if moment == "open" { _ = try fixture.host.revoke(fixture.device) }
+            } else { try service.reply(id) }
+        }, { service, fixture, server in
+            if moment == "queued" {
+                let end = try fixture.connect().beginDeviceWrite(fixture.device, action: "tap")
+                server.queuedDevice = { _ in
+                    _ = try? fixture.host.revoke(fixture.device)
+                    end()
+                }
+            }
+            #expect(code(server, action, Self.changes[action] ?? [:]) == "not_allowed")
+            #expect(!service.methods.contains { ["Page.reload", "Runtime.evaluate"].contains($0) }, "\(service.methods)")
+            #expect(moment == "open" || service.methods.isEmpty)
+        })
+    }
+
+    /// The first change of a call went out before the revoke, so a refusal must not say that nothing happened.
+    @Test(.watchdog) func aRevokeAfterTheFirstChangeIsUnconfirmed() throws {
+        try withPage({ service, fixture, _, method, id in
+            guard method != "open" else { return }
+            if method == "Runtime.evaluate" { _ = try fixture.host.revoke(fixture.device) }
+            try service.reply(id, ["result": ["type": "object", "className": "Promise", "objectId": "1"]])
+        }, { service, _, server in
+            #expect(code(server, "eval", ["code": "act()", "await": true]) == "unconfirmed")
+            #expect(service.methods == ["Runtime.evaluate"])
+        })
     }
 
     /// A local socket is the Web Inspector service. No simulator, USB device or WebKit process is needed.

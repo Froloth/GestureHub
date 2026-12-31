@@ -283,7 +283,7 @@ func runPhysicalCommand(_ call: CommandCall, words: [String]) throws -> Int32 {
         let target: String = try args.require("bundle_id")
         // This selection lives in this process only. It lets the check read the device and approves nothing in the app.
         let hosted = XCTestCommand.Hosted(device: raw, target: target, undoRevoke: try args.value("undo_revoke") ?? false) {
-            try PhysicalXCTestSession.checkStart(device: manager.allow(deviceID: raw), manager: manager, target: target)
+            try PhysicalXCTestSession.checkStart(device: manager.allow(deviceID: raw), manager: manager, target: target).udid
         }
         if try XCTestCommand.serveHosted(hosted, cancel: Interrupt.cancel, ready: ready) { return 0 }
     }

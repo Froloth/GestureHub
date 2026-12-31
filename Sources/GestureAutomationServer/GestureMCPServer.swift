@@ -1439,7 +1439,8 @@ public final class GestureMCPServer: @unchecked Sendable {
             guard let allowed = physicalAllowance.allowedDevice,
                   allowed.identifier.uuidString.caseInsensitiveCompare(id) == .orderedSame
                     || allowed.hardwareUDID.map({ $0.caseInsensitiveCompare(id) == .orderedSame }) == true else {
-                throw GestureHubError("webinspector refused: device \(id) is not allowed in this session; physical allow it first")
+                throw GestureHubError("webinspector refused: device \(id) is not allowed in this session; physical allow it first",
+                                      code: "not_allowed")
             }
         }
     }
@@ -1569,12 +1570,13 @@ public final class GestureMCPServer: @unchecked Sendable {
             let devices = try physical.listDevices(), turns = Self.deviceWrites.snapshot()
             var problem: String?
             do { try physicalHost.readApprovals() } catch { problem = error.localizedDescription }
+            let decided = physicalHost.decided()
             let rows = devices.map { device in
                 var row = list == .new ? Self.physicalListing(device) : Self.plain(device) as? [String: Any] ?? [:]
-                let approved = physicalHost.isApproved(device)
+                let (approved, revoked) = decided(device)
                 // Preserve the simulator list's original shape for unapproved devices.
                 if problem == nil, list == .new || approved { row["approved"] = approved }
-                if physicalHost.isRevoked(device) { row["revoked"] = true }
+                if revoked { row["revoked"] = true }
                 guard list == .new else { return row }
                 let others = physicalHost.others(using: device, than: physicalAllowance)
                 if !others.isEmpty { row["selected_by"] = others }
@@ -1584,8 +1586,11 @@ public final class GestureMCPServer: @unchecked Sendable {
                 }
                 return row
             }
-            var result: [String: Any] = ["devices": rows,
-                                         "allowed": physical.allowance.allowedDevice.map { $0.identifier.uuidString } ?? NSNull()]
+            // The same UUID with other hardware is not the device that this connection selected.
+            let selected = physical.allowance.allowedDevice.flatMap { selected in
+                devices.contains { $0.identifier == selected.identifier && $0.hardwareUDID != selected.hardwareUDID } ? nil : selected
+            }
+            var result: [String: Any] = ["devices": rows, "allowed": selected.map { $0.identifier.uuidString } ?? NSNull()]
             result["approvals_problem"] = problem
             var output = Output.object(shared(result))
             if let problem { output.appendText(problem) }
@@ -1595,7 +1600,7 @@ public final class GestureMCPServer: @unchecked Sendable {
             let approvedOnly = try args.value("approved_only") ?? false, undoRevoke = try args.value("undo_revoke") ?? false
             guard !approvedOnly || !undoRevoke else { throw PhysicalDeviceError.invalidArgument("Set approved_only or undo_revoke, not both.") }
             let choice: PhysicalDeviceChoice = undoRevoke ? .undoRevoke : approvedOnly ? .approvedOnly : .ordinary
-            let allowed = try physical.allow(deviceID: try args.require("device"), as: choice)
+            let allowed = try physical.allow(deviceID: try args.require("device"), as: choice, hardwareUDID: try args.value("hardware_udid"))
             if previous?.identifier != allowed.identifier { physicalBinding = nil }
             var result = ["allowed": Self.plain(allowed)]
             if list == .new, let size = physical.knownPortraitSize(allowed.identifier) {
@@ -1606,7 +1611,7 @@ public final class GestureMCPServer: @unchecked Sendable {
             let durability = physicalHost.durability(of: allowed)
             let warning = durability.problem.map {
                 "The approval of this device could not be saved: \($0) It counts until GestureHub.app quits. "
-                    + "After that the person must choose the device again."
+                    + "The next allow or revoke that can write the file saves it too. Without one the person must choose the device again after that."
             }
             if list == .new { result["approval_saved"] = durability.isSaved }
             result["warning"] = warning
@@ -1641,6 +1646,8 @@ public final class GestureMCPServer: @unchecked Sendable {
             let bundle: String = try args.require("bundle_id")
             let timeline = try args.document("timeline").data
             let device = try physicalDevice(args)
+            // The copies go to the UUID, so the hardware behind it must be the selected one.
+            try physical.allowance.requireAllowed(physical.device(device.identifier))
             var requester = SensorReplayStager.Requester(owner: owner, pid: connection.pid)
             requester.ownership = ownership
             let receipt = try SensorReplayStager(store: store).stageDevice(

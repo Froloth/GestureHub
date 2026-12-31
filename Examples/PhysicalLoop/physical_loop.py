@@ -34,9 +34,10 @@ class GestureHub:
     def __init__(self, command, seconds):
         self.seconds, self.buffer, self.ids = seconds, b"", itertools.count(1)
         try:
-            self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
         except FileNotFoundError:
             raise SystemExit(f"{command[0]} is not there. Give its path after --server. docs/INTEGRATION.md says how to find it.")
+        os.set_blocking(self.process.stdin.fileno(), False)  # A server that stops reading must not hold a write.
 
     def __enter__(self):
         return self
@@ -53,31 +54,42 @@ class GestureHub:
         self.process.stdout.close()
 
     def hello(self):
-        hello = self.request("initialize", protocolVersion="2025-06-18", capabilities={},
+        deadline = time.monotonic() + self.seconds
+        hello = self.request("initialize", deadline, protocolVersion="2025-06-18", capabilities={},
                              clientInfo={"name": "physical_loop", "version": "1"})
         contract = hello["capabilities"].get("experimental", {}).get("gesturehub", {}).get("contract")
         if contract != 1:
             raise SystemExit(f"This script knows contract 1, and GestureHub has {contract}.")
-        self.send({"method": "notifications/initialized"})
+        self.send({"method": "notifications/initialized"}, deadline)
 
-    def send(self, message):
-        try:
-            self.process.stdin.write(json.dumps({"jsonrpc": "2.0", **message}).encode() + b"\n")
-            self.process.stdin.flush()
-        except OSError:
-            raise Refused("closed", "GestureHub closed the connection.")
+    def left(self, deadline):
+        """The seconds that are left. Asked before every write and read and before an answer counts."""
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise Refused("no_answer", f"No answer in {self.seconds:g} seconds. If this was an input, it may have gone out.")
+        return left
+
+    def send(self, message, deadline):
+        data, pipe = json.dumps({"jsonrpc": "2.0", **message}).encode() + b"\n", self.process.stdin.fileno()
+        while data:
+            if not select.select([], [pipe], [], self.left(deadline))[1]:
+                continue
+            try:
+                data = data[os.write(pipe, data):]
+            except BlockingIOError:
+                time.sleep(0.01)  # There is room, but not for this piece.
+            except OSError:
+                raise Refused("closed", "GestureHub closed the connection.")
 
     def line(self, deadline):
         while True:
-            # Before every read and before a line counts, so neither a late answer nor endless other lines get past it.
-            left = deadline - time.monotonic()
-            if left <= 0:
-                raise Refused("no_answer", f"No answer in {self.seconds:g} seconds. If this was an input, it may have gone out.")
-            if b"\n" in self.buffer:
-                line, self.buffer = self.buffer.split(b"\n", 1)
+            left = self.left(deadline)
+            end = self.buffer.find(b"\n")
+            if (len(self.buffer) if end < 0 else end) > LONGEST_LINE:
+                raise Refused("too_long", "GestureHub sent a line of more than 4 MiB. If this was an input, it may have gone out.")
+            if end >= 0:
+                line, self.buffer = self.buffer[:end], self.buffer[end + 1:]
                 return line
-            if len(self.buffer) > LONGEST_LINE:
-                raise Refused("too_long", "GestureHub sent a line without an end. If this was an input, it may have gone out.")
             if not select.select([self.process.stdout], [], [], left)[0]:
                 continue
             more = os.read(self.process.stdout.fileno(), 65536)
@@ -87,9 +99,10 @@ class GestureHub:
 
     def request(self, method, deadline=None, **params):
         number, deadline = next(self.ids), deadline or time.monotonic() + self.seconds
-        self.send({"id": number, "method": method, "params": params})
+        self.send({"id": number, "method": method, "params": params}, deadline)
         while True:
             reply = json.loads(self.line(deadline))
+            self.left(deadline)  # Decoding takes time too.
             if reply.get("id") == number:
                 if "error" in reply:
                     raise Refused("protocol", reply["error"]["message"])
@@ -139,6 +152,8 @@ def run(hub, options):
     started = hub.call("physical", "xctest_start", bundle_id=options.bundle, reuse_only=True)
     print("reused", started["reused"])
     wait_until_ready(hub)
+    # A runner that was still starting has not brought the app forward, and `xctest_ocr` needs the app in front.
+    hub.call("physical", "xctest_activate")
     for _ in range(options.rounds):
         hit = find(hub.call("physical", "xctest_ocr")["items"], options.text)
         if hit is None:

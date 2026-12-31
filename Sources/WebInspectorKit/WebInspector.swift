@@ -421,6 +421,8 @@ public final class WebInspectorClient: WebInspectorBackend, @unchecked Sendable 
     /// Called on the caller's thread, before waiting for a paused simulator to list its pages.
     package var prepareSimulator: ((String) throws -> Void)?
     package var cancelled: () -> Bool = { false }
+    /// Throws when the caller has lost its right to the USB device. Asked before the page opens and before each change of it.
+    package var checkDevice: ((WebInspectorTarget) throws -> Void)?
     /// A command reserves the resolved simulator until the inspector session closes.
     package var access: ((WebInspectorTarget, () throws -> Void) throws -> Void)?
 
@@ -580,6 +582,8 @@ public final class WebInspectorClient: WebInspectorBackend, @unchecked Sendable 
                 try Self.validateUSBPage(pick, in: apps.flatMap { app in
                     (app.pages ?? []).map { Self.target(conn, app, $0) }
                 })
+                client.checkAccess = { [checkDevice] in try checkDevice?(pick) }
+                try client.checkAccess()
             }
             client.openPage(appID: pick.appID, pageID: pick.pageID)
             defer { client.closePage(); Thread.sleep(forTimeInterval: 0.1) }
@@ -1124,6 +1128,8 @@ private final class RWIClient {
     private static let outerBase = 1_000_000
 
     private let cancelled: () -> Bool
+    /// Throws when the caller may not change this page any more.
+    var checkAccess: () throws -> Void = {}
 
     init(stream: FDStream, cancelled: @escaping () -> Bool) {
         self.cancelled = cancelled
@@ -1275,7 +1281,14 @@ private final class RWIClient {
         }
         let msg: [String: Any] = params.isEmpty ? ["id": id, "method": method] : ["id": id, "method": method, "params": params]
         try checkCancelled()
-        if changes { cond.withLock { changed = true } }
+        if changes {
+            do { try checkAccess() } catch {
+                // A refusal promises that nothing went out, so after an earlier change of this call it is `unconfirmed`.
+                guard hasChanged else { throw error }
+                throw Self.unconfirmed("After a change had gone out to the page, the call was stopped: \(error.localizedDescription)")
+            }
+            cond.withLock { changed = true }
+        }
         if let tid {
             targetCmd("Target.sendMessageToTarget", tid, id: id + Self.outerBase,
                       message: String(decoding: try JSONSerialization.data(withJSONObject: msg), as: UTF8.self))

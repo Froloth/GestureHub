@@ -333,9 +333,13 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     /// `devices`는 방금 읽은 목록이다. 연결 문제가 있으면 허용하지 않는다.
     @discardableResult
     public func allow(deviceID raw: String, in devices: [PhysicalDeviceInfo],
-                      as choice: PhysicalDeviceChoice = .ordinary) throws -> PhysicalDeviceInfo {
+                      as choice: PhysicalDeviceChoice = .ordinary, hardwareUDID: String? = nil) throws -> PhysicalDeviceInfo {
         let id = try Self.parseIdentifier(raw)
         guard let found = devices.first(where: { $0.identifier == id }) else { throw PhysicalDeviceError.noSuchDevice(raw) }
+        // The caller has checked one piece of hardware. Another one under the same UUID is another device.
+        if let hardwareUDID, hardwareUDID != found.hardwareUDID {
+            throw PhysicalDeviceError.noSuchDevice("\(raw) with the hardware UDID \(hardwareUDID)")
+        }
         if let problem = found.connectionProblem { throw PhysicalDeviceError.unavailable(problem) }
         // A store without a host remembers no approval.
         if choice == .approvedOnly, approval == nil { throw PhysicalDeviceError.notApproved(id) }
@@ -377,6 +381,13 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
         guard let s = allowedDevice, s.identifier == id else { throw PhysicalDeviceError.notAllowed(id) }
         return s
     }
+
+    /// `device` was just read from the inventory. The selection is for its hardware, and the same UUID can come back with other hardware.
+    package func requireAllowed(_ device: PhysicalDeviceInfo) throws {
+        guard try requireAllowed(device.identifier).hardwareUDID == device.hardwareUDID else {
+            throw PhysicalDeviceError.notAllowed(device.identifier)
+        }
+    }
 }
 
 /// 허용 → 플랫폼 → 연결 → 잠금 → 방향 순서로 검사한다.
@@ -388,7 +399,7 @@ public struct PhysicalDeviceGuard: Sendable {
 
     /// 기기 상태를 읽기 전에 할 수 있는 검사.
     public func preflight(_ action: PhysicalInputAction, device: PhysicalDeviceInfo) throws {
-        try allowance.requireAllowed(device.identifier)
+        try allowance.requireAllowed(device)
         if device.isIPad && action.isInput { try PhysicalDevicePlatformPolicy.check(action, on: device, orientation: nil) }
         if let problem = device.connectionProblem { throw PhysicalDeviceError.unavailable(problem) }
         if device.isAppleWatch { try PhysicalDevicePlatformPolicy.check(action, on: device, orientation: nil) }
@@ -597,9 +608,9 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
     }
 
     @discardableResult
-    public func allow(deviceID: String, as choice: PhysicalDeviceChoice = .ordinary) throws -> PhysicalDeviceInfo {
+    public func allow(deviceID: String, as choice: PhysicalDeviceChoice = .ordinary, hardwareUDID: String? = nil) throws -> PhysicalDeviceInfo {
         _ = try PhysicalDeviceAllowanceStore.parseIdentifier(deviceID)  // 이름이면 목록을 읽기 전에 거부한다.
-        return try allowance.allow(deviceID: deviceID, in: listDevices(), as: choice)
+        return try allowance.allow(deviceID: deviceID, in: listDevices(), as: choice, hardwareUDID: hardwareUDID)
     }
 
     @discardableResult
@@ -719,9 +730,9 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
         if case .unavailable(let reason) = hid.probe() { throw PhysicalDeviceError.coreDeviceUnavailable(reason) }
         let feature = action.featureIdentifier
         let input = try hid.openInput(deviceID: deviceID, features: [PhysicalHIDFeature.digitizer, feature])
-        try allowance.requireAllowed(deviceID)
+        try allowance.requireAllowed(device)
         guard try !isPasscodeRequired(deviceID) else { throw PhysicalDeviceError.lockedBeforeSend }
-        try allowance.requireAllowed(deviceID)
+        try allowance.requireAllowed(device)
         try deliver(input, size)
         let drained = input.drain(feature)
         if drained.barrier == .acknowledged {

@@ -796,6 +796,28 @@ struct PhysicalDeviceTests {
     #expect(throws: PhysicalXCTestError.self) { try PhysicalRunnerRegistration.inject(environment: env, into: ["Other": [:]]) }
 }
 
+/// `gesturectl physical xctest_start` approves a device after this check, so a runner that cannot start must fail here.
+@Test func theCheckBeforeAnApprovalNeedsAUsableRunner() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let manager = PhysicalDeviceManager(devicectl: { args, _ in
+        #expect(args.prefix(3) == ["device", "info", "lockState"])
+        return ["passcodeRequired": false]
+    })
+    try manager.allowance.allow(deviceID: padID.uuidString, in: [pad])
+    let file = folder.appendingPathComponent("runner.xctestrun")
+    func check(_ content: [String: Any]) throws -> String {
+        try PropertyListSerialization.data(fromPropertyList: content, format: .xml, options: 0).write(to: file)
+        return try PhysicalXCTestSession.checkStart(device: pad, manager: manager, target: "org.example",
+                                                    registration: .init(configuration: file.path, platform: "iOS")).udid
+    }
+    let host = ["TestHostBundleIdentifier": "org.example.runner"]
+    #expect(try check([PhysicalRunnerRegistration.runnerTarget: host]) == pad.hardwareUDID)
+    #expect(throws: PhysicalXCTestError.self) { try check(["Other": host]) }
+    #expect(throws: PhysicalXCTestError.self) { try check([PhysicalRunnerRegistration.runnerTarget: ["Other": "x"]]) }
+}
+
 // MARK: - Runner wire-format compatibility (host EncryptedRunnerFrame <-> runner RunnerFrame)
 
 /// Byte-level mirror of `RunnerFrame` in PhysicalRunner/Runner/Runner.swift: the runner receives c2s and sends s2c.
@@ -1048,7 +1070,7 @@ final class PhysicalFixture {
     var launches = [FakeRunnerTransport]()
     var locked = false
     /// The hardware that the inventory shows for the UUID of the iPad.
-    var hardware = "00008000-000B"
+    var hardware: String? = "00008000-000B"
     /// The picture of the whole screen.
     var picture: Data?
     /// The picture that a runner takes of its app.
@@ -1077,7 +1099,7 @@ final class PhysicalFixture {
                                       physicalDevicectl: { [unowned self] args, _ in
             if args == ["list", "devices"] {
                 let list = devicectlJSON.replacingOccurrences(of: padID.uuidString, with: device.uuidString)
-                    .replacingOccurrences(of: "00008000-000B", with: hardware)
+                    .replacingOccurrences(of: hardware == nil ? #""udid": "00008000-000B""# : "00008000-000B", with: hardware ?? #""none": """#)
                 let json = try JSONSerialization.jsonObject(with: Data(list.utf8)) as? [String: Any]
                 return try #require(json?["result"] as? [String: Any])
             }
@@ -1263,7 +1285,7 @@ struct PhysicalApprovalTests {
                 let row = ["identifier": padID.uuidString, "hardwareUDID": udid].compactMapValues { $0 }
                 try JSONSerialization.data(withJSONObject: [row]).write(to: file)
             }
-            func isApproved() -> Bool { Fixture(approvals: file).host.isApproved(pad) }
+            func isApproved() -> Bool { Fixture(approvals: file).host.decided()(pad).isApproved }
             try write(pad.hardwareUDID)
             #expect(isApproved())
             try write("00000000-OTHER")
@@ -1297,13 +1319,15 @@ struct PhysicalApprovalTests {
             #expect(call(agent, "release", revoke)["revoked"] as? Bool == true)
 
             func everyoneIsRefused(_ host: Fixture, _ line: Comment) throws {
-                let agent = host.connect(), old = host.connect(list: .simulator), oldest = host.connect(list: .legacy)
+                let agent = host.connect(), old = host.connect(list: .simulator)
                 #expect(code(agent, "allow", select) == "approval_revoked", line)
                 #expect(code(agent, "allow", ["device": padID.uuidString, "approved_only": true]) == "approval_revoked", line)
-                call(old, "allow", select, refused: true)
-                let reply = connectionCall(oldest, ["action": "allow", "device": padID.uuidString], tool: "physical")
-                #expect(reply["isError"] as? Bool == true, line)
-                #expect(host.host.isRevoked(padDevice(hardware: host.hardware)) && host.launches.count <= 1, line)
+                // The list of `--areas simulator` has no code. It says the same in its text. The one of `--legacy-tools` has no `physical`.
+                let reply = connectionCall(old, ["action": "allow", "device": padID.uuidString], tool: "physical")
+                let text = (reply["content"] as? [[String: Any]])?.first?["text"] as? String
+                #expect(reply["isError"] as? Bool == true && reply["structuredContent"] == nil, line)
+                #expect(text?.contains("was revoked") == true, line)
+                #expect(host.host.decided()(padDevice(hardware: host.hardware)).isRevoked && host.launches.count <= 1, line)
                 for server in [agent, old] {
                     let row = try row(server)
                     #expect(row["revoked"] as? Bool == true && row["approved"] as? Bool != true, line)
@@ -1329,7 +1353,7 @@ struct PhysicalApprovalTests {
         }
     }
 
-    private func padDevice(hardware: String) -> PhysicalDeviceInfo {
+    private func padDevice(hardware: String?) -> PhysicalDeviceInfo {
         PhysicalDeviceInfo(identifier: padID, name: "", platform: .iPad, hardwareUDID: hardware)
     }
 
@@ -1348,12 +1372,99 @@ struct PhysicalApprovalTests {
         }
     }
 
-    /// The forms of the file: the list of the first builds, the present one, and one without a key.
+    /// The person revoked one device and chose another one that has the same UUID. The first one comes back while a connection
+    /// has the second one.
+    @Test func anOpenSelectionDoesNotPassToOtherHardware() throws {
+        let fixture = Fixture(), agent = fixture.connect(), revoked = fixture.hardware
+        fixture.picture = Data([0x89, 0x50, 0x4E, 0x47])
+        call(agent, "allow", select)
+        call(agent, "release", revoke)
+        fixture.hardware = "00008000-OTHER"
+        call(agent, "allow", select)
+        #expect(call(agent, "list")["allowed"] as? String == padID.uuidString)
+        call(agent, "screenshot")
+
+        fixture.hardware = revoked
+        let listing = call(agent, "list")
+        #expect(listing["allowed"] is NSNull, "\(listing)")
+        #expect(try row(agent)["revoked"] as? Bool == true)
+        #expect(code(agent, "screenshot", [:]) == "not_allowed")
+        // An iPad takes no raw input. The refusal must come before that rule, because it is the same check for every device.
+        #expect(code(agent, "tap", ["x": 1, "y": 1]) == "not_allowed")
+        let timeline: [String: Any] = ["version": 1, "events": [["offsetMs": 0, "location": ["latitude": 37.5, "longitude": 127]]]]
+        #expect(code(agent, "sensor_replay", ["bundle_id": "org.example", "timeline": timeline]) == "not_allowed")
+        let selection = agent.physicalAllowance
+        #expect(throws: PhysicalDeviceError.notAllowed(padID)) { try selection.requireAllowed(padDevice(hardware: revoked)) }
+        #expect(throws: PhysicalDeviceError.notAllowed(padID)) { try selection.requireAllowed(padDevice(hardware: nil)) }
+
+        // The selection is still the one of the second device.
+        fixture.hardware = "00008000-OTHER"
+        #expect(call(agent, "list")["allowed"] as? String == padID.uuidString)
+        call(agent, "screenshot")
+    }
+
+    /// `devicectl` can leave the hardware out. Then nobody knows which of two revoked devices the person means.
+    @Test func undoNeedsTheHardwareToChooseBetweenTwoRevokes() throws {
+        let fixture = Fixture(), agent = fixture.connect(), both = ["00008000-000B", "00008000-OTHER"]
+        func revokeEach(_ hardware: [String]) {
+            for name in hardware {
+                fixture.hardware = name
+                call(agent, "allow", undo)
+                call(agent, "release", revoke)
+            }
+        }
+        revokeEach(both)
+        fixture.hardware = nil
+        let error = try #require(call(agent, "allow", undo, refused: true)["error"] as? [String: Any])
+        #expect(error["code"] as? String == "unavailable")
+        #expect((error["message"] as? String)?.contains("two devices with this UUID were revoked") == true, "\(error)")
+        for name in both { #expect(fixture.host.decided()(padDevice(hardware: name)) == (false, true)) }
+
+        // With the hardware the undo is for that one only.
+        fixture.hardware = both[1]
+        call(agent, "allow", undo)
+        #expect(fixture.host.decided()(padDevice(hardware: both[1])) == (true, false))
+        #expect(fixture.host.decided()(padDevice(hardware: both[0])) == (false, true))
+    }
+
+    /// The states that answer before or instead of `approval_revoked`, as docs/INTEGRATION.md lists them.
+    @Test func otherErrorsComeBeforeTheRevoke() throws {
+        let fixture = Fixture(), agent = fixture.connect(), first = fixture.connect()
+        call(first, "allow", select)
+        call(agent, "release", revoke)
+        #expect(code(first, "screenshot", [:]) == "approval_revoked")
+        // Somebody approved another device with the same UUID.
+        fixture.hardware = "00008000-OTHER"
+        call(agent, "allow", select)
+        #expect(code(first, "screenshot", [:]) == "not_allowed")
+
+        let away = UUID(), unpaired: [String: Any] = ["device": watchID.uuidString]
+        for (id, answer) in [(away, "no_such_device"), (watchID, "unavailable")] {
+            let row = ["identifier": id.uuidString, "hardwareUDID": "00008000-000C"]
+            try withApprovals { (file: URL) throws in
+                try JSONSerialization.data(withJSONObject: ["approved": [], "revoked": [row]]).write(to: file)
+                let fixture = Fixture(approvals: file)
+                #expect(code(fixture.connect(), "allow", id == away ? ["device": id.uuidString] : unpaired) == answer)
+            }
+        }
+    }
+
+    /// `list` gives both flags from one moment, so a revoke between them cannot make a device neither or both.
+    @Test func bothAnswersAreFromOneMoment() throws {
+        let fixture = Fixture(), agent = fixture.connect(), device = padDevice(hardware: fixture.hardware)
+        call(agent, "allow", select)
+        let before = fixture.host.decided()
+        call(agent, "release", revoke)
+        #expect(before(device) == (true, false))
+        #expect(fixture.host.decided()(device) == (false, true))
+    }
+
+    /// The forms of the file: the list of the first builds and the present one.
     @Test func olderFilesHaveNoRevokedDevices() throws {
         try withApprovals { (file: URL) throws in
             let row = ["identifier": padID.uuidString, "hardwareUDID": "00008000-000B"]
-            for (content, isApproved, isRevoked) in [([row], true, false), (["approved": [row]], true, false), (["revoked": [row]], false, true),
-                                                     ([String: Any](), false, false), ([Any](), false, false)] as [(Any, Bool, Bool)] {
+            for (content, isApproved, isRevoked) in [([row], true, false), (["approved": [row], "revoked": []], true, false),
+                                                     (["approved": [], "revoked": [row]], false, true), ([Any](), false, false)] as [(Any, Bool, Bool)] {
                 try JSONSerialization.data(withJSONObject: content).write(to: file)
                 let fixture = Fixture(approvals: file), server = fixture.connect()
                 let listed = try self.row(server)
@@ -1369,14 +1480,23 @@ struct PhysicalApprovalTests {
         }
     }
 
+    /// JSON that is not what the app writes. Reading it as "nothing was revoked" would lose a revoke.
+    private static let padRow = #"{"identifier":"\#(padID.uuidString)","hardwareUDID":"00008000-000B"}"#
+    private static let damaged = [
+        #"{"approved":[{"#, "null", "{}", #"{"aproved":[],"revokd":[\#(padRow)]}"#, #"{"approved":[\#(padRow)],"revokd":[]}"#,
+        #"{"approved":[],"revoked":null}"#, #"{"approved":null,"revoked":[]}"#, #"{"approved":[\#(padRow)],"revoked":[\#(padRow)]}"#,
+        // Without the hardware it can be the same device.
+        #"{"approved":[{"identifier":"\#(padID.uuidString)"}],"revoked":[\#(padRow)]}"#
+    ]
+
     /// Nobody knows what an unreadable file says. An empty answer or a new file would lose every revoke.
-    @Test(arguments: ["no permission", "damaged"]) func anUnreadableFileIsNotAnEmptyOne(_ reason: String) throws {
+    @Test(arguments: ["no permission"] + damaged) func anUnreadableFileIsNotAnEmptyOne(_ reason: String) throws {
         try withApprovals { (file: URL) throws in
             let earlier = Fixture(approvals: file)
             call(earlier.connect(), "allow", select)
-            let good = try Data(contentsOf: file), bad = reason == "damaged" ? Data("{\"approved\":[{".utf8) : good
+            let good = try Data(contentsOf: file), bad = reason == "no permission" ? good : Data(reason.utf8)
             try bad.write(to: file)
-            if reason != "damaged" { try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path) }
+            if reason == "no permission" { try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path) }
             let fixture = Fixture(approvals: file)
             let agent = fixture.connect()
             for (action, fields) in [("allow", select), ("allow", undo), ("release", revoke)] as [(String, [String: Any])] {
@@ -1416,6 +1536,38 @@ struct PhysicalApprovalTests {
             let reused = call(agent, "allow", phone.merging(["approved_only": true]) { $1 })
             #expect(reused["approval_saved"] as? Bool == false, "\(reused)")
             #expect((reused["warning"] as? String)?.contains("could not be saved") == true, "\(reused)")
+
+            // It is still in memory, so the next write of any device saves it too, as the warning says.
+            #expect((reused["warning"] as? String)?.contains("The next allow or revoke that can write the file saves it too") == true)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+            call(agent, "allow", select)
+            let next = Fixture(approvals: file)
+            #expect(try approved(next.connect()).sorted() == [phoneID.uuidString, padID.uuidString].sorted())
+        }
+    }
+
+    /// Without GestureHub.app there is no file, so there is nothing to warn about.
+    @Test func aPrivateApprovalIsNotSavedAndHasNoWarning() {
+        let fixture = Fixture()
+        let answer = call(fixture.connect(isShared: false), "allow", select)
+        #expect(answer["approval_saved"] as? Bool == false && answer["warning"] == nil, "\(answer)")
+    }
+
+    /// Somebody restores or edits the file while the app runs. The app does not know what is in it, so it leaves it alone.
+    @Test(arguments: ["replaced", "removed"]) func aFileOfSomebodyElseIsNotReplaced(_ change: String) throws {
+        try withApprovals { (file: URL) throws in
+            let fixture = Fixture(approvals: file), agent = fixture.connect()
+            call(agent, "allow", select)
+            let foreign = Data(#"{"approved":[],"revoked":[\#(Self.padRow)]}"#.utf8)
+            if change == "removed" { try FileManager.default.removeItem(at: file) } else { try foreign.write(to: file) }
+            let answer = call(agent, "allow", ["device": phoneID.uuidString])
+            #expect(answer["approval_saved"] as? Bool == false, "\(answer)")
+            #expect((answer["warning"] as? String)?.contains("Another program changed the file") == true, "\(answer)")
+            call(agent, "release", revoke, refused: true)
+            #expect((try? Data(contentsOf: file)) == (change == "removed" ? nil : foreign))
+            // The next run reads it.
+            let next = Fixture(approvals: file)
+            #expect(next.host.decided()(padDevice(hardware: "00008000-000B")) == (false, change != "removed"))
         }
     }
 

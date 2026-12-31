@@ -11,9 +11,11 @@
 - `physical ocr` and `physical xctest_ocr` detect the language. They and `inspect ocr` have `languages`.
 - `physical list` names the other connections that use a device.
 - `physical allow` has `approved_only`. It selects a device only while the approval exists, and fails with `not_approved` otherwise. It never approves a device.
-- GestureHub.app remembers a revoke, also after a restart. Every `physical allow` of a revoked device fails with `approval_revoked`, on all tool lists and in `gesturectl physical xctest_start`, until a person approves it again with `undo_revoke: true` or `--undo-revoke`. `physical list` shows `revoked`.
-- `gesturectl physical xctest_start` approves a new device only after it has checked that the device and the signed runner are ready. It prints a warning when the approval could not be saved.
-- When GestureHub.app cannot read its approvals, it says so in `physical list` and changes nothing, instead of starting with an empty list.
+- GestureHub.app remembers a revoke, also after a restart. Every `physical allow` of a revoked device fails, also with `--areas simulator` and in `gesturectl physical xctest_start`, until a person approves it again with `undo_revoke: true` or `--undo-revoke`. On the joined list the code is `approval_revoked`. `physical list` shows `revoked`.
+- An approval and a selection are for one piece of hardware. When another device appears under the same UUID, an open connection cannot use it. `physical allow` has `hardware_udid` for a caller that has checked one device.
+- A `webinspector` call that waits for its turn, or is about to change the page, checks the selection again. A revoke before that wins.
+- `gesturectl physical xctest_start` approves a new device only after it has checked the device, its lock and the run configuration of the signed runner, and only the hardware that it checked. It prints a warning when the approval could not be saved.
+- When GestureHub.app cannot read its approvals, it says so in `physical list` and changes nothing, instead of starting with an empty list. It does not replace a file that another program changed while the app was running.
 - `webinspector` calls that change a page keep their answer when they are cancelled late. Without an answer they fail with `unconfirmed`, and not with `cancelled`.
 - `physical allow` reports `approval_saved`, and a warning when the approval of that device could not be saved. `physical list` reports `approvals_shared`: with `false` the connection runs without GestureHub.app and has its own approvals and runners.
 - GestureHub.app reads the approvals only after it owns its socket, and does not write them after it gives the socket up. A revoke during a restart is not lost.

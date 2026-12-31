@@ -275,7 +275,7 @@ extension XCTestCommandTests {
                 let channel = try connect()
                 defer { channel.close() }
                 let cancel = CancellationFlag()
-                let wanted = XCTestCommand.Hosted(device: uuid, target: target) {}
+                let wanted = XCTestCommand.Hosted(device: uuid, target: target) { "fixture" }
                 try XCTestCommand.serveHosted(channel: channel, wanted, cancel: cancel) { id, kind in
                     defer { cancel.cancel() }
                     #expect(kind == "usbLoopback")
@@ -291,6 +291,23 @@ extension XCTestCommandTests {
             #expect(app.needsDrain)
             app.shutdown()
             #expect(launches.all.withLock { $0.first?.state } == .stopped)
+        }
+    }
+
+    /// The UUID had other hardware when the command checked it. Nobody has checked the one that the app sees now.
+    @Test func hostedStartApprovesOnlyTheHardwareThatItChecked() throws {
+        let uuid = UUID().uuidString, id = try #require(UUID(uuidString: uuid)), physical = makeHost(uuid)
+        let device = PhysicalDeviceInfo(identifier: id, name: "Fixture", platform: .iPhone, hardwareUDID: "fixture")
+        try withApp(physical) { _, launches, connect in
+            let channel = try connect(), cancel = CancellationFlag()
+            defer { channel.close() }
+            let wanted = XCTestCommand.Hosted(device: uuid, target: "org.example") { "other" }
+            let refusal = #expect(throws: (any Error).self) {
+                // A start that works must end too, or this test would wait forever instead of failing.
+                try XCTestCommand.serveHosted(channel: channel, wanted, cancel: cancel) { _, _ in cancel.cancel() }
+            }
+            #expect(refusal?.localizedDescription.contains("with the hardware UDID other") == true)
+            #expect(!physical.decided()(device).isApproved && launches.all.withLock { $0.isEmpty })
         }
     }
 
@@ -314,18 +331,18 @@ extension XCTestCommandTests {
                                                   warn: { warnings.append($0) }, check: {
                     checks += 1
                     // The app has not approved the device at this point.
-                    #expect(!physical.isApproved(device))
+                    #expect(!physical.decided()(device).isApproved)
                     guard canStart else { throw PhysicalDeviceError.locked }
+                    return "fixture"
                 })
                 try XCTestCommand.serveHosted(channel: channel, wanted, cancel: cancel) { _, _ in cancel.cancel() }
             }
             #expect(throws: PhysicalDeviceError.locked) { try start(canStart: false) }
-            #expect(!physical.isApproved(device))
 
             // The person who typed the command must learn that the approval ends with the app.
             try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
             try start()
-            #expect(physical.isApproved(device) && warnings.count == 1)
+            #expect(physical.decided()(device).isApproved && warnings.count == 1)
             #expect(warnings.first?.contains("could not be saved") == true)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
             try physical.saveApprovals()
@@ -336,10 +353,10 @@ extension XCTestCommandTests {
             #expect(try physical.revoke(id))
             let refusal = #expect(throws: (any Error).self) { try start() }
             #expect(refusal?.localizedDescription.contains("--undo-revoke") == true, "\(String(describing: refusal))")
-            #expect(physical.isRevoked(device) && checks == 2)
+            #expect(physical.decided()(device).isRevoked && checks == 2)
             #expect(throws: PhysicalDeviceError.locked) { try start(undoRevoke: true, canStart: false) }
             try start(undoRevoke: true)
-            #expect(physical.isApproved(device) && !physical.isRevoked(device))
+            #expect(physical.decided()(device) == (true, false))
             #expect(launches.all.withLock { $0.count } == 2)
         }
         let words = ["physical", "xctest_start", uuid, "org.example"]

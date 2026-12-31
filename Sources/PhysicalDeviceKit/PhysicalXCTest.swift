@@ -781,6 +781,8 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         guard let base = NSDictionary(contentsOfFile: reg.configuration) as? [String: Any] else {
             throw PhysicalXCTestError.refused("Cannot read the run configuration at \(reg.configuration). Rebuild the runner.")
         }
+        // It needs a test target with a host. Without one `start` would fail after the approval.
+        _ = try PhysicalRunnerRegistration.inject(environment: [:], into: base)
         return (allowed, udid, reg, base)
     }
 

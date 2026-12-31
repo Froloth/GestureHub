@@ -1083,6 +1083,9 @@
               "device": {
                 "type": "string"
               },
+              "hardware_udid": {
+                "type": "string"
+              },
               "identifier": {
                 "type": "string"
               },

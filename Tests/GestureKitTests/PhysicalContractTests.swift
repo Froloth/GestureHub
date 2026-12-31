@@ -382,27 +382,49 @@ struct PhysicalContractTests {
         }
     }
 
+    /// Both options decide whose approvals and runner the command uses.
+    @Test func theTerminalHelpOfAStartHasItsOptions() {
+        let help = GestureMCPServer.catalog.commandHelp(startingWith: "physical")
+        #expect(help.contains("--undo-revoke") && help.contains("--no-app: flag"))
+    }
+
     // MARK: Examples
 
     private static let examples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().appendingPathComponent("Examples/PhysicalLoop")
 
-    /// Builds the example of a language and gives `body` its command up to the one of the server.
+    /// The Swift example, built once for all tests of this process. Each build costs seconds of all cores.
+    private static let swiftExample = Task { () throws -> String in
+        try FileManager.default.createDirectory(at: buildFolder, withIntermediateDirectories: true)
+        atexit { try? FileManager.default.removeItem(at: PhysicalContractTests.buildFolder) }
+        let binary = buildFolder.appendingPathComponent("physical-loop").path
+        let build = try await run(["/usr/bin/xcrun", "swiftc", "-parse-as-library", "-module-cache-path", buildFolder.path,
+                                   examples.appendingPathComponent("PhysicalLoop.swift").path, "-o", binary], in: buildFolder)
+        try #require(build.status == 0, "\(build.output)")
+        return binary
+    }
+    private static let buildFolder = FileManager.default.temporaryDirectory.appendingPathComponent("loop-build-\(UUID().uuidString)")
+
+    /// Gives `body` the command of the example of a language up to the one of the server.
     private func withExample(_ language: String, text: String = "start", seconds: Double = 60,
                              _ body: ([String], URL) async throws -> Void) async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("loop-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer {
+            // An example that fails can leave its server behind, and one of them ignores SIGTERM. Their commands name the folder.
+            let end = try? Process.run(URL(fileURLWithPath: "/usr/bin/pkill"), arguments: ["-9", "-f", folder.lastPathComponent])
+            end?.waitUntilExit()
+            try? FileManager.default.removeItem(at: folder)
+        }
         guard language == "swift" else {
             return try await body(["/usr/bin/python3", "-B", Self.examples.appendingPathComponent("physical_loop.py").path, device, app, text,
                                    "--rounds", "2", "--pause", "0", "--seconds", "\(seconds)", "--server"], folder)
         }
-        let binary = folder.appendingPathComponent("physical-loop").path
-        let build = try await Self.run(["/usr/bin/xcrun", "swiftc", "-parse-as-library", "-module-cache-path", folder.path,
-                                        Self.examples.appendingPathComponent("PhysicalLoop.swift").path, "-o", binary], in: folder)
-        try #require(build.status == 0, "\(build.output)")
-        try await body([binary, device, app, text, "2", "\(seconds)"], folder)
+        try await body([Self.swiftExample.value, device, app, text, "2", "\(seconds)"], folder)
     }
+
+    /// A server that is a script. Its command names the folder, so `withExample` finds it.
+    private static func script(_ text: String, _ folder: URL) -> [String] { ["/bin/sh", "-c", text, folder.path] }
 
     /// A fixture with a ready runner whose device and app show other pictures.
     private func ready(_ screen: Data, _ appPicture: Data) -> PhysicalFixture {
@@ -474,9 +496,10 @@ struct PhysicalContractTests {
         try await withExample(language, seconds: 1) { command, folder in
             let pid = folder.appendingPathComponent("pid").path
             // It stops in the middle of a line, or ends there. The last one also ignores the end of its input and SIGTERM.
+            // It ends by itself, so it does not stay when this process is killed.
             for (script, code) in [(#"printf '{"id":1'; exec sleep 30"#, "no_answer"), (#"printf '{"id":1'"#, "closed"),
-                                   (#"trap '' TERM; printf '{"id":1'; while :; do sleep 0.2; done"#, "no_answer")] {
-                let result = try await Self.run(command + ["/bin/sh", "-c", "echo $$ > '\(pid)'; " + script], in: folder, limit: 15)
+                                   (#"trap '' TERM; printf '{"id":1'; for i in $(jot 150); do sleep 0.2; done"#, "no_answer")] {
+                let result = try await Self.run(command + Self.script("echo $$ > '\(pid)'; " + script, folder), in: folder, limit: 15)
                 #expect(result.status == 2 && result.output.contains("refused \(code):"), "\(script) \(result)")
                 let child = try #require(Int32(String(contentsOfFile: pid, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
                 #expect(kill(child, 0) == -1 && errno == ESRCH, "\(script)")
@@ -507,7 +530,7 @@ struct PhysicalContractTests {
         try await withExample(language, seconds: 2) { command, folder in
             for (script, code) in [(#"while :; do echo '{"jsonrpc":"2.0","method":"notifications/progress"}'; done"#, "no_answer"),
                                    (#"exec tr '\0' ' ' < /dev/zero"#, "too_long")] {
-                let result = try await Self.run(command + ["/bin/sh", "-c", script, "server"], in: folder, limit: 8)
+                let result = try await Self.run(command + Self.script(script, folder), in: folder, limit: 8)
                 #expect(result.status == 2 && result.output.contains("refused \(code):"), "\(script) \(result)")
             }
             // Each status comes in time for itself. The runner is ready after 2.3 s, and the wait has 2 s.
@@ -523,6 +546,83 @@ struct PhysicalContractTests {
             }
             #expect(result.status == 2 && result.output.contains("refused not_ready:"), "\(result)")
             #expect(fixture.launches.first?.requests.contains { $0.action == "tap" } == false)
+        }
+    }
+
+    /// The first answers of a script server: contract 1, and a list of a shared app. Their IDs are 1 and 2.
+    private static let hello = #"{"id":1,"result":{"capabilities":{"experimental":{"gesturehub":{"contract":1}}}"#
+    private static let list = #"{"id":2,"result":{"structuredContent":{"approvals_shared":true,"devices":[]}}}"#
+
+    /// A server that stops reading fills the pipe. The deadline also ends the write of a request.
+    @Test(arguments: ["python", "swift"]) func examplesDoNotHangInAWrite(_ language: String) async throws {
+        try await withExample(language, seconds: 2) { command, folder in
+            let long = command.map { $0 == device ? String(repeating: "1", count: 300_000) : $0 }
+            let server = "read -r a; echo '\(Self.hello)}}'; read -r b; read -r c; echo '\(Self.list)'; exec sleep 30"
+            let result = try await Self.run(long + Self.script(server, folder), in: folder, limit: 12)
+            #expect(result.status == 2 && result.output.contains("refused no_answer:"), "\(result.output.prefix(500))")
+        }
+    }
+
+    /// The last piece of a line can bring both the end and the byte that is too much.
+    @Test(arguments: ["python", "swift"]) func examplesCountALineBeforeTheyTakeIt(_ language: String) async throws {
+        try await withExample(language, seconds: 20) { command, folder in
+            for (spaces, code) in [(0, "closed"), (1, "too_long")] {
+                let start = Self.hello + "}}"
+                // One write has the last space and the end, so the example gets them together.
+                let server = "printf '%s' '\(start)'; head -c \((4 << 20) - start.utf8.count) /dev/zero | tr '\\0' ' '; "
+                    + "sleep 0.5; printf '%\(spaces)s\\n' ''"
+                let result = try await Self.run(command + Self.script(server, folder), in: folder, limit: 60)
+                #expect(result.status == 2 && result.output.contains("refused \(code):"), "\(spaces) \(result)")
+            }
+        }
+    }
+
+    /// The deadline passes while the example decodes a long line: the server stops it for that time. The answer does not count,
+    /// and nothing goes out after that.
+    @Test(arguments: ["python", "swift"]) func examplesCheckTheTimeAfterDecoding(_ language: String) async throws {
+        try await withExample(language, seconds: 2) { command, folder in
+            let line = folder.appendingPathComponent("line"), more = folder.appendingPathComponent("more")
+            let inTime = folder.appendingPathComponent("in-time")
+            let start = Self.hello + #"},"pad":["#, item = "[[[[]]]],"
+            let pad = String(repeating: item, count: ((4 << 20) - start.utf8.count - 10) / item.utf8.count)
+            try Data((start + pad + "0]}").utf8).write(to: line)
+            // A fast example has decoded the line before it is stopped. What it sent until then was in time.
+            let server = "exec 3<&0; read -r a; cat '\(line.path)'; echo; sleep 0.05; kill -STOP $PPID; cat <&3 > '\(more.path)' & "
+                + "sleep 2.5; cp '\(more.path)' '\(inTime.path)'; kill -CONT $PPID; wait"
+            let result = try await Self.run(command + Self.script(server, folder), in: folder, limit: 20)
+            #expect(result.status == 2 && result.output.contains("refused no_answer:"), "\(result)")
+            #expect(try Data(contentsOf: more) == Data(contentsOf: inTime), "It sent more after the deadline.")
+        }
+    }
+
+    /// The pause between two questions can use up the time. Then there is no further question.
+    @Test(arguments: ["python", "swift"]) func examplesAskNothingAfterTheDeadline(_ language: String) async throws {
+        try await withExample(language, seconds: 2) { command, folder in
+            let picture = try Self.picture("START", centerX: 0.5, centerY: 0.5), fixture = ready(picture, picture)
+            var statuses = 0
+            let result = try await Self.loop(command, fixture.connect(), folder, limit: 15) { action, reply in
+                guard action == "xctest_status" else { return reply }
+                statuses += 1
+                Thread.sleep(forTimeInterval: 1.7)
+                return Self.starting(reply)
+            }
+            #expect(result.status == 2 && result.output.contains("refused not_ready:"), "\(result)")
+            #expect(statuses == 1)
+        }
+    }
+
+    /// An agent can hand over a runner that is still starting. That start has not brought the app forward.
+    @Test(arguments: ["python", "swift"]) func examplesBringTheAppForwardFirst(_ language: String) async throws {
+        let picture = try Self.picture("START", centerX: 0.5, centerY: 0.5)
+        try await withExample(language) { command, folder in
+            let fixture = PhysicalFixture(device: id), agent = fixture.connect()
+            fixture.appPicture = picture
+            #expect(physical(agent, "allow", ["device": device]).code == nil)
+            #expect(start(agent, reuseOnly: false).data["state"] as? String == "starting")
+            #expect(physical(agent, "release").code == nil)
+            let result = try await Self.loop(command, fixture.connect(), folder)
+            #expect(result.status == 0, "\(result)")
+            #expect(fixture.launches.first?.requests.prefix(2).map(\.action) == ["activate", "picture"])
         }
     }
 

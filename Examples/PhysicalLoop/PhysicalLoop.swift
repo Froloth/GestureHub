@@ -27,23 +27,49 @@ final class GestureHub {
         process.arguments = command
         process.standardInput = input
         process.standardOutput = output
+        // A server that stops reading must not hold a write.
+        _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETFL, O_NONBLOCK)
         try process.run()
     }
 
     func hello() throws {
+        let deadline = ContinuousClock.now + .seconds(seconds)
         let hello = try request("initialize", ["protocolVersion": "2025-06-18", "capabilities": [String: Any](),
-                                               "clientInfo": ["name": "PhysicalLoop", "version": "1"]])
+                                               "clientInfo": ["name": "PhysicalLoop", "version": "1"]], until: deadline)
         let experimental = (hello["capabilities"] as? [String: Any])?["experimental"] as? [String: Any]
         guard (experimental?["gesturehub"] as? [String: Any])?["contract"] as? Int == 1 else {
             throw Refused(code: "contract", message: "This program knows contract 1.")
         }
-        try send(["method": "notifications/initialized"])
+        try send(["method": "notifications/initialized"], until: deadline)
     }
 
-    private func send(_ message: [String: Any]) throws {
+    /// Waits until the pipe can be read or written.
+    private func isReady(_ pipe: FileHandle, _ events: Int32, until deadline: ContinuousClock.Instant) throws -> Bool {
+        var ready = pollfd(fd: pipe.fileDescriptor, events: Int16(events), revents: 0)
+        return poll(&ready, 1, Int32(try left(deadline).rounded(.up))) > 0
+    }
+
+    /// The milliseconds that are left. Asked before every write and read and before an answer counts.
+    @discardableResult
+    private func left(_ deadline: ContinuousClock.Instant) throws -> Double {
+        let milliseconds = (deadline - .now) / .milliseconds(1)
+        guard milliseconds > 0 else {
+            throw Refused(code: "no_answer", message: "No answer in \(seconds) seconds. If this was an input, it may have gone out.")
+        }
+        return milliseconds
+    }
+
+    private func send(_ message: [String: Any], until deadline: ContinuousClock.Instant) throws {
         var line = try JSONSerialization.data(withJSONObject: message.merging(["jsonrpc": "2.0"]) { $1 })
         line.append(0x0A)
-        do { try input.fileHandleForWriting.write(contentsOf: line) } catch { throw closed }
+        let pipe = input.fileHandleForWriting
+        while !line.isEmpty {
+            guard try isReady(pipe, POLLOUT, until: deadline) else { continue }
+            let count = line.withUnsafeBytes { write(pipe.fileDescriptor, $0.baseAddress, $0.count) }
+            if count > 0 { line = Data(line.dropFirst(count)); continue }
+            guard errno == EAGAIN || errno == EINTR else { throw closed }
+            Thread.sleep(forTimeInterval: 0.01)  // There is room, but not for this piece.
+        }
     }
 
     private var closed: Refused {
@@ -53,21 +79,17 @@ final class GestureHub {
 
     private func readLine(until deadline: ContinuousClock.Instant) throws -> Data {
         while true {
-            // Before every read and before a line counts, so neither a late answer nor endless other lines get past it.
-            let milliseconds = (deadline - .now) / .milliseconds(1)
-            guard milliseconds > 0 else {
-                throw Refused(code: "no_answer", message: "No answer in \(seconds) seconds. If this was an input, it may have gone out.")
+            try left(deadline)
+            let end = buffer[searched...].firstIndex(of: 0x0A)
+            searched = end ?? buffer.count
+            guard searched <= Self.longestLine else {
+                throw Refused(code: "too_long", message: "GestureHub sent a line of more than 4 MiB. If this was an input, it may have gone out.")
             }
-            if let end = buffer[searched...].firstIndex(of: 0x0A) {
+            if let end {
                 defer { (buffer, searched) = (Data(buffer[(end + 1)...]), 0) }
                 return Data(buffer[..<end])
             }
-            searched = buffer.count
-            guard searched <= Self.longestLine else {
-                throw Refused(code: "too_long", message: "GestureHub sent a line without an end. If this was an input, it may have gone out.")
-            }
-            var ready = pollfd(fd: output.fileHandleForReading.fileDescriptor, events: Int16(POLLIN), revents: 0)
-            guard poll(&ready, 1, Int32(milliseconds.rounded(.up))) > 0 else { continue }
+            guard try isReady(output.fileHandleForReading, POLLIN, until: deadline) else { continue }
             let more = output.fileHandleForReading.availableData
             if more.isEmpty { throw closed }
             buffer.append(more)
@@ -77,10 +99,12 @@ final class GestureHub {
     private func request(_ method: String, _ params: [String: Any], until limit: ContinuousClock.Instant? = nil) throws -> [String: Any] {
         number += 1
         let deadline = limit ?? .now + .seconds(seconds)
-        try send(["id": number, "method": method, "params": params])
+        try send(["id": number, "method": method, "params": params], until: deadline)
         while true {
             let line = try readLine(until: deadline)
-            guard let reply = try JSONSerialization.jsonObject(with: line) as? [String: Any], reply["id"] as? Int == number else { continue }
+            let reply = try JSONSerialization.jsonObject(with: line) as? [String: Any]
+            try left(deadline)  // Decoding takes time too.
+            guard let reply, reply["id"] as? Int == number else { continue }
             if let result = reply["result"] as? [String: Any] { return result }
             throw Refused(code: "protocol", message: "\(reply["error"] ?? "")")
         }
@@ -145,6 +169,8 @@ func run(_ hub: GestureHub, device: String, bundle: String, text: String, rounds
     let started = try hub.call("physical", "xctest_start", ["bundle_id": bundle, "reuse_only": true])
     print("reused", started["reused"] as? Bool ?? false)
     try waitUntilReady(hub)
+    // A runner that was still starting has not brought the app forward, and `xctest_ocr` needs the app in front.
+    try hub.call("physical", "xctest_activate")
     for _ in 0..<rounds {
         let words = try hub.call("physical", "xctest_ocr")["items"] as? [[String: Any]] ?? []
         guard let hit = try find(words, text), let x = hit["center_x"], let y = hit["center_y"] else {

@@ -81,18 +81,21 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     $0.lists = [.new]
                     // The tool list shows a unit, so an agent reads the condition before it opens the help.
                     $0.unit = "only when the person asks"
-                }
+                },
+                Parameter("hardware_udid", .string, "The hardwareUDID of list that you checked. When the UUID has other hardware now, "
+                    + "the call fails with no_such_device and approves nothing").with { $0.lists = [.new] }
             ], example: "\"device\":\"\(Self.id)\"", words: ["select", "authorize", "pair", "trust", "UUID", "switch", "another", "choose", "permission"]).with {
                 // The first example is the call of an agent that comes back.
                 $0.examples.insert(#"{"action":"allow","device":"\#(Self.id)","approved_only":true}"#, at: 0)
                 $0.needs = [.state(Self.connection)]
                 $0.notes[.new] = "Returns the portrait size in points read by the last input on this connection, if any. After a display change it can be old. "
                     + "approval_saved:false means that the approval of this device is not in the file of GestureHub.app now. A warning says why. "
-                    + "A later allow that saves can still add it."
+                    + "The next allow or revoke that can write the file saves it too. Without the app there is no file and no warning, "
+                    + "and the approval ends with the process."
                 $0.effect = Effect(changes: "Ask the person before the first allow of a UUID, unless approved is true. This call asks nobody. "
                     + "Select it on each connection. GestureHub.app remembers the approval without a time limit, also after a restart, "
-                    + "until release with revoke:true. Without the app it ends with the process. A revoked device is refused with approval_revoked, "
-                    + "for every client and also after a restart. Only the selected UUID is available to physical and USB webinspector. "
+                    + "until release with revoke:true. Without the app it ends with the process. A revoked device is refused with approval_revoked "
+                    + "when it is connected and paired, for every client and also after a restart. Only the selected UUID is available to physical and USB webinspector. "
                     + "Calls that write to one device take turns in the app. Nothing is reserved between your calls. "
                     + "Standalone clients, direct HID commands and Xcode do not wait for these turns.",
                     unproved: "that the device is unlocked. XCTest needs xctest_start on this connection")
@@ -210,9 +213,11 @@ enum PhysicalAction: String, CaseIterable, Sendable {
             ], example: #""bundle_id":"org.example""#, words: ["test", "prepare", "sign", "runner", "timeout", "session", "idle", "UI", "build", "settings", "set"],
                            cli: ["org.example"]).with {
                 $0.notes[.command] = "Keeps this terminal open and prints a CLI session UUID when ready. Bring the app forward on the device. "
-                    + "Use that UUID in another terminal for xctest_tap or xctest_swipe. Ctrl-C detaches from the app-hosted runner. Standalone CLI and --no-app stop their own runner. "
+                    + "Use that UUID in another terminal for xctest_tap or xctest_swipe. Ctrl-C detaches from the app-hosted runner. Standalone CLI and --no-app run a private runner, "
+                    + "stop it at the end, and neither read nor change the approvals of the app. "
                     + "With GestureHub.app it approves a device that nobody has approved yet, for every program of this macOS account and without a time limit, "
-                    + "as soon as the device and the signed runner are ready for a start. That approval stays when the start then fails. "
+                    + "after it has checked the device, its lock and the files of the signed runner. It does not check that the target app is installed "
+                    + "or that the device accepts the runner. The approval stays when the start then fails. "
                     + "A revoked device is refused."
                 $0.validation = Validation("The target must pass the XCTest bundle policy") { input, _ in
                     try Policy.checkTarget(try input.require("bundle_id", as: String.self))
