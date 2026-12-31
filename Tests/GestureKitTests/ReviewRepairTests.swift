@@ -164,6 +164,111 @@ struct ReviewRepairTests {
 }
 
 extension ReviewRepairTests {
+    /// A page on a real device behind a local socket. It cancels the call at a chosen point and answers or not.
+    private final class PageService: @unchecked Sendable {
+        let stream: FDStream
+        /// What happens when the command `method` arrives.
+        let react: (PageService, _ method: String, _ id: Int) throws -> Void
+        private(set) var methods = [String]()
+        private let ended = DispatchSemaphore(value: 0)
+
+        init(_ stream: FDStream, react: @escaping (PageService, String, Int) throws -> Void) {
+            (self.stream, self.react) = (stream, react)
+            Thread.detachNewThread { [self] in
+                while let frame = try? stream.readFrame(), let message = try? WebInspectorRedactor.decodeWIRPayload(frame) {
+                    do { try handle(message.selector, message.argument) } catch { break }
+                }
+                ended.signal()
+            }
+        }
+
+        func end() -> Bool { ended.wait(timeout: .now() + 5) == .success }
+
+        private func send(_ selector: String, _ fields: [String: Any]) throws {
+            try stream.write(WebInspectorRedactor.encodeWIRMessage(selector: selector,
+                argument: fields.merging(["WIRApplicationIdentifierKey": "A"]) { $1 }))
+        }
+
+        private func page(_ message: [String: Any]) throws {
+            try send("_rpc_applicationSentData:", ["WIRMessageDataKey": JSONSerialization.data(withJSONObject: message)])
+        }
+
+        func reply(_ id: Int, _ result: [String: Any] = [:]) throws {
+            let inner = GestureMCPServer.compactJSON(["id": id, "result": result])
+            try page(["method": "Target.dispatchMessageFromTarget", "params": ["targetId": "T", "message": inner]])
+        }
+
+        private func handle(_ selector: String, _ fields: [String: Any]) throws {
+            switch selector {
+            case "_rpc_getConnectedApplications:":
+                try send("_rpc_reportConnectedApplicationList:", ["WIRApplicationDictionaryKey": ["A": ["WIRApplicationIdentifierKey": "A"]]])
+            case "_rpc_forwardGetListing:":
+                try send("_rpc_applicationSentListing:", ["WIRListingKey": ["1": ["WIRPageIdentifierKey": 1, "WIRTitleKey": "Home"]]])
+            case "_rpc_forwardSocketSetup:":
+                try react(self, "open", 0)
+                try page(["method": "Target.targetCreated", "params": ["targetInfo": ["targetId": "T", "type": "page"]]])
+            case "_rpc_forwardSocketData:":
+                guard let data = fields["WIRSocketDataKey"] as? Data,
+                      let outer = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let text = (outer["params"] as? [String: Any])?["message"] as? String,
+                      let inner = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+                      let method = inner["method"] as? String, let id = inner["id"] as? Int else { return }
+                methods.append(method)
+                try react(self, method, id)
+            default: break
+            }
+        }
+    }
+
+    /// `cancelled` says that the page was not changed. A finished change keeps its answer, and one without an answer is unconfirmed.
+    @Test(.watchdog, arguments: ["eval", "navigate", "reload", "console"], ["before", "answered", "unanswered", "closed", "threw"])
+    func aLateCancellationDoesNotHideAPageChange(_ action: String, _ moment: String) throws {
+        var pair: [Int32] = [-1, -1]
+        try #require(socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0)
+        let stream = FDStream(fd: pair[0]), page = FDStream(fd: pair[1])
+        defer { stream.close(); page.close() }
+        let device = UUID(), fixture = PhysicalFixture(device: device), client = WebInspectorClient(includeUSBDevices: true)
+        client.simulatorServices = { [] }
+        client.usbServices = { [.init(id: device.uuidString, name: "iPad", kind: .device, version: "27") { (page, nil, nil) }] }
+        client.discoveryTimeout = 3
+        let server = fixture.connect(inspector: client)
+        let change = action == "reload" || action == "console" ? "Page.reload" : "Runtime.evaluate"
+        let service = PageService(stream) { service, method, id in
+            guard method == (moment == "before" ? "open" : change) else {
+                if method != "open" { try service.reply(id) }
+                return
+            }
+            _ = server.handleRequest(["method": "notifications/cancelled", "params": ["requestId": 1]])
+            switch moment {
+            case "answered": try service.reply(id, ["result": ["type": "number", "value": 7]])
+            case "threw": try service.reply(id, ["wasThrown": true, "result": ["description": "no such function"]])
+            case "closed": service.stream.close()
+            default: break
+            }
+        }
+        #expect(connectionCall(server, ["action": "allow", "device": device.uuidString], tool: "physical")["isError"] as? Bool == false)
+        let fields: [String: Any] = switch action {
+        case "eval": ["code": "act()"]
+        case "navigate": ["url": "https://example.org"]
+        case "console": ["reload": true, "seconds": 1]
+        default: [:]
+        }
+        let reply = connectionCall(server, fields.merging(["action": action]) { $1 }, tool: "webinspector")
+        let error = (reply["structuredContent"] as? [String: Any])?["error"] as? [String: Any]
+        let expected: String? = switch moment {
+        case "before": "cancelled"
+        // The reload is over and its log is not, so nobody has the answer that the call asked for.
+        case "answered": action == "console" ? "unconfirmed" : nil
+        case "threw": "failed"
+        default: "unconfirmed"
+        }
+        #expect(error?["code"] as? String == expected, "\(reply)")
+        #expect(service.methods.contains(change) == (moment != "before"))
+        page.close()
+        stream.close()
+        #expect(service.end())
+    }
+
     /// A local socket is the Web Inspector service. No simulator, USB device or WebKit process is needed.
     @Test(.watchdog, arguments: ["listing", "navigation", "reload", "capture", "promise"])
     func inspectorCancellation(_ phase: String) throws {
@@ -230,6 +335,8 @@ extension ReviewRepairTests {
             return endpoints
         }
         let flag = CancellationFlag(), finished = DispatchSemaphore(value: 0)
+        // An issue of the other thread has no test, so this one looks at the error.
+        nonisolated(unsafe) var ending: (any Error)?
         client.cancelled = { flag.isCancelled }
         let action: WebInspectorAction = switch phase {
         case "listing": .listTargets
@@ -246,16 +353,10 @@ extension ReviewRepairTests {
                 inspector.paused = { $0 == "B" }
                 do {
                     _ = try inspector.perform(action, query: .init(device: "iPhone", page: "Home"), backend: client)
-                    Issue.record("expected script error")
-                } catch {
-                    #expect(error.localizedDescription == "The JavaScript threw: missing is not defined")
-                }
+                } catch { ending = error }
                 return
             }
-            do {
-                _ = try client.perform(action)
-                Issue.record("cancelled call returned a result")
-            } catch is CancellationError {} catch { Issue.record(error) }
+            do { _ = try client.perform(action) } catch { ending = error }
         }
         _ = try read("_rpc_reportIdentifier:")
         _ = try read("_rpc_getConnectedApplications:")
@@ -282,6 +383,12 @@ extension ReviewRepairTests {
         }
         if phase != "script" { flag.cancel() }
         try #require(finished.wait(timeout: .now() + 1) == .success)
+        switch phase {
+        case "script": #expect(ending?.localizedDescription == "The JavaScript threw: missing is not defined")
+        // The script ran, so this call is not cancelled.
+        case "promise": #expect((ending as? WebInspectorError)?.isUnconfirmed == true, "\(String(describing: ending))")
+        default: #expect(ending is CancellationError, "\(String(describing: ending))")
+        }
         if phase != "listing" { _ = try read("_rpc_forwardDidClose:") }
         var byte: UInt8 = 0
         let remaining = Darwin.read(service.fd, &byte, 1)

@@ -41,9 +41,10 @@ tool is long, and [commands](catalog/commands.md) for the shell.
 
 ## Real devices
 
-Select one UUID per connection with `physical allow`. GestureHub.app remembers the approval, also after
-a restart, and keeps the runner warm across `physical release` and MCP sessions. `xctest_start` reuses the runner and
-switches to the requested app. Use `xctest_stop` for teardown and `release` with `revoke:true` to withdraw approval.
+Select one UUID per connection with `physical allow`, and with `approved_only:true` whenever the person has not chosen it just
+now. GestureHub.app remembers the approval, also after a restart, and keeps the runner warm across `physical release` and MCP
+sessions. `xctest_start` reuses the runner and switches to the requested app. Use `xctest_stop` for teardown and `release` with
+`revoke:true` to withdraw approval. A revoked device stays refused with `approval_revoked`.
 
 ## Simulators: lease, work, release
 
@@ -61,7 +62,9 @@ use `--force`; only the person may. When a line with `Handoff:` or `Queue:` is i
 - A result says what was **sent**, seldom what the app did. Look again before you report success, and before you repeat.
 - Name elements instead of guessing places: `target` on a simulator, `element` on the Mac and in a browser.
 - Ask before selecting a real device unless `physical list` shows `approved: true` for the intended UUID.
-  With that approval, do not ask again for routine inspection or testing.
+  With that approval, call `physical allow` with `approved_only:true` and do not ask again for routine inspection or testing.
+- `approval_revoked` means that a person took the device back. Do not work around it. Set `undo_revoke:true` only when the person
+  asks in this conversation to use the device again.
 - Always ask right before you delete, send, pay, change settings or upload, even on an approved device.
 - Never automate a password, a passcode or a sign-in, and never ask for a secret in the chat.
 - A refusal by the person ends that way. Do not look for another one.

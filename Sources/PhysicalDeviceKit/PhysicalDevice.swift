@@ -106,6 +106,8 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
     case nothingSelected
     /// The caller asked for a device with an approval, and there is none.
     case notApproved(UUID)
+    /// A person revoked the approval of this device. It stays so until a person approves the device again.
+    case approvalRevoked(UUID)
     /// Another connection is writing to the device.
     case busy(String)
     /// The call took too long after it may have sent something.
@@ -118,6 +120,7 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
         case .noSuchDevice: "no_such_device"
         case .notAllowed, .nothingSelected: "not_allowed"
         case .notApproved: "not_approved"
+        case .approvalRevoked: "approval_revoked"
         case .unavailable: "unavailable"
         case .unreachable: "unreachable"
         case .locked, .lockedBeforeSend: "locked"
@@ -151,8 +154,11 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
         case .commandFailed(let d), .busy(let d): return d
         case .nothingSelected: return "No allowed device: physical allow(device UUID) first."
         case .notApproved(let id):
-            return "Nobody has approved device \(id.uuidString), or somebody revoked it. Nothing was selected or saved. "
-                + "The person must choose it first."
+            return "Nobody has approved device \(id.uuidString). Nothing was selected or saved. The person must choose it first."
+        case .approvalRevoked(let id):
+            return "The approval of device \(id.uuidString) was revoked. Nothing was selected, started or saved. A person must approve it again. "
+                + "Only when the person asked for that in this conversation, call physical allow with undo_revoke:true "
+                + "(not on the lists of --areas and --legacy-tools), or in a terminal gesturectl physical xctest_start with --undo-revoke."
         }
     }
 }
@@ -283,11 +289,21 @@ public enum PhysicalDevicePlatformPolicy {
     }
 }
 
+/// What a selection may do with the approval of a device.
+public enum PhysicalDeviceChoice: Sendable {
+    /// Approves a device that nobody has approved yet. Refuses a revoked one.
+    case ordinary
+    /// Takes only a device with an approval, and changes nothing.
+    case approvedOnly
+    /// The person asked to approve the device again after a revoke.
+    case undoRevoke
+}
+
 /// 세션마다 하나의 실기기만 UUID로 허용한다. 이름은 받지 않는다.
 public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     private let lock = NSLock()
     private var selection: PhysicalDeviceInfo?
-    private let approval: ((PhysicalDeviceInfo, _ approvedOnly: Bool) throws -> () -> Bool)?
+    private let approval: ((PhysicalDeviceInfo, PhysicalDeviceChoice) throws -> () -> Bool)?
     private var valid: (() -> Bool)?
     private var _onRelease: ((UUID) -> Void)?
     /// 허용이 풀린 기기(다른 기기 허용, release)를 알린다. XCTest·HID 세션 정리에 쓴다.
@@ -298,11 +314,14 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
 
     public init() { approval = nil }
 
-    package init(approval: @escaping (PhysicalDeviceInfo, _ approvedOnly: Bool) throws -> () -> Bool) {
+    package init(approval: @escaping (PhysicalDeviceInfo, PhysicalDeviceChoice) throws -> () -> Bool) {
         self.approval = approval
     }
 
     public var allowedDevice: PhysicalDeviceInfo? { lock.withLock { valid?() == false ? nil : selection } }
+
+    /// The device of the last selection, also when somebody else has ended it.
+    package var lastDevice: UUID? { lock.withLock { selection?.identifier } }
 
     public static func parseIdentifier(_ raw: String) throws -> UUID {
         guard let id = UUID(uuidString: raw.trimmingCharacters(in: .whitespaces)) else {
@@ -312,15 +331,15 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     }
 
     /// `devices`는 방금 읽은 목록이다. 연결 문제가 있으면 허용하지 않는다.
-    /// With `approvedOnly` it takes only a device that a person approved before, and approves nothing.
     @discardableResult
-    public func allow(deviceID raw: String, in devices: [PhysicalDeviceInfo], approvedOnly: Bool = false) throws -> PhysicalDeviceInfo {
+    public func allow(deviceID raw: String, in devices: [PhysicalDeviceInfo],
+                      as choice: PhysicalDeviceChoice = .ordinary) throws -> PhysicalDeviceInfo {
         let id = try Self.parseIdentifier(raw)
         guard let found = devices.first(where: { $0.identifier == id }) else { throw PhysicalDeviceError.noSuchDevice(raw) }
         if let problem = found.connectionProblem { throw PhysicalDeviceError.unavailable(problem) }
         // A store without a host remembers no approval.
-        if approvedOnly, approval == nil { throw PhysicalDeviceError.notApproved(id) }
-        let validate = try approval?(found, approvedOnly)
+        if choice == .approvedOnly, approval == nil { throw PhysicalDeviceError.notApproved(id) }
+        let validate = try approval?(found, choice)
         let (previous, callback): (UUID?, ((UUID) -> Void)?) = lock.withLock {
             valid = validate
             defer { selection = found }
@@ -578,9 +597,9 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
     }
 
     @discardableResult
-    public func allow(deviceID: String, approvedOnly: Bool = false) throws -> PhysicalDeviceInfo {
+    public func allow(deviceID: String, as choice: PhysicalDeviceChoice = .ordinary) throws -> PhysicalDeviceInfo {
         _ = try PhysicalDeviceAllowanceStore.parseIdentifier(deviceID)  // 이름이면 목록을 읽기 전에 거부한다.
-        return try allowance.allow(deviceID: deviceID, in: listDevices(), approvedOnly: approvedOnly)
+        return try allowance.allow(deviceID: deviceID, in: listDevices(), as: choice)
     }
 
     @discardableResult

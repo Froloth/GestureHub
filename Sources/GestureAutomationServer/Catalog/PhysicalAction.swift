@@ -60,7 +60,10 @@ enum PhysicalAction: String, CaseIterable, Sendable {
             own = page("List real iPhones, iPads and Apple Watches visible to devicectl", [], words: ["connected", "USB", "paired", "UUID", "devices"],
                        commands: [CommandUse("physical"), CommandUse("physical list")]).with {
                 let approved = " approved:true means the person already chose this UUID. Missing or false means ask first."
-                let users = " selected_by names other connections that selected the device. in_use names the one that writes now."
+                    + " revoked:true means that somebody withdrew the approval. Do not use the device then, unless the person asks for it again."
+                    + " approvals_problem says that the saved approvals cannot be read, so nobody knows them."
+                let users = " selected_by names other connections that selected the device."
+                    + " in_use is the turn queue of this UUID: the connection that writes now and how many wait."
                     + " approvals_shared:false means that GestureHub.app is not behind this connection. Then its approvals and runners"
                     + " are its own and end with it."
                 $0.notes = [.new: Self.problem + Self.connection + approved + users, .simulator: Self.connection + approved,
@@ -70,27 +73,40 @@ enum PhysicalAction: String, CaseIterable, Sendable {
         case .allow:
             own = page("Allow one connected physical device on this connection", [
                 Parameter("device", .string, Self.uuid, required: true),
-                D.flag("approved_only", "For scripts. Fail with the code not_approved when the person has not approved the UUID or somebody "
-                    + "revoked it. Approves and saves nothing").with { $0.lists = [.new] }
+                D.flag("approved_only", "Set it whenever nobody has just chosen the device in this conversation, for example because approved "
+                    + "is true, and in every script. Fails with not_approved without an approval. Approves and saves nothing")
+                    .with { $0.lists = [.new] },
+                D.flag("undo_revoke", "Approves a revoked device again. Set it only when the person asked in this conversation to use "
+                    + "this device again. Never in a script, never because a call was refused, and not with approved_only").with {
+                    $0.lists = [.new]
+                    // The tool list shows a unit, so an agent reads the condition before it opens the help.
+                    $0.unit = "only when the person asks"
+                }
             ], example: "\"device\":\"\(Self.id)\"", words: ["select", "authorize", "pair", "trust", "UUID", "switch", "another", "choose", "permission"]).with {
+                // The first example is the call of an agent that comes back.
+                $0.examples.insert(#"{"action":"allow","device":"\#(Self.id)","approved_only":true}"#, at: 0)
                 $0.needs = [.state(Self.connection)]
                 $0.notes[.new] = "Returns the portrait size in points read by the last input on this connection, if any. After a display change it can be old. "
-                    + "approval_saved:false means that the approval does not outlive the process. A warning says why GestureHub.app could not save it."
+                    + "approval_saved:false means that the approval of this device is not in the file of GestureHub.app now. A warning says why. "
+                    + "A later allow that saves can still add it."
                 $0.effect = Effect(changes: "Ask the person before the first allow of a UUID, unless approved is true. This call asks nobody. "
                     + "Select it on each connection. GestureHub.app remembers the approval without a time limit, also after a restart, "
-                    + "until release with revoke:true. Without the app it ends with the process. Only the selected UUID is available to physical and USB webinspector. "
+                    + "until release with revoke:true. Without the app it ends with the process. A revoked device is refused with approval_revoked, "
+                    + "for every client and also after a restart. Only the selected UUID is available to physical and USB webinspector. "
                     + "Calls that write to one device take turns in the app. Nothing is reserved between your calls. "
                     + "Standalone clients, direct HID commands and Xcode do not wait for these turns.",
                     unproved: "that the device is unlocked. XCTest needs xctest_start on this connection")
             }
         case .release:
             own = selected("Clear this connection’s physical device selection", [
-                D.flag("revoke", "Withdraw the approval of this UUID, end its selection on all app connections and stop its runner")
+                D.flag("revoke", "Withdraw the approval of this UUID, end its selection on all app connections, stop its runner and refuse "
+                    + "it from now on, until the person approves it again")
             ], words: ["disconnect", "forget", "revoke"]).with {
                 for list in Simulator.mcp { $0.notes[list] = "Omit device to use the current selection." }
                 $0.effect = Effect(changes: "Release and MCP disconnect keep the approval and the warm runner in GestureHub.app. "
                     + "Use xctest_stop for teardown only, or revoke:true to clear both. "
-                    + "With an explicit UUID you can revoke after release. released reports a matching selection, revoked reports a removed approval.")
+                    + "With an explicit UUID you can revoke after release. released reports a matching selection, revoked reports a removed approval. "
+                    + "A device that had no approval is not remembered as revoked.")
                 $0.notes[.new, default: ""] += " With revoke, approvals_shared:false means that the approvals of GestureHub.app were not changed."
             }
         case .screenshot:
@@ -188,11 +204,16 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     + "Wallet and system apps for sign-in and approvals", required: true)
                     .with { $0.command = [.argument("bundle_id")] },
                 D.flag("reuse_only", "Fail with the code no_runner instead of starting a runner, which can ask the person for approval")
-                    .with { $0.lists = [.new] }
+                    .with { $0.lists = [.new] },
+                D.flag("undo_revoke", "Approve the device again after a revoke. Only when the person asks for it. "
+                    + "Only for the runner of GestureHub.app", "--undo-revoke").with { $0.lists = [.command] }
             ], example: #""bundle_id":"org.example""#, words: ["test", "prepare", "sign", "runner", "timeout", "session", "idle", "UI", "build", "settings", "set"],
                            cli: ["org.example"]).with {
                 $0.notes[.command] = "Keeps this terminal open and prints a CLI session UUID when ready. Bring the app forward on the device. "
-                    + "Use that UUID in another terminal for xctest_tap or xctest_swipe. Ctrl-C detaches from the app-hosted runner. Standalone CLI and --no-app stop their own runner."
+                    + "Use that UUID in another terminal for xctest_tap or xctest_swipe. Ctrl-C detaches from the app-hosted runner. Standalone CLI and --no-app stop their own runner. "
+                    + "With GestureHub.app it approves a device that nobody has approved yet, for every program of this macOS account and without a time limit, "
+                    + "as soon as the device and the signed runner are ready for a start. That approval stays when the start then fails. "
+                    + "A revoked device is refused."
                 $0.validation = Validation("The target must pass the XCTest bundle policy") { input, _ in
                     try Policy.checkTarget(try input.require("bundle_id", as: String.self))
                 }

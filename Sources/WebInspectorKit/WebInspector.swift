@@ -11,6 +11,10 @@ import Security
 
 public struct WebInspectorError: LocalizedError, Sendable, CustomStringConvertible {
     public var message: String
+    /// A change went out to the page and its answer did not come. It must not be repeated blindly.
+    public internal(set) var isUnconfirmed = false
+    /// A change had gone out to the page before this error came, so the call is not `cancelled`.
+    public internal(set) var followsChange = false
     public init(_ message: String) { self.message = message }
     public var errorDescription: String? { message }
     public var description: String { message }
@@ -391,9 +395,10 @@ public final class WebInspectorClient: WebInspectorBackend, @unchecked Sendable 
                            authorize: WebInspectorAuthorizer? = nil) throws -> String {
         guard !code.isEmpty else { throw WebInspectorError("evaluateJS needs code.") }
         return try withPage(query, authorize: authorize) { s, _ in
-            var r = try s.evaluate(code, byValue: !awaitPromise, timeout: commandTimeout)
+            var r = try s.evaluate(code, byValue: !awaitPromise, changes: true, timeout: commandTimeout)
             if awaitPromise, let res = r.dict("result"), res.str("className") == "Promise", let oid = res.str("objectId") {
-                r = try s.command("Runtime.awaitPromise", ["promiseObjectId": oid, "returnByValue": true], timeout: max(commandTimeout, 60))
+                r = try s.command("Runtime.awaitPromise", ["promiseObjectId": oid, "returnByValue": true], changes: true,
+                                  timeout: max(commandTimeout, 60))
             }
             let res = r.dict("result") ?? [:]
             if r.bool("wasThrown") == true { throw WebInspectorError("The JavaScript threw: \(res["description"] ?? res["value"] ?? "")") }
@@ -422,14 +427,14 @@ public final class WebInspectorClient: WebInspectorBackend, @unchecked Sendable 
     public func navigate(to url: String, on query: WebInspectorQuery, authorize: WebInspectorAuthorizer? = nil) throws -> String {
         guard !url.isEmpty else { throw WebInspectorError("navigate needs url.") }
         return try withPage(query, authorize: authorize) { s, t in
-            try Self.checkDispatch(s.evaluate("window.location.href = \(jsString(url))", timeout: commandTimeout))
+            try Self.checkDispatch(s.evaluate("window.location.href = \(jsString(url))", changes: true, timeout: commandTimeout))
             return "Sent a navigation request from \(t.url) to \(WebInspectorRedactor.redactURL(url)). Loading not checked."
         }
     }
 
     public func reload(on query: WebInspectorQuery, authorize: WebInspectorAuthorizer? = nil) throws -> String {
         try withPage(query, authorize: authorize) { s, t in
-            try Self.checkDispatch(s.command("Page.reload", timeout: commandTimeout))
+            try Self.checkDispatch(s.command("Page.reload", changes: true, timeout: commandTimeout))
             return "Sent a reload request for \(t.url). Loading not checked."
         }
     }
@@ -500,7 +505,7 @@ public final class WebInspectorClient: WebInspectorBackend, @unchecked Sendable 
             }
             let (ids, known) = lock.withLock { (bodyIDs, urls) }
             for id in ids {
-                if cancelled() { throw CancellationError() }
+                try s.checkCancelled()
                 guard let r = try? s.command("Network.getResponseBody", ["requestId": id], timeout: 5), let body = r.str("body") else { continue }
                 let shown = r.bool("base64Encoded") == true
                     ? "<base64, \(body.count) characters>"
@@ -579,7 +584,10 @@ public final class WebInspectorClient: WebInspectorBackend, @unchecked Sendable 
             client.openPage(appID: pick.appID, pageID: pick.pageID)
             defer { client.closePage(); Thread.sleep(forTimeInterval: 0.1) }
             if cancelled() { throw CancellationError() }
-            return try body(client, pick)
+            do { return try body(client, pick) } catch var error as WebInspectorError {
+                error.followsChange = client.hasChanged
+                throw error
+            }
         }
         guard let access else { return try run() }
         var result: T?
@@ -1111,6 +1119,8 @@ private final class RWIClient {
     private var gotAppList = false, closed = false, lastActivity = Date(), enabledDomains: [String] = []
     private var pageApp: String?, pageID = 0, sender = "", targetID: String?, nextID = 0
     private var onEvent: ((String, [String: Any]) -> Void)?
+    /// A command that changes the page or its loading went out on this connection.
+    private var changed = false
     private static let outerBase = 1_000_000
 
     private let cancelled: () -> Bool
@@ -1239,38 +1249,57 @@ private final class RWIClient {
         rawSend(["id": id, "method": method, "params": message.map { ["targetId": tid, "message": $0] } ?? ["targetId": tid]])
     }
 
+    var hasChanged: Bool { cond.withLock { changed } }
+
+    /// `cancelled` promises that nothing was changed, so after a change a cancellation is `unconfirmed`.
+    func checkCancelled() throws {
+        guard cancelled() else { return }
+        guard hasChanged else { throw CancellationError() }
+        throw Self.unconfirmed("The call was cancelled after a change had gone out to the page.")
+    }
+
+    private static func unconfirmed(_ reason: String) -> WebInspectorError {
+        var error = WebInspectorError(reason + " The page may have done it. Look at the page before you repeat the call.")
+        error.isUnconfirmed = true
+        return error
+    }
+
+    /// - Parameter changes: the command does more than read. Its answer counts even after a cancellation, and without one nobody
+    ///   knows what the page did.
     @discardableResult
-    func command(_ method: String, _ params: [String: Any] = [:], timeout: TimeInterval) throws -> [String: Any] {
+    func command(_ method: String, _ params: [String: Any] = [:], changes: Bool = false, timeout: TimeInterval) throws -> [String: Any] {
         let (id, tid): (Int, String?) = cond.withLock {
             nextID += 1
             if method.hasSuffix(".enable") { enabledDomains.append(String(method.dropLast(".enable".count))) }
             return (nextID, targetID)
         }
         let msg: [String: Any] = params.isEmpty ? ["id": id, "method": method] : ["id": id, "method": method, "params": params]
-        if cancelled() { throw CancellationError() }
+        try checkCancelled()
+        if changes { cond.withLock { changed = true } }
         if let tid {
             targetCmd("Target.sendMessageToTarget", tid, id: id + Self.outerBase,
                       message: String(decoding: try JSONSerialization.data(withJSONObject: msg), as: UTF8.self))
         } else { rawSend(msg) }
         let deadline = Date().addingTimeInterval(timeout)
-        return try cond.withLock {
-            defer { replies[id] = nil }
-            while replies[id] == nil {
-                if cancelled() { throw CancellationError() }
-                guard Date() < deadline, !closed else {
-                    throw WebInspectorError("No answer to \(method) in \(Int(timeout)) seconds. The app can be in the background, "
-                        + "or the web view is not on the screen (about:blank, for example), so the page does not run.")
-                }
+        let reply = cond.withLock {
+            while replies[id] == nil, Date() < deadline, !closed, !cancelled() {
                 _ = cond.wait(until: min(deadline, Date().addingTimeInterval(0.1)))
             }
-            if cancelled() { throw CancellationError() }
-            if let e = replies[id]!.error { throw WebInspectorError("\(method): \(e)") }
-            return replies[id]!.result
+            return replies.removeValue(forKey: id)
         }
+        if reply == nil || !changes { try checkCancelled() }
+        guard let reply else {
+            let reason = "No answer to \(method) in \(Int(timeout)) seconds. The app can be in the background, "
+                + "or the web view is not on the screen (about:blank, for example), so the page does not run."
+            throw changes ? Self.unconfirmed(reason) : WebInspectorError(reason)
+        }
+        if let e = reply.error { throw WebInspectorError("\(method): \(e)") }
+        return reply.result
     }
 
-    func evaluate(_ expr: String, byValue: Bool = true, timeout: TimeInterval) throws -> [String: Any] {
-        try command("Runtime.evaluate", ["expression": expr, "returnByValue": byValue, "includeCommandLineAPI": true], timeout: timeout)
+    func evaluate(_ expr: String, byValue: Bool = true, changes: Bool = false, timeout: TimeInterval) throws -> [String: Any] {
+        try command("Runtime.evaluate", ["expression": expr, "returnByValue": byValue, "includeCommandLineAPI": true],
+                    changes: changes, timeout: timeout)
     }
 
     func collect(domain: String, _ options: WebInspectorCaptureOptions, timeout: TimeInterval,
@@ -1282,15 +1311,15 @@ private final class RWIClient {
         try command("\(domain).enable", timeout: timeout)
         if options.disableCache {
             if domain != "Network" { try command("Network.enable", timeout: timeout) }
-            try command("Network.setResourceCachingDisabled", ["disabled": true], timeout: timeout)
+            try command("Network.setResourceCachingDisabled", ["disabled": true], changes: true, timeout: timeout)
         }
         defer {
             if options.disableCache { _ = try? command("Network.setResourceCachingDisabled", ["disabled": false], timeout: 3) }
         }
         if let url = options.url {
-            try WebInspectorClient.checkDispatch(evaluate("window.location.href = \(jsString(url))", timeout: timeout))
+            try WebInspectorClient.checkDispatch(evaluate("window.location.href = \(jsString(url))", changes: true, timeout: timeout))
         } else if options.reload {
-            try WebInspectorClient.checkDispatch(command("Page.reload", timeout: timeout))
+            try WebInspectorClient.checkDispatch(command("Page.reload", changes: true, timeout: timeout))
         }
         let waitEnd = Date().addingTimeInterval(min(max(options.seconds, 0.5), 60))
         cond.withLock {
@@ -1298,7 +1327,7 @@ private final class RWIClient {
                 _ = cond.wait(until: min(waitEnd, Date().addingTimeInterval(0.1)))
             }
         }
-        if cancelled() { throw CancellationError() }
+        try checkCancelled()
         return lock.withLock { lines }
     }
 

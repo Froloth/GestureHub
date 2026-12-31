@@ -229,7 +229,7 @@ The later rows are a draft with the names of KNOWLEDGE.md, shorter tool texts (l
 | Without ranges, units only where the name does not say them, short unit texts | 21,068 |
 | Without all units and value lists, repeated parts as `$ref` | 16,318 |
 
-The limit is 21,504 bytes, not today's sum. The third row fits the old limit, but it takes away what a first call needs: `x` is a fraction for `gesture`, a point of the screen for `physical` and a point of the window for `act`. A fraction sent to `physical` is a valid call that taps the wrong place. A client that does not follow `$ref` shows a field without its parts. The ranges are left out, because the refusal of a value names its range. An object whose parts all have one unit, such as the rectangle of a tutor step, says the unit once for all of them (31 December: 21,387 bytes instead of 21,720). During the transition each old list grows by 505 bytes, together 17,863. Tokens are not measured. Client-side prefixes are not included.
+The limit is 21,504 bytes, not today's sum. The third row fits the old limit, but it takes away what a first call needs: `x` is a fraction for `gesture`, a point of the screen for `physical` and a point of the window for `act`. A fraction sent to `physical` is a valid call that taps the wrong place. A client that does not follow `$ref` shows a field without its parts. The ranges are left out, because the refusal of a value names its range. An object whose parts all have one unit, such as the rectangle of a tutor step, says the unit once for all of them (31 December: 21,462 bytes instead of 21,795). During the transition each old list grows by 505 bytes, together 17,863. Tokens are not measured. Client-side prefixes are not included.
 
 ## Start-up time
 

@@ -146,13 +146,13 @@ struct PhysicalContractTests {
             #expect(physical(agent, "allow", ["device": device]).code == nil)
             #expect(try isApproved() == true)
             #expect(physical(agent, "release", ["device": device, "revoke": true]).data["revoked"] as? Bool == true)
-            #expect(physical(script, "allow", handoff).code == "not_approved")
+            #expect(physical(script, "allow", handoff).code == "approval_revoked")
             #expect(physical(script, "screenshot").code == "not_allowed")
             #expect(try isApproved() == false)
-            #expect(try JSONDecoder().decode([[String: String]].self, from: Data(contentsOf: file)).isEmpty)
 
             // With an approval the same call selects the device. A runner that does not start changes no approval.
-            #expect(physical(agent, "allow", ["device": device]).code == nil)
+            let undo: [String: Any] = ["device": device, "undo_revoke": true]
+            #expect(physical(agent, "allow", undo).code == nil)
             let before = try Data(contentsOf: file)
             script.startXCTest = { _, _, _, _ in throw PhysicalXCTestError.transport("no runner") }
             #expect(physical(script, "allow", handoff).data["approval_saved"] as? Bool == true)
@@ -160,11 +160,11 @@ struct PhysicalContractTests {
             #expect(start(script, reuseOnly: false).code != nil)
             #expect(try Data(contentsOf: file) == before)
             #expect(physical(agent, "release", ["device": device, "revoke": true]).code == nil)
-            #expect(start(script, reuseOnly: false).code == "not_allowed")
+            #expect(start(script, reuseOnly: false).code == "approval_revoked")
             #expect(try isApproved() == false)
 
             // The approval is for the hardware that the person saw.
-            #expect(physical(agent, "allow", ["device": device]).code == nil)
+            #expect(physical(agent, "allow", undo).code == nil)
             fixture.hardware = "00008000-OTHER"
             #expect(physical(script, "allow", handoff).code == "not_approved")
             #expect(try isApproved() == false)
@@ -254,8 +254,13 @@ struct PhysicalContractTests {
         #expect(physical(script, "allow", ["device": device]).code == nil)
         #expect(try row(agent)["selected_by"] as? [String] == ["nightly"])
         fixture.hardware = "00008000-OTHER"
+        let end = try script.beginDeviceWrite(id, action: "xctest_tap")
+        defer { end() }
         let other = try row(agent)
         #expect(other["selected_by"] == nil && other["approved"] as? Bool == false)
+        // The turns belong to the UUID, so this one is there, and the help says whose turns they are.
+        #expect((other["in_use"] as? [String: Any])?["by"] as? String == "nightly")
+        #expect(PhysicalAction.list.entry.notes[.new]?.contains("in_use is the turn queue of this UUID") == true)
     }
 
     @Test func theListNamesTheOtherUsers() throws {
@@ -487,11 +492,69 @@ struct PhysicalContractTests {
         }
     }
 
-    private static func starting(_ reply: [String: Any]) -> [String: Any] {
+    private static func starting(_ reply: [String: Any]) -> [String: Any] { answer(reply, ["state": "starting"]) }
+
+    /// `reply` with other fields.
+    private static func answer(_ reply: [String: Any], _ fields: [String: Any]) -> [String: Any] {
         var reply = reply, result = reply["result"] as? [String: Any] ?? [:]
-        result["structuredContent"] = ["state": "starting"]
+        result["structuredContent"] = fields
         reply["result"] = result
         return reply
+    }
+
+    /// A server that never stops talking does not keep the examples, and an answer after the end of the wait does not count.
+    @Test(arguments: ["python", "swift"]) func examplesHaveOneDeadline(_ language: String) async throws {
+        try await withExample(language, seconds: 2) { command, folder in
+            for (script, code) in [(#"while :; do echo '{"jsonrpc":"2.0","method":"notifications/progress"}'; done"#, "no_answer"),
+                                   (#"exec tr '\0' ' ' < /dev/zero"#, "too_long")] {
+                let result = try await Self.run(command + ["/bin/sh", "-c", script, "server"], in: folder, limit: 8)
+                #expect(result.status == 2 && result.output.contains("refused \(code):"), "\(script) \(result)")
+            }
+            // Each status comes in time for itself. The runner is ready after 2.3 s, and the wait has 2 s.
+            let picture = try Self.picture("START", centerX: 0.5, centerY: 0.5)
+            let fixture = ready(picture, picture)
+            var statuses = 0
+            let result = try await Self.loop(command, fixture.connect(), folder, limit: 15) { action, reply in
+                guard action == "xctest_status" else { return reply }
+                statuses += 1
+                guard statuses > 1 else { return Self.starting(reply) }
+                Thread.sleep(forTimeInterval: 1.8)
+                return reply
+            }
+            #expect(result.status == 2 && result.output.contains("refused not_ready:"), "\(result)")
+            #expect(fixture.launches.first?.requests.contains { $0.action == "tap" } == false)
+        }
+    }
+
+    @Test(arguments: ["python", "swift"]) func examplesRefuseAWrongWait(_ language: String) async throws {
+        try await withExample(language) { command, folder in
+            for wrong in ["nan", "inf", "-1", "0", "3000000", "soon"] {
+                let words = command.map { $0 == "60.0" ? wrong : $0 }
+                #expect(words != command)
+                let started = folder.appendingPathComponent("started")
+                let result = try await Self.run(words + ["/usr/bin/touch", started.path], in: folder, limit: 8)
+                #expect(result.status == (language == "swift" ? 64 : 2) && result.output.contains("usage"), "\(wrong) \(result)")
+                #expect(!FileManager.default.fileExists(atPath: started.path), "\(wrong)")
+            }
+        }
+    }
+
+    /// Both languages compare lower case in NFC. "Maße" is not "Masse", and one word in two forms is there twice.
+    @Test(arguments: ["python", "swift"]) func examplesCompareTextInOneWay(_ language: String) async throws {
+        let word = "계속", picture = try Self.picture("START", centerX: 0.5, centerY: 0.5)
+        for (text, texts, output, taps) in [("Masse", ["Maße"], "not there", 0),
+                                            (word, [word.precomposedStringWithCanonicalMapping, word.decomposedStringWithCanonicalMapping],
+                                             "refused ambiguous:", 0),
+                                            ("école", ["ÉCOLE".decomposedStringWithCanonicalMapping + " "], "tapped", 2)] as [(String, [String], String, Int)] {
+            try await withExample(language, text: text) { command, folder in
+                let fixture = ready(picture, picture)
+                let result = try await Self.loop(command, fixture.connect(), folder) { action, reply in
+                    action == "xctest_ocr" ? Self.answer(reply, ["items": texts.map { ["text": $0, "center_x": 0.5, "center_y": 0.5] }]) : reply
+                }
+                #expect(result.output.contains(output), "\(text) \(result)")
+                #expect(fixture.launches.first?.requests.filter { $0.action == "tap" }.count == taps, "\(text) \(result)")
+            }
+        }
     }
 
     /// Runs an example whose server is this process: a relay copies its input and output through two named pipes.

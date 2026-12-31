@@ -3,9 +3,11 @@
 //     swiftc -parse-as-library PhysicalLoop.swift -o physical-loop
 //     ./physical-loop DEVICE_UUID BUNDLE_ID TEXT ROUNDS SECONDS [/path/to/gesturectl --owner my-loop mcp]
 //
-// SECONDS is the longest wait for one answer, and for the runner to be ready. 240 is enough for every device.
+// SECONDS is the longest wait for one answer, and for the runner to be ready: more than 0 and at most 86400. 240 is enough
+// for every device.
 // It only uses a device that a person approved before, and a runner that is already alive. It never approves a device and
-// never makes the device ask. It taps a text only when exactly one text on the screen is equal to TEXT, except for case.
+// never makes the device ask. It taps a text only when exactly one text on the screen is equal to TEXT, except for case and
+// for the way that accents and Hangul are stored.
 // The contract is docs/INTEGRATION.md.
 import Foundation
 
@@ -13,9 +15,11 @@ struct Refused: Error { let code: String, message: String }
 
 /// One connection. The device selection ends with it. `close` always ends the child process.
 final class GestureHub {
+    /// No answer that this program asks for comes near 4 MiB.
+    private static let longestLine = 4 << 20
     let seconds: Double
     private let process = Process(), input = Pipe(), output = Pipe()
-    private var buffer = Data(), number = 0
+    private var buffer = Data(), searched = 0, number = 0
 
     init(_ command: [String], seconds: Double) throws {
         self.seconds = seconds
@@ -47,25 +51,32 @@ final class GestureHub {
             + "docs/INTEGRATION.md says how to find it.")
     }
 
-    private func readLine(until deadline: Date) throws -> Data {
+    private func readLine(until deadline: ContinuousClock.Instant) throws -> Data {
         while true {
-            if let end = buffer.firstIndex(of: 0x0A) {
-                defer { buffer = Data(buffer[(end + 1)...]) }
-                return Data(buffer[..<end])
-            }
-            var ready = pollfd(fd: output.fileHandleForReading.fileDescriptor, events: Int16(POLLIN), revents: 0)
-            guard poll(&ready, 1, Int32(max(0, deadline.timeIntervalSinceNow) * 1000)) > 0 else {
+            // Before every read and before a line counts, so neither a late answer nor endless other lines get past it.
+            let milliseconds = (deadline - .now) / .milliseconds(1)
+            guard milliseconds > 0 else {
                 throw Refused(code: "no_answer", message: "No answer in \(seconds) seconds. If this was an input, it may have gone out.")
             }
+            if let end = buffer[searched...].firstIndex(of: 0x0A) {
+                defer { (buffer, searched) = (Data(buffer[(end + 1)...]), 0) }
+                return Data(buffer[..<end])
+            }
+            searched = buffer.count
+            guard searched <= Self.longestLine else {
+                throw Refused(code: "too_long", message: "GestureHub sent a line without an end. If this was an input, it may have gone out.")
+            }
+            var ready = pollfd(fd: output.fileHandleForReading.fileDescriptor, events: Int16(POLLIN), revents: 0)
+            guard poll(&ready, 1, Int32(milliseconds.rounded(.up))) > 0 else { continue }
             let more = output.fileHandleForReading.availableData
             if more.isEmpty { throw closed }
             buffer.append(more)
         }
     }
 
-    private func request(_ method: String, _ params: [String: Any]) throws -> [String: Any] {
+    private func request(_ method: String, _ params: [String: Any], until limit: ContinuousClock.Instant? = nil) throws -> [String: Any] {
         number += 1
-        let deadline = Date(timeIntervalSinceNow: seconds)
+        let deadline = limit ?? .now + .seconds(seconds)
         try send(["id": number, "method": method, "params": params])
         while true {
             let line = try readLine(until: deadline)
@@ -76,8 +87,9 @@ final class GestureHub {
     }
 
     @discardableResult
-    func call(_ tool: String, _ action: String, _ arguments: [String: Any] = [:]) throws -> [String: Any] {
-        let result = try request("tools/call", ["name": tool, "arguments": arguments.merging(["action": action]) { $1 }])
+    func call(_ tool: String, _ action: String, _ arguments: [String: Any] = [:],
+              until limit: ContinuousClock.Instant? = nil) throws -> [String: Any] {
+        let result = try request("tools/call", ["name": tool, "arguments": arguments.merging(["action": action]) { $1 }], until: limit)
         let fields = result["structuredContent"] as? [String: Any] ?? [:]
         guard result["isError"] as? Bool != true else {
             let error = fields["error"] as? [String: Any]
@@ -90,8 +102,8 @@ final class GestureHub {
     func close() {
         try? input.fileHandleForWriting.close()
         for signal in [SIGTERM, SIGKILL] {
-            let deadline = Date(timeIntervalSinceNow: min(10, seconds))
-            while process.isRunning, Date() < deadline { Thread.sleep(forTimeInterval: 0.02) }
+            let deadline = ContinuousClock.now + .seconds(min(10, seconds))
+            while process.isRunning, .now < deadline { Thread.sleep(forTimeInterval: 0.02) }
             guard process.isRunning else { return }
             kill(process.processIdentifier, signal)
         }
@@ -100,16 +112,22 @@ final class GestureHub {
 }
 
 func waitUntilReady(_ hub: GestureHub) throws {
-    let deadline = Date(timeIntervalSinceNow: hub.seconds)
-    while try hub.call("physical", "xctest_status")["state"] as? String != "ready" {
-        guard Date() < deadline else { throw Refused(code: "not_ready", message: "The runner was not ready in \(hub.seconds) seconds.") }
-        Thread.sleep(forTimeInterval: 0.5)
+    let deadline = ContinuousClock.now + .seconds(hub.seconds)  // One for all answers together.
+    do {
+        while try hub.call("physical", "xctest_status", until: deadline)["state"] as? String != "ready" {
+            Thread.sleep(forTimeInterval: min(0.5, max(0, (deadline - .now) / .seconds(1))))
+        }
+    } catch let error as Refused where error.code == "no_answer" {
+        throw Refused(code: "not_ready", message: "The runner was not ready in \(hub.seconds) seconds.")
     }
 }
 
 /// The one word that is equal to the text. "Discontinue" is not "Continue", and of two equal ones nobody knows which.
 func find(_ words: [[String: Any]], _ text: String) throws -> [String: Any]? {
-    func plain(_ text: String) -> String { text.trimmingCharacters(in: .whitespaces).lowercased() }
+    // Lower case, then NFC. Folding the case would also make "Maße" and "Masse" equal.
+    func plain(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().precomposedStringWithCanonicalMapping
+    }
     let same = words.filter { ($0["text"] as? String).map(plain) == plain(text) }
     guard same.count < 2 else {
         throw Refused(code: "ambiguous", message: "\(same.count) texts on the screen are \"\(text)\". Nothing was tapped.")
@@ -122,7 +140,7 @@ func run(_ hub: GestureHub, device: String, bundle: String, text: String, rounds
         throw Refused(code: "no_app", message: "GestureHub.app does not run, so this connection does not know its approvals and runners. "
             + "Open the app first.")
     }
-    // Never without `approved_only`: that would approve the device again after a person revoked it.
+    // Never without `approved_only`: that would approve a device that no person chose.
     try hub.call("physical", "allow", ["device": device, "approved_only": true])
     let started = try hub.call("physical", "xctest_start", ["bundle_id": bundle, "reuse_only": true])
     print("reused", started["reused"] as? Bool ?? false)
@@ -146,8 +164,10 @@ func run(_ hub: GestureHub, device: String, bundle: String, text: String, rounds
         // Writing to a child that has ended must be an error and not the end of this program.
         signal(SIGPIPE, SIG_IGN)
         let words = Array(CommandLine.arguments.dropFirst())
-        guard words.count >= 5, let rounds = Int(words[3]), let seconds = Double(words[4]) else {
+        // The comparison also refuses nan.
+        guard words.count >= 5, let rounds = Int(words[3]), rounds > 0, let seconds = Double(words[4]), seconds > 0, seconds <= 86_400 else {
             print("usage: physical-loop DEVICE_UUID BUNDLE_ID TEXT ROUNDS SECONDS [server command]")
+            print("ROUNDS is 1 or more. SECONDS is more than 0 and at most 86400.")
             exit(64)
         }
         exit(loop(words, rounds, seconds))
@@ -162,7 +182,8 @@ func run(_ hub: GestureHub, device: String, bundle: String, text: String, rounds
             try run(hub, device: words[0], bundle: words[1], text: words[2], rounds: rounds)
             return 0
         } catch let error as Refused {
-            // Never repeat an input after `unconfirmed` or `no_answer`.
+            // `not_approved`: a person must choose the device in an agent. `approval_revoked`: a person took it back, so ask that
+            // person and nobody else. Never repeat an input after `unconfirmed` or `no_answer`.
             print("refused", error.code + ":", error.message)
             return 2
         } catch {

@@ -70,13 +70,22 @@ enum XCTestCommand {
                   check: { _ = try session.status() }, send: { try $0.send(to: session) })
     }
 
-    static func serveHosted(device: String, target: String, cancel: CancellationFlag,
-                            ready: (String, String) throws -> Void) throws -> Bool {
+    /// What the person wants to start, and how to see that it can start.
+    struct Hosted {
+        let device: String
+        let target: String
+        /// The person typed `--undo-revoke`.
+        var undoRevoke = false
+        var warn: (String) -> Void = { FileHandle.standardError.write(Data(($0 + "\n").utf8)) }
+        /// Throws when the runner cannot start. The app approves a device only after this.
+        let check: () throws -> Void
+    }
+
+    static func serveHosted(_ wanted: Hosted, cancel: CancellationFlag, ready: (String, String) throws -> Void) throws -> Bool {
         let executable = try ClientImage.executable()
         let app = executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         guard app.pathExtension == "app", let bundle = Bundle(url: app), let version = ClientImage.version(at: app) else { return false }
-        var hello = Hello(versions: Versions(app: version), owner: agentName(nil))
-        hello.areas = "simulator"
+        let hello = Hello(versions: Versions(app: version), owner: agentName(nil))
         guard let (channel, welcome) = try AppHost(bundle: bundle).connect(hello, wait: true) else {
             throw CLIError(description: "Open GestureHub.app to use the shared runner, or use --no-app for a private runner.")
         }
@@ -84,16 +93,16 @@ enum XCTestCommand {
         guard welcome.versions.catalog == hello.versions.catalog else {
             throw CLIError(description: "Reopen the matching GestureHub.app before starting XCTest.")
         }
-        try serveHosted(channel: channel, device: device, target: target, cancel: cancel, ready: ready)
+        try serveHosted(channel: channel, wanted, cancel: cancel, ready: ready)
         return true
     }
 
-    static func serveHosted(channel: FrameChannel, device: String, target: String, cancel: CancellationFlag,
+    static func serveHosted(channel: FrameChannel, _ wanted: Hosted, cancel: CancellationFlag,
                             ready: (String, String) throws -> Void) throws {
         let host = HostedXCTest(channel)
-        _ = try host.call(["action": "allow", "device": device])
+        try select(wanted, on: host, cancel: cancel)
         try cancel.check()
-        let start = try host.call(["action": "xctest_start", "bundle_id": target])
+        let start = try host.call(["action": "xctest_start", "bundle_id": wanted.target])
         guard let transport = start.data["transport"] as? String else { throw ChannelError.invalidFrame }
         while try host.call(["action": "xctest_status"]).data["state"] as? String != "ready" {
             try cancel.check()
@@ -103,8 +112,24 @@ enum XCTestCommand {
         try serve(id: UUID(), cancel: cancel, ready: { try ready($0, transport) }, check: {
             if channel.disconnected { throw ChannelError.ended }
         }, send: { input in
-            try host.call(input.arguments).text
+            // The lines after the first one are for agents: the effect and what was not checked.
+            try host.call(input.arguments).text.components(separatedBy: "\n")[0]
         })
+    }
+
+    /// Takes a device with an approval as it is. Approves another one only after the check, and a revoked one only with the flag.
+    private static func select(_ wanted: Hosted, on host: HostedXCTest, cancel: CancellationFlag) throws {
+        let allow: [String: Any] = ["action": "allow", "device": wanted.device]
+        var answer: (data: [String: Any], text: String)
+        do {
+            answer = try host.call(allow.merging(["approved_only": true]) { $1 })
+        } catch let refusal as HostedXCTest.Refusal where refusal.code == "not_approved"
+            || refusal.code == "approval_revoked" && wanted.undoRevoke {
+            try wanted.check()
+            try cancel.check()
+            answer = try host.call(wanted.undoRevoke ? allow.merging(["undo_revoke": true]) { $1 } : allow)
+        }
+        if let warning = answer.data["warning"] as? String { wanted.warn(warning) }
     }
 
     private static func serve(id: UUID, cancel: CancellationFlag, ready: (String) throws -> Void,
@@ -148,6 +173,12 @@ private struct HostedXCTest {
     let channel: FrameChannel
     init(_ channel: FrameChannel) { self.channel = channel }
 
+    struct Refusal: Error, CustomStringConvertible, LocalizedError {
+        let code: String?
+        let description: String
+        var errorDescription: String? { description }
+    }
+
     func call(_ args: [String: Any]) throws -> (data: [String: Any], text: String) {
         let id = UUID().uuidString
         let frame = GestureMCPServer.encode(["jsonrpc": "2.0", "id": id, "method": "tools/call",
@@ -167,8 +198,11 @@ private struct HostedXCTest {
             throw PhysicalXCTestError.unconfirmed(error.localizedDescription)
         }
         let text = (result["content"] as? [[String: Any]])?.first?["text"] as? String ?? ""
-        if result["isError"] as? Bool == true { throw CLIError(description: text) }
-        return (result["structuredContent"] as? [String: Any] ?? [:], text)
+        let data = result["structuredContent"] as? [String: Any] ?? [:]
+        if result["isError"] as? Bool == true {
+            throw Refusal(code: (data["error"] as? [String: Any])?["code"] as? String, description: text)
+        }
+        return (data, text)
     }
 }
 

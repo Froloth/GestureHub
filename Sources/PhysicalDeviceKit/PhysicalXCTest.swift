@@ -764,15 +764,15 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         try manager.allowance.requireAllowed(id)
     }
 
-    /// 허용된 기기에서 러너를 띄운다. 기기가 잠겨 있으면 거부한다.
-    public static func start(device: PhysicalDeviceInfo, manager: PhysicalDeviceManager, target: String?,
-                             registration: PhysicalRunnerRegistration? = nil,
-                             additionalProtectedBundleIDs: Set<String> = [],
-                             runners: PhysicalRunnerProcesses = .shared) throws -> PhysicalXCTestSession {
+    /// Everything that is known before `start` launches something. It changes nothing.
+    /// `gesturectl` asks this before it lets the app approve a device.
+    @discardableResult
+    package static func checkStart(device: PhysicalDeviceInfo, manager: PhysicalDeviceManager, target: String?,
+                                   registration: PhysicalRunnerRegistration? = nil, additionalProtectedBundleIDs: Set<String> = [])
+        throws -> (device: PhysicalDeviceInfo, udid: String, registration: PhysicalRunnerRegistration, configuration: [String: Any]) {
         try PhysicalXCTestPolicy.checkTarget(target, additionalProtected: additionalProtectedBundleIDs)
         let allowed = try manager.allowance.requireAllowed(device.identifier)
-        let access = { try checkForegroundAccess(allowed.identifier, manager: manager) }
-        try access()
+        try checkForegroundAccess(allowed.identifier, manager: manager)
         guard let udid = allowed.hardwareUDID, !udid.isEmpty,
               udid.range(of: #"^[A-Za-z0-9-]+$"#, options: .regularExpression) != nil else {
             throw PhysicalXCTestError.refused("Missing or invalid hardware UDID for the selected device.")
@@ -781,6 +781,17 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         guard let base = NSDictionary(contentsOfFile: reg.configuration) as? [String: Any] else {
             throw PhysicalXCTestError.refused("Cannot read the run configuration at \(reg.configuration). Rebuild the runner.")
         }
+        return (allowed, udid, reg, base)
+    }
+
+    /// 허용된 기기에서 러너를 띄운다. 기기가 잠겨 있으면 거부한다.
+    public static func start(device: PhysicalDeviceInfo, manager: PhysicalDeviceManager, target: String?,
+                             registration: PhysicalRunnerRegistration? = nil,
+                             additionalProtectedBundleIDs: Set<String> = [],
+                             runners: PhysicalRunnerProcesses = .shared) throws -> PhysicalXCTestSession {
+        let (allowed, udid, reg, base) = try checkStart(device: device, manager: manager, target: target, registration: registration,
+                                                        additionalProtectedBundleIDs: additionalProtectedBundleIDs)
+        let access = { try checkForegroundAccess(allowed.identifier, manager: manager) }
         let kind = PhysicalXCTestTransportKind.select(for: allowed)
         let session = UUID(), key = EncryptedRunnerFrame.makeKey(), port = UInt16.random(in: 49152...65535)
         var env = ["GESTUREHUB_SESSION": session.uuidString, "GESTUREHUB_PORT": "\(port)",

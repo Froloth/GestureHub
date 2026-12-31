@@ -5,8 +5,9 @@ import PhysicalDeviceKit
 /// One per verified app listener. A standalone server owns a private instance.
 /// Only an explicit UUID selection can use a grant. No runner keys leave this process.
 ///
-/// An approval has no time limit. It ends with `revoke`. With an `approvals` file it also outlives this process,
-/// but a grant never does: after a restart each connection must select its device again.
+/// An approval has no time limit. It ends with `revoke`, and a revoked device stays refused until a person approves it again.
+/// With an `approvals` file both also outlive this process, but a grant never does: after a restart each connection must
+/// select its device again.
 public final class PhysicalDeviceHost: @unchecked Sendable {
     /// A device that the person chose. The hardware UDID keeps an approval from passing to another device.
     private struct Approval: Codable, Hashable {
@@ -14,16 +15,39 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         let hardwareUDID: String?
 
         init(_ device: PhysicalDeviceInfo) { (identifier, hardwareUDID) = (device.identifier, device.hardwareUDID) }
+
+        /// An inventory can leave the hardware out. Then the UUID alone decides, so that a revoke does not get lost.
+        func canBe(_ other: Self) -> Bool {
+            identifier == other.identifier && (hardwareUDID == nil || other.hardwareUDID == nil || hardwareUDID == other.hardwareUDID)
+        }
+    }
+
+    /// The content of the file.
+    private struct Decisions: Codable, Equatable {
+        var approved: Set<Approval> = []
+        var revoked: Set<Approval> = []
+
+        init() {}
+
+        /// Both keys can be missing. The first form of the file was a list of the approved devices.
+        init(from decoder: any Decoder) throws {
+            if let list = try? Set<Approval>(from: decoder) { approved = list; return }
+            let fields = try decoder.container(keyedBy: CodingKeys.self)
+            approved = try fields.decodeIfPresent(Set<Approval>.self, forKey: .approved) ?? []
+            revoked = try fields.decodeIfPresent(Set<Approval>.self, forKey: .revoked) ?? []
+        }
     }
 
     private let lock = NSLock()
     private var grants: [UUID: Grant] = [:]
-    private var approved: Set<Approval> = []
+    private var decisions = Decisions()
     private var closed = false
     private let approvals: URL?
     /// What the file has. `saving` guards it and is taken before `lock`, so the last write has the last change.
-    private var saved: Set<Approval> = []
+    private var saved = Decisions()
     private var ownsFile = false
+    private var isRead = false
+    private var writeProblem: String?
     private let saving = NSLock()
     /// The selections of the connections, with the name of each. A closed connection drops out by itself.
     private var selections: [(name: String, store: Weak)] = []
@@ -43,30 +67,55 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
     /// Reads the file. Only the process that owns the listener may call it: until then another one can still revoke
     /// an approval, and that change would be lost.
     package func openApprovals() {
+        saving.withLock { ownsFile = true }
+        try? readApprovals()
+    }
+
+    /// Reads the file until that has worked once. Only a missing file is an empty one. Until any other can be read, nobody
+    /// knows what the person approved or revoked, so nothing is answered from memory and the file is not replaced.
+    func readApprovals() throws {
         guard let approvals else { return }
-        saving.withLock {
-            // A missing or damaged file means that the person is asked again.
-            let data = try? Data(contentsOf: approvals)
-            saved = data.flatMap { try? JSONDecoder().decode(Set<Approval>.self, from: $0) } ?? []
-            ownsFile = true
-            lock.withLock { approved = saved }
+        try saving.withLock {
+            guard !isRead else { return }
+            guard ownsFile else { throw Self.quitting }
+            do {
+                saved = try JSONDecoder().decode(Decisions.self, from: Data(contentsOf: approvals))
+            } catch CocoaError.fileReadNoSuchFile {
+                saved = Decisions()
+            } catch {
+                let path = (approvals.path as NSString).abbreviatingWithTildeInPath
+                throw GestureHubError("GestureHub cannot read which real devices are approved or revoked: \(error.localizedDescription) "
+                    + "Nothing was changed. Each call tries again. The person must make \(path) readable. "
+                    + "Without that file no device is approved and every revoke is forgotten.", code: "unavailable")
+            }
+            isRead = true
+            lock.withLock { decisions = saved }
         }
     }
+
+    private static let quitting = GestureHubError("GestureHub is quitting. Call again.", code: "unavailable")
 
     /// Ends the writing. Call it before this process gives the listener up, because the next owner reads the file then.
     package func closeApprovals() { saving.withLock { ownsFile = false } }
 
-    /// Whether an approval is still there after a restart.
-    func isSaved(_ device: PhysicalDeviceInfo) -> Bool { saving.withLock { saved.contains(Approval(device)) } }
+    /// Whether the approval of this device is in the file now, and when it is not, why the last write failed.
+    func durability(of device: PhysicalDeviceInfo) -> (isSaved: Bool, problem: String?) {
+        saving.withLock { saved.approved.contains(Approval(device)) ? (true, nil) : (false, writeProblem) }
+    }
 
     func saveApprovals() throws {
         guard let approvals else { return }
         try saving.withLock {
-            let current = lock.withLock { approved }
+            let current = lock.withLock { decisions }
             guard current != saved else { return }
-            guard ownsFile else { throw GestureHubError("GestureHub is quitting. Call again.", code: "unavailable") }
-            try JSONEncoder().encode(current).write(to: approvals, options: .atomic)
-            saved = current
+            do {
+                guard ownsFile else { throw Self.quitting }
+                try JSONEncoder().encode(current).write(to: approvals, options: .atomic)
+            } catch {
+                writeProblem = error.localizedDescription
+                throw error
+            }
+            (saved, writeProblem) = (current, nil)
         }
     }
 
@@ -93,12 +142,20 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
     package var needsDrain: Bool { lock.withLock { !grants.isEmpty } || !runners.running.isEmpty }
 
     /// The person chose this device before and did not revoke it.
-    func isApproved(_ device: PhysicalDeviceInfo) -> Bool { lock.withLock { approved.contains(Approval(device)) } }
+    func isApproved(_ device: PhysicalDeviceInfo) -> Bool { lock.withLock { decisions.approved.contains(Approval(device)) } }
+
+    func isRevoked(_ device: PhysicalDeviceInfo) -> Bool {
+        lock.withLock { decisions.revoked.contains { $0.canBe(Approval(device)) } }
+    }
+
+    func isRevoked(_ id: UUID) -> Bool {
+        lock.withLock { decisions.revoked.contains { $0.identifier == id } && !decisions.approved.contains { $0.identifier == id } }
+    }
 
     func selection(name: String) -> PhysicalDeviceAllowanceStore {
-        let store = PhysicalDeviceAllowanceStore { [weak self] device, approvedOnly in
+        let store = PhysicalDeviceAllowanceStore { [weak self] device, choice in
             guard let self else { throw CancellationError() }
-            let grant = try self.authorize(device, approvedOnly: approvedOnly)
+            let grant = try self.authorize(device, as: choice)
             return self.validity(of: grant, for: device.identifier)
         }
         lock.withLock {
@@ -125,38 +182,47 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
 
     /// The approval is checked and made under one lock, so a revoke is never undone by a caller that saw the approval before.
     /// The caller saves it.
-    private func authorize(_ device: PhysicalDeviceInfo, approvedOnly: Bool) throws -> Grant {
-        let id = device.identifier
+    private func authorize(_ device: PhysicalDeviceInfo, as choice: PhysicalDeviceChoice) throws -> Grant {
+        try readApprovals()
+        let id = device.identifier, approval = Approval(device)
         var previous: Grant?
         let result = try lock.withLock {
             guard !closed else { throw CancellationError() }
-            guard !approvedOnly || approved.contains(Approval(device)) else { throw PhysicalDeviceError.notApproved(id) }
+            let revoked = decisions.revoked.filter { $0.canBe(approval) }
+            guard choice == .undoRevoke || revoked.isEmpty else { throw PhysicalDeviceError.approvalRevoked(id) }
+            guard choice != .approvedOnly || decisions.approved.contains(approval) else { throw PhysicalDeviceError.notApproved(id) }
+            if choice != .approvedOnly {
+                decisions.revoked.subtract(revoked)
+                decisions.approved = decisions.approved.filter { $0.identifier != id }
+                decisions.approved.insert(approval)
+            }
             if let grant = grants[id] {
                 if grant.hardwareUDID == device.hardwareUDID { return grant }
                 previous = grant
             }
             let grant = Grant(device)
             grants[id] = grant
-            if !approvedOnly {
-                approved = approved.filter { $0.identifier != id }
-                approved.insert(Approval(device))
-            }
             return grant
         }
         _ = previous?.stop()
         return result
     }
 
-    /// Ends the approval, every selection and the runner of a device.
-    /// Throws when the approval cannot be removed from the file, because it would return after a restart.
+    /// Ends the approval, every selection and the runner of a device, and remembers that.
+    /// Throws when the file cannot say so, because the approval would return after a restart.
     func revoke(_ id: UUID) throws -> Bool {
+        try readApprovals()
         let (grant, known) = lock.withLock { () -> (Grant?, Bool) in
-            let known = approved.contains { $0.identifier == id }
-            approved = approved.filter { $0.identifier != id }
-            return (grants.removeValue(forKey: id), known)
+            let ended = decisions.approved.filter { $0.identifier == id }
+            decisions.approved.subtract(ended)
+            decisions.revoked.formUnion(ended)
+            return (grants.removeValue(forKey: id), !ended.isEmpty)
         }
         _ = grant?.stop()
-        try saveApprovals()
+        do { try saveApprovals() } catch {
+            throw GestureHubError("The device is revoked until GestureHub.app quits, but that could not be saved: "
+                + "\(error.localizedDescription) Call release with revoke:true again.")
+        }
         return known
     }
 

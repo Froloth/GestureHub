@@ -27,7 +27,10 @@ the app.
 `gesturectl` cannot always start the app. It does not try when `CI` is `1` or `true`, or when `GESTUREHUB_NO_AUTO_LAUNCH` is `1`.
 Then the calls of simulators and real devices run in your own process, and browsers and Mac apps answer `unavailable`. For a real
 device that is a different state, see [Shared or not](#shared-or-not). Open the app before your program when it needs the app.
-When `GESTUREHUB_STATE_DIR` is set, nothing runs in your process: without an app for that folder every tool answers `unavailable`.
+The `gesturectl` in GestureHub.app also has a third state. When `GESTUREHUB_STATE_DIR` is set and no app runs for that folder,
+the calls that need the app answer `unavailable`, and `gesturectl` does not run them in your process. `help` still answers. This
+does not apply to `--no-app` or to a `gesturectl` outside of the app: these run the calls of simulators and real devices
+themselves.
 
 The reply to `initialize` has the number of the contract:
 
@@ -71,14 +74,15 @@ These codes can come from every tool:
 | `timeout` | What the call waited for did not come. | Look at the screen |
 | `unconfirmed` | Input may have gone out. Nobody knows what it did. | MUST NOT repeat the input before looking at the screen |
 | `unavailable` | This part of GestureHub or this device cannot be used now. | Tell the person |
-| `cancelled` | The call was cancelled. No input went out to a real device. | |
+| `cancelled` | The call was cancelled. No input went out to a real device, and no change to a page in `webinspector`. | |
 | `failed` | Another error. | Tell the person |
 
 More codes of real devices:
 
 | Code | Meaning | What a program can do |
 | --- | --- | --- |
-| `not_approved` | `approved_only` was set, and nobody has approved the device or somebody revoked it. Nothing was selected or saved. | Let the person choose the device in an agent |
+| `not_approved` | `approved_only` was set, and nobody has approved the device. Nothing was selected or saved. | Let the person choose the device in an agent |
+| `approval_revoked` | Somebody revoked the approval of the device. This answers every `allow` without `undo_revoke`, with or without `approved_only`, and a call of a connection that lost its selection by the revoke. Nothing was selected, started or saved. | MUST NOT set `undo_revoke` by itself. Tell the person |
 | `no_such_device`, `unreachable`, `connection_refused` | The device cannot be used now. | Tell the person |
 | `locked`, `lock_state_unknown`, `wrong_orientation` | The device is not in a state for input. Nothing was sent. | Tell the person |
 | `unsupported` | This kind of device does not have the action. | Use another action |
@@ -95,7 +99,9 @@ Some calls give a JSON-RPC `error` instead of a result: a wrong method, a second
 was cancelled before it started (`-32800`), and a call that was running when the app was lost (`-32000`). When the lost call was
 an input, a program MUST treat it as `unconfirmed`. GestureHub does not repeat a call.
 
-A call can end before its cancellation arrives. An input to a real device then keeps its answer, because it went out.
+A call can end before its cancellation arrives. An input to a real device then keeps its answer, because it went out. The same is
+true for `eval`, `navigate` and `reload` of `webinspector`, and for `console` and `network` with a reload or an address. When the
+change went out and its answer did not come, the code is `unconfirmed`.
 
 A program SHOULD set a deadline for each answer, and SHOULD stop `gesturectl` when it does not end after the end of its input.
 One call to a real device can take two minutes: up to 60 seconds for its turn and up to 60 seconds for its work. An input
@@ -115,8 +121,8 @@ without an answer is `unconfirmed`.
 
 | Action of `physical` | Arguments | Fields |
 | --- | --- | --- |
-| `list` | | `approvals_shared`; `devices`: `identifier`, `name`, `platform`, `approved`, and when there is one, `connection_problem`, `selected_by` and `in_use` |
-| `allow` | `device`, `approved_only` | `allowed`, `approval_saved`, and when the approval could not be saved, `warning` |
+| `list` | | `approvals_shared`; `devices`: `identifier`, `name`, `platform`, `approved`, and when there is one, `revoked`, `connection_problem`, `selected_by` and `in_use`; when the approvals cannot be read, `approvals_problem` and no `approved` |
+| `allow` | `device`, `approved_only`, `undo_revoke` | `allowed`, `approval_saved`, and when the approval of this device could not be saved, `warning` |
 | `xctest_start` | `bundle_id`, `reuse_only` | `state`, `reused`, `session`, `transport` |
 | `xctest_status` | | `state`: `starting` or `ready` |
 | `xctest_ocr` | `languages` | `items`: `text`, `confidence`, `x`, `y`, `width`, `height`, `center_x`, `center_y`; `image_width`, `image_height` |
@@ -148,13 +154,29 @@ this version. An older one gives `runner_error` with the advice to build it agai
 A person chooses a real device once, in an agent. `list` then has `approved: true` for it, until somebody calls `release`
 with `revoke: true`. `allow` asks nobody.
 
-A program MUST call `allow` with `approved_only: true`. It then selects the device only while the approval exists, and gives
-`not_approved` otherwise. The check and the selection are one step. A program that reads `approved` in `list` and then calls
-`allow` without `approved_only` can undo a revoke that came between the two. Only a program whose user has just chosen the
-device MAY call `allow` without `approved_only`. That call approves the device for every program of the account.
+A program MUST call `allow` with `approved_only: true`. It then selects the device only while the approval exists. Otherwise it
+gives `not_approved` or `approval_revoked`. The check and the selection are one step. An agent that uses an approval again MUST
+do the same. Only a program whose user has just chosen the device MAY call `allow` without `approved_only`. That call approves the
+device for every program of the account.
 
-`approval_saved: false` means that the approval ends with the process that keeps it. When GestureHub.app could not write it,
-`warning` says why.
+**A revoke stays.** GestureHub.app remembers the revoked device by its UUID and its hardware identifier, also after a restart.
+`list` has `revoked: true` for it, and `allow` gives `approval_revoked` to every client, also to the old tool lists and to
+`gesturectl physical xctest_start`. Only `allow` with `undo_revoke: true`, or `gesturectl physical xctest_start --undo-revoke`,
+approves it again. A program MUST NOT set it, unless its user has asked in this moment to use the device again. It cannot be
+used together with `approved_only`. A device that nobody had approved is not remembered as revoked.
+
+**`gesturectl physical xctest_start` can approve.** This command of the terminal selects the device itself. A person who types it
+approves a device that nobody has approved yet, for every program of the account. It first checks that the device and the signed
+runner are ready, and approves only then. The approval stays when the start fails after that, for example because the person
+refuses the UI Automation prompt. A program MUST use `gesturectl mcp` instead.
+
+`approval_saved: false` means that the approval of this device ends with the process that keeps it. When GestureHub.app could not
+write it, `warning` says why. The command of the terminal prints that warning on standard error.
+
+The approvals are in `physical-devices.json` in the state folder of GestureHub.app. It is not an interface: a program MUST NOT read
+or change it. While the app cannot read this file, nobody knows what was approved or revoked. Then `list` has
+`approvals_problem`, `allow` and `release` with `revoke: true` give `unavailable`, and the file stays as it is. Each call tries
+again.
 
 Every program of your macOS account can run `gesturectl`. GestureHub does not tell them apart: `--owner` is a name for
 people, not a proof. Unlocking, UI Automation prompts and permission to send, buy or delete stay with the person.
@@ -172,18 +194,21 @@ change the approvals of the app. A program that needs the ones of the app MUST c
 2. The program calls `allow` with `approved_only: true`, and `xctest_start` with `reuse_only: true`. It gets `reused: true` and
    no prompt appears on the device. When there is no runner it gets `no_runner`, and the approvals stay as they were.
 3. The program calls `release`. It MUST NOT call `xctest_stop`, because that ends the runner for everybody.
-4. The agent calls `allow` and `xctest_start` again.
+4. The agent calls `allow` with `approved_only: true`, and `xctest_start` again. With `approval_revoked` it asks the person and
+   does not approve the device by itself.
 
 Calls that write to one device take turns. Nothing is reserved between two calls. `selected_by` in `list` names the other
-connections that have selected the device, and `in_use` has the one that is writing now (`by`, `action`) and the number that
-wait (`waiting`).
+connections that have selected the device. `in_use` is the queue of these turns for the UUID of the row: the connection that is
+writing now (`by`, `action`) and the number that wait (`waiting`).
 
 ### Examples
 
 `Examples/PhysicalLoop` has the same small program in Python and in Swift: read the text of an app, tap a text when it is
 there, repeat. They need no package. The Python that comes with the developer tools of Xcode is enough. The tests run both of
-them (`PhysicalContractTests`). They tap a text only when exactly one text on the screen is equal to the wanted one, except for
-case. "Discontinue" is not a match for "Continue", and two equal texts end the program with `ambiguous`.
+them (`PhysicalContractTests`). They tap a text only when exactly one text on the screen is equal to the wanted one. Both compare
+the texts in lower case and in the Unicode form NFC, without the spaces at the ends. "Discontinue" is not a match for "Continue",
+"Masse" is not a match for "Maße", and two equal texts end the program with `ambiguous`. Each wait has one deadline for all that it
+reads, and a line without an end ends the program.
 
 ```sh
 python3 Examples/PhysicalLoop/physical_loop.py <device UUID> <bundle ID> "Continue" --rounds 10 \

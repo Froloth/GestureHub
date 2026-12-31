@@ -640,8 +640,9 @@ public final class GestureMCPServer: @unchecked Sendable {
                    let response = try forwarded(name, arguments: arguments, id: id,
                                                 params: params) { return response }
                 let output = legacyTools ? try run(call, cancel: cancel) : try self.call(name, arguments, call)
-                // Keep the result when cancellation raced an irreversible change, a running installation or an input to a device.
-                if cancel?.isCancelled == true, !PhysicalAction.completedChange(call), try !LibraryAction.completedChange(call) {
+                // Keep the result when cancellation raced an irreversible change, a running installation or an input to a device or page.
+                if cancel?.isCancelled == true, !PhysicalAction.completedChange(call), try !InspectorAction.completedChange(call),
+                   try !LibraryAction.completedChange(call) {
                     throw CancellationError()
                 }
                 let omit = legacyTools || (list == .simulator && ["device", "library", "webinspector", "physical"].contains(name))
@@ -673,6 +674,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         case let error as PhysicalDeviceError: error.code
         case let error as PhysicalXCTestError: error.code
         case let error as LeaseError: error.code
+        case let error as WebInspectorError: error.isUnconfirmed ? "unconfirmed" : "failed"
         case let error as GestureHubError: error.code ?? "failed"
         default: "failed"
         }
@@ -1486,13 +1488,11 @@ public final class GestureMCPServer: @unchecked Sendable {
     }
 
     private func physicalDevice(_ args: Arguments) throws -> PhysicalDeviceInfo {
-        if let raw: String = try args.value("device") {
-            return try physical.allowance.requireAllowed(try PhysicalDeviceAllowanceStore.parseIdentifier(raw))
-        }
-        guard let allowed = physical.allowance.allowedDevice else {
-            throw PhysicalDeviceError.nothingSelected
-        }
-        return allowed
+        let id = try args.value("device", as: String.self).map(PhysicalDeviceAllowanceStore.parseIdentifier)
+        if let allowed = physicalAllowance.allowedDevice, id == nil || id == allowed.identifier { return allowed }
+        // A selection that a revoke has ended says so, because selecting the device again is refused too.
+        if let lost = id ?? physicalAllowance.lastDevice, physicalHost.isRevoked(lost) { throw PhysicalDeviceError.approvalRevoked(lost) }
+        throw id.map(PhysicalDeviceError.notAllowed) ?? PhysicalDeviceError.nothingSelected
     }
 
     private func selector(_ args: Arguments) throws -> PhysicalXCTestSelector {
@@ -1567,11 +1567,14 @@ public final class GestureMCPServer: @unchecked Sendable {
         switch action {
         case .list:
             let devices = try physical.listDevices(), turns = Self.deviceWrites.snapshot()
+            var problem: String?
+            do { try physicalHost.readApprovals() } catch { problem = error.localizedDescription }
             let rows = devices.map { device in
                 var row = list == .new ? Self.physicalListing(device) : Self.plain(device) as? [String: Any] ?? [:]
                 let approved = physicalHost.isApproved(device)
                 // Preserve the simulator list's original shape for unapproved devices.
-                if list == .new || approved { row["approved"] = approved }
+                if problem == nil, list == .new || approved { row["approved"] = approved }
+                if physicalHost.isRevoked(device) { row["revoked"] = true }
                 guard list == .new else { return row }
                 let others = physicalHost.others(using: device, than: physicalAllowance)
                 if !others.isEmpty { row["selected_by"] = others }
@@ -1581,25 +1584,31 @@ public final class GestureMCPServer: @unchecked Sendable {
                 }
                 return row
             }
-            return .object(shared(["devices": rows,
-                                   "allowed": physical.allowance.allowedDevice.map { $0.identifier.uuidString } ?? NSNull()]))
+            var result: [String: Any] = ["devices": rows,
+                                         "allowed": physical.allowance.allowedDevice.map { $0.identifier.uuidString } ?? NSNull()]
+            result["approvals_problem"] = problem
+            var output = Output.object(shared(result))
+            if let problem { output.appendText(problem) }
+            return output
         case .allow:
             let previous = physicalAllowance.allowedDevice
-            let approvedOnly = try args.value("approved_only") ?? false
-            let allowed = try physical.allow(deviceID: try args.require("device"), approvedOnly: approvedOnly)
+            let approvedOnly = try args.value("approved_only") ?? false, undoRevoke = try args.value("undo_revoke") ?? false
+            guard !approvedOnly || !undoRevoke else { throw PhysicalDeviceError.invalidArgument("Set approved_only or undo_revoke, not both.") }
+            let choice: PhysicalDeviceChoice = undoRevoke ? .undoRevoke : approvedOnly ? .approvedOnly : .ordinary
+            let allowed = try physical.allow(deviceID: try args.require("device"), as: choice)
             if previous?.identifier != allowed.identifier { physicalBinding = nil }
             var result = ["allowed": Self.plain(allowed)]
             if list == .new, let size = physical.knownPortraitSize(allowed.identifier) {
                 result["portrait_points"] = ["width": size.width, "height": size.height]
             }
-            var warning: String?
-            if !approvedOnly {
-                do { try physicalHost.saveApprovals() } catch {
-                    warning = "The approval could not be saved: \(error.localizedDescription) It counts until GestureHub.app quits. "
-                        + "After that the person must choose the device again."
-                }
+            // One file has all devices. A write that fails for another one is not a problem of this device.
+            if choice != .approvedOnly { try? physicalHost.saveApprovals() }
+            let durability = physicalHost.durability(of: allowed)
+            let warning = durability.problem.map {
+                "The approval of this device could not be saved: \($0) It counts until GestureHub.app quits. "
+                    + "After that the person must choose the device again."
             }
-            if list == .new { result["approval_saved"] = physicalHost.isSaved(allowed) }
+            if list == .new { result["approval_saved"] = durability.isSaved }
             result["warning"] = warning
             var output = Output.object(result, summary: "allowed identifier=\(allowed.identifier.uuidString) platform=\(allowed.platform.rawValue)")
             if let warning { output.appendText(warning) }

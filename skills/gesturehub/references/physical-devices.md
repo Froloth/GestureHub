@@ -7,18 +7,25 @@ Parameters: `help {"tool":"physical"}`.
 
 1. `physical {"action":"list"}`. `connection_problem` says what the person must do first: connect, trust, pair. The list knows
    pairing and connection, not whether the screen is unlocked.
-2. Check `approved` for the CoreDevice UUID. When it is missing or false, ask the person which device to use.
-   When it is true and this is the intended device, reuse that choice across tasks.
-   Call `physical allow` with its UUID on each connection. This selects one device and shows no prompt.
-   When nobody can be asked, for example in a script, add `approved_only:true`. It fails with `not_approved` instead of
-   approving, also when somebody revoked the approval after your `list`. When `approval_saved` is false, tell the person:
-   the approval does not outlive the process, and `warning` says why GestureHub.app could not save it.
-   `approvals_shared:false` in `list` means that this connection runs without GestureHub.app and has its own approvals.
+2. Check `approved` for the CoreDevice UUID. Then select the device on each connection. This shows no prompt.
+   - `approved:true` and this is the intended device: `physical {"action":"allow","device":"<UUID>","approved_only":true}`. Do not
+     ask again. The same call is right in a script. It never approves a device: it fails with `not_approved`, or with
+     `approval_revoked` when somebody revoked the approval after your `list`.
+   - Missing or false: ask the person which device to use. After the answer, call `physical allow` without `approved_only`. That
+     approves the device for every program of this macOS account.
+   - `revoked:true`: a person took the device back. Leave it alone. `undo_revoke:true` approves it again. Set it only when the
+     person asks in this conversation to use this device again, never because a call was refused, and never in a script.
+   - `approvals_problem` in the result: GestureHub.app cannot read its approvals. Tell the person the message and wait.
+
+   When `approval_saved` is false, tell the person: the approval of this device does not outlive the process, and `warning` says
+   why GestureHub.app could not save it. `approvals_shared:false` in `list` means that this connection runs without GestureHub.app
+   and has its own approvals.
 3. Finish with `physical release`. Release, selecting another device and MCP disconnect clear this connection’s
    selection. GestureHub.app keeps the approval of each UUID without a time limit, also after a restart, and
    keeps its runner warm. Without the app, both end with the process.
 4. To withdraw approval across connections, use `physical {"action":"release","device":"<UUID>","revoke":true}`.
-   This also stops the runner. App quit ends runners and selections, not approvals. Pairing, trust, unlocking, UI Automation
+   This also stops the runner. GestureHub.app remembers the revoke, and refuses the device to every client until a person
+   approves it again. App quit ends runners and selections, not approvals. Pairing, trust, unlocking, UI Automation
    prompts and permission for sensitive actions remain with the person.
 
 ## What works on which device
@@ -94,6 +101,10 @@ never starts a runner, so no prompt appears on the device. The contract and the 
 ### Command line
 
 Run `gesturectl physical xctest_start <device> org.example` with the CoreDevice UUID and your app’s bundle ID. Keep that terminal open.
+With GestureHub.app this command also approves a device that nobody has approved yet, for every program of the account and without
+a time limit. It does so only after it has checked that the device and the signed runner are ready. So an agent must ask the person
+first, as for `physical allow`. When the start then fails, the approval stays. A revoked device is refused, and only a person may
+add `--undo-revoke`. A warning on standard error says when the approval could not be saved.
 Bring the target app forward on the device. Use the printed CLI session UUID in another terminal. The CLI bundled in GestureHub.app shares the
 app’s runner with MCP. Ctrl-C closes the CLI input socket and detaches. Standalone binaries, `--no-app`
 and local MCP fallback have process-local state. Exiting that process stops its private runner.

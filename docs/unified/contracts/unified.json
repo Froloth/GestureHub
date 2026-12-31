@@ -1120,6 +1120,10 @@
                   "string"
                 ]
               },
+              "undo_revoke": {
+                "description": "only when the person asks",
+                "type": "boolean"
+              },
               "x": {
                 "description": "points or 0-1",
                 "type": "number"

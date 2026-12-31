@@ -165,7 +165,7 @@ extension XCTestCommandTests {
         let second = makeHost(uuid, approvals: file)
         // The lock of the socket keeps the second one out, and it must not read the file yet.
         #expect(throws: ChannelError.self) { try listen(second) }
-        #expect(try isApproved(second) == false)
+        #expect(try isApproved(second) == nil)
         #expect(try call(first, ["action": "release", "device": uuid, "revoke": true])["revoked"] as? Bool == true)
         old.close()
 
@@ -180,12 +180,19 @@ extension XCTestCommandTests {
         #expect(try isApproved(second) == false)
 
         // A late call to the first one must not write over the file of the new owner.
-        let late = try call(first, allow)
+        let undo: [String: Any] = ["action": "allow", "device": uuid, "undo_revoke": true]
+        let late = try call(first, undo)
         #expect(late["approval_saved"] as? Bool == false && late["warning"] != nil, "\(late)")
-        #expect(try JSONDecoder().decode([[String: String]].self, from: Data(contentsOf: file)).isEmpty)
-        #expect(try call(second, allow)["approval_saved"] as? Bool == true)
+        #expect(try saved(file) == ["revoked"])
+        #expect(try call(second, undo)["approval_saved"] as? Bool == true)
         old.shutdown()
-        #expect(try JSONDecoder().decode([[String: String]].self, from: Data(contentsOf: file)).count == 1)
+        #expect(try saved(file) == ["approved"])
+    }
+
+    /// The lists of the file that have a device.
+    private func saved(_ file: URL) throws -> [String] {
+        let lists = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: [Any]]
+        return try #require(lists).filter { !$0.value.isEmpty }.map(\.key)
     }
 
     /// `gesturectl` reads a timeline in a protected folder itself, so the app never sees this mistake.
@@ -225,13 +232,16 @@ extension XCTestCommandTests {
         #expect((named?["message"] as? String)?.isEmpty == false)
     }
 
-    @Test func hostedCLIEOFAndNewAppConnectionShareOneRunner() throws {
+    private final class Launches: Sendable {
+        let all = Mutex<[PhysicalXCTestSession]>([])
+    }
+
+    /// A listener of the app whose runners are fakes. `connect` opens a connection as the command does.
+    private func withApp(_ physical: PhysicalDeviceHost,
+                         _ body: (HubListener, Launches, _ connect: () throws -> FrameChannel) throws -> Void) throws {
         let path = "/tmp/gh-\(UUID()).sock"
         defer { unlink(path + ".lock") }
-        let versions = Versions(app: "3")
-        let uuid = UUID().uuidString
-        let physical = makeHost(uuid)
-        let launches = Mutex<[PhysicalXCTestSession]>([])
+        let versions = Versions(app: "3"), launches = Launches()
         let verify: @Sendable (FrameChannel) -> Int32 = { _ in getpid() }
         let listener = try HubListener(path: path, versions: versions, physical: physical,
                                        verify: verify) { hello, client in
@@ -243,34 +253,97 @@ extension XCTestCommandTests {
                     device: device, sessionID: id, key: key, target: target, transport: runner,
                     accessCheck: {}, runners: runners, allowance: manager.allowance
                 )
-                launches.withLock { $0.append(session) }
+                launches.all.withLock { $0.append(session) }
                 return session
             }
             return [area]
         }
         defer { listener.shutdown() }
-        for target in ["org.example.first", "org.example.second"] {
+        try body(listener, launches) {
             let channel = try FramedChannels.connect(unixDomainSocketPath: path)
-            defer { channel.close() }
-            var hello = Hello(versions: versions, owner: "test")
-            hello.areas = "simulator"
-            try channel.write(JSONEncoder().encode(hello), deadline: .now() + 5)
+            try channel.write(JSONEncoder().encode(Hello(versions: versions, owner: "test")), deadline: .now() + 5)
             let frame = try #require(try channel.read(deadline: .now() + 5))
             #expect(try JSONDecoder().decode(Welcome.self, from: frame).refusal == nil)
-            let cancel = CancellationFlag()
-            try XCTestCommand.serveHosted(channel: channel, device: uuid, target: target, cancel: cancel) { id, kind in
-                defer { cancel.cancel() }
-                #expect(kind == "usbLoopback")
-                let session = try #require(launches.withLock { $0.first })
-                #expect(session.targetBundleID == target)
-                #expect(id != session.sessionID.uuidString)
-                let words = ["physical", "xctest_tap", id, "0.4", "0.8"]
-                #expect(try XCTestCommand.request(words, session: id).contains("1180.0 x 820.0"))
-            }
+            return channel
         }
-        #expect(launches.withLock { $0.count } == 1)
-        #expect(listener.needsDrain)
-        listener.shutdown()
-        #expect(launches.withLock { $0.first?.state } == .stopped)
+    }
+
+    @Test func hostedCLIEOFAndNewAppConnectionShareOneRunner() throws {
+        let uuid = UUID().uuidString
+        try withApp(makeHost(uuid)) { app, launches, connect in
+            for target in ["org.example.first", "org.example.second"] {
+                let channel = try connect()
+                defer { channel.close() }
+                let cancel = CancellationFlag()
+                let wanted = XCTestCommand.Hosted(device: uuid, target: target) {}
+                try XCTestCommand.serveHosted(channel: channel, wanted, cancel: cancel) { id, kind in
+                    defer { cancel.cancel() }
+                    #expect(kind == "usbLoopback")
+                    let session = try #require(launches.all.withLock { $0.first })
+                    #expect(session.targetBundleID == target)
+                    #expect(id != session.sessionID.uuidString)
+                    let words = ["physical", "xctest_tap", id, "0.4", "0.8"]
+                    let answer = try XCTestCommand.request(words, session: id)
+                    #expect(answer.contains("1180.0 x 820.0") && !answer.contains("\n"))
+                }
+            }
+            #expect(launches.all.withLock { $0.count } == 1)
+            #expect(app.needsDrain)
+            app.shutdown()
+            #expect(launches.all.withLock { $0.first?.state } == .stopped)
+        }
+    }
+
+    /// The command can approve a device. It does so only when the runner can start, and never against a revoke.
+    @Test func hostedStartApprovesOnlyWhatCanStart() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let uuid = UUID().uuidString, id = try #require(UUID(uuidString: uuid))
+        let physical = makeHost(uuid, approvals: folder.appendingPathComponent("approvals.json"))
+        let device = PhysicalDeviceInfo(identifier: id, name: "Fixture", platform: .iPhone, hardwareUDID: "fixture")
+        try withApp(physical) { _, launches, connect in
+            var checks = 0, warnings = [String]()
+            func start(undoRevoke: Bool = false, canStart: Bool = true) throws {
+                let channel = try connect(), cancel = CancellationFlag()
+                defer { channel.close() }
+                let wanted = XCTestCommand.Hosted(device: uuid, target: "org.example", undoRevoke: undoRevoke,
+                                                  warn: { warnings.append($0) }, check: {
+                    checks += 1
+                    // The app has not approved the device at this point.
+                    #expect(!physical.isApproved(device))
+                    guard canStart else { throw PhysicalDeviceError.locked }
+                })
+                try XCTestCommand.serveHosted(channel: channel, wanted, cancel: cancel) { _, _ in cancel.cancel() }
+            }
+            #expect(throws: PhysicalDeviceError.locked) { try start(canStart: false) }
+            #expect(!physical.isApproved(device))
+
+            // The person who typed the command must learn that the approval ends with the app.
+            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+            try start()
+            #expect(physical.isApproved(device) && warnings.count == 1)
+            #expect(warnings.first?.contains("could not be saved") == true)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+            try physical.saveApprovals()
+            // An approved device needs no check, because this approves nothing.
+            try start()
+            #expect(checks == 2 && warnings.count == 1)
+
+            #expect(try physical.revoke(id))
+            let refusal = #expect(throws: (any Error).self) { try start() }
+            #expect(refusal?.localizedDescription.contains("--undo-revoke") == true, "\(String(describing: refusal))")
+            #expect(physical.isRevoked(device) && checks == 2)
+            #expect(throws: PhysicalDeviceError.locked) { try start(undoRevoke: true, canStart: false) }
+            try start(undoRevoke: true)
+            #expect(physical.isApproved(device) && !physical.isRevoked(device))
+            #expect(launches.all.withLock { $0.count } == 2)
+        }
+        let words = ["physical", "xctest_start", uuid, "org.example"]
+        #expect(try GestureMCPServer.catalog.command(words + ["--undo-revoke"]).arguments.value("undo_revoke") == true)
+        #expect(try GestureMCPServer.catalog.command(words).arguments.value("undo_revoke", as: Bool.self) != true)
     }
 }

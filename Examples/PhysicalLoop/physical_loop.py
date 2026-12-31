@@ -4,7 +4,8 @@
     python3 physical_loop.py DEVICE_UUID BUNDLE_ID TEXT [--rounds 3] [--server /path/to/gesturectl --owner my-loop mcp]
 
 It only uses a device that a person approved before, and a runner that is already alive. It never approves a device and
-never makes the device ask. It taps a text only when exactly one text on the screen is equal to TEXT, except for case.
+never makes the device ask. It taps a text only when exactly one text on the screen is equal to TEXT, except for case and
+for the way that accents and Hangul are stored.
 The contract is docs/INTEGRATION.md.
 """
 import argparse
@@ -16,6 +17,9 @@ import select
 import subprocess
 import sys
 import time
+import unicodedata
+
+LONGEST_LINE = 4 << 20  # No answer that this script asks for comes near 4 MiB.
 
 
 class Refused(Exception):
@@ -64,18 +68,25 @@ class GestureHub:
             raise Refused("closed", "GestureHub closed the connection.")
 
     def line(self, deadline):
-        while b"\n" not in self.buffer:
-            if not select.select([self.process.stdout], [], [], max(0, deadline - time.monotonic()))[0]:
+        while True:
+            # Before every read and before a line counts, so neither a late answer nor endless other lines get past it.
+            left = deadline - time.monotonic()
+            if left <= 0:
                 raise Refused("no_answer", f"No answer in {self.seconds:g} seconds. If this was an input, it may have gone out.")
+            if b"\n" in self.buffer:
+                line, self.buffer = self.buffer.split(b"\n", 1)
+                return line
+            if len(self.buffer) > LONGEST_LINE:
+                raise Refused("too_long", "GestureHub sent a line without an end. If this was an input, it may have gone out.")
+            if not select.select([self.process.stdout], [], [], left)[0]:
+                continue
             more = os.read(self.process.stdout.fileno(), 65536)
             if not more:
                 raise Refused("closed", "GestureHub closed the connection.")
             self.buffer += more
-        line, self.buffer = self.buffer.split(b"\n", 1)
-        return line
 
-    def request(self, method, **params):
-        number, deadline = next(self.ids), time.monotonic() + self.seconds
+    def request(self, method, deadline=None, **params):
+        number, deadline = next(self.ids), deadline or time.monotonic() + self.seconds
         self.send({"id": number, "method": method, "params": params})
         while True:
             reply = json.loads(self.line(deadline))
@@ -84,8 +95,8 @@ class GestureHub:
                     raise Refused("protocol", reply["error"]["message"])
                 return reply["result"]
 
-    def call(self, tool, action, **arguments):
-        result = self.request("tools/call", name=tool, arguments={"action": action, **arguments})
+    def call(self, tool, action, deadline=None, **arguments):
+        result = self.request("tools/call", deadline, name=tool, arguments={"action": action, **arguments})
         fields = result.get("structuredContent", {})
         if result.get("isError"):
             raise Refused(fields["error"]["code"], fields["error"]["message"])
@@ -93,16 +104,24 @@ class GestureHub:
 
 
 def wait_until_ready(hub):
-    deadline = time.monotonic() + hub.seconds
-    while hub.call("physical", "xctest_status")["state"] != "ready":
-        if time.monotonic() > deadline:
-            raise Refused("not_ready", f"The runner was not ready in {hub.seconds:g} seconds.")
-        time.sleep(0.5)
+    deadline = time.monotonic() + hub.seconds  # One for all answers together.
+    try:
+        while hub.call("physical", "xctest_status", deadline)["state"] != "ready":
+            time.sleep(min(0.5, max(0, deadline - time.monotonic())))
+    except Refused as error:
+        if error.code != "no_answer":
+            raise
+        raise Refused("not_ready", f"The runner was not ready in {hub.seconds:g} seconds.")
+
+
+def plain(text):
+    """Lower case, then NFC. `casefold` would also make "Maße" and "Masse" equal."""
+    return unicodedata.normalize("NFC", text.strip().lower())
 
 
 def find(words, text):
     """The one word that is equal to the text. "Discontinue" is not "Continue", and of two equal ones nobody knows which."""
-    same = [w for w in words if w["text"].strip().casefold() == text.strip().casefold()]
+    same = [w for w in words if plain(w["text"]) == plain(text)]
     if len(same) > 1:
         raise Refused("ambiguous", f"{len(same)} texts on the screen are {text!r}. Nothing was tapped.")
     return same[0] if same else None
@@ -115,7 +134,7 @@ def run(hub, options):
     device = next((d for d in listing["devices"] if d["identifier"] == options.device.upper()), {})
     if device.get("in_use"):
         print("in use by", device["in_use"]["by"], file=sys.stderr)
-    # Never without `approved_only`: that would approve the device again after a person revoked it.
+    # Never without `approved_only`: that would approve a device that no person chose.
     hub.call("physical", "allow", device=options.device, approved_only=True)
     started = hub.call("physical", "xctest_start", bundle_id=options.bundle, reuse_only=True)
     print("reused", started["reused"])
@@ -132,14 +151,23 @@ def run(hub, options):
     hub.call("physical", "release")
 
 
+def seconds(least):
+    def parse(text):
+        value = float(text)
+        if not least <= value <= 86400:  # Also refuses nan.
+            raise argparse.ArgumentTypeError(f"{text} is not between {least} and 86400")
+        return value
+    return parse
+
+
 def main():
     parser = argparse.ArgumentParser(description="Taps a text in an app on a real device.")
     parser.add_argument("device")
     parser.add_argument("bundle")
     parser.add_argument("text")
     parser.add_argument("--rounds", type=int, default=3)
-    parser.add_argument("--pause", type=float, default=1)
-    parser.add_argument("--seconds", type=float, default=240, help="longest wait for one answer, and for the runner to be ready")
+    parser.add_argument("--pause", type=seconds(0), default=1)
+    parser.add_argument("--seconds", type=seconds(0.001), default=240, help="longest wait for one answer, and for the runner to be ready")
     parser.add_argument("--server", nargs=argparse.REMAINDER, default=["gesturectl", "--owner", "physical-loop", "mcp"])
     options = parser.parse_args()
     try:
@@ -148,7 +176,8 @@ def main():
             run(hub, options)
     except Refused as error:
         print("refused", error)
-        # `not_approved`: a person must choose the device in an agent. `no_runner`: let an agent or a person start one.
+        # `not_approved`: a person must choose the device in an agent. `approval_revoked`: a person took it back, so ask that
+        # person and nobody else. `no_runner`: let an agent or a person start one.
         # Never repeat an input after `unconfirmed` or `no_answer`.
         sys.exit(2)
 

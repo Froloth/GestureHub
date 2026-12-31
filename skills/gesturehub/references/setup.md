@@ -8,7 +8,8 @@
   lies beside `gesturectl` in the app. `help` works on each of them.
 - An agent reads the list when it starts. After an installation or an update it needs a new session.
 - Bundled `gesturectl physical xctest_start` connects to GestureHub.app and starts it if needed to share its
-  runner with MCP. With `--no-app`, it runs a private runner that stops when the command exits.
+  runner with MCP. It also [approves](physical-devices.md#command-line) a device that nobody has approved yet.
+  With `--no-app`, it runs a private runner that stops when the command exits.
 - Other real-device commands and commands about runtimes, models and web pages do not start the app.
   They also accept `--no-app`.
 
