@@ -1,6 +1,7 @@
 import Foundation
 @testable import GestureAutomationServer
 @testable import PhysicalDeviceKit
+import Synchronization
 import Testing
 
 /// What the person sees about real devices in the menus of the app, and the two things that they can do there.
@@ -148,6 +149,33 @@ struct PhysicalUseTests {
             try host.allowAgain(use)
             #expect(host.uses().isEmpty && !host.isRevoked(pad.identifier))
         }
+    }
+
+    /// An agent must not get the device from a decision that then cannot be saved.
+    @Test(.watchdog) func aDeviceIsAllowedAgainOnlyWhenThatIsSaved() throws {
+        try withApprovals { (file: URL) throws in
+            let host = host(file), pad = device(), store = try agent(host, pad), use = try #require(host.uses().first)
+            try host.stop(use)
+            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: file.deletingLastPathComponent().path)
+            let isDone = Mutex(false)
+            Thread.detachNewThread {
+                for _ in 0..<500 { #expect(throws: (any Error).self) { try host.allowAgain(use) } }
+                isDone.withLock { $0 = true }
+            }
+            var wasAllowed = false
+            while !isDone.withLock({ $0 }) { wasAllowed = wasAllowed || !host.isRevoked(pad.identifier) }
+            #expect(!wasAllowed && host.isRevoked(pad.identifier) && store.current == nil)
+        }
+    }
+
+    /// The menu shows a device. Before the next reading of it an agent selects another one that has the same UUID.
+    @Test func aRowThatIsOutOfDateStopsNothing() throws {
+        let host = host(), id = UUID(), first = try agent(host, device("Old", id, hardware: "00008000-000C"))
+        let row = try #require(host.uses().first), second = try agent(host, device("New", id))
+        try host.stop(row)
+        #expect(first.current == nil && second.current != nil && host.uses().map(\.name) == ["New"])
+        try host.stop(#require(host.uses().first))
+        #expect(second.current == nil && host.uses().map(\.isRevoked) == [true])
     }
 
     /// Two devices had one UUID. Each row is for one of them.

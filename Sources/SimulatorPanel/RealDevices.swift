@@ -66,8 +66,9 @@ package struct RealDeviceMenus: View {
     package init(model: RealDevicesModel, isMixed: Bool = false) { (self.model, self.isMixed) = (model, isMixed) }
 
     package var body: some View {
+        let names = Self.names(model.uses)
         ForEach(model.uses) { use in
-            let name = use.name ?? use.device.uuidString
+            let name = names[use.id] ?? use.id
             let title = isMixed ? String(localized: "실기기 \(name)") : name
             if use.isRevoked {
                 Menu("\(title) · 사용 중지됨") { revoked(use, name) }
@@ -101,6 +102,24 @@ package struct RealDeviceMenus: View {
         Divider()
         Button("\(name) 다시 허용") { Task { await model.allowAgain(use) } }
             .disabled(model.acting.contains(use.id))
+    }
+
+    /// 이름이 같거나 없는 기기만 식별자의 끝을 붙여 가른다. 대개 하드웨어가 다르고, UUID나 하드웨어 하나가 같은 때도 있다.
+    package static func names(_ uses: [PhysicalUse]) -> [PhysicalUse.ID: String] {
+        func shown(_ use: PhysicalUse) -> String {
+            let name = use.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return name.isEmpty ? use.device.uuidString : name
+        }
+        var names: [PhysicalUse.ID: String] = [:]
+        for (name, same) in Dictionary(grouping: uses, by: shown) {
+            let ends: [(PhysicalUse) -> String] = [{ String(($0.hardwareUDID ?? $0.device.uuidString).suffix(4)) },
+                                                   { String($0.device.uuidString.suffix(4)) }, \.id]
+            let end = ends.first { Set(same.map($0)).count == same.count } ?? \.id
+            for use in same { names[use.id] = same.count == 1 ? name : "\(name) (\(end(use)))" }
+        }
+        // 덧붙인 이름이 다른 기기의 진짜 이름과 같을 수 있다. 전체 식별자는 늘 다르다.
+        guard Set(names.values).count < uses.count else { return names }
+        return Dictionary(uniqueKeysWithValues: uses.map { ($0.id, "\(shown($0)) (\($0.id))") })
     }
 
     package static func holders(_ use: PhysicalUse) -> String {

@@ -100,6 +100,39 @@ struct RealDevicesTests {
         withExtendedLifetime(stores) {}
     }
 
+    /// Many devices are called iPhone, and devicectl can leave a name out.
+    @Test func equalNamesAreToldApart() throws {
+        let one = "11111111-2222-3333-4444-55555555AAAA", two = "11111111-2222-3333-4444-55555555BBBB"
+        /// The names in the menus for devices that a person has stopped.
+        func names(_ devices: [(name: String, id: String, hardware: String?)]) throws -> [String] {
+            let host = PhysicalDeviceHost()
+            for device in devices {
+                let info = try PhysicalDeviceInfo(identifier: #require(UUID(uuidString: device.id)), name: device.name, platform: .iPhone,
+                                                  connectionState: "connected", pairingState: "paired", hardwareUDID: device.hardware)
+                let store = host.selection(name: "session")
+                try store.allow(deviceID: device.id, in: [info])
+                try host.stop(#require(host.uses().first { !$0.isRevoked }))
+            }
+            let names = RealDeviceMenus.names(host.uses())
+            #expect(names.count == devices.count)
+            return names.values.sorted()
+        }
+        #expect(try names([("iPhone", one, "00008000-000A"), ("iPad", two, "00008000-000B")]) == ["iPad", "iPhone"])
+        #expect(try names([("iPhone", one, "00008000-000A"), ("iPhone ", two, "00008000-000B"), ("iPad", UUID().uuidString, nil)])
+            == ["iPad", "iPhone (000A)", "iPhone (000B)"])
+        #expect(try names([("iPhone", one, nil), ("iPhone", two, nil)]) == ["iPhone (AAAA)", "iPhone (BBBB)"])
+        // One of the two identifiers can be the same, and also the end of it.
+        #expect(try names([("iPhone", one, "00008000-000A"), ("iPhone", two, "00008000-000A")]) == ["iPhone (AAAA)", "iPhone (BBBB)"])
+        #expect(try names([("iPhone", one, "00008000-000A"), ("iPhone", one, "00008001-000A")])
+            == ["iPhone (\(one) 00008000-000A)", "iPhone (\(one) 00008001-000A)"])
+        // A third device can really have the name that was made for the first one.
+        let three = "11111111-2222-3333-4444-55555555CCCC"
+        #expect(try names([("iPhone", one, "00008000-000A"), ("iPhone", two, "00008000-000B"), ("iPhone (000A)", three, "00008000-000C")])
+            == ["iPhone (000A) (\(three) 00008000-000C)", "iPhone (\(one) 00008000-000A)", "iPhone (\(two) 00008000-000B)"])
+        #expect(try names([("", one, "00008000-000A"), (" ", two, "00008000-000B")]) == [one, two])
+        #expect(try names([("", one, "00008000-000A"), ("", one, "00008000-000B")]) == ["\(one) (000A)", "\(one) (000B)"])
+    }
+
     @Test func theTimeIsReadableForDaysAndForSeconds() {
         func time(_ seconds: Int) -> String { RealDeviceMenus.time(seconds, locale: Locale(identifier: "en_US")) }
         #expect(time(30 * 86_400) == "30 days")

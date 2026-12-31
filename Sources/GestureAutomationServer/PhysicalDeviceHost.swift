@@ -41,6 +41,19 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
                 throw DecodingError.dataCorruptedError(forKey: .revoked, in: fields, debugDescription: "A device is approved and revoked.")
             }
         }
+
+        /// Moves a device to the approved ones.
+        mutating func approve(_ approval: Approval) throws {
+            let ended = revoked.filter { $0.canBe(approval) }
+            // Two devices had this UUID. Without the hardware nobody knows which one the person means.
+            guard ended.count < 2 || approval.hardwareUDID != nil else {
+                throw PhysicalDeviceError.unavailable("two devices with this UUID were revoked, and devicectl does not say now which one this is. "
+                    + "Nothing was approved. Unlock the device, connect it with a cable, and call again when physical list has its hardwareUDID")
+            }
+            revoked.subtract(ended)
+            approved = approved.filter { $0.identifier != approval.identifier }
+            approved.insert(approval)
+        }
     }
 
     private let lock = NSLock()
@@ -123,27 +136,26 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         saving.withLock { saved.approved.contains(Approval(device)) ? (true, nil) : (false, writeProblem) }
     }
 
-    func saveApprovals() throws {
-        guard let approvals else { return }
-        try saving.withLock {
-            let current = lock.withLock { decisions }
-            guard current != saved else { return }
-            do {
-                guard ownsFile else { throw Self.quitting }
-                // Another program can have written a revoke that this process does not know.
-                guard try Self.content(of: approvals) == content else {
-                    throw GestureHubError("Another program changed the file while GestureHub.app was running, so it was not replaced. "
-                        + "Quit GestureHub.app and open it again, so that it reads the file.")
-                }
-                let new = try JSONEncoder().encode(current)
-                try new.write(to: approvals, options: .atomic)
-                content = new
-            } catch {
-                writeProblem = error.localizedDescription
-                throw error
+    func saveApprovals() throws { try saving.withLock { try save(lock.withLock { decisions }) } }
+
+    /// `saving` is held.
+    private func save(_ new: Decisions) throws {
+        guard let approvals, new != saved else { return }
+        do {
+            guard ownsFile else { throw Self.quitting }
+            // Another program can have written a revoke that this process does not know.
+            guard try Self.content(of: approvals) == content else {
+                throw GestureHubError("Another program changed the file while GestureHub.app was running, so it was not replaced. "
+                    + "Quit GestureHub.app and open it again, so that it reads the file.")
             }
-            (saved, writeProblem) = (current, nil)
+            let bytes = try JSONEncoder().encode(new)
+            try bytes.write(to: approvals, options: .atomic)
+            content = bytes
+        } catch {
+            writeProblem = error.localizedDescription
+            throw error
         }
+        (saved, writeProblem) = (new, nil)
     }
 
     /// Never hold the registry lock across I/O. Serialize target changes and commands
@@ -269,7 +281,7 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
                 throw PhysicalDeviceError.approvalRevoked(id)
             }
             guard choice != .approvedOnly || decisions.approved.contains(approval) else { throw PhysicalDeviceError.notApproved(id) }
-            if choice != .approvedOnly { try approve(approval) }
+            if choice != .approvedOnly { try decisions.approve(approval) }
             names[approval] = device.name
             if let grant = grants[id] {
                 if grant.hardwareUDID == device.hardwareUDID { return grant }
@@ -283,28 +295,18 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         return result
     }
 
-    /// Moves a device to the approved ones. `lock` is held.
-    private func approve(_ approval: Approval) throws {
-        let revoked = decisions.revoked.filter { $0.canBe(approval) }
-        // Two devices had this UUID. Without the hardware nobody knows which one the person means.
-        guard revoked.count < 2 || approval.hardwareUDID != nil else {
-            throw PhysicalDeviceError.unavailable("two devices with this UUID were revoked, and devicectl does not say now which one this is. "
-                + "Nothing was approved. Unlock the device, connect it with a cable, and call again when physical list has its hardwareUDID")
-        }
-        decisions.revoked.subtract(revoked)
-        decisions.approved = decisions.approved.filter { $0.identifier != approval.identifier }
-        decisions.approved.insert(approval)
-    }
-
     /// Ends the approval, every selection and the runner of a device, and remembers that.
     /// Throws when the file cannot say so, because the approval would return after a restart.
-    func revoke(_ id: UUID) throws -> Bool {
+    func revoke(_ id: UUID) throws -> Bool { try revoke { $0.identifier == id } }
+
+    private func revoke(where isMeant: (Approval) -> Bool) throws -> Bool {
         try readApprovals()
         let (grant, known) = lock.withLock { () -> (Grant?, Bool) in
-            let ended = decisions.approved.filter { $0.identifier == id }
+            let ended = decisions.approved.filter(isMeant)
             decisions.approved.subtract(ended)
             decisions.revoked.formUnion(ended)
-            return (grants.removeValue(forKey: id), !ended.isEmpty)
+            let id = grants.first { isMeant(Approval($0.key, $0.value.hardwareUDID)) }?.key
+            return (id.flatMap { grants.removeValue(forKey: $0) }, !ended.isEmpty)
         }
         _ = grant?.stop()
         do { try saveApprovals() } catch {
@@ -409,24 +411,32 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         return rows.values.sorted { ($0.isRevoked ? 1 : 0, $0.name ?? "", $0.id) < ($1.isRevoked ? 1 : 0, $1.name ?? "", $1.id) }
     }
 
-    /// The person stops the use of a device: a revoke. It waits for an input that is going out.
-    package func stop(_ use: PhysicalUse) throws { _ = try revoke(use.approval.identifier) }
+    /// The person stops the use of a device: a revoke. It waits for an input that is going out. A row that somebody has changed since
+    /// the menu was drawn does nothing.
+    package func stop(_ use: PhysicalUse) throws { _ = try revoke { $0 == use.approval } }
 
-    /// The person allows a revoked device again. When that cannot be saved the device stays revoked, because it would be so
-    /// after a restart.
+    /// The person allows a revoked device again. It counts when it is saved. Until then, and when that fails, the device stays
+    /// revoked, because it would be so after a restart.
     package func allowAgain(_ use: PhysicalUse) throws {
         try readApprovals()
-        let other = try lock.withLock { () -> Grant? in
-            // Somebody else can have done it since the menu was drawn.
-            guard !closed, decisions.revoked.contains(use.approval) else { return nil }
-            try approve(use.approval)
-            return grants.removeValue(forKey: use.approval.identifier)
+        let other = try saving.withLock { () -> Grant? in
+            func approved() throws -> Decisions? {
+                // Somebody else can have done it since the menu was drawn.
+                guard !closed, decisions.revoked.contains(use.approval) else { return nil }
+                var new = decisions
+                try new.approve(use.approval)
+                return new
+            }
+            guard let new = try lock.withLock(approved) else { return nil }
+            try save(new)
+            // Another device can have changed meanwhile.
+            return try lock.withLock {
+                guard let new = try approved() else { return nil }
+                decisions = new
+                return grants.removeValue(forKey: use.approval.identifier)
+            }
         }
         _ = other?.stop()
-        do { try saveApprovals() } catch {
-            _ = try? revoke(use.approval.identifier)
-            throw error
-        }
     }
 
     /// Reads the names of the devices, for those that this process knows from the file only.
@@ -476,6 +486,7 @@ package struct PhysicalUse: Identifiable, Equatable, Sendable {
 
     package var id: String { approval.identifier.uuidString + (approval.hardwareUDID.map { " " + $0 } ?? "") }
     package var device: UUID { approval.identifier }
+    package var hardwareUDID: String? { approval.hardwareUDID }
 
     /// Whole minutes, and seconds in the last one. So the value changes only when the person sees another one.
     fileprivate static func seconds(from now: ContinuousClock.Instant, to end: ContinuousClock.Instant) -> Int {
