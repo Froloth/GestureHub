@@ -122,12 +122,12 @@ without an answer is `unconfirmed`.
 
 | Action of `physical` | Arguments | Fields |
 | --- | --- | --- |
-| `list` | | `approvals_shared`; `devices`: `identifier`, `hardwareUDID`, `name`, `platform`, `approved`, and when there is one, `revoked`, `connection_problem`, `selected_by` and `in_use`; when the approvals cannot be read, `approvals_problem` and no `approved` |
-| `allow` | `device`, `ttl_seconds`, `purpose`, `approved_only`, `undo_revoke`, `hardware_udid` | `allowed`, `ends_at`, `purpose`, `approval_saved`, and when the approval of this device could not be saved, `warning` |
+| `list` | | `approvals_shared`; `allowed`: the UUID of your selection, or `null`; `devices`: see [The rows of `list`](#the-rows-of-list); when the approvals cannot be read, `approvals_problem` |
+| `allow` | `device`, `ttl_seconds`, `purpose`, `approved_only`, `undo_revoke`, `hardware_udid` | `allowed`: the device with the fields of a row that come from the inventory, without `connection_problem`; `ends_at`; `approval_saved`; when the selection has one, `purpose`; when the approval of this device could not be saved, `warning`; when it is known, `portrait_points` with `width` and `height` |
 | `xctest_start` | `bundle_id`, `reuse_only` | `state`, `reused`, `session`, `transport` |
 | `xctest_status` | | `state`: `starting` or `ready` |
 | `xctest_ocr` | `languages` | `items`: `text`, `confidence`, `x`, `y`, `width`, `height`, `center_x`, `center_y`; `image_width`, `image_height` |
-| `xctest_describe` | `structured: true` | `elements`: `type`, `identifier`, `label`, `value`, `enabled`, `depth`; `truncated` |
+| `xctest_describe` | `structured: true` | `elements`: `type`, `identifier`, `label`, `enabled`, `depth`, and when the element has one, `value`; `truncated` |
 | `xctest_wait` | `identifier` or `label`, `seconds` | `found` |
 | `xctest_tap`, `xctest_swipe`, `xctest_type`, `xctest_activate` | see `help` | `acknowledged`, `message` |
 | `ocr` | `languages` | as `xctest_ocr` |
@@ -150,6 +150,21 @@ A language that this Mac cannot read is `invalid_arguments`, and the message lis
 team. `python3 <GestureHub.app>/Contents/Resources/PhysicalRunner/prepare.py --help` shows how. `xctest_ocr` needs a runner of
 this version. An older one gives `runner_error` with the advice to build it again.
 
+### The rows of `list`
+
+A field that is not there has no value. Only `allowed` of `list` and `connection_problem` can be `null`. A program MUST NOT
+expect a field that this table does not call always there.
+
+| Field | When it is there |
+| --- | --- |
+| `identifier`, `name`, `platform` | Always. `platform` is `iPhone`, `iPad` or `appleWatch`. `name` is the name that the inventory gives, and can be empty or the same for two devices |
+| `connection_problem` | Always. `null` when the device can be used, otherwise a text |
+| `model`, `osVersion`, `transport`, `connectionState`, `pairingState`, `tunnelState`, `hardwareUDID` | When the inventory has them |
+| `approved` | Unless `approvals_problem` is there. `true` or `false` |
+| `revoked` | Only as `true` |
+| `selected_by` | When a connection has the device selected and it is not revoked. Each item has `name` and `ends_at`, `purpose` when the connection gave one, and `this_connection` only as `true` |
+| `in_use` | When a connection is writing to the device: `by`, `action` and `waiting` |
+
 ### Approval
 
 A person decides which real devices programs may use. They choose a device once, in an agent. `list` then has `approved: true`
@@ -167,9 +182,11 @@ device for every program of the account.
 
 | Call | Answer for a revoked device |
 | --- | --- |
-| `allow` without `undo_revoke` | `approval_revoked`, with or without `approved_only`. When the device is not in the inventory `no_such_device`, and when it is not connected or not paired `unavailable` |
-| Another action of `physical`, on a connection that lost its selection by the revoke | `approval_revoked`. After somebody approved another device with the same UUID `not_allowed` |
-| `webinspector` on that connection | `not_allowed` |
+| `allow` without `undo_revoke` | `no_such_device` when the device is not in the inventory. `unavailable` when `list` has a `connection_problem` for it. Otherwise `approval_revoked`, with or without `approved_only`, also for a paired network device whose tunnel is not connected now |
+| A new call that uses the selection of `physical`: every action except `list`, `allow` and `release` with `device` | `approval_revoked`, on a connection that lost its selection by the revoke, and for each call with the `device` of a revoked UUID. After somebody approved another device with the same UUID `not_allowed` |
+| A call of `physical` that was running when the revoke came | `approval_revoked` for `allow`, and for a call that was waiting for other calls that write to the device. `not_allowed` after that. Nothing more goes out. An input that was going out keeps its answer |
+| `release` with `device` | No error. `released: true` when this connection had selected the device, and `revoked: false` with `revoke: true`, because it was revoked before |
+| `webinspector` on that connection | `not_allowed`, and `unconfirmed` when a change to the page had gone out in the same call |
 | `allow` on the list of `--areas simulator` | The same refusal as a text. That list has no codes |
 | `--legacy-tools` | That list has no `physical` |
 | `gesturectl physical xctest_start` | The same refusal as a text on standard error, and a status that is not 0 |
@@ -223,16 +240,21 @@ connection. Two connections on one device have two times, and none of them can c
   `invalid_arguments` and changes nothing.
 - `purpose` is a short text that a person understands. The person sees it in the menus of the app, and other connections in `list`.
 - `allow` again with `ttl_seconds` sets a new end from now, earlier or later. Without it the end stays. The same is true for `purpose`.
-- `ends_at` in the result of `allow` is the end in ISO 8601. `selected_by` in `list` has the `name`, `purpose` and `ends_at` of
-  every connection that works with the device. `this_connection: true` marks your own.
-- `release` ends the time at once. The time also runs while the Mac sleeps. A selection does not survive the end of the
-  connection or of GestureHub.app.
+- `ends_at` in the result of `allow` is the end in ISO 8601, a whole second. The time is rounded up to it, so a call can start until
+  then and not after it. `selected_by` in `list` has the `name`, the `ends_at` and, when supplied, the `purpose` of every connection
+  that works with the device. `this_connection: true` marks your own.
+- The time also runs while the Mac sleeps. It does not change when somebody sets the clock of the Mac. `ends_at` in `list` then
+  shows the same end on the new clock, rounded to the second. So after such a change it can be off by up to one second, and the
+  elapsed time decides.
+- `release` ends the time at once. A selection does not survive the end of the connection or of GestureHub.app.
 
 A program SHOULD state the time that its work needs and a purpose, and SHOULD call `release` when it is done. It does not ask a
 person about the time.
 
-After `ends_at` this connection has no selection. `allowed` of `list` is `null`, and each other call gives `work_time_ended` until
-the next `allow`. A call that was waiting for its turn does not start. An input that was already going out is not cut, and its answer is the
+After `ends_at` `allowed` of `list` is `null`, and each call that uses the selection gives `work_time_ended` until the next `allow`:
+every action of `physical` except `list`, `allow` and `release` with `device`, and `webinspector` for a page of the device. `release`
+with `device` works as before the end and gives `released: true`. After it the code is `not_allowed`, because nothing is selected any
+more. A call that was waiting, for its turn or for the runner, does not start. An input that was already going out is not cut, and its answer is the
 true one. `allow` with a new time goes on, with `approved_only: true` as before, and no person has to approve anything. A revoke is
 stronger than every time: then the code is `approval_revoked`.
 
@@ -270,7 +292,8 @@ there, repeat. They need no package. The Python that comes with the developer to
 them (`PhysicalContractTests`). They tap a text only when exactly one text on the screen is equal to the wanted one. Both compare
 the texts in lower case and in the Unicode form NFC, without the spaces at the ends. "Discontinue" is not a match for "Continue",
 "Masse" is not a match for "Maße", and two equal texts end the program with `ambiguous`. Each wait has one deadline for the request, for all that it
-reads and for the decoding, and nothing is sent after it. A line of more than 4 MiB ends the program.
+reads and for the decoding, and no request begins after it. A write that waited for space in the pipe can end about a millisecond late. A
+line of more than 4 MiB ends the program.
 
 ```sh
 python3 Examples/PhysicalLoop/physical_loop.py <device UUID> <bundle ID> "Continue" --rounds 10 \

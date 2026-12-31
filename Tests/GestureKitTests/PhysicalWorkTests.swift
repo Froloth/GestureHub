@@ -430,6 +430,30 @@ struct PhysicalWorkTests {
         #expect(try users(reader).count == 1)
     }
 
+    /// The cases of docs/INTEGRATION.md for `release` with `device`, and the fields that are not always there.
+    @Test func whatTheContractSaysAboutReleaseAndMissingFields() throws {
+        let agent = fixture.connect(), revoke = select.merging(["revoke": true]) { $1 }
+        fixture.hardware = nil
+        #expect(call(agent, "list")["allowed"] is NSNull)
+        let answer = call(agent, "allow", select), device = try #require(answer["allowed"] as? [String: Any])
+        #expect(answer["purpose"] == nil && answer["warning"] == nil && device["hardwareUDID"] == nil && device["connection_problem"] == nil)
+        let row = try #require((call(agent, "list")["devices"] as? [[String: Any]])?.first { $0["selected_by"] != nil })
+        #expect(row["connection_problem"] is NSNull && row["hardwareUDID"] == nil && row["revoked"] == nil && row["in_use"] == nil)
+        #expect(try users(agent).map { $0.keys.sorted() } == [["ends_at", "name", "this_connection"]])
+
+        clock.pass(day)
+        #expect(error(agent, "release").code == "work_time_ended")
+        #expect(call(agent, "release", select)["released"] as? Bool == true)
+        #expect(error(agent, "screenshot").code == "not_allowed" && error(agent, "screenshot", select).code == "not_allowed")
+
+        try allow(agent)
+        call(fixture.connect(), "release", revoke)
+        #expect(error(agent, "release").code == "approval_revoked")
+        let again = call(agent, "release", revoke)
+        #expect(again["released"] as? Bool == true && again["revoked"] as? Bool == false)
+        #expect(error(agent, "screenshot").code == "not_allowed" && error(agent, "screenshot", select).code == "approval_revoked")
+    }
+
     /// The real clock calls back for a moment that has passed, as after the sleep of the Mac. It does not need a thread of the shared
     /// queues, which can all be in use.
     @Test func aPassedMomentWakesAtOnce() {
