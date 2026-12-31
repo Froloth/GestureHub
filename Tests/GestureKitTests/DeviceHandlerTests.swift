@@ -383,7 +383,7 @@ struct DeviceHandlerTests {
         let stager = try SensorReplayStager(store: store, backend: backend)
         #expect(throws: CancellationError.self) {
             try stager.stageDevice(identifier: "phone", bundleID: "org.example", timeline: timeline,
-                                   requester: .init(owner: "test", pid: getpid())) { throw CancellationError() }
+                                   requester: .init(owner: "test", pid: getpid())) { if $0 { throw CancellationError() } }
         }
         #expect(ready.wait(timeout: .now()) == .timedOut)
         do {

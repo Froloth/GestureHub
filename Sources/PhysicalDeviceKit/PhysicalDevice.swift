@@ -314,7 +314,7 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     private var selection: PhysicalSelection?
     private let approval: ((PhysicalDeviceInfo, PhysicalDeviceChoice) throws -> PhysicalAccess)?
     private var valid: (() -> Bool)?
-    private let now: () -> Date
+    private let clock: PhysicalClockSource
     private var _onRelease: ((UUID) -> Void)?
     /// 허용이 풀린 기기(다른 기기 허용, release)를 알린다. XCTest·HID 세션 정리에 쓴다.
     public var onRelease: ((UUID) -> Void)? {
@@ -322,17 +322,17 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
         set { lock.withLock { _onRelease = newValue } }
     }
 
-    public init() { (approval, now) = (nil, { Date() }) }
+    public init() { (approval, clock) = (nil, PhysicalClockSource()) }
 
-    package init(now: @escaping () -> Date = { Date() },
+    package init(clock: PhysicalClockSource = PhysicalClockSource(),
                  approval: @escaping (PhysicalDeviceInfo, PhysicalDeviceChoice) throws -> PhysicalAccess) {
-        (self.approval, self.now) = (approval, now)
+        (self.approval, self.clock) = (approval, clock)
     }
 
     /// The selection while its approval counts and its time runs.
     package var current: PhysicalSelection? { lock.withLock { live } }
 
-    private var live: PhysicalSelection? { valid?() == false ? nil : selection.flatMap { now() < $0.end ? $0 : nil } }
+    private var live: PhysicalSelection? { valid?() == false ? nil : selection.flatMap { clock.now() < $0.end ? $0 : nil } }
 
     public var allowedDevice: PhysicalDeviceInfo? { current?.device }
 
@@ -361,12 +361,12 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
         // A store without a host remembers no approval.
         if choice == .approvedOnly, approval == nil { throw PhysicalDeviceError.notApproved(id) }
         let access = try approval?(found, choice)
-        let (previous, end, callback): (UUID?, Date, ((UUID) -> Void)?) = lock.withLock {
+        let (previous, end, callback): (UUID?, ContinuousClock.Instant, ((UUID) -> Void)?) = lock.withLock {
             // Without a new time or purpose, a selection that is still there keeps its own.
             let kept = live.flatMap { $0.device.identifier == id && $0.device.hardwareUDID == found.hardwareUDID ? $0 : nil }
-            let end = work.seconds.map(now().addingTimeInterval) ?? kept?.end ?? now().addingTimeInterval(PhysicalWork.usualSeconds)
+            let end = work.seconds.map(clock.end) ?? kept?.end ?? clock.end(after: PhysicalWork.usualSeconds)
             let previous = selection?.device.identifier
-            selection = PhysicalSelection(device: found, purpose: work.purpose ?? kept?.purpose, end: end)
+            selection = PhysicalSelection(device: found, purpose: work.purpose ?? kept?.purpose, end: end, clock: clock)
             valid = access?.isValid
             return (previous == id ? nil : previous, end, _onRelease)
         }
@@ -408,7 +408,7 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     package func requireAllowed(_ id: UUID, untilEnd: Bool) throws -> PhysicalDeviceInfo {
         try lock.withLock {
             guard let selection, selection.device.identifier == id, valid?() != false else { throw PhysicalDeviceError.notAllowed(id) }
-            guard !untilEnd || now() < selection.end else { throw PhysicalDeviceError.workTimeEnded(id, selection.end) }
+            guard !untilEnd || clock.now() < selection.end else { throw PhysicalDeviceError.workTimeEnded(id, selection.endDate) }
             return selection.device
         }
     }

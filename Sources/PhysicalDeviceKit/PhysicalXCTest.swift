@@ -688,6 +688,8 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
     private let accessCheck: () throws -> Void
     private let allowance: PhysicalDeviceAllowanceStore
     private static let pingWait: TimeInterval = 10
+    /// Whether the caller of a command may still use the device. The lock of the session and the check of the device can take long.
+    @TaskLocal package static var checkCaller: (@Sendable () throws -> Void)?
     private let process: Process?
     private let work: URL?
     private let configuration: URL?
@@ -985,6 +987,7 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
             try checkAlive()
             guard ready else { throw PhysicalXCTestError.refused("Poll physical xctest_status until ready.") }
             try verifyAccess()
+            try Self.checkCaller?()
             return try exchangeLocked(request, deadline: PhysicalClock.now + commandWait)
         }
     }
@@ -1024,6 +1027,7 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
             }
             let changed = requested != target
             let request = changed ? RunnerRequest(action: "retarget", target: requested) : RunnerRequest(action: "activate")
+            try Self.checkCaller?()
             let reply = try exchangeLocked(request, deadline: PhysicalClock.now + commandWait)
             guard reply.state == "foreground" else {
                 throw PhysicalXCTestError.runner("Target activation unconfirmed. Rebuild the runner with PhysicalRunner/prepare.py.")
@@ -1138,28 +1142,36 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
 
     /// 러너에 stop을 보내고 끝날 때까지 기다린 뒤 임시 파일을 지운다. 깨끗이 끝났으면 true.
     @discardableResult
-    public func stop() -> Bool {
-        lock.withLock {
-            guard !cleaned else { return false }
-            keepAlive.cancel()
-            let files = transport.kind == .containerFiles
-            if ready, !finished, process?.isRunning ?? true {
-                let sequence = codec.nextSendSequence
-                if let frame = try? codec.seal(JSONEncoder().encode(RunnerRequest(action: "stop"))) {
-                    try? transport.send(frame, sequence: sequence, deadline: PhysicalClock.now + (files ? 8 : 2))
-                }
-                waitForExit(files ? 30 : 10)
-            }
-            var clean = true
-            if let process {
-                clean = !process.isRunning && process.terminationReason == .exit && process.terminationStatus == 0
-            }
-            interrupt()
-            // waitUntilExit()는 기기에 닿지 못해 멈춘 xcodebuild를 끝없이 기다릴 수 있다. 시한을 둔다.
-            if let process { Shell.terminate(process, grace: 2) }
-            cleanup()
-            return clean
+    public func stop() -> Bool { lock.withLock(stopLocked) }
+
+    /// The stop that a call asks for. It can wait for a ping, so it looks at its caller again. When that refuses, the runner goes on.
+    package func stopForCaller() throws -> Bool {
+        try lock.withLock {
+            try Self.checkCaller?()
+            return stopLocked()
         }
+    }
+
+    private func stopLocked() -> Bool {
+        guard !cleaned else { return false }
+        keepAlive.cancel()
+        let files = transport.kind == .containerFiles
+        if ready, !finished, process?.isRunning ?? true {
+            let sequence = codec.nextSendSequence
+            if let frame = try? codec.seal(JSONEncoder().encode(RunnerRequest(action: "stop"))) {
+                try? transport.send(frame, sequence: sequence, deadline: PhysicalClock.now + (files ? 8 : 2))
+            }
+            waitForExit(files ? 30 : 10)
+        }
+        var clean = true
+        if let process {
+            clean = !process.isRunning && process.terminationReason == .exit && process.terminationStatus == 0
+        }
+        interrupt()
+        // waitUntilExit()는 기기에 닿지 못해 멈춘 xcodebuild를 끝없이 기다릴 수 있다. 시한을 둔다.
+        if let process { Shell.terminate(process, grace: 2) }
+        cleanup()
+        return clean
     }
 }
 

@@ -227,7 +227,7 @@ extension SimulatorCommandLine {
         try staged(GestureMCPServer.offMain {
             let device = try PhysicalDeviceManager().allow(deviceID: name)
             return try SensorReplayStager().stageDevice(identifier: device.identifier.uuidString, bundleID: bundle, timeline: data,
-                                                        requester: .init(owner: owner)) { try cancel.check() }
+                                                        requester: .init(owner: owner)) { _ in try cancel.check() }
         })
         return 0
     }

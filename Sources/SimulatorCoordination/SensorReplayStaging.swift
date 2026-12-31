@@ -412,9 +412,10 @@ public final class SensorReplayStager: @unchecked Sendable {
     // MARK: 실기기
 
     /// devicectl로 앱 데이터 컨테이너 Documents에 올리고, 되받아 대조한 뒤 .ready를 올린다.
+    /// - Parameter beforeCopy: 복사할 때마다 바로 앞에서 부른다. 앞선 복사가 있었으면 `hasBegun`이 참이다.
     @discardableResult
     public func stageDevice(identifier: String, bundleID: String, timeline data: Data, requester: Requester,
-                            id: UUID = UUID(), beforeReady: () throws -> Void = {}) throws -> SensorReplayStagingReceipt {
+                            id: UUID = UUID(), beforeCopy: (_ hasBegun: Bool) throws -> Void = { _ in }) throws -> SensorReplayStagingReceipt {
         try Self.checkIdentifiers(device: identifier, bundleID: bundleID)
         let summary = try SensorReplayTimeline.validate(data)
         try checkAccess(device: identifier, requester: requester)
@@ -432,17 +433,17 @@ public final class SensorReplayStager: @unchecked Sendable {
         try data.write(to: local, options: .withoutOverwriting)
         try Data().write(to: marker, options: .withoutOverwriting)
 
-        func copy(_ direction: String, source: String, destination: String) throws {
+        func copy(_ direction: String, source: String, destination: String, hasBegun: Bool = true) throws {
+            try beforeCopy(hasBegun)
             try backend.devicectl(["device", "copy", direction, "--timeout", "\(Backend.copySeconds)", "--device", identifier,
                                    "--domain-type", "appDataContainer", "--domain-identifier", bundleID,
                                    "--source", source, "--destination", destination])
         }
-        try copy("to", source: local.path, destination: remote)
+        try copy("to", source: local.path, destination: remote, hasBegun: false)
         try copy("from", source: remote, destination: back.path)
         guard (try? Data(contentsOf: back)) == data else {
             throw SensorReplayStagingError.readbackMismatch(path: remote)
         }
-        try beforeReady()
         try copy("to", source: marker.path, destination: remote + ".ready")
         return SensorReplayStagingReceipt(platform: .device, device: identifier, bundleID: bundleID, id: id, fileName: name,
                                           path: remote, readyMarker: remote + ".ready", bytes: data.count, summary: summary)

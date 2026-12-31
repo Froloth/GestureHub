@@ -3,6 +3,7 @@ import Foundation
 @testable import PhysicalDeviceKit
 import os
 import SimulatorCoordination
+import Synchronization
 import Testing
 
 /// The time of the work on a real device. The agent sets it for its own connection. The approval belongs to the person.
@@ -167,7 +168,9 @@ struct PhysicalWorkTests {
         #expect(error(agent, "xctest_tap", ["x": 0.5, "y": 0.5]).code == "work_time_ended")
         // A read has no place in that queue. It waits for the runner, and looks at the time again when it has it.
         #expect(throws: PhysicalDeviceError.workTimeEnded(fixture.device, second)) {
-            try fixture.host.withSession(fixture.device, binding: nil, allowance: agent.physicalAllowance) { _ in }
+            try fixture.host.withSession(fixture.device, binding: nil, check: { [fixture] in
+                try agent.physicalAllowance.requireAllowed(fixture.device)
+            }) { _ in }
         }
         #expect(!next.closed && !next.requests.contains { $0.action == "tap" })
     }
@@ -227,11 +230,211 @@ struct PhysicalWorkTests {
         #expect(try end(call(second, "allow", select.merging(["undo_revoke": true]) { $1 })) == day)
     }
 
+    /// Somebody sets the wall clock of the Mac. The work ends when its seconds have passed, and it does not come back.
+    @Test func theWallClockDoesNotMoveTheEnd() throws {
+        let agent = fixture.connect()
+        try allow(agent, 100)
+        let runner = try #require(startRunner(agent))
+        clock.setWall(by: 3_600)
+        call(agent, "xctest_ping")
+        // What a client reads fits the clock that it has now.
+        #expect(try users(agent).map(end) == [100])
+        clock.setWall(by: -7_200)
+        clock.pass(100)
+        #expect(runner.closed)
+        clock.setWall(by: -50)
+        #expect(error(agent, "xctest_start", ["bundle_id": "org.example.one"]).code == "work_time_ended")
+        #expect(fixture.launches.count == 1)
+    }
+
+    /// `ends_at` is a whole second. The time is not longer than that when it starts or lasts for a part of one.
+    @Test func thePublishedEndIsTheOneThatCounts() throws {
+        let agent = fixture.connect()
+        clock.pass(0.8)
+        let shown = try Date(#require(call(agent, "allow", select.merging(["ttl_seconds": 5.5]) { $1 })["ends_at"] as? String), strategy: .iso8601)
+        #expect(shown.timeIntervalSince(clock.now) >= 5.5)
+        clock.pass(shown.timeIntervalSince(clock.now) - 0.02)
+        #expect(call(agent, "list")["allowed"] as? String == fixture.device.uuidString)
+        clock.pass(0.04)
+        let refusal = error(agent, "screenshot")
+        #expect(refusal.code == "work_time_ended" && refusal.text.contains(shown.formatted(.iso8601)), "\(refusal)")
+    }
+
+    /// A call that has its turn can still wait: for a ping, and for the answer whether the device is locked.
+    @Test(arguments: ["xctest_tap", "xctest_activate", "xctest_start"]) func nothingIsSentAfterTheLastWait(_ action: String) throws {
+        let agent = fixture.connect(), other = fixture.connect(), app: [String: Any] = ["bundle_id": "org.example.one"]
+        try allow(other, 500)
+        try allow(agent, 100)
+        let runner = try #require(startRunner(agent)), sent = runner.requests.count
+        fixture.onDevicectl = { [fixture, clock] question in
+            guard question == "info" else { return }
+            fixture.onDevicectl = nil
+            clock.pass(100)
+        }
+        #expect(error(agent, action, ["xctest_tap": ["x": 0.5, "y": 0.5], "xctest_start": app][action] ?? [:]).code == "work_time_ended")
+        #expect(fixture.onDevicectl == nil && runner.requests.count == sent && !runner.closed)
+        // The runner is still good for the other connection.
+        #expect(call(other, "xctest_start", app)["reused"] as? Bool == true)
+    }
+
+    /// What can end the right of a call to go on, and the answer then.
+    private static let endings = ["time": "work_time_ended", "connection": "cancelled", "cancel": "cancelled"]
+
+    private func end(_ agent: GestureMCPServer, by ending: String) {
+        switch ending {
+        case "time": clock.pass(100)
+        case "cancel": _ = agent.handleRequest(["method": "notifications/cancelled", "params": ["requestId": 1]])
+        default:
+            // It waits for the call that is running.
+            Thread.detachNewThread { agent.closeConnection() }
+            while agent.connected { usleep(1_000) }
+        }
+    }
+
+    /// The call of another connection has the runner. A call that waits for it may go on only when its connection still has the device.
+    @Test(.watchdog, arguments: ["xctest_stop", "xctest_tap", "xctest_start"], endings)
+    func aWaitingCallLooksAgainWhenItHasItsTurn(_ action: String, _ ending: (key: String, code: String)) throws {
+        let agent = fixture.connect(), other = fixture.connect()
+        try allow(other, 500)
+        try allow(agent, 100)
+        let runner = try #require(startRunner(other)), done = DispatchSemaphore(value: 0)
+        let fields: [String: Any] = action == "xctest_tap" ? ["label": "Next"] : action == "xctest_start" ? ["bundle_id": "org.example.one"] : [:]
+        call(agent, "xctest_start", ["bundle_id": "org.example.one"])
+        let sent = runner.requests.count
+        var code: String?
+        runner.beforeReply = { [self] in
+            guard $0 == "wait" else { return }
+            Thread.detachNewThread {
+                code = error(agent, action, fields).code
+                done.signal()
+            }
+            #expect(done.wait(timeout: .now() + 0.05) == .timedOut)
+            end(agent, by: ending.key)
+        }
+        call(other, "xctest_wait", ["label": "Done", "seconds": 1])
+        done.wait()
+        #expect(code == ending.code)
+        #expect(!runner.closed && runner.requests.dropFirst(sent).map(\.action) == ["wait"])
+        #expect(call(other, "xctest_stop")["stopped"] as? Bool == true && runner.closed)
+    }
+
+    /// After its limit a call has got an answer, but it still waits for its turn. Then a close has no request to cancel.
+    @Test(.watchdog) func aCallOverItsLimitEndsWithItsConnection() throws {
+        let agent = fixture.connect(callLimit: 0.05), other = fixture.connect()
+        try allow(other, 500)
+        try allow(agent, 100)
+        let runner = try #require(startRunner(other)), busy = DispatchSemaphore(value: 0), goOn = DispatchSemaphore(value: 0)
+        runner.beforeReply = { [self] in
+            guard $0 == "wait" else { return }
+            #expect(error(agent, "xctest_stop").code == "unreachable")
+            // The next call of the connection is still running, so the close keeps the selection for now.
+            agent.observe = { _, _ in busy.signal(); goOn.wait() }
+            Thread.detachNewThread { _ = error(agent, "list") }
+            busy.wait()
+            end(agent, by: "connection")
+        }
+        call(other, "xctest_wait", ["label": "Done", "seconds": 1])
+        // The limit is zero as long as the old call waits.
+        while agent.physicalStopLimit == 0 { usleep(1_000) }
+        #expect(agent.physicalAllowance.isAllowed(fixture.device) && !runner.closed)
+        goOn.signal()
+    }
+
+    /// An idle ping has the runner but no turn, so a stop can pass its first look and wait then.
+    @Test(.watchdog, arguments: endings) func aStopLooksAgainAfterAPing(_ ending: String, _ refusal: String) throws {
+        fixture.interval = 0.05
+        let agent = fixture.connect(), other = fixture.connect()
+        try allow(other, 500)
+        try allow(agent, 100)
+        let runner = try #require(startRunner(other)), done = DispatchSemaphore(value: 0)
+        let pinged = DispatchSemaphore(value: 0), goOn = DispatchSemaphore(value: 0), isHeld = Mutex(true)
+        runner.beforeReply = {
+            guard $0 == "ping" else { return }
+            pinged.signal()
+            if isHeld.withLock({ $0 }) { goOn.wait() }
+        }
+        pinged.wait()
+        var code: String?
+        Thread.detachNewThread { [self] in
+            code = error(agent, "xctest_stop").code
+            done.signal()
+        }
+        #expect(done.wait(timeout: .now() + 0.05) == .timedOut)
+        end(agent, by: ending)
+        isHeld.withLock { $0 = false }
+        goOn.signal()
+        done.wait()
+        #expect(code == refusal)
+        #expect(!runner.closed && !runner.requests.contains { $0.action == "stop" })
+        // The runner is as before: the pings go on, and the other connection uses it.
+        #expect(pinged.wait(timeout: .now() + 5) == .success)
+        call(other, "xctest_tap", ["label": "Next"])
+        #expect(call(other, "xctest_stop")["stopped"] as? Bool == true && runner.closed)
+    }
+
+    /// What ends before or after the first copy of a replay, the copies that go out, and the answer.
+    @Test(arguments: [("time", false, 0, "work_time_ended"), ("time", true, 3, nil), ("revoke", false, 0, "not_allowed"),
+                      ("revoke", true, 1, "not_allowed"), ("connection", true, 1, "cancelled")])
+    func aReplayLooksBeforeEachCopy(_ what: String, _ hasBegun: Bool, _ copies: Int, _ code: String?) throws {
+        let agent = fixture.connect(), other = fixture.connect()
+        try allow(agent, 100)
+        let revoke = select.merging(["revoke": true]) { $1 }
+        let end = { [self] in
+            switch what {
+            case "time": clock.pass(100)
+            case "revoke": call(other, "release", revoke)
+            default: self.end(agent, by: what)
+            }
+        }
+        // Directly after the check of the hardware, which is before the preparation of the files.
+        if !hasBegun { fixture.onDevicectl = { [clock] _ in clock.afterNextRead(end) } }
+        let sent = Mutex([Data]())
+        agent.sensorCopies = .init(appDataContainer: { _, _ in throw CancellationError() }, devicectl: { arguments in
+            let count = try sent.withLock { sent in
+                if arguments[2] == "from" { try sent[0].write(to: URL(fileURLWithPath: arguments[14])) }
+                sent.append(try Data(contentsOf: URL(fileURLWithPath: arguments[arguments[2] == "from" ? 14 : 12])))
+                return sent.count
+            }
+            if hasBegun, count == 1 { end() }
+        })
+        let timeline: [String: Any] = ["version": 1, "events": [["offsetMs": 0, "location": ["latitude": 37.5, "longitude": 127]]]]
+        let fields: [String: Any] = ["bundle_id": "org.example", "timeline": timeline]
+        if let code { #expect(error(agent, "sensor_replay", fields).code == code) } else { call(agent, "sensor_replay", fields) }
+        #expect(sent.withLock { $0.count } == copies)
+    }
+
+    /// The device is stopped in the menu after a renewal has got its approval, and before it has its new time.
+    @Test(arguments: [false, true]) func aRevokeDuringARenewalIsItsAnswer(_ approvedOnly: Bool) throws {
+        let agent = fixture.connect()
+        try allow(agent, 100)
+        fixture.onDevicectl = { [clock, host = fixture.host, id = fixture.device] _ in clock.afterNextRead { _ = try? host.revoke(id) } }
+        let fields: [String: Any] = select.merging(["ttl_seconds": 200, "approved_only": approvedOnly]) { $1 }
+        #expect(error(agent, "allow", fields).code == "approval_revoked")
+    }
+
+    /// The person allows the device again, and an agent selects it, while `list` puts its rows together.
+    @Test func aRevokedRowHasNoUsers() throws {
+        let reader = fixture.connect(), agent = fixture.connect()
+        call(reader, "allow", ["device": Self.phone])
+        try allow(agent)
+        call(agent, "release", select.merging(["revoke": true]) { $1 })
+        let again = select.merging(["undo_revoke": true]) { $1 }
+        fixture.onDevicectl = { [self] _ in
+            fixture.onDevicectl = nil
+            clock.afterNextRead { call(agent, "allow", again) }
+        }
+        let rows = try #require(call(reader, "list")["devices"] as? [[String: Any]])
+        let row = try #require(rows.first { $0["identifier"] as? String == fixture.device.uuidString })
+        #expect(agent.physicalAllowance.isAllowed(fixture.device))
+        #expect(row["revoked"] as? Bool == true && row["approved"] as? Bool == false && row["selected_by"] == nil, "\(row)")
+        #expect(try users(reader).count == 1)
+    }
+
     /// The real clock calls back for a moment that has passed, as after the sleep of the Mac. It does not need a thread of the shared
     /// queues, which can all be in use.
     @Test func aPassedMomentWakesAtOnce() {
         let woken = DispatchSemaphore(value: 0), queue = OSAllocatedUnfairLock(initialState: "")
-        PhysicalClockSource().wake(Date(timeIntervalSinceNow: -60)) {
+        PhysicalClockSource().wake(.now - .seconds(60)) {
             queue.withLock { $0 = String(cString: __dispatch_queue_get_label(nil)) }
             woken.signal()
         }

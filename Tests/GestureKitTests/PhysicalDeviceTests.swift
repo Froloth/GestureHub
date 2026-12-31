@@ -1066,21 +1066,44 @@ func withApprovals(_ body: (URL) throws -> Void) throws {
 /// Time that passes only when a test says so.
 final class ManualClock: Sendable {
     private struct State: Sendable {
-        var now = Date(timeIntervalSince1970: 1_800_000_000)
-        var wakes: [(at: Date, body: @Sendable () -> Void)] = []
+        var now = ContinuousClock.now
+        var date = Date(timeIntervalSince1970: 1_800_000_000)
+        var wakes: [(at: ContinuousClock.Instant, body: @Sendable () -> Void)] = []
+        nonisolated(unsafe) var afterRead: (() -> Void)?
     }
     private let state = Mutex(State())
-    var now: Date { state.withLock { $0.now } }
+    /// The wall clock.
+    var now: Date { state.withLock { $0.date } }
     /// The moments for which somebody waits.
-    var wakes: [Date] { state.withLock { $0.wakes.map(\.at) } }
+    var wakes: [Date] { state.withLock { $0.wakes.map(\.at) }.map(source.date(of:)) }
 
     var source: PhysicalClockSource {
-        PhysicalClockSource(now: { self.now }, wake: { at, body in self.state.withLock { $0.wakes.append((at, body)) } })
+        PhysicalClockSource(now: { self.read() }, date: { self.now },
+                            wake: { at, body in self.state.withLock { $0.wakes.append((at, body)) } })
     }
+
+    private func read() -> ContinuousClock.Instant {
+        let (now, then) = state.withLock { value in
+            defer { value.afterRead = nil }
+            return (value.now, value.afterRead)
+        }
+        then?()
+        return now
+    }
+
+    /// Runs `body` once, directly after somebody has read the time. So it comes between a check and what follows it.
+    func afterNextRead(_ body: @escaping () -> Void) {
+        nonisolated(unsafe) let body = body
+        state.withLock { $0.afterRead = body }
+    }
+
+    /// Somebody sets the wall clock.
+    func setWall(by seconds: TimeInterval) { state.withLock { $0.date += seconds } }
 
     func pass(_ seconds: TimeInterval) {
         let due = state.withLock { value in
-            value.now += seconds
+            value.now += .seconds(seconds)
+            value.date += seconds
             let due = value.wakes.filter { $0.at <= value.now }
             value.wakes.removeAll { $0.at <= value.now }
             return due.sorted { $0.at < $1.at }
@@ -1103,6 +1126,8 @@ final class PhysicalFixture {
     var picture: Data?
     /// The picture that a runner takes of its app.
     var appPicture: Data?
+    /// Runs before an answer of devicectl: `devices` for the inventory and `info` for the lock of the device.
+    var onDevicectl: ((String) -> Void)?
     var connections = [GestureMCPServer]()
     var interval: TimeInterval = 120
 
@@ -1121,10 +1146,11 @@ final class PhysicalFixture {
 
     /// - Parameter isShared: `false` gives the connection approvals of its own, as without GestureHub.app.
     func connect(list: ToolList = .new, owner: String = UUID().uuidString, isShared: Bool = true,
-                 inspector: WebInspectorBackend? = nil) -> GestureMCPServer {
+                 inspector: WebInspectorBackend? = nil, callLimit: Double = PhysicalCallGate.defaultLimit) -> GestureMCPServer {
         let server = GestureMCPServer(hub: nil, owner: owner, list: list, store: store, webInspector: inspector,
                                       physicalHost: isShared ? host : nil,
                                       physicalDevicectl: { [unowned self] args, _ in
+            onDevicectl?(args[1])
             if args == ["list", "devices"] {
                 let list = devicectlJSON.replacingOccurrences(of: padID.uuidString, with: device.uuidString)
                     .replacingOccurrences(of: hardware == nil ? #""udid": "00008000-000B""# : "00008000-000B", with: hardware ?? #""none": """#)
@@ -1137,7 +1163,7 @@ final class PhysicalFixture {
             }
             #expect(args.prefix(3) == ["device", "info", "lockState"])
             return ["passcodeRequired": self.locked]
-        }, heartbeat: false)
+        }, physicalCallLimit: callLimit, heartbeat: false)
         server.startXCTest = { [unowned self] device, manager, target, runners in
             let key = EncryptedRunnerFrame.makeKey(), id = UUID()
             let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
