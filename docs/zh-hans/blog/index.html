@@ -213,7 +213,7 @@
 
         <h3 id="mcp-v2-design">模式体积缩减 46% 的 MCP v2、主机启动预算与协作交接</h3>
         <p>若将数十个细碎工具原样暴露给 AI 智能体，每一轮对话都会浪费大量上下文令牌。GestureHub MCP v2 将 41 项功能整合为 8 个域工具（<code>device</code>、<code>gesture</code>、<code>input</code>、<code>inspect</code>、<code>app</code>、<code>library</code>、<code>webinspector</code>、<code>physical</code>），使 <code>tools/list</code> 负载缩减了 <strong>46.2%</strong>，并通过在操作后仅返回变动辅助功能（AX）行的 <code>describe: true</code> 增量响应，最大限度减少了截屏往返。</p>
-        <p>此外，为防止多个智能体同时启动模拟器耗尽 Mac 内存，我们将基于主机 RAM 与磁盘的启动上限（常驻保留 1 个 Xcode Previews 槽位）、FIFO 等待队列、无强制抢占的协作交接（<code>handoff_request</code>）、无需 Safari 且自动脱敏密钥的 <code>WKWebView</code> 检查器、独立 MIT 许可的 <code>SensorReplay</code> SDK，以及按设备 UUID 显式授权 24 小时 的真机加密 XCTest 运行器统一到了同一套安全模型之中。</p>
+        <p>此外，为防止多个智能体同时启动模拟器耗尽 Mac 内存，我们将基于主机 RAM 与磁盘的启动上限（常驻保留 1 个 Xcode Previews 槽位）、FIFO 等待队列、无强制抢占的协作交接（<code>handoff_request</code>）、无需 Safari 且自动脱敏密钥的 <code>WKWebView</code> 检查器、独立 MIT 许可的 <code>SensorReplay</code> SDK，以及按设备 UUID 显式授权的真机加密 XCTest 运行器统一到了同一套安全模型之中。</p>
 
         <div class="callout">
           <p><span class="callout-title">深入了解</span>详细的协议字节布局与各运行时实测数据，可随时在 GitHub 仓库的 <a href="https://github.com/Froloth/GestureHub/blob/main/ARCHITECTURE.md">ARCHITECTURE.md</a> 与 <a href="https://github.com/Froloth/GestureHub/blob/main/docs/CAPABILITY_LEDGER.md">能力台账（CAPABILITY_LEDGER.md）</a> 中查阅。</p>

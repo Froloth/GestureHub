@@ -213,7 +213,7 @@
 
         <h3 id="mcp-v2-design">將結構描述縮減 46% 的 MCP v2，以及主機開機預算與協作交接</h3>
         <p>若將數十個細碎的工具原封不動暴露給 AI 代理程式，每一輪對話都會浪費大量脈絡 Token。GestureHub MCP v2 將 41 項功能整合為 8 個領域工具（<code>device</code>、<code>gesture</code>、<code>input</code>、<code>inspect</code>、<code>app</code>、<code>library</code>、<code>webinspector</code>、<code>physical</code>），使 <code>tools/list</code> 負載減少了 <strong>46.2%</strong>，並透過操作後僅回傳已變動輔助使用（AX）行的 <code>describe: true</code> 差異回應，將截圖往返次數降至最低。</p>
-        <p>此外，為了避免多個代理程式同時啟動模擬器而耗盡 Mac 記憶體，我們將基於主機 RAM 與磁碟的開機上限（常駐保留 1 個 Xcode Previews 插槽）、FIFO 佇列、不強制搶佔的協作交接（<code>handoff_request</code>）、無需 Safari 且自動遮罩機密的 <code>WKWebView</code> 檢閱器、獨立 MIT 授權的 <code>SensorReplay</code> SDK，以及依裝置 UUID 授權 24 小時 的實體裝置加密 XCTest 執行器，整合為一致的安全模型。</p>
+        <p>此外，為了避免多個代理程式同時啟動模擬器而耗盡 Mac 記憶體，我們將基於主機 RAM 與磁碟的開機上限（常駐保留 1 個 Xcode Previews 插槽）、FIFO 佇列、不強制搶佔的協作交接（<code>handoff_request</code>）、無需 Safari 且自動遮罩機密的 <code>WKWebView</code> 檢閱器、獨立 MIT 授權的 <code>SensorReplay</code> SDK，以及依裝置 UUID 授權的實體裝置加密 XCTest 執行器，整合為一致的安全模型。</p>
 
         <div class="callout">
           <p><span class="callout-title">深入了解</span>詳細的協定位元組配置與各執行階段實測結果，隨時可在 GitHub 儲存庫的 <a href="https://github.com/Froloth/GestureHub/blob/main/ARCHITECTURE.md">ARCHITECTURE.md</a> 與 <a href="https://github.com/Froloth/GestureHub/blob/main/docs/CAPABILITY_LEDGER.md">功能記錄表（CAPABILITY_LEDGER.md）</a>中查閱。</p>
