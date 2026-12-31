@@ -33,7 +33,8 @@ private struct Worker: Sendable {
 public final class HubListener: Sendable {
     private let listener: FrameListener
     private let sessions = LiveSessions()
-    private let physical: PhysicalDeviceHost
+    /// The menus of the app read and stop the use of real devices here.
+    package let physical: PhysicalDeviceHost
     private let mac: MacHost?
     let browser: BrowserService
 

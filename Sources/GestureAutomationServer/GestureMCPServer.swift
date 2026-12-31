@@ -150,7 +150,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         self.webInspector = webInspector ?? WebInspectorClient()
         self.ownsPhysicalHost = physicalHost == nil
         self.physicalHost = physicalHost ?? PhysicalDeviceHost(runners: runners)
-        self.physicalAllowance = physicalAllowance ?? self.physicalHost.selection(name: owner)
+        self.physicalAllowance = physicalAllowance ?? self.physicalHost.selection(name: owner, label: client.identity.label, pid: client.pid)
         self.physicalDevicectl = physicalDevicectl ?? physicalHost?.devicectl
         self.physicalGate = PhysicalCallGate(queue: physicalQueue, limit: physicalCallLimit)
         self.write = output

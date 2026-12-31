@@ -102,7 +102,7 @@ claude mcp add gesturehub -- /path/to/GestureHub.app/Contents/MacOS/gesturectl -
 | `app` | launch, terminate, install, open_url, location, push, privacy, status_bar, ui_get, ui_appearance, ui_content_size, ui_contrast, photos, scenario, sensor_replay | 필요 |
 | `library` | runtimes, device_types, create_device, install_runtime, job_status, cancel_job, catalog, update_catalog | 없음 |
 | `webinspector` | list, eval, navigate, reload, screenshot, console, network, cookies | 없음 |
-| `physical` | list, allow, release, screenshot, tap, swipe, button, type, sensor_replay, xctest_start…xctest_stop | 연결마다 UUID 한 대 선택. 앱은 기기별 승인을 `revoke:true`까지 기억하고(재시작 뒤에도), 취소한 기기는 `undo_revoke:true`로 다시 승인할 때까지 거부한다. 작업 시간(`ttl_seconds`)과 목적(`purpose`)은 에이전트가 연결마다 정한다. 끝나면 `work_time_ended`이고, 다시 `allow`하면 사람에게 묻지 않고 이어 간다. XCTest 러너는 연결들이 정한 가장 늦은 끝까지 남는다. XCTest 자체는 러너를 시작 86400초 뒤에 끝낸다 |
+| `physical` | list, allow, release, screenshot, tap, swipe, button, type, sensor_replay, xctest_start…xctest_stop | 연결마다 UUID 한 대 선택. 앱은 기기별 승인을 `revoke:true`까지 기억하고(재시작 뒤에도), 취소한 기기는 사람이 메뉴에서 다시 허용하거나 `undo_revoke:true`로 승인할 때까지 거부한다. 메뉴 막대와 기기 메뉴는 쓰이는 실기기의 에이전트·목적·남은 시간을 보이고 사용 중지와 다시 허용을 둔다. 작업 시간(`ttl_seconds`)과 목적(`purpose`)은 에이전트가 연결마다 정한다. 끝나면 `work_time_ended`이고, 다시 `allow`하면 사람에게 묻지 않고 이어 간다. XCTest 러너는 연결들이 정한 가장 늦은 끝까지 남는다. XCTest 자체는 러너를 시작 86400초 뒤에 끝낸다 |
 
 프로토콜 규칙:
 - 객체 결과는 `structuredContent`와 140자 이하 한 줄 요약(예: `booted=0, can_boot=true, …`, 배열은 개수)으로 돌려줍니다. 요약에 JSON을 다시 넣지 않습니다. AX 트리·로그처럼 글이 본체인 결과는 글만 보냅니다. `--legacy-tools`는 예전처럼 텍스트에 compact JSON(`sortedKeys`, 슬래시 이스케이프 없음)만 넣고, `gesturectl … --json`도 한 줄 compact JSON을 냅니다.

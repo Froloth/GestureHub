@@ -159,7 +159,8 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
         case .notApproved(let id):
             return "Nobody has approved device \(id.uuidString). Nothing was selected or saved. The person must choose it first."
         case .approvalRevoked(let id):
-            return "The approval of device \(id.uuidString) was revoked. Nothing was selected, started or saved. A person must approve it again. "
+            return "The approval of device \(id.uuidString) was revoked. Nothing was selected, started or saved. A person must allow it again, "
+                + "for example in the menu bar menu of GestureHub.app. "
                 + "Only when the person asked for that in this conversation, call physical allow with undo_revoke:true "
                 + "(not on the lists of --areas and --legacy-tools), or in a terminal gesturectl physical xctest_start with --undo-revoke."
         case .workTimeEnded(let id, let end):

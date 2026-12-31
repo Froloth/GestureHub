@@ -855,6 +855,14 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         }
     }
 
+    /// As `state`, but without waiting for a command. A runner that answers one is there.
+    package var isLive: Bool {
+        guard lock.try() else { return true }
+        defer { lock.unlock() }
+        recordExitIfNeeded()
+        return !finished
+    }
+
     // Called under the request lock, including from the process termination callback.
     private func recordExitIfNeeded() {
         guard !cleaned, !recordedExit, let process, !process.isRunning else { return }

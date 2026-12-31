@@ -6,6 +6,7 @@ import SwiftUI
 package protocol SimulatorWindows: AnyObject {
     var hub: SimulatorHub? { get }
     var budget: SimulatorBudgetMonitor { get }
+    var realDevices: RealDevicesModel { get }
     func start()
     func use(_ openWindow: OpenWindowAction)
     func openSimulatorWindow(udid: String?, activate: Bool)

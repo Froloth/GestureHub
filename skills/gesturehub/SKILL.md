@@ -65,7 +65,8 @@ use `--force`; only the person may. When a line with `Handoff:` or `Queue:` is i
 - Name elements instead of guessing places: `target` on a simulator, `element` on the Mac and in a browser.
 - Ask before selecting a real device unless `physical list` shows `approved: true` for the intended UUID.
   With that approval, call `physical allow` with `approved_only:true` and do not ask again for routine inspection or testing.
-- `approval_revoked` means that a person took the device back. Do not work around it. Set `undo_revoke:true` only when the person
+- `approval_revoked` means that a person took the device back, for example in the menu bar menu. Do not work around it. The person
+  can allow the device again there. Set `undo_revoke:true` only when the person
   asks in this conversation to use the device again.
 - Always ask right before you delete, send, pay, change settings or upload, even on an approved device.
 - Never automate a password, a passcode or a sign-in, and never ask for a secret in the chat.

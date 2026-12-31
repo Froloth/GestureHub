@@ -10,11 +10,12 @@ import PhysicalDeviceKit
 /// The agent decides how long its work takes. That belongs to the selection of its connection, which never outlives this process.
 public final class PhysicalDeviceHost: @unchecked Sendable {
     /// A device that the person chose. The hardware UDID keeps an approval from passing to another device.
-    private struct Approval: Codable, Hashable {
+    fileprivate struct Approval: Codable, Hashable {
         let identifier: UUID
         let hardwareUDID: String?
 
-        init(_ device: PhysicalDeviceInfo) { (identifier, hardwareUDID) = (device.identifier, device.hardwareUDID) }
+        init(_ identifier: UUID, _ hardwareUDID: String?) { (self.identifier, self.hardwareUDID) = (identifier, hardwareUDID) }
+        init(_ device: PhysicalDeviceInfo) { self.init(device.identifier, device.hardwareUDID) }
 
         /// An inventory can leave the hardware out. Then the UUID alone decides, so that a revoke does not get lost.
         func canBe(_ other: Self) -> Bool {
@@ -55,9 +56,17 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
     private var isRead = false
     private var writeProblem: String?
     private let saving = NSLock()
-    /// The selections of the connections, with the name of each. A closed connection drops out by itself.
-    private var selections: [(name: String, store: Weak)] = []
-    private struct Weak { weak var store: PhysicalDeviceAllowanceStore? }
+    /// The selections of the connections. A closed connection drops out by itself.
+    private var selections: [Connection] = []
+    private struct Connection {
+        let name: String
+        /// How the menus of the app call the agent, as in the lease of a simulator.
+        let label: String
+        let pid: Int32
+        weak var store: PhysicalDeviceAllowanceStore?
+    }
+    /// The names of the devices that this process has seen. The file has none.
+    private var names: [Approval: String] = [:]
     private let runners: PhysicalRunnerProcesses
     private let clock: PhysicalClockSource
     let devicectl: PhysicalDeviceManager.DeviceCtl?
@@ -142,7 +151,8 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
     private final class Grant: @unchecked Sendable {
         let hardwareUDID: String?
         let turn = NSLock()
-        var session: PhysicalXCTestSession?
+        private let running = NSLock()
+        private var runner: (session: PhysicalXCTestSession, since: Date)?
         var binding = UUID()
         /// The last end that each connection stated, also after its `release`. `PhysicalDeviceHost.lock` guards both.
         var ends: [UUID: Date] = [:]
@@ -150,9 +160,22 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
 
         init(_ device: PhysicalDeviceInfo) { hardwareUDID = device.hardwareUDID }
 
+        /// Only the owner of the turn uses the session. `running` lets `liveRunner` look at it without the turn.
+        var session: PhysicalXCTestSession? { running.withLock { runner?.session } }
+
+        func setSession(_ session: PhysicalXCTestSession?, at date: Date = .distantPast) {
+            running.withLock { runner = session.map { ($0, date) } }
+        }
+
+        /// The start of a runner that is still there. It does not wait for an input.
+        var liveRunner: Date? {
+            guard let runner = running.withLock({ runner }), runner.session.isLive else { return nil }
+            return runner.since
+        }
+
         func stop() -> Bool? {
             turn.withLock {
-                defer { session = nil }
+                defer { setSession(nil) }
                 return session?.stop()
             }
         }
@@ -175,7 +198,7 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         lock.withLock { decisions.revoked.contains { $0.identifier == id } && !decisions.approved.contains { $0.identifier == id } }
     }
 
-    func selection(name: String) -> PhysicalDeviceAllowanceStore {
+    func selection(name: String, label: String? = nil, pid: Int32 = getpid()) -> PhysicalDeviceAllowanceStore {
         let connection = UUID()
         let store = PhysicalDeviceAllowanceStore(now: clock.now) { [weak self] device, choice in
             guard let self else { throw CancellationError() }
@@ -190,8 +213,8 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
             }
         }
         lock.withLock {
-            selections.removeAll { $0.store.store == nil }
-            selections.append((name, Weak(store: store)))
+            selections.removeAll { $0.store == nil }
+            selections.append(Connection(name: name, label: label ?? name, pid: pid, store: store))
         }
         return store
     }
@@ -201,7 +224,7 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         // Outside the lock: a store asks `current` whether its selection is still valid.
         let all = lock.withLock { selections }
         return all.compactMap { row in
-            guard let store = row.store.store, let selection = store.current, Approval(selection.device) == Approval(device) else { return nil }
+            guard let store = row.store, let selection = store.current, Approval(selection.device) == Approval(device) else { return nil }
             return (row.name, store, selection)
         }.sorted { ($0.selection.end, $0.name) < ($1.selection.end, $1.name) }
     }
@@ -225,7 +248,7 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
             }
             guard isOver else { return watch(grant) }
             grant.session?.stop()
-            grant.session = nil
+            grant.setSession(nil)
         }
     }
 
@@ -244,19 +267,12 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         var previous: Grant?
         let result = try lock.withLock {
             guard !closed else { throw CancellationError() }
-            let revoked = decisions.revoked.filter { $0.canBe(approval) }
-            guard choice == .undoRevoke || revoked.isEmpty else { throw PhysicalDeviceError.approvalRevoked(id) }
+            guard choice == .undoRevoke || !decisions.revoked.contains(where: { $0.canBe(approval) }) else {
+                throw PhysicalDeviceError.approvalRevoked(id)
+            }
             guard choice != .approvedOnly || decisions.approved.contains(approval) else { throw PhysicalDeviceError.notApproved(id) }
-            // Two devices had this UUID. Without the hardware nobody knows which one the person means.
-            guard revoked.count < 2 || approval.hardwareUDID != nil else {
-                throw PhysicalDeviceError.unavailable("two devices with this UUID were revoked, and devicectl does not say now which one this is. "
-                    + "Nothing was approved. Unlock the device, connect it with a cable, and call again when physical list has its hardwareUDID")
-            }
-            if choice != .approvedOnly {
-                decisions.revoked.subtract(revoked)
-                decisions.approved = decisions.approved.filter { $0.identifier != id }
-                decisions.approved.insert(approval)
-            }
+            if choice != .approvedOnly { try approve(approval) }
+            names[approval] = device.name
             if let grant = grants[id] {
                 if grant.hardwareUDID == device.hardwareUDID { return grant }
                 previous = grant
@@ -267,6 +283,19 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         }
         _ = previous?.stop()
         return result
+    }
+
+    /// Moves a device to the approved ones. `lock` is held.
+    private func approve(_ approval: Approval) throws {
+        let revoked = decisions.revoked.filter { $0.canBe(approval) }
+        // Two devices had this UUID. Without the hardware nobody knows which one the person means.
+        guard revoked.count < 2 || approval.hardwareUDID != nil else {
+            throw PhysicalDeviceError.unavailable("two devices with this UUID were revoked, and devicectl does not say now which one this is. "
+                + "Nothing was approved. Unlock the device, connect it with a cable, and call again when physical list has its hardwareUDID")
+        }
+        decisions.revoked.subtract(revoked)
+        decisions.approved = decisions.approved.filter { $0.identifier != approval.identifier }
+        decisions.approved.insert(approval)
     }
 
     /// Ends the approval, every selection and the runner of a device, and remembers that.
@@ -309,7 +338,7 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
                 throw PhysicalXCTestError.noRunner("No live XCTest runner for this device. Nothing was started.")
             }
             grant.session?.stop()
-            grant.session = nil
+            grant.setSession(nil)
             // The runner uses its own allowance bound to this grant, never the originating connection.
             let authorized = validity(of: grant, for: id)
             // It has no end of its own: `endRunner` stops the runner.
@@ -321,7 +350,7 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
                 session.stop()
                 throw PhysicalDeviceError.notAllowed(id)
             }
-            grant.session = session
+            grant.setSession(session, at: clock.now())
             grant.binding = UUID()
             return (session, grant.binding, false)
         }
@@ -340,6 +369,63 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         }
     }
 
+    // MARK: - The menus of the app
+
+    /// What the person sees: each device that a connection has selected or that has a live runner, and each revoked one.
+    /// It waits for the file, so not on the main thread.
+    package func uses() -> [PhysicalUse] {
+        let saved = approvals == nil ? nil : saving.withLock { self.saved.revoked }
+        let (connections, runners, revoked, names) = lock.withLock { (selections, grants, decisions.revoked, self.names) }
+        let now = clock.now()
+        var rows: [Approval: PhysicalUse] = [:]
+        for device in revoked {
+            rows[device] = PhysicalUse(approval: device, name: names[device], isRevoked: true, isUnsaved: saved?.contains(device) == false)
+        }
+        // Outside the lock: a session and a store ask the host whether they are still valid.
+        for (id, grant) in runners {
+            guard let start = grant.liveRunner else { continue }
+            let device = Approval(id, grant.hardwareUDID)
+            let end = lock.withLock { grant.ends.values.max() } ?? now
+            let last = min(end, start + TimeInterval(PhysicalRunnerRegistration.executionAllowance))
+            rows[device] = PhysicalUse(approval: device, name: names[device], runnerSecondsLeft: PhysicalUse.seconds(from: now, to: last))
+        }
+        for connection in connections {
+            guard let selection = connection.store?.current else { continue }
+            let device = Approval(selection.device)
+            rows[device, default: PhysicalUse(approval: device, name: selection.device.name)].agents
+                .append(.init(label: connection.label, pid: connection.pid, purpose: selection.purpose,
+                              secondsLeft: PhysicalUse.seconds(from: now, to: selection.end)))
+        }
+        return rows.values.sorted { ($0.isRevoked ? 1 : 0, $0.name ?? "", $0.id) < ($1.isRevoked ? 1 : 0, $1.name ?? "", $1.id) }
+    }
+
+    /// The person stops the use of a device: a revoke. It waits for an input that is going out.
+    package func stop(_ use: PhysicalUse) throws { _ = try revoke(use.approval.identifier) }
+
+    /// The person allows a revoked device again. When that cannot be saved the device stays revoked, because it would be so
+    /// after a restart.
+    package func allowAgain(_ use: PhysicalUse) throws {
+        try readApprovals()
+        let other = try lock.withLock { () -> Grant? in
+            // Somebody else can have done it since the menu was drawn.
+            guard !closed, decisions.revoked.contains(use.approval) else { return nil }
+            try approve(use.approval)
+            return grants.removeValue(forKey: use.approval.identifier)
+        }
+        _ = other?.stop()
+        do { try saveApprovals() } catch {
+            _ = try? revoke(use.approval.identifier)
+            throw error
+        }
+    }
+
+    /// Reads the names of the devices, for those that this process knows from the file only.
+    package func readNames() {
+        let manager = PhysicalDeviceManager(allowance: PhysicalDeviceAllowanceStore(), devicectl: devicectl)
+        guard let devices = try? manager.listDevices() else { return }
+        lock.withLock { for device in devices { names[Approval(device)] = device.name } }
+    }
+
     package func shutdown(until deadline: DispatchTime) {
         runners.close()
         let pending = lock.withLock {
@@ -355,5 +441,35 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         _ = drained.wait(timeout: deadline - .seconds(1))
         runners.terminateAll(grace: 0)
         _ = drained.wait(timeout: deadline)
+    }
+}
+
+/// A real device as the person sees it in the menus of the app.
+package struct PhysicalUse: Identifiable, Equatable, Sendable {
+    package struct Agent: Equatable, Sendable {
+        package let label: String
+        package let pid: Int32
+        package let purpose: String?
+        package let secondsLeft: Int
+    }
+
+    fileprivate let approval: PhysicalDeviceHost.Approval
+    /// `nil` while this process has not seen the device.
+    package let name: String?
+    /// The connections that have selected the device.
+    package fileprivate(set) var agents: [Agent] = []
+    /// How long a live runner stays when no agent works with the device.
+    package var runnerSecondsLeft: Int?
+    package var isRevoked = false
+    /// The file does not have the revoke, so a restart of the app would forget it.
+    package var isUnsaved = false
+
+    package var id: String { approval.identifier.uuidString + (approval.hardwareUDID.map { " " + $0 } ?? "") }
+    package var device: UUID { approval.identifier }
+
+    /// Whole minutes, and seconds in the last one. So the value changes only when the person sees another one.
+    fileprivate static func seconds(from now: Date, to end: Date) -> Int {
+        let left = max(0, Int(end.timeIntervalSince(now)))
+        return left < 60 ? left : left - left % 60
     }
 }

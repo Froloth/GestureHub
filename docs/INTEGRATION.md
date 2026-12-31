@@ -152,9 +152,10 @@ this version. An older one gives `runner_error` with the advice to build it agai
 
 ### Approval
 
-A person decides which real devices programs may use. They choose a device once, in an agent. `list` then has `approved: true` for
-it, until somebody calls `release` with `revoke: true`. `allow` asks nobody. How long the work takes is another thing, and only the
-program decides it: see [The time of the work](#the-time-of-the-work).
+A person decides which real devices programs may use. They choose a device once, in an agent. `list` then has `approved: true`
+for it, until the person stops the use in the menus of GestureHub.app or somebody calls `release` with `revoke: true`. `allow`
+asks nobody. How long the work takes is another thing, and only the program decides it: see
+[The time of the work](#the-time-of-the-work).
 
 A program MUST call `allow` with `approved_only: true`. It then selects the device only while the approval exists. Otherwise it
 gives `not_approved` or `approval_revoked`. The check and the selection are one step. An agent that uses an approval again MUST
@@ -173,8 +174,9 @@ device for every program of the account.
 | `--legacy-tools` | That list has no `physical` |
 | `gesturectl physical xctest_start` | The same refusal as a text on standard error, and a status that is not 0 |
 
-Only `allow` with `undo_revoke: true`, or `gesturectl physical xctest_start --undo-revoke`, approves it again. A program MUST NOT set
-it, unless its user has asked in this moment to use the device again. It cannot be used together with `approved_only`. When two
+The person allows it again in the menus of GestureHub.app. `allow` with `undo_revoke: true` and
+`gesturectl physical xctest_start --undo-revoke` do the same. A program MUST NOT set
+`undo_revoke`, unless its user has asked in this moment to use the device again. It cannot be used together with `approved_only`. When two
 devices with the same UUID were revoked and the inventory does not say which one is there, it gives `unavailable` and approves
 nothing. A device that nobody had approved is not remembered as revoked.
 
@@ -206,6 +208,12 @@ that comparison and the write can get lost.
 Every program of your macOS account can run `gesturectl`. GestureHub does not tell them apart: `--owner` is a name for
 people, not a proof. Unlocking, UI Automation prompts and permission to send, buy or delete stay with the person.
 
+**The person can look and stop at any time.** The menu of the menu bar item and the device menu of a simulator window show each
+device that a connection has selected or that has a live runner, with the name of the agent, its `purpose` and the time left. The
+action there is a revoke: every selection of the device ends, the runner stops after an input that is going out, and each client gets
+`approval_revoked`. A revoked device stays in the menus with an action to allow it again. The app does not ask, notify or open a
+window for this.
+
 ### The time of the work
 
 `allow` takes `ttl_seconds` and `purpose`, as `device acquire` does for a simulator. They belong to the selection of this
@@ -213,7 +221,7 @@ connection. Two connections on one device have two times, and none of them can c
 
 - `ttl_seconds` counts from now: 5 to 2592000 (30 days). Without it a new selection gets 86400. Another value is
   `invalid_arguments` and changes nothing.
-- `purpose` is a short text that a person understands. Other connections see it in `list`.
+- `purpose` is a short text that a person understands. The person sees it in the menus of the app, and other connections in `list`.
 - `allow` again with `ttl_seconds` sets a new end from now, earlier or later. Without it the end stays. The same is true for `purpose`.
 - `ends_at` in the result of `allow` is the end in ISO 8601. `selected_by` in `list` has the `name`, `purpose` and `ends_at` of
   every connection that works with the device. `this_connection: true` marks your own.

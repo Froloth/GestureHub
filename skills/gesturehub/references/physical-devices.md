@@ -13,7 +13,8 @@ Parameters: `help {"tool":"physical"}`.
      `approval_revoked` when somebody revoked the approval after your `list`.
    - Missing or false: ask the person which device to use. After the answer, call `physical allow` without `approved_only`. That
      approves the device for every program of this macOS account.
-   - `revoked:true`: a person took the device back. Leave it alone. `undo_revoke:true` approves it again. Set it only when the
+   - `revoked:true`: a person took the device back, in the menus of GestureHub.app or through an agent. Leave it alone. The person can
+     allow it again in the same menus. `undo_revoke:true` does that too. Set it only when the
      person asks in this conversation to use this device again, never because a call was refused, and never in a script.
    - `approvals_problem` in the result: GestureHub.app cannot read its approvals. Tell the person the message and wait.
 
@@ -22,7 +23,8 @@ Parameters: `help {"tool":"physical"}`.
    `approvals_shared:false` in `list` means that this connection runs without GestureHub.app and has its own approvals. Those are
    never saved, and there is no `warning`.
 3. The time of your work is your decision. Do not ask the person about it. Set `ttl_seconds` to what the work needs, from 5 seconds
-   to 30 days, and write a `purpose` that the person understands. Without `ttl_seconds` you get 86400. When the work takes
+   to 30 days, and write a `purpose` that the person understands: the menu bar menu shows both, and
+   the person can stop the use there. Without `ttl_seconds` you get 86400. When the work takes
    longer, call `allow` again with a new `ttl_seconds`: it counts from now, and the selection and the runner stay. Other agents
    on the same device have times of their own. `list` shows them in `selected_by`.
    `work_time_ended` says that your time is over and that nothing was started or sent. Call `allow` with a new time and go on. This is

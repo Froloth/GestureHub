@@ -39,6 +39,8 @@ final class WorkspaceCoordinator: ObservableObject, SimulatorWindows {
 
     /// Mac 창과 메뉴의 Mac 구역이 함께 읽는다.
     let mac = HubLaunch.makeMacPanel()
+    /// 시뮬레이터 창의 기기 메뉴와 메뉴 막대가 함께 읽는다.
+    let realDevices = HubLaunch.makeRealDevices()
     /// 설정의 권한 탭, Mac 창, 메뉴가 함께 읽는다.
     let permissions: PermissionsModel
     /// 브라우저 창과 메뉴의 브라우저 구역이 함께 읽는다.
@@ -126,6 +128,7 @@ final class WorkspaceCoordinator: ObservableObject, SimulatorWindows {
         )
 
         refreshCoordination(allowAutoOpen: false)
+        realDevices.refresh()
         startCoordinationWatcher()
         mac.start()
         permissions.start()
@@ -142,7 +145,9 @@ final class WorkspaceCoordinator: ObservableObject, SimulatorWindows {
                 self.refreshActivationPolicy()
                 self.permissions.refresh()
                 self.connectSimulators()
-                if self.hasAnyVisibleSimulatorWindow || !self.leasesByDevice.isEmpty || !self.activeSessions.isEmpty || !self.pendingHandoffs.isEmpty {
+                self.realDevices.refresh()
+                if self.hasAnyVisibleSimulatorWindow || !self.leasesByDevice.isEmpty || !self.activeSessions.isEmpty || !self.pendingHandoffs.isEmpty
+                    || !self.realDevices.uses.isEmpty {
                     self.refreshCoordination(allowAutoOpen: true)
                 }
             }
@@ -183,6 +188,8 @@ final class WorkspaceCoordinator: ObservableObject, SimulatorWindows {
         source.setEventHandler { [weak self] in
             DispatchQueue.main.async {
                 self?.refreshCoordination(allowAutoOpen: true)
+                // 실기기를 고른 호출도 이 폴더에 세션을 적는다.
+                self?.realDevices.refresh()
             }
         }
         source.setCancelHandler { [weak self] in
