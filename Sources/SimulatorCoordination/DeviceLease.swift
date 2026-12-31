@@ -172,6 +172,17 @@ public enum LeaseError: LocalizedError, Sendable {
     /// 호스트 자원에 맞춘 부팅 한도가 찼다(SimulatorBudgetInspector).
     case budgetExceeded(booted: Int, limit: Int, detail: String)
 
+    /// The name of the error for programs (docs/INTEGRATION.md). Never rename one.
+    package var code: String {
+        switch self {
+        case .busy, .budgetExceeded: "busy"
+        case .protected: "refused"
+        case .unknownToken, .wrongDevice: "not_allowed"
+        case .noMatchingDevice: "no_such_device"
+        case .storage: "failed"
+        }
+    }
+
     public var errorDescription: String? {
         switch self {
         case .busy(let lease):

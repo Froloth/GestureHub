@@ -12,6 +12,11 @@
     "jsonrpc": "2.0",
     "result": {
       "capabilities": {
+        "experimental": {
+          "gesturehub": {
+            "contract": 1
+          }
+        },
         "tools": {
           "listChanged": true
         }
@@ -34,7 +39,13 @@
           "type": "text"
         }
       ],
-      "isError": true
+      "isError": true,
+      "structuredContent": {
+        "error": {
+          "code": "invalid_arguments",
+          "message": "command: unknown value. Nearest: open. Valid: open, snapshot, click, fill, type, press, hover, select, drag, scroll, wait, eval, screenshot, get, back, forward, reload, tab list, tab new, tab switch, tab close, dialog status, dialog accept, dialog dismiss, cookie list, cookie delete, cookie clear, storage delete, storage clear, download list, upload, pdf, network list, network clear, network har, console, console clear, console capture, route add, route list, route remove, route clear, emulate viewport, emulate ua, emulate reset, events, request-human, trace start, trace stop, record start, record stop, record status. help {\"tool\":\"browser\",\"action\":\"command open\"}"
+        }
+      }
     }
   },
   "requests": [
@@ -598,6 +609,12 @@
               "guides": {
                 "type": "boolean"
               },
+              "languages": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "max_size": {
                 "description": "pixels",
                 "type": "integer"
@@ -1028,6 +1045,7 @@
                   "allow",
                   "release",
                   "screenshot",
+                  "ocr",
                   "tap",
                   "swipe",
                   "button",
@@ -1042,6 +1060,7 @@
                   "xctest_tap",
                   "xctest_swipe",
                   "xctest_type",
+                  "xctest_ocr",
                   "xctest_stop"
                 ],
                 "type": "string"
@@ -1068,15 +1087,27 @@
               "label": {
                 "type": "string"
               },
+              "languages": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "max_size": {
                 "description": "pixels",
                 "type": "integer"
+              },
+              "reuse_only": {
+                "type": "boolean"
               },
               "revoke": {
                 "type": "boolean"
               },
               "seconds": {
                 "type": "number"
+              },
+              "structured": {
+                "type": "boolean"
               },
               "text": {
                 "type": "string"

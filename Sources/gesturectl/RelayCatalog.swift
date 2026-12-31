@@ -26,7 +26,8 @@ struct RelayCatalog {
         case .ignore, .call(.simulator, _): return nil
         case .reply(let reply): return reply.response
         case .call:
-            let result: [String: Any] = ["isError": true, "content": [["type": "text", "text": state.text]]]
+            let result: [String: Any] = ["isError": true, "content": [["type": "text", "text": state.text]],
+                                         "structuredContent": ProgramContract.error("unavailable", state.text)]
             return try JSONSerialization.data(withJSONObject: ["jsonrpc": "2.0", "id": call.id, "result": result])
         }
     }

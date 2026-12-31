@@ -12,7 +12,7 @@ extension PhysicalAction: CatalogAction {
         case .tap, .swipe, .button, .type:
             proof = output.data?["acknowledged"] as? Bool == true ? .sent : .partial
         case .testTap, .testSwipe, .testType, .activate, .start: proof = .sent
-        case .list, .allow, .release, .screenshot, .status, .describe, .wait, .ping, .stop, .replay: proof = .verified
+        case .list, .allow, .release, .screenshot, .ocr, .testOCR, .status, .describe, .wait, .ping, .stop, .replay: proof = .verified
         }
         if output.data == nil { output.appendText("effect: " + proof.rawValue) }
         else { output.data?["effect"] = proof.rawValue }

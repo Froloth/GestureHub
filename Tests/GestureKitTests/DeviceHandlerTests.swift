@@ -16,7 +16,8 @@ struct DeviceHandlerTests {
         let values: [String: Any] = [
             "runtime": "iOS", "boot": false, "build": "23A", "dry_run": true, "job_id": "missing", "device_type": "Test",
             "device": UUID().uuidString, "revoke": true, "app": "Example", "await": true, "values": false, "headers": false, "bodies": true,
-            "seconds": 1, "reload": false, "navigate_url": "https://example.org", "max_size": 320
+            "seconds": 1, "reload": false, "navigate_url": "https://example.org", "max_size": 320,
+            "languages": ["de"], "reuse_only": true, "structured": true
         ]
         for field in entry.shape.fields where field.isTaken(on: list) {
             if let value = values[field.name] { input[field.label(on: list)] = value }

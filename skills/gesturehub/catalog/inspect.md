@@ -101,6 +101,7 @@ The result proves: text that was found in Korean, English and Japanese, with its
 Not checked: that all visible text was found
 center_x and center_y are the middle of the text, where a tap goes
   token: text; from device acquire; required
+  languages: list of text, at least 1 items; Languages to read, such as de or zh-Hans, in order of preference. A wrong one lists all. Without it Korean, English and Japanese
 Example: inspect {"action":"ocr","token":"T"}
 Command: gesturectl ocr
 Options of every gesturectl command: --udid <value> (Simulator UDID or name), --lease <value> (Token from lease acquire or a live MCP connection), --wait <value> (Longest wait for a temporary lease), --owner <value> (Name of the agent, or GESTUREHUB_AGENT), --json (The result as JSON, where the command has one), --no-app (Does not start GestureHub), --apple-encoder (Touches of one or two fingers in the form of SimulatorKit), --dump (Prints the last touch or Vision message that was sent)

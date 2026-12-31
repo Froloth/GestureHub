@@ -217,6 +217,7 @@ An **entry** describes one action of one area:
 - Wrong input is an error before anything happens (keys that start with `_` are ignored, as BrowserKit does today): unknown key, unknown value, wrong type, out of range, missing, excluded, or not used by this action or engine. The error names the bad key, the nearest valid one and the valid set. No value is clamped or replaced.
 - The new list takes JSON types only. The old simulator lists still take numbers as text and words such as `yes`, because such calls work today.
 - A result of a call that acts states `effect`: `verified` (read back), `sent` (delivered, effect not checked), `partial`, `none` or `refused`, and what was not checked. A read has no `effect`; a wait that saw its condition says `verified`. After something was sent, no error says `refused`: it says what was sent. `mac-cu` keeps its present words.
+- A failed call of the new list has `structuredContent.error` with a stable `code` for programs that read no sentences. Simulators and real devices name it where the error is declared. `ProgramContract` in `HubCatalog` names the others from their own fields. `docs/INTEGRATION.md` is the contract. A code is never renamed.
 - Overwriting, deleting, resetting and releasing by force need a parameter with that name. No such parameter has a default that destroys. An output file that the caller names in the call is replaced, as with any command line tool, and the entry says so at that parameter. A default name that the caller did not write is part of the entry.
 
 ## Permissions and approvals

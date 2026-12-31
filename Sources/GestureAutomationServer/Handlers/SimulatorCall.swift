@@ -39,7 +39,7 @@ struct SimulatorCall {
     /// Once committed, the request has a result even if a late cancellation arrives before the reply is serialized.
     func finishDelivery(_ operation: String) throws {
         if cancel?.finishDelivery() == false {
-            throw GestureHubError("Cancelled after sending \(operation). Its effect was not checked.")
+            throw GestureHubError("Cancelled after sending \(operation). Its effect was not checked.", code: "unconfirmed")
         }
     }
 
@@ -112,6 +112,14 @@ extension Arguments {
     func scenario(_ key: String) throws -> Scenario { try JSONDecoder().decode(Scenario.self, from: document(key).data) }
 
     func file(_ key: String) throws -> URL { URL(fileURLWithPath: try require(key)) }
+
+    /// The languages of `languages` as Vision names them. An unknown one is an error, because Vision then reads nothing and says nothing.
+    func languages(for entry: Entry) throws -> [String]? {
+        guard let tags: [String] = try value("languages") else { return nil }
+        if let known = try SimulatorOCR.languages(for: tags) { return known }
+        throw InputError("languages", "\(tags.joined(separator: ", ")) has an unknown language",
+                         valid: try SimulatorOCR.supportedLanguages(), help: entry.helpCall)
+    }
 
     /// The element that `target` describes.
     func target() throws -> SimulatorAXQuery? {

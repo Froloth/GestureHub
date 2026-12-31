@@ -5,6 +5,11 @@
 - The approval of a physical device has no time limit now. GestureHub.app remembers each approved UUID, also after a restart, until `physical release` with `revoke: true`. Each connection still selects its device with `physical allow`.
 - `physical list` reports `approved` instead of `daily_allowed`. Scripts that read `daily_allowed` must change.
 - The 24-hour (86400 s) limit of the XCTest runner starts with the runner, not with the approval.
+- Scripts and other apps have a documented contract for all tools: `docs/INTEGRATION.md`, with examples in Python and Swift. On the joined list every failed call has `structuredContent.error` with a stable code, and the results of `physical xctest_*` have fields.
+- `physical xctest_start` has `reuse_only`. It fails with `no_runner` instead of starting a runner.
+- `physical ocr` reads the text on the screen of a real device. `physical xctest_ocr` reads the text of the app and gives points for `xctest_tap`. For `xctest_ocr` build the runner again with `prepare.py`.
+- `physical ocr` and `physical xctest_ocr` detect the language. They and `inspect ocr` have `languages`.
+- `physical list` names the other connections that use a device.
 
 ## 3.0.1 (13) — 2026-12-27
 

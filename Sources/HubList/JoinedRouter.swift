@@ -30,7 +30,7 @@ package struct JoinedRouter: Sendable {
         case "initialize":
             let result: [String: Any] = [
                 "protocolVersion": params["protocolVersion"] as? String ?? "2025-06-18",
-                "capabilities": ["tools": ["listChanged": true]],
+                "capabilities": ["tools": ["listChanged": true], "experimental": ProgramContract.capability],
                 "serverInfo": ["name": "gesturehub", "version": "2.0"], "instructions": list.instructions
             ]
             return answer(id, result)
@@ -83,6 +83,8 @@ package struct JoinedRouter: Sendable {
     }
 
     private func failure(_ id: Any, _ message: String) -> Decision {
-        answer(id, ["content": [["type": "text", "text": message]], "isError": true])
+        // The call never leaves this router, so it is always the call that is wrong.
+        answer(id, ["content": [["type": "text", "text": message]], "isError": true,
+                    "structuredContent": ProgramContract.error("invalid_arguments", message)])
     }
 }

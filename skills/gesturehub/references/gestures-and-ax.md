@@ -23,7 +23,7 @@ Every call needs the `token` of `device acquire`. Parameters, units and limits: 
 | The element is in the tree and visible | `gesture tap` with `target` |
 | It is in the tree, but outside the screen or covered | `inspect ax_action`; the element must offer the action |
 | A stepper or slider | `inspect ax_action` with `increment` or `decrement` |
-| No elements: a game, Metal, a canvas | `inspect ocr`, then tap `center_x` and `center_y`. It can miss text that you see. In a shell: `gesturectl ocr tap "Continue"` |
+| No elements: a game, Metal, a canvas | `inspect ocr`, then tap `center_x` and `center_y`. It can miss text that you see, and it reads only Korean, English and Japanese unless you set `languages`. In a shell: `gesturectl ocr tap "Continue"` |
 | Only the picture shows it: an icon without a label | `inspect screenshot` with `guides`, then a tap with `x` and `y` |
 | A path that no gesture has | `gesture touch`, or a scenario file for both hands in one movement |
 

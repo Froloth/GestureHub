@@ -138,7 +138,7 @@ struct JoinedCommandTests {
         if let path = ProcessInfo.processInfo.environment["GH_LIST_OUT"] {
             try bytes.write(to: URL(fileURLWithPath: path))
         }
-        #expect(bytes.count <= 21_504)
+        #expect(bytes.count <= 21_760)
     }
 }
 

@@ -23,6 +23,9 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
     /// What the file has. `saving` guards it and is taken before `lock`, so the last write has the last change.
     private var saved: Set<Approval>
     private let saving = NSLock()
+    /// The selections of the connections, with the name of each. A closed connection drops out by itself.
+    private var selections: [(name: String, store: Weak)] = []
+    private struct Weak { weak var store: PhysicalDeviceAllowanceStore? }
     private let runners: PhysicalRunnerProcesses
     let devicectl: PhysicalDeviceManager.DeviceCtl?
 
@@ -74,12 +77,24 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
     /// The person chose this device before and did not revoke it.
     func isApproved(_ device: PhysicalDeviceInfo) -> Bool { lock.withLock { approved.contains(Approval(device)) } }
 
-    func selection() -> PhysicalDeviceAllowanceStore {
-        PhysicalDeviceAllowanceStore { [weak self] device in
+    func selection(name: String) -> PhysicalDeviceAllowanceStore {
+        let store = PhysicalDeviceAllowanceStore { [weak self] device in
             guard let self else { throw CancellationError() }
             let grant = try self.authorize(device)
             return self.validity(of: grant, for: device.identifier)
         }
+        lock.withLock {
+            selections.removeAll { $0.store.store == nil }
+            selections.append((name, Weak(store: store)))
+        }
+        return store
+    }
+
+    /// The names of the other connections that have selected a device.
+    func others(using id: UUID, than own: PhysicalDeviceAllowanceStore) -> [String] {
+        // Outside the lock: a store asks `current` whether its selection is still valid.
+        let all = lock.withLock { selections }
+        return all.filter { $0.store.store !== own && $0.store.store?.isAllowed(id) == true }.map(\.name).sorted()
     }
 
     private func validity(of grant: Grant, for id: UUID) -> () -> Bool {
@@ -127,7 +142,8 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
 
     typealias Launch = (PhysicalDeviceInfo, PhysicalDeviceManager, String, PhysicalRunnerProcesses) throws -> PhysicalXCTestSession
 
-    func start(_ device: PhysicalDeviceInfo, target: String, manager: PhysicalDeviceManager,
+    /// With `reuseOnly` it never launches a runner: that can ask the person for approval on the device.
+    func start(_ device: PhysicalDeviceInfo, target: String, manager: PhysicalDeviceManager, reuseOnly: Bool = false,
                launch: Launch) throws -> (session: PhysicalXCTestSession, binding: UUID, reused: Bool) {
         let id = device.identifier
         guard let grant = current(id) else { throw PhysicalDeviceError.notAllowed(id) }
@@ -139,6 +155,9 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
                 try session.resume(target: target)
                 if changed { grant.binding = UUID() }
                 return (session, grant.binding, true)
+            }
+            guard !reuseOnly else {
+                throw PhysicalXCTestError.noRunner("No live XCTest runner for this device. Nothing was started.")
             }
             grant.session?.stop()
             grant.session = nil
@@ -162,7 +181,7 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         guard let grant = current(id) else { throw PhysicalDeviceError.notAllowed(id) }
         return try grant.turn.withLock {
             guard current(id) === grant, grant.binding == binding, let session = grant.session else {
-                throw PhysicalXCTestError.refused("No XCTest session for this target. Call physical xctest_start first.")
+                throw PhysicalXCTestError.noSession("No XCTest session for this target. Call physical xctest_start first.")
             }
             return try body(session)
         }

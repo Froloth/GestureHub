@@ -30,7 +30,7 @@ extension GestureRunner {
             if let deadline, now() >= deadline {
                 throw GestureHubError("Lease expired during step \((report.results.last?.index ?? 0) + 1)")
             }
-            if cancel?.isCancelled == true { throw GestureHubError("Cancelled during step \(report.results.count). Earlier steps may have run.") }
+            if cancel?.isCancelled == true { throw GestureHubError("Cancelled during step \(report.results.count). Earlier steps may have run.", code: "unconfirmed") }
             return report
         }
     }

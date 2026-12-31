@@ -102,6 +102,31 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
     case coreDeviceUnavailable(String)
     case connectionRefused(String)
     case commandFailed(String)
+    /// This connection has not selected a device.
+    case nothingSelected
+    /// Another connection is writing to the device.
+    case busy(String)
+    /// The call took too long after it may have sent something.
+    case unconfirmed(String)
+
+    /// The name of the error in the contract for programs (docs/INTEGRATION.md). Never rename one.
+    package var code: String {
+        switch self {
+        case .identifierRequired, .invalidArgument: "invalid_arguments"
+        case .noSuchDevice: "no_such_device"
+        case .notAllowed, .nothingSelected: "not_allowed"
+        case .unavailable: "unavailable"
+        case .unreachable: "unreachable"
+        case .locked, .lockedBeforeSend: "locked"
+        case .lockStateUnknown: "lock_state_unknown"
+        case .platformRefused: "unsupported"
+        case .orientationRefused: "wrong_orientation"
+        case .connectionRefused: "connection_refused"
+        case .busy: "busy"
+        case .unconfirmed: "unconfirmed"
+        case .invocationFailed, .coreDeviceUnavailable, .commandFailed: "failed"
+        }
+    }
 
     public var errorDescription: String? {
         switch self {
@@ -110,7 +135,7 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
         case .noSuchDevice(let id): return "No such physical device: \(id)."
         case .notAllowed(let id): return "Device \(id.uuidString) is not allowed in this session. On MCP use physical allow first. On the command line give the UUID directly."
         case .unavailable(let d): return "Device not connected or unavailable: \(d)."
-        case .unreachable(let d): return "Device not reachable: \(d). \(Self.reachabilityAdvice)"
+        case .unreachable(let d), .unconfirmed(let d): return "Device not reachable: \(d). \(Self.reachabilityAdvice)"
         case .invocationFailed(let d): return "GestureHub could not run devicectl: \(d). Check the selected Xcode (xcode-select -p)."
         case .locked: return "Device is locked or requires a passcode. Unlock it yourself and retry; GestureHub never enters a passcode."
         case .lockStateUnknown: return "Cannot read the device lock state; input refused."
@@ -120,7 +145,8 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
         case .invalidArgument(let d): return d
         case .coreDeviceUnavailable(let d): return "CoreDevice input is unavailable on this Mac: \(d)"
         case .connectionRefused(let d): return "Device connection refused: \(d)"
-        case .commandFailed(let d): return d
+        case .commandFailed(let d), .busy(let d): return d
+        case .nothingSelected: return "No allowed device: physical allow(device UUID) first."
         }
     }
 }

@@ -163,7 +163,7 @@ enum UserWords {
         "app location_route": ["simulate a GPS route"],
         "inspect long_picture": ["take a full page screenshot"],
         "physical device_files": ["add a photo to the library"],
-        "physical device_compare": ["check for accessibility problems", "read the text in a picture"],
+        "physical device_compare": ["check for accessibility problems", "compare with a saved picture"],
         "physical device_logs": ["read the log of an app on a real iPhone", "read the log of an app", "find memory leaks", "measure the CPU use of an app"],
         "physical device_settings": ["make the text larger", "change the date and the clock", "turn on VoiceOver"],
         "physical device_location": ["fake the GPS location"],
@@ -175,6 +175,7 @@ enum UserWords {
         "physical allow": ["use my own iPhone", "connect to my phone", "let the agent use my phone", "give access to a device", "grant", "start with a real device"],
         "physical release": ["stop using my phone", "take access away", "I am done with my iPhone", "end access", "unselect"],
         "physical screenshot": ["picture of my phone", "see my iPhone screen", "capture my iPad", "what is on my phone", "screen of a real device"],
+        "physical ocr": ["read the text on my iPhone screen", "read the text in a picture", "text recognition on a real device"],
         "physical tap": ["open the context menu of an item", "touch my iPhone screen", "tap on a real phone", "press on my watch", "finger", "hardware device"],
         "physical swipe": ["open Notification Center", "scroll on my iPhone", "swipe on a real phone", "flick", "swipe up", "swipe on my watch"],
         "physical button": ["lock the screen of a real iPhone", "volume of my iPhone", "home button of a real phone", "turn off the screen of my phone", "sleep", "mute"],
@@ -188,6 +189,7 @@ enum UserWords {
         "physical xctest_wait": ["wait for a button on my iPad", "until text appears on a real device", "appear", "exists", "loaded"],
         "physical xctest_tap": ["tap by name on my iPad", "hit an element on a real device", "click", "touch", "select"],
         "physical xctest_swipe": ["scroll on a real iPad", "drag in a game", "swipe with the physical XCTest runner"],
+        "physical xctest_ocr": ["find a text to tap in a game on my iPad", "text recognition in an app on a real device"],
         "physical xctest_type": ["write into a field on my iPad", "enter text on a real iPad", "fill a form", "input", "keyboard"],
         "physical xctest_stop": ["end the test session", "quit the runner", "clean up the runner", "finish", "cancel"]
     ]

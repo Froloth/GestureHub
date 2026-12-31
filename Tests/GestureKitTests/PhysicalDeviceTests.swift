@@ -348,13 +348,15 @@ private let devicectlJSON = """
 // MARK: - XCTest session
 
 /// In-memory runner that speaks the same frames as PhysicalRunner/Runner/Runner.swift.
-private final class FakeRunnerTransport: PhysicalXCTestTransport {
+final class FakeRunnerTransport: PhysicalXCTestTransport {
     let kind = PhysicalXCTestTransportKind.containerFiles
     var codec: EncryptedRunnerFrame
     var replies: [UInt64: Data] = [:]
     var requests: [RunnerRequest] = []
     var elements: [PhysicalXCTestElement]
     var coordinateReply = #"{"frame":{"width":1180,"height":820}}"#
+    /// The JPEG or PNG of the app. Without one it answers as a runner of an earlier version.
+    var picture: Data?
     var closed = false
     var onClose: (() -> Void)?
     var beforeReply: ((String) throws -> Void)?
@@ -374,6 +376,8 @@ private final class FakeRunnerTransport: PhysicalXCTestTransport {
         case "activate", "retarget": reply = RunnerReply(state: "foreground")
         case "describe": reply = RunnerReply(elements: elements, truncated: false)
         case "wait": reply = RunnerReply(found: request.label == "Done")
+        case "picture":
+            reply = picture.map { RunnerReply(picture: $0) } ?? RunnerReply(error: "Pass one exact accessibility identifier or label.")
         case "tap" where request.x != nil, "swipe":
             replies[sequence] = try codec.seal(Data(coordinateReply.utf8))
             return
@@ -1025,46 +1029,64 @@ private enum WireVector {
     #expect(!source.contains(".prefix(256)"), "describe fields must be bounded in UTF-8 bytes, not characters")
 }
 
-struct PhysicalApprovalTests {
-    private final class Fixture {
-        let host: PhysicalDeviceHost
-        let store = connectionStore()
-        var launches = [FakeRunnerTransport]()
-        var locked = false
-        var connections = [GestureMCPServer]()
-        var interval: TimeInterval = 120
+/// Connections to one host with a fake iPad runner.
+final class PhysicalFixture {
+    let device: UUID
+    let host: PhysicalDeviceHost
+    let store = connectionStore()
+    var launches = [FakeRunnerTransport]()
+    var locked = false
+    /// The picture of the whole screen.
+    var picture: Data?
+    /// The picture that a runner takes of its app.
+    var appPicture: Data?
+    var connections = [GestureMCPServer]()
+    var interval: TimeInterval = 120
 
-        init(approvals: URL? = nil) { host = PhysicalDeviceHost(approvals: approvals) }
-
-        deinit {
-            connections.forEach { $0.closeConnection() }
-            host.shutdown(until: .now() + 2)
-            try? FileManager.default.removeItem(at: store.directory)
-        }
-
-        func connect(list: ToolList = .new) -> GestureMCPServer {
-            let server = GestureMCPServer(hub: nil, owner: UUID().uuidString, list: list, store: store, physicalHost: host,
-                                          physicalDevicectl: { [unowned self] args, _ in
-                if args == ["list", "devices"] {
-                    let json = try JSONSerialization.jsonObject(with: Data(devicectlJSON.utf8)) as? [String: Any]
-                    return try #require(json?["result"] as? [String: Any])
-                }
-                #expect(args.prefix(3) == ["device", "info", "lockState"])
-                return ["passcodeRequired": self.locked]
-            }, heartbeat: false)
-            server.startXCTest = { [unowned self] device, manager, target, runners in
-                let key = EncryptedRunnerFrame.makeKey(), id = UUID()
-                let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
-                launches.append(runner)
-                return try PhysicalXCTestSession(device: device, sessionID: id, key: key, target: target,
-                    transport: runner, accessCheck: {
-                        try PhysicalXCTestSession.checkForegroundAccess(device.identifier, manager: manager)
-                    }, runners: runners, allowance: manager.allowance, keepAliveInterval: interval)
-            }
-            connections.append(server)
-            return server
-        }
+    /// All tests of the process share the turns of a device. A test of the turns needs a device of its own.
+    init(approvals: URL? = nil, device: UUID = padID) {
+        self.device = device
+        host = PhysicalDeviceHost(approvals: approvals)
     }
+
+    deinit {
+        connections.forEach { $0.closeConnection() }
+        host.shutdown(until: .now() + 2)
+        try? FileManager.default.removeItem(at: store.directory)
+    }
+
+    func connect(list: ToolList = .new, owner: String = UUID().uuidString) -> GestureMCPServer {
+        let server = GestureMCPServer(hub: nil, owner: owner, list: list, store: store, physicalHost: host,
+                                      physicalDevicectl: { [unowned self] args, _ in
+            if args == ["list", "devices"] {
+                let list = devicectlJSON.replacingOccurrences(of: padID.uuidString, with: device.uuidString)
+                let json = try JSONSerialization.jsonObject(with: Data(list.utf8)) as? [String: Any]
+                return try #require(json?["result"] as? [String: Any])
+            }
+            if args.prefix(3) == ["device", "capture", "screenshot"], let picture {
+                try picture.write(to: URL(fileURLWithPath: #require(args.last)))
+                return [:]
+            }
+            #expect(args.prefix(3) == ["device", "info", "lockState"])
+            return ["passcodeRequired": self.locked]
+        }, heartbeat: false)
+        server.startXCTest = { [unowned self] device, manager, target, runners in
+            let key = EncryptedRunnerFrame.makeKey(), id = UUID()
+            let runner = try FakeRunnerTransport(key: key, session: id, elements: [])
+            runner.picture = appPicture
+            launches.append(runner)
+            return try PhysicalXCTestSession(device: device, sessionID: id, key: key, target: target,
+                transport: runner, accessCheck: {
+                    try PhysicalXCTestSession.checkForegroundAccess(device.identifier, manager: manager)
+                }, runners: runners, allowance: manager.allowance, keepAliveInterval: interval)
+        }
+        connections.append(server)
+        return server
+    }
+}
+
+struct PhysicalApprovalTests {
+    private typealias Fixture = PhysicalFixture
 
     @discardableResult
     private func call(_ server: GestureMCPServer, _ action: String, _ fields: [String: Any] = [:],

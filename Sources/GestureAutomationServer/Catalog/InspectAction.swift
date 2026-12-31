@@ -113,7 +113,9 @@ enum InspectAction: String, CaseIterable, Sendable {
     }
 
     private static let ocrEntry = Entry.simulator(
-        "inspect", "ocr", "Read the text in the picture of the screen, also from games and canvases").with { entry in
+        "inspect", "ocr", "Read the text in the picture of the screen, also from games and canvases", [
+            Simulator.languages("Without it Korean, English and Japanese")
+        ]).with { entry in
         entry.lists.insert(.web)
         entry.old = [OldName("ocr", on: [.web], takes: [])]
         entry.keywords += ["text", "recognize", "recognition", "vision", "read", "canvas", "metal", "game", "words"]

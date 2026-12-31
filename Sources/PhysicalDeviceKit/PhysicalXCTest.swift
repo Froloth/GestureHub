@@ -161,9 +161,27 @@ enum PhysicalClock { static var now: Double { ProcessInfo.processInfo.systemUpti
 
 public enum PhysicalXCTestError: LocalizedError, Equatable, Sendable {
     case refused(String), transport(String), runner(String), unconfirmed(String), ended(String)
+    /// This connection has not called `xctest_start` for its device and app.
+    case noSession(String)
+    /// Only an existing runner was wanted, and there is none.
+    case noRunner(String)
+
+    /// The name of the error in the contract for programs (docs/INTEGRATION.md). Never rename one.
+    package var code: String {
+        switch self {
+        case .refused: "refused"
+        case .transport: "runner_lost"
+        case .runner: "runner_error"
+        case .unconfirmed: "unconfirmed"
+        case .ended: "runner_ended"
+        case .noSession: "no_session"
+        case .noRunner: "no_runner"
+        }
+    }
+
     public var errorDescription: String? {
         switch self {
-        case .refused(let m), .transport(let m), .runner(let m), .ended(let m): return m
+        case .refused(let m), .transport(let m), .runner(let m), .ended(let m), .noSession(let m), .noRunner(let m): return m
         case .unconfirmed(let m): return "Unconfirmed XCTest delivery. Do not repeat input. Start a new session. \(m)"
         }
     }
@@ -462,6 +480,7 @@ struct RunnerReply: Codable, Equatable {
     var elements: [PhysicalXCTestElement]?
     var truncated: Bool?
     var frame: PhysicalAppFrame?
+    var picture: Data?
 }
 
 public struct PhysicalAppFrame: Codable, Equatable, Sendable {
@@ -1038,18 +1057,31 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         return try coordinateCommand(RunnerRequest(action: "swipe", seconds: seconds, x: x, y: y, x2: x2, y2: y2))
     }
 
+    private static let rebuild = "Rebuild the runner with PhysicalRunner/prepare.py."
+
     private func coordinateCommand(_ request: RunnerRequest) throws -> PhysicalAppFrame {
-        let hint = "Rebuild the runner with PhysicalRunner/prepare.py."
-        let reply: RunnerReply
-        do {
-            reply = try command(request)
-        } catch PhysicalXCTestError.runner(let message) where message.contains("accessibility identifier or label") {
-            throw PhysicalXCTestError.runner("\(message) \(hint)")
-        }
+        let reply = try newerCommand(request)
         guard let frame = reply.frame, frame.width > 0, frame.height > 0 else {
-            throw PhysicalXCTestError.runner("Missing app frame. \(hint)")
+            throw PhysicalXCTestError.runner("Missing app frame. \(Self.rebuild)")
         }
         return frame
+    }
+
+    /// A runner of an earlier version takes a request that it does not know for a wrong selector.
+    private func newerCommand(_ request: RunnerRequest) throws -> RunnerReply {
+        do {
+            return try command(request)
+        } catch PhysicalXCTestError.runner(let message) where message.contains("accessibility identifier or label") {
+            throw PhysicalXCTestError.runner("\(message) \(Self.rebuild)")
+        }
+    }
+
+    /// A JPEG of the app, upright and cut to its frame, so a fraction of the picture is the same fraction for `tap(x:y:)`.
+    public func picture() throws -> Data {
+        guard let picture = try newerCommand(RunnerRequest(action: "picture")).picture, !picture.isEmpty else {
+            throw PhysicalXCTestError.runner("Missing app picture. \(Self.rebuild)")
+        }
+        return picture
     }
 
     public func type(_ text: String, into selector: PhysicalXCTestSelector) throws {

@@ -76,6 +76,17 @@ from the top. The reply includes the normalized points and the app width and hei
 - `physical {"action":"xctest_swipe","x":0.5,"y":0.8,"x2":0.5,"y2":0.2}` drags up. Endpoints must differ.
   The optional `seconds` sets the initial press before dragging, from 0 to 10 seconds. The default is 0.05 seconds.
 
+Without elements, `physical {"action":"xctest_ocr"}` finds texts in the app. Give `center_x` and `center_y` of a text to
+`xctest_tap`. The language is detected. Set `languages` when it reads a text wrong. A runner of an earlier version does not
+have it: build the runner again with `prepare.py`. `physical ocr` needs no runner, but its fractions are those of the whole
+screen and not always those of the app.
+
+### A script or another app
+
+For a loop that needs no judgment, let the person run a script over the same runner. `xctest_start` with `reuse_only:true`
+never starts a runner, so no prompt appears on the device. The contract and the examples are in
+[docs/INTEGRATION.md](https://github.com/Froloth/GestureHub/blob/main/docs/INTEGRATION.md). Call `physical release` before the script starts.
+
 ### Command line
 
 Run `gesturectl physical xctest_start <device> org.example` with the CoreDevice UUID and your app’s bundle ID. Keep that terminal open.

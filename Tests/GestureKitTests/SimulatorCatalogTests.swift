@@ -23,7 +23,7 @@ struct SimulatorCatalogTests {
 
     @Test func writerLimitsMatchTheDeviceQueue() {
         let wait = Limit("wait for another writer of this device", 60, "s", on: [.new, .simulator])
-        let reads: Set<PhysicalAction> = [.list, .screenshot, .status, .ping, .describe, .wait, .allow, .release]
+        let reads: Set<PhysicalAction> = [.list, .screenshot, .ocr, .status, .ping, .describe, .wait, .testOCR, .allow, .release]
         for action in PhysicalAction.allCases {
             let limits = action.entry.limits
             #expect(limits.contains(wait) == !reads.contains(action))

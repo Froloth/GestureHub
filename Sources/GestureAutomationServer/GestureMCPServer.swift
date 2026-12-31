@@ -150,7 +150,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         self.webInspector = webInspector ?? WebInspectorClient()
         self.ownsPhysicalHost = physicalHost == nil
         self.physicalHost = physicalHost ?? PhysicalDeviceHost(runners: runners)
-        self.physicalAllowance = physicalAllowance ?? self.physicalHost.selection()
+        self.physicalAllowance = physicalAllowance ?? self.physicalHost.selection(name: owner)
         self.physicalDevicectl = physicalDevicectl ?? physicalHost?.devicectl
         self.physicalGate = PhysicalCallGate(queue: physicalQueue, limit: physicalCallLimit)
         self.write = output
@@ -389,7 +389,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         } catch {
             worker.end(force: true)
             _ = state.withLock { helpers.removeValue(forKey: token) }
-            throw GestureHubError("unverifiable: device helper ended. The lease remains held.")
+            throw GestureHubError("unverifiable: device helper ended. The lease remains held.", code: "unconfirmed")
         }
     }
 
@@ -616,7 +616,8 @@ public final class GestureMCPServer: @unchecked Sendable {
             updatePresence(.idle)
             return result([
                 "protocolVersion": params["protocolVersion"] as? String ?? "2025-06-18",
-                "capabilities": ["tools": ["listChanged": list == .new]],
+                "capabilities": ["tools": ["listChanged": list == .new]]
+                    .merging(list == .new ? ["experimental": ProgramContract.capability] : [:]) { $1 },
                 "serverInfo": ["name": "gesturehub", "version": legacyTools ? "1.0" : "2.0"],
                 "instructions": Self.instructions(on: list),
             ])
@@ -652,11 +653,27 @@ public final class GestureMCPServer: @unchecked Sendable {
     }
 
     /// On the new list every error ends with the `help` call that explains it. Wrong input has it already.
+    /// It also has a name there for programs, so that they do not read the sentence.
     private func toolError(_ error: Error, id: Any, entry: Entry? = nil) -> [String: Any] {
         let prefix = legacyTools ? "오류: " : "Error: "
         let ending = entry.flatMap { list == .new && !(error is InputError) ? "\n" + $0.helpCall : nil } ?? ""
-        let content = [["type": "text", "text": prefix + error.localizedDescription + ending]]
-        return ["jsonrpc": "2.0", "id": id, "result": ["content": content, "isError": true]]
+        let text = prefix + error.localizedDescription + ending
+        var result: [String: Any] = ["content": [["type": "text", "text": text]], "isError": true]
+        if list == .new { result["structuredContent"] = ProgramContract.error(Self.code(of: error), text) }
+        return ["jsonrpc": "2.0", "id": id, "result": result]
+    }
+
+    /// The names of `docs/INTEGRATION.md`. Never rename one.
+    static func code(of error: Error) -> String {
+        switch error {
+        case is InputError: "invalid_arguments"
+        case is CancellationError: "cancelled"
+        case let error as PhysicalDeviceError: error.code
+        case let error as PhysicalXCTestError: error.code
+        case let error as LeaseError: error.code
+        case let error as GestureHubError: error.code ?? "failed"
+        default: "failed"
+        }
     }
 
     // MARK: - Encoding
@@ -1471,7 +1488,7 @@ public final class GestureMCPServer: @unchecked Sendable {
             return try physical.allowance.requireAllowed(try PhysicalDeviceAllowanceStore.parseIdentifier(raw))
         }
         guard let allowed = physical.allowance.allowedDevice else {
-            throw PhysicalDeviceError.invalidArgument("No allowed device: physical allow(device UUID) first.")
+            throw PhysicalDeviceError.nothingSelected
         }
         return allowed
     }
@@ -1501,7 +1518,7 @@ public final class GestureMCPServer: @unchecked Sendable {
             return { Self.deviceWrites.release(resource: resource, sessionID: holder.sessionID) }
         case .cancelled: throw CancellationError()
         case .timedOut(let current, _):
-            throw GestureHubError("\(resource.key) is held by \(current.label) (\(current.tool)). Try again after it finishes.")
+            throw PhysicalDeviceError.busy("\(resource.key) is held by \(current.label) (\(current.tool)). Try again after it finishes.")
         }
     }
 
@@ -1527,14 +1544,35 @@ public final class GestureMCPServer: @unchecked Sendable {
                     summary: r.acknowledged ? "\(r.action) sent; connection drained (\(r.barrierMilliseconds ?? 0) ms). Check the screen to confirm"
                                             : "\(r.action) submitted; delivery unconfirmed. Check the screen")
         }
+        func texts(in picture: Data, _ languages: [String]?) throws -> Output {
+            guard let source = CGImageSourceCreateWithData(picture as CFData, nil),
+                  let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+                throw PhysicalDeviceError.commandFailed("The picture of the device cannot be read.")
+            }
+            let report = try SimulatorOCR.recognize(cgImage: image, languages: languages)
+            return .object(["elapsed_ms": report.elapsedMs, "count": report.items.count, "image_width": report.imageWidth,
+                            "image_height": report.imageHeight, "items": report.items.map { InspectAction.textItem($0, list) }])
+        }
+        /// A program reads the fields. The old list keeps its plain sentence.
+        func said(_ text: String, _ data: [String: Any] = ["acknowledged": true]) -> Output {
+            guard list == .new else { return .text(text) }
+            return .object(data.merging(["action": action.rawValue, "message": text]) { $1 }, summary: text)
+        }
         switch action {
         case .list:
-            let devices = try physical.listDevices()
+            let devices = try physical.listDevices(), turns = Self.deviceWrites.snapshot()
             let rows = devices.map { device in
                 var row = list == .new ? Self.physicalListing(device) : Self.plain(device) as? [String: Any] ?? [:]
                 let approved = physicalHost.isApproved(device)
                 // Preserve the simulator list's original shape for unapproved devices.
                 if list == .new || approved { row["approved"] = approved }
+                guard list == .new else { return row }
+                let others = physicalHost.others(using: device.identifier, than: physicalAllowance)
+                if !others.isEmpty { row["selected_by"] = others }
+                let resource = CoordinationResource.device(device.identifier.uuidString)
+                if let holder = turns.holders[resource] {
+                    row["in_use"] = ["by": holder.label, "action": holder.tool, "waiting": turns.waitingCount(for: resource)]
+                }
                 return row
             }
             return .object(["devices": rows,
@@ -1562,6 +1600,12 @@ public final class GestureMCPServer: @unchecked Sendable {
             let png = try physical.screenshot(deviceID: device.identifier)
             let (data, mime) = Self.reencodeJPEG(png, maxSide: maxSide) ?? (png, "image/png")
             return .image(data, mime: mime, note: "\(device.name) \(data.count)B")
+        case .ocr:
+            let languages = try args.languages(for: action.entry)
+            return try texts(in: physical.screenshot(deviceID: physicalDevice(args).identifier), languages)
+        case .testOCR:
+            let languages = try args.languages(for: action.entry)
+            return try texts(in: xctest { try $0.picture() }, languages)
         case .tap, .swipe, .button, .type:
             let input = try PhysicalInput(action.rawValue, args)
             let device = try physicalDevice(args)
@@ -1582,8 +1626,9 @@ public final class GestureMCPServer: @unchecked Sendable {
         case .start:
             let target: String = try args.require("bundle_id")
             try PhysicalXCTestPolicy.checkTarget(target)
+            let reuseOnly = try args.value("reuse_only") ?? false
             let device = try physicalDevice(args)
-            let start = try physicalHost.start(device, target: target, manager: physical, launch: startXCTest)
+            let start = try physicalHost.start(device, target: target, manager: physical, reuseOnly: reuseOnly, launch: startXCTest)
             physicalBinding = start.binding
             let session = start.session
             return .object(["session": session.sessionID.uuidString, "transport": session.transportKind.rawValue,
@@ -1596,12 +1641,17 @@ public final class GestureMCPServer: @unchecked Sendable {
         case .status:
             return .object(["state": try xctest { try $0.status().rawValue }])
         case .ping:
-            return .text(try xctest { try $0.ping() })
+            let state = try xctest { try $0.ping() }
+            return said(state, ["state": state])
         case .activate:
             try xctest { try $0.activate() }
-            return .text("Activated")
+            return said("Activated")
         case .describe:
+            let structured = try args.value("structured") ?? false
             let snapshot = try xctest { try $0.describe() }
+            if structured {
+                return .object(["elements": Self.plain(snapshot.elements), "count": snapshot.elements.count, "truncated": snapshot.truncated])
+            }
             let lines = snapshot.elements.map { e in
                 String(repeating: " ", count: e.depth) + "type=\(e.type) id=\(e.identifier) label=\(e.label)" + (e.value.map { " value=\($0)" } ?? "")
                     + (e.enabled ? "" : " disabled")
@@ -1614,12 +1664,12 @@ public final class GestureMCPServer: @unchecked Sendable {
             return .object(["found": found])
         case .testTap, .testSwipe:
             let input = try PhysicalXCTestInput(action.rawValue, args)
-            return .text(try xctest { try input.send(to: $0) })
+            return said(try xctest { try input.send(to: $0) })
         case .testType:
             let target = try selector(args)
             let text: String = try args.require("text")
             try xctest { try $0.type(text, into: target) }
-            return .text("Typed")
+            return said("Typed")
         }
     }
 
@@ -1987,7 +2037,8 @@ public final class PhysicalCallGate: @unchecked Sendable {
             let input = Self.inputActions.contains(action)
                 ? "; delivery is unconfirmed, so check the screen before repeating the input" : ""
             let replay = action == "sensor_replay" ? ". The timeline may still become ready. Check before retrying." : ""
-            throw PhysicalDeviceError.unreachable("physical \(action) did not finish within \(Int(limit)) seconds\(input)\(replay)")
+            let message = "physical \(action) did not finish within \(Int(limit)) seconds\(input)\(replay)"
+            throw input.isEmpty && replay.isEmpty ? PhysicalDeviceError.unreachable(message) : .unconfirmed(message)
         }
     }
 }

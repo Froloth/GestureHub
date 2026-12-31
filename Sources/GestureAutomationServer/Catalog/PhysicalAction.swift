@@ -4,16 +4,16 @@ import PhysicalDeviceKit
 import SimulatorCoordination
 
 enum PhysicalAction: String, CaseIterable, Sendable {
-    case list, allow, release, screenshot, tap, swipe, button, type, replay = "sensor_replay"
+    case list, allow, release, screenshot, ocr, tap, swipe, button, type, replay = "sensor_replay"
     case start = "xctest_start", status = "xctest_status", ping = "xctest_ping", activate = "xctest_activate"
     case describe = "xctest_describe", wait = "xctest_wait", testTap = "xctest_tap", testSwipe = "xctest_swipe"
-    case testType = "xctest_type", stop = "xctest_stop"
+    case testType = "xctest_type", testOCR = "xctest_ocr", stop = "xctest_stop"
 
     static let writerWait = Limit("wait for another writer of this device", GestureMCPServer.deviceWaitLimit, "s", on: Simulator.mcp)
 
     var writesDevice: Bool {
         switch self {
-        case .list, .allow, .release, .screenshot, .status, .ping, .describe, .wait: false
+        case .list, .allow, .release, .screenshot, .ocr, .status, .ping, .describe, .wait, .testOCR: false
         case .tap, .swipe, .button, .type, .replay, .start, .activate, .testTap, .testSwipe, .testType, .stop: true
         }
     }
@@ -28,6 +28,9 @@ enum PhysicalAction: String, CaseIterable, Sendable {
 
     private static let problem = "connection_problem says why the device cannot be used now and what to do. "
         + "A device with a connection problem cannot be allowed. "
+    private static let languages = Simulator.languages("Without it the language is detected")
+    private static let reading = ["text", "recognize", "vision", "read", "game", "canvas", "words", "iPhone"]
+    private static let found = Effect(proves: "text that was found, with its confidence", unproved: "that all visible text was found")
     private static let points = " A point outside the screen sends nothing. The error names width and height in points. "
         + "Multiply the screenshot x coordinate in pixels by the screen width in points and divide by the picture width. "
         + "Use the heights for y."
@@ -37,6 +40,7 @@ enum PhysicalAction: String, CaseIterable, Sendable {
     private var simulatorAction: String? {
         switch self {
         case .screenshot: "inspect screenshot"
+        case .ocr, .testOCR: "inspect ocr"
         case .tap, .testTap: "gesture tap"
         case .swipe, .testSwipe: "gesture swipe"
         case .button: "input button"
@@ -56,7 +60,8 @@ enum PhysicalAction: String, CaseIterable, Sendable {
             own = page("List real iPhones, iPads and Apple Watches visible to devicectl", [], words: ["connected", "USB", "paired", "UUID", "devices"],
                        commands: [CommandUse("physical"), CommandUse("physical list")]).with {
                 let approved = " approved:true means the person already chose this UUID. Missing or false means ask first."
-                $0.notes = [.new: Self.problem + Self.connection + approved, .simulator: Self.connection + approved,
+                let users = " selected_by names other connections that selected the device. in_use names the one that writes now."
+                $0.notes = [.new: Self.problem + Self.connection + approved + users, .simulator: Self.connection + approved,
                             .command: "With --json, " + Self.problem + Self.connection]
                 $0.effect = Effect(unproved: "reachability, lock state or readiness for input")
             }
@@ -93,6 +98,23 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     $0.notes[list, default: ""] += " If conversion fails the original PNG can exceed max_size."
                 }
                 $0.notes[.command, default: ""] += " Writes the original full-size PNG regardless of extension."
+            }
+        case .ocr:
+            own = selected("Read the text on the screen of the allowed iPhone, iPad or Apple Watch without a runner, also from games and canvases",
+                           [Self.languages], words: Self.reading).with {
+                $0.lists = [.new]
+                $0.notes[.new, default: ""] += " center_x and center_y are the middle of the text as fractions of the picture of the whole screen. "
+                    + "They are not always points for xctest_tap. Use xctest_ocr for those."
+                $0.effect = Self.found
+            }
+        case .testOCR:
+            own = runner("With a ready runner of xctest_start, read the text in the picture of its app, also from games and canvases, "
+                + "with the points for xctest_tap", words: Self.reading + ["coordinates", "landscape"], foreground: true).with {
+                $0.lists = [.new]
+                $0.shape.fields.append(Self.languages)
+                $0.notes[.new, default: ""] += " center_x and center_y are fractions of the app frame, as xctest_tap takes them, "
+                    + "also in landscape or when the app does not fill the screen."
+                $0.effect = Self.found
             }
         case .tap:
             own = raw("Tap or hold one point on the allowed iPhone or Apple Watch", [
@@ -158,7 +180,9 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                 Parameter("bundle_id", .limited(bytes: 255), "Installed target app. Dotted ASCII letters, digits and hyphens. "
                     + "Excludes the home screen (com.apple.springboard), Settings, the Watch app, App Store, TestFlight, "
                     + "Wallet and system apps for sign-in and approvals", required: true)
-                    .with { $0.command = [.argument("bundle_id")] }
+                    .with { $0.command = [.argument("bundle_id")] },
+                D.flag("reuse_only", "Fail with the code no_runner instead of starting a runner, which can ask the person for approval")
+                    .with { $0.lists = [.new] }
             ], example: #""bundle_id":"org.example""#, words: ["test", "prepare", "sign", "runner", "timeout", "session", "idle", "UI", "build", "settings", "set"],
                            cli: ["org.example"]).with {
                 $0.notes[.command] = "Keeps this terminal open and prints a CLI session UUID when ready. Bring the app forward on the device. "
@@ -202,6 +226,8 @@ enum PhysicalAction: String, CaseIterable, Sendable {
         case .describe:
             own = runner("With a ready runner of xctest_start, read an accessibility snapshot of its app: element identifiers, labels and values",
                          words: ["tree", "elements", "inspect", "AX", "truncated"], foreground: true).with {
+                $0.shape.fields.append(D.flag("structured", "Return elements as fields for a program instead of an indented text")
+                    .with { $0.lists = [.new] })
                 $0.limits += [Limit("nodes", Policy.maxDescribeNodes), Limit("depth", Policy.maxDescribeDepth),
                               Limit("identifier, label or value", Policy.maxFieldBytes, "UTF-8 bytes"),
                               Limit("encoded rows", 960, "KiB")]

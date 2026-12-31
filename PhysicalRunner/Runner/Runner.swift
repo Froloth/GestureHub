@@ -1,6 +1,7 @@
 import CryptoKit
 import Darwin
 import Foundation
+import UIKit
 import XCTest
 
 // GestureHub physical-device XCTest runner.
@@ -137,6 +138,44 @@ private struct DescribeBuffer {
         payloadBytes += size
         rows.append(row)
         return true
+    }
+}
+
+/// The app as a JPEG that fits into one frame of the protocol. Its fractions are those that `tap` and `swipe` take.
+private enum AppPicture {
+    static let maxSide: CGFloat = 1280
+    /// Base64 needs a third more than the picture.
+    static let maxBytes = DescribeBuffer.maxPayloadBytes / 4 * 3
+
+    @MainActor
+    static func jpeg(of app: XCUIApplication) throws -> Data {
+        // The screenshot of the app itself shows another part of the screen in landscape and in a small iPad window
+        // (measured on iOS 27.3 simulators). That of its window is right. The frame of the app has the size of the window.
+        let frame = app.frame.size
+        func fits(_ size: CGSize) -> Bool { abs(size.width - frame.width) <= 1 && abs(size.height - frame.height) <= 1 }
+        let windows = app.windows.allElementsBoundByIndex.map { ($0, $0.frame) }.filter { fits($0.1.size) }
+        guard let (window, place) = windows.first, windows.allSatisfy({ $0.1 == place }) else {
+            throw RunnerFailure.message("The app has no window, or several, that its frame describes.")
+        }
+        // Drawing the image, unlike its PNG data, turns it upright.
+        let image = window.screenshot().image, size = image.size
+        try check(!size.width.isZero && fits(size), "The picture does not have the size of the app frame.")
+        let scale = min(image.scale, maxSide / max(size.width, size.height))
+        let target = CGRect(x: 0, y: 0, width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
+        #if os(watchOS)
+        UIGraphicsBeginImageContextWithOptions(target.size, true, 1)
+        defer { UIGraphicsEndImageContext() }
+        image.draw(in: target)
+        let drawn = UIGraphicsGetImageFromCurrentImageContext()
+        #else
+        let format = UIGraphicsImageRendererFormat()
+        (format.scale, format.opaque) = (1, true)
+        let drawn: UIImage? = UIGraphicsImageRenderer(size: target.size, format: format).image { _ in image.draw(in: target) }
+        #endif
+        for quality in [0.8, 0.5, 0.2] {
+            if let data = drawn?.jpegData(compressionQuality: quality), data.count <= maxBytes { return data }
+        }
+        throw RunnerFailure.message("The picture of the app is too large.")
     }
 }
 
@@ -361,6 +400,11 @@ final class GestureHubRunnerTests: XCTestCase {
             visit(try app.snapshot(), depth: 0)
             try requireForeground()
             return ["elements": buffer.rows, "truncated": buffer.truncated]
+        }
+        if request.action == "picture" {
+            let picture = try AppPicture.jpeg(of: app)
+            try requireForeground()
+            return ["picture": picture.base64EncodedString()]
         }
         if request.action == "swipe" || request.x != nil || request.y != nil || request.x2 != nil || request.y2 != nil {
             try check(request.target == nil && request.label == nil, "Coordinates cannot accompany an element selector.")

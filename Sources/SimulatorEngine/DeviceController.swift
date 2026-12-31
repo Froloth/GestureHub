@@ -226,7 +226,7 @@ public final class DeviceController: @unchecked Sendable {
     public func send(_ sample: TouchSample) throws {
         let command = Self.commandTouch
         try send(sample, cancel: command)
-        if command?.finishDelivery() == false { throw GestureHubError("Cancelled after sending touch \(sample.phase.rawValue)") }
+        if command?.finishDelivery() == false { throw GestureHubError("Cancelled after sending touch \(sample.phase.rawValue)", code: "unconfirmed") }
     }
 
     package func send(_ sample: TouchSample, cancel: CancellationFlag?) throws {
