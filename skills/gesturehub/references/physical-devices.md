@@ -8,8 +8,8 @@ Parameters: `help {"tool":"physical"}`.
 1. `physical {"action":"list"}`. `connection_problem` says what the person must do first: connect, trust, pair. The list knows
    pairing and connection, not whether the screen is unlocked.
 2. Check `approved` for the CoreDevice UUID. Then select the device on each connection. This shows no prompt.
-   - `approved:true` and this is the intended device: `physical {"action":"allow","device":"<UUID>","approved_only":true}`. Do not
-     ask again. The same call is right in a script. It never approves a device: it fails with `not_approved`, or with
+   - `approved:true` and this is the intended device: `physical {"action":"allow","device":"<UUID>","approved_only":true,`
+     `"ttl_seconds":1800,"purpose":"Check the login screen"}`. Do not ask again. The same call is right in a script. It never approves a device: it fails with `not_approved`, or with
      `approval_revoked` when somebody revoked the approval after your `list`.
    - Missing or false: ask the person which device to use. After the answer, call `physical allow` without `approved_only`. That
      approves the device for every program of this macOS account.
@@ -21,10 +21,16 @@ Parameters: `help {"tool":"physical"}`.
    could not write it, and the next `allow` or revoke that can write saves it too. Otherwise it ends when the app quits.
    `approvals_shared:false` in `list` means that this connection runs without GestureHub.app and has its own approvals. Those are
    never saved, and there is no `warning`.
-3. Finish with `physical release`. Release, selecting another device and MCP disconnect clear this connection’s
-   selection. GestureHub.app keeps the approval of each UUID without a time limit, also after a restart, and
-   keeps its runner warm. Without the app, both end with the process.
-4. To withdraw approval across connections, use `physical {"action":"release","device":"<UUID>","revoke":true}`.
+3. The time of your work is your decision. Do not ask the person about it. Set `ttl_seconds` to what the work needs, from 5 seconds
+   to 30 days, and write a `purpose` that the person understands. Without `ttl_seconds` you get 86400. When the work takes
+   longer, call `allow` again with a new `ttl_seconds`: it counts from now, and the selection and the runner stay. Other agents
+   on the same device have times of their own. `list` shows them in `selected_by`.
+   `work_time_ended` says that your time is over and that nothing was started or sent. Call `allow` with a new time and go on. This is
+   no reason to ask the person: the device is still approved. It is not `not_approved` and not `approval_revoked`.
+4. Finish with `physical release`, as soon as you are done. Release, selecting another device and MCP disconnect clear this
+   connection’s selection. GestureHub.app keeps the approval of each UUID, also after a restart, and keeps the runner warm until the
+   latest end that a connection has set for the device. Without the app, both end with the process.
+5. To withdraw approval across connections, use `physical {"action":"release","device":"<UUID>","revoke":true}`.
    This also stops the runner. GestureHub.app remembers the revoke, and refuses the device to every client until a person
    approves it again. A device that is away or not paired gives `no_such_device` or `unavailable` first. App quit ends runners and selections, not approvals. Pairing, trust, unlocking, UI Automation
    prompts and permission for sensitive actions remain with the person.
@@ -72,8 +78,8 @@ the actions below need a runner that is started and ready, an unlocked device, a
 6. Use `physical xctest_stop` only to **end** the shared runner. It keeps the approval.
 
 Ready runners ping after 20 s idle on USB or 120 s on Watch and network file transport. Status polls do not
-postpone pings. The runner has 86400 s idle and total execution limits. After that, `xctest_start` starts a new
-one, and the device may ask for UI Automation again. Rebuild older signed runners once with the current `PhysicalRunner/prepare.py`.
+postpone pings. XCTest ends a runner 86400 s after its start, also when your work time is longer. After that, `xctest_start` starts a new
+one, and the device may ask for UI Automation again. The runner also stops at the latest end that a connection has set. Rebuild older signed runners once with the current `PhysicalRunner/prepare.py`.
 
 Disconnect, transport failure and xcodebuild exit end the runner. Check the screen before repeating any input.
 After reconnecting, select the UUID again and call `xctest_start`. The signed build remains cached.
@@ -102,8 +108,8 @@ never starts a runner, so no prompt appears on the device. The contract and the 
 ### Command line
 
 Run `gesturectl physical xctest_start <device> org.example` with the CoreDevice UUID and your app’s bundle ID. Keep that terminal open.
-With GestureHub.app this command also approves a device that nobody has approved yet, for every program of the account and without
-a time limit. It does so only after it has checked that the device is connected and unlocked and that the run configuration of the
+With GestureHub.app this command also approves a device that nobody has approved yet, for every program of the account.
+It does so only after it has checked that the device is connected and unlocked and that the run configuration of the
 signed runner has its test target. It does not check that the target app is installed. So an agent must ask the person
 first, as for `physical allow`. When the start then fails, the approval stays. A revoked device is refused, and only a person may
 add `--undo-revoke`. A warning on standard error says when the approval could not be saved.

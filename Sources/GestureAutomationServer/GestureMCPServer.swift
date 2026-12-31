@@ -1426,8 +1426,9 @@ public final class GestureMCPServer: @unchecked Sendable {
     /// Access gate for every webinspector action except `list`.
     /// - Simulator page: this session must hold the simulator's lease (`token`, or a live lease of this connection),
     ///   and the simulator must not be protected.
-    /// - USB device page: the device must be the one this session allowed with `physical allow`.
-    func authorizeWebInspector(_ target: WebInspectorTarget, token: String?) throws {
+    /// - USB device page: the device must be the one this session allowed with `physical allow`. When a change of the call has
+    ///   gone out already (`hasBegun`), the end of the work time does not cut the rest.
+    func authorizeWebInspector(_ target: WebInspectorTarget, token: String?, hasBegun: Bool = false) throws {
         let id = target.connectionID
         switch target.connectionKind {
         case .simulator:
@@ -1436,12 +1437,14 @@ public final class GestureMCPServer: @unchecked Sendable {
             try wakeIfPaused(id)
         case .device:
             if list == .new, token != nil { throw GestureHubError("token is for a simulator page only.") }
-            guard let allowed = physicalAllowance.allowedDevice,
-                  allowed.identifier.uuidString.caseInsensitiveCompare(id) == .orderedSame
-                    || allowed.hardwareUDID.map({ $0.caseInsensitiveCompare(id) == .orderedSame }) == true else {
-                throw GestureHubError("webinspector refused: device \(id) is not allowed in this session; physical allow it first",
-                                      code: "not_allowed")
-            }
+            let refusal = GestureHubError("webinspector refused: device \(id) is not allowed in this session; physical allow it first",
+                                          code: "not_allowed")
+            guard let last = physicalAllowance.lastDevice else { throw refusal }
+            let allowed: PhysicalDeviceInfo
+            do { allowed = try physicalAllowance.requireAllowed(last, untilEnd: false) } catch { throw refusal }
+            guard allowed.identifier.uuidString.caseInsensitiveCompare(id) == .orderedSame
+                    || allowed.hardwareUDID.map({ $0.caseInsensitiveCompare(id) == .orderedSame }) == true else { throw refusal }
+            try physicalAllowance.requireAllowed(last, untilEnd: !hasBegun)
         }
     }
 
@@ -1492,8 +1495,9 @@ public final class GestureMCPServer: @unchecked Sendable {
         let id = try args.value("device", as: String.self).map(PhysicalDeviceAllowanceStore.parseIdentifier)
         if let allowed = physicalAllowance.allowedDevice, id == nil || id == allowed.identifier { return allowed }
         // A selection that a revoke has ended says so, because selecting the device again is refused too.
-        if let lost = id ?? physicalAllowance.lastDevice, physicalHost.isRevoked(lost) { throw PhysicalDeviceError.approvalRevoked(lost) }
-        throw id.map(PhysicalDeviceError.notAllowed) ?? PhysicalDeviceError.nothingSelected
+        guard let lost = id ?? physicalAllowance.lastDevice else { throw PhysicalDeviceError.nothingSelected }
+        if physicalHost.isRevoked(lost) { throw PhysicalDeviceError.approvalRevoked(lost) }
+        return try physicalAllowance.requireAllowed(lost)
     }
 
     private func selector(_ args: Arguments) throws -> PhysicalXCTestSelector {
@@ -1540,7 +1544,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         precondition(!Thread.isMainThread, "physical calls must run off the main thread")
         func xctest<T>(_ body: (PhysicalXCTestSession) throws -> T) throws -> T {
             let device = try physicalDevice(args)
-            return try physicalHost.withSession(device.identifier, binding: physicalBinding, body)
+            return try physicalHost.withSession(device.identifier, binding: physicalBinding, allowance: physicalAllowance, body)
         }
         func report(_ r: PhysicalInputReport) -> Output {
             .object(["action": r.action, "acknowledged": r.acknowledged, "message": r.message],
@@ -1578,8 +1582,13 @@ public final class GestureMCPServer: @unchecked Sendable {
                 if problem == nil, list == .new || approved { row["approved"] = approved }
                 if revoked { row["revoked"] = true }
                 guard list == .new else { return row }
-                let others = physicalHost.others(using: device, than: physicalAllowance)
-                if !others.isEmpty { row["selected_by"] = others }
+                let users = physicalHost.users(of: device).map { user in
+                    var fields = Self.workFields(user.selection)
+                    fields["name"] = user.name
+                    if user.store === physicalAllowance { fields["this_connection"] = true }
+                    return fields
+                }
+                if !users.isEmpty { row["selected_by"] = users }
                 let resource = CoordinationResource.device(device.identifier.uuidString)
                 if let holder = turns.holders[resource] {
                     row["in_use"] = ["by": holder.label, "action": holder.tool, "waiting": turns.waitingCount(for: resource)]
@@ -1600,9 +1609,12 @@ public final class GestureMCPServer: @unchecked Sendable {
             let approvedOnly = try args.value("approved_only") ?? false, undoRevoke = try args.value("undo_revoke") ?? false
             guard !approvedOnly || !undoRevoke else { throw PhysicalDeviceError.invalidArgument("Set approved_only or undo_revoke, not both.") }
             let choice: PhysicalDeviceChoice = undoRevoke ? .undoRevoke : approvedOnly ? .approvedOnly : .ordinary
-            let allowed = try physical.allow(deviceID: try args.require("device"), as: choice, hardwareUDID: try args.value("hardware_udid"))
+            let work = PhysicalWork(seconds: try args.value("ttl_seconds"), purpose: try args.value("purpose"))
+            let allowed = try physical.allow(deviceID: try args.require("device"), as: choice,
+                                             hardwareUDID: try args.value("hardware_udid"), for: work)
             if previous?.identifier != allowed.identifier { physicalBinding = nil }
             var result = ["allowed": Self.plain(allowed)]
+            if list == .new, let selection = physicalAllowance.current { result.merge(Self.workFields(selection)) { $1 } }
             if list == .new, let size = physical.knownPortraitSize(allowed.identifier) {
                 result["portrait_points"] = ["width": size.width, "height": size.height]
             }
@@ -1654,7 +1666,8 @@ public final class GestureMCPServer: @unchecked Sendable {
                 identifier: device.identifier.uuidString, bundleID: bundle, timeline: timeline, requester: requester) {
                     try cancel?.check()
                     guard connected else { throw CancellationError() }
-                    _ = try physical.allowance.requireAllowed(device.identifier)
+                    // The copies have begun, so only a revoke stops them.
+                    try physical.allowance.requireAllowed(device.identifier, untilEnd: false)
                 }
             return .object(["receipt": Self.plain(receipt)], summary: Self.receiptSummary(receipt))
         case .start:
@@ -1705,6 +1718,12 @@ public final class GestureMCPServer: @unchecked Sendable {
             try xctest { try $0.type(text, into: target) }
             return said("Typed")
         }
+    }
+
+    private static func workFields(_ selection: PhysicalSelection) -> [String: Any] {
+        var fields: [String: Any] = ["ends_at": selection.end.formatted(.iso8601)]
+        fields["purpose"] = selection.purpose
+        return fields
     }
 
     private func stopPhysicalSessions() {

@@ -252,7 +252,7 @@ struct PhysicalContractTests {
         let fixture = PhysicalFixture(device: id)
         let agent = fixture.connect(owner: "agent"), script = fixture.connect(owner: "nightly")
         #expect(physical(script, "allow", ["device": device]).code == nil)
-        #expect(try row(agent)["selected_by"] as? [String] == ["nightly"])
+        #expect(try users(agent) == ["nightly"])
         fixture.hardware = "00008000-OTHER"
         let end = try script.beginDeviceWrite(id, action: "xctest_tap")
         defer { end() }
@@ -263,13 +263,21 @@ struct PhysicalContractTests {
         #expect(PhysicalAction.list.entry.notes[.new]?.contains("in_use is the turn queue of this UUID") == true)
     }
 
-    @Test func theListNamesTheOtherUsers() throws {
+    /// The names in `selected_by`.
+    private func users(_ server: GestureMCPServer) throws -> [String] {
+        try (row(server)["selected_by"] as? [[String: Any]] ?? []).map { user in
+            #expect(user["ends_at"] is String)
+            return try #require(user["name"] as? String) + (user["this_connection"] as? Bool == true ? " (own)" : "")
+        }
+    }
+
+    @Test func theListNamesTheUsers() throws {
         let fixture = PhysicalFixture(device: id)
         let agent = fixture.connect(owner: "agent"), script = fixture.connect(owner: "nightly")
         #expect(try row(agent)["selected_by"] == nil)
         #expect(physical(script, "allow", ["device": device]).code == nil)
-        #expect(try row(agent)["selected_by"] as? [String] == ["nightly"])
-        #expect(try row(script)["selected_by"] == nil)
+        #expect(try users(agent) == ["nightly"])
+        #expect(try users(script) == ["nightly (own)"])
         #expect(try row(agent)["in_use"] == nil)
         let end = try script.beginDeviceWrite(id, action: "xctest_tap")
         let use = try #require(row(agent)["in_use"] as? [String: Any])
@@ -279,7 +287,7 @@ struct PhysicalContractTests {
         #expect(start(agent, reuseOnly: true).code == "busy")
         end()
         #expect(physical(script, "release").data["released"] as? Bool == true)
-        #expect(try row(agent)["selected_by"] == nil)
+        #expect(try users(agent) == ["agent (own)"])
     }
 
     /// The words of `reply` and their middle points.

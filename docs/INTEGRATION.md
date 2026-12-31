@@ -83,6 +83,7 @@ More codes of real devices:
 | --- | --- | --- |
 | `not_approved` | `approved_only` was set, and nobody has approved the device. Nothing was selected or saved. | Let the person choose the device in an agent |
 | `approval_revoked` | Somebody revoked the approval of the device. Nothing was selected, started or saved. See [Approval](#approval) for the calls that give it. | MUST NOT set `undo_revoke` by itself. Tell the person |
+| `work_time_ended` | The time that this connection set for its work is over. Nothing was started or sent. The approval is still there. | Call `allow` with a new `ttl_seconds` and go on, or stop. See [The time of the work](#the-time-of-the-work) |
 | `no_such_device`, `unreachable`, `connection_refused` | The device cannot be used now. `allow` gives `no_such_device` and `unavailable` before it looks at the approval, so also for a revoked device. | Tell the person |
 | `locked`, `lock_state_unknown`, `wrong_orientation` | The device is not in a state for input. Nothing was sent. | Tell the person |
 | `unsupported` | This kind of device does not have the action. | Use another action |
@@ -122,7 +123,7 @@ without an answer is `unconfirmed`.
 | Action of `physical` | Arguments | Fields |
 | --- | --- | --- |
 | `list` | | `approvals_shared`; `devices`: `identifier`, `hardwareUDID`, `name`, `platform`, `approved`, and when there is one, `revoked`, `connection_problem`, `selected_by` and `in_use`; when the approvals cannot be read, `approvals_problem` and no `approved` |
-| `allow` | `device`, `approved_only`, `undo_revoke`, `hardware_udid` | `allowed`, `approval_saved`, and when the approval of this device could not be saved, `warning` |
+| `allow` | `device`, `ttl_seconds`, `purpose`, `approved_only`, `undo_revoke`, `hardware_udid` | `allowed`, `ends_at`, `purpose`, `approval_saved`, and when the approval of this device could not be saved, `warning` |
 | `xctest_start` | `bundle_id`, `reuse_only` | `state`, `reused`, `session`, `transport` |
 | `xctest_status` | | `state`: `starting` or `ready` |
 | `xctest_ocr` | `languages` | `items`: `text`, `confidence`, `x`, `y`, `width`, `height`, `center_x`, `center_y`; `image_width`, `image_height` |
@@ -151,8 +152,9 @@ this version. An older one gives `runner_error` with the advice to build it agai
 
 ### Approval
 
-A person chooses a real device once, in an agent. `list` then has `approved: true` for it, until somebody calls `release`
-with `revoke: true`. `allow` asks nobody.
+A person decides which real devices programs may use. They choose a device once, in an agent. `list` then has `approved: true` for
+it, until somebody calls `release` with `revoke: true`. `allow` asks nobody. How long the work takes is another thing, and only the
+program decides it: see [The time of the work](#the-time-of-the-work).
 
 A program MUST call `allow` with `approved_only: true`. It then selects the device only while the approval exists. Otherwise it
 gives `not_approved` or `approval_revoked`. The check and the selection are one step. An agent that uses an approval again MUST
@@ -204,6 +206,32 @@ that comparison and the write can get lost.
 Every program of your macOS account can run `gesturectl`. GestureHub does not tell them apart: `--owner` is a name for
 people, not a proof. Unlocking, UI Automation prompts and permission to send, buy or delete stay with the person.
 
+### The time of the work
+
+`allow` takes `ttl_seconds` and `purpose`, as `device acquire` does for a simulator. They belong to the selection of this
+connection. Two connections on one device have two times, and none of them can change the time of the other.
+
+- `ttl_seconds` counts from now: 5 to 2592000 (30 days). Without it a new selection gets 86400. Another value is
+  `invalid_arguments` and changes nothing.
+- `purpose` is a short text that a person understands. Other connections see it in `list`.
+- `allow` again with `ttl_seconds` sets a new end from now, earlier or later. Without it the end stays. The same is true for `purpose`.
+- `ends_at` in the result of `allow` is the end in ISO 8601. `selected_by` in `list` has the `name`, `purpose` and `ends_at` of
+  every connection that works with the device. `this_connection: true` marks your own.
+- `release` ends the time at once. The time also runs while the Mac sleeps. A selection does not survive the end of the
+  connection or of GestureHub.app.
+
+A program SHOULD state the time that its work needs and a purpose, and SHOULD call `release` when it is done. It does not ask a
+person about the time.
+
+After `ends_at` this connection has no selection. `allowed` of `list` is `null`, and each other call gives `work_time_ended` until
+the next `allow`. A call that was waiting for its turn does not start. An input that was already going out is not cut, and its answer is the
+true one. `allow` with a new time goes on, with `approved_only: true` as before, and no person has to approve anything. A revoke is
+stronger than every time: then the code is `approval_revoked`.
+
+The runner is shared. After a `release` it stays until the latest end that a connection set for the device, and stops then, after a
+running input. XCTest itself ends a runner 86400 seconds after its start. For longer work call `xctest_start` again. The device can
+then ask the person for UI Automation.
+
 ### Shared or not
 
 Approvals, runners, `selected_by` and `in_use` are in GestureHub.app. When `gesturectl` runs without the app, it has its own.
@@ -213,8 +241,9 @@ change the approvals of the app. A program that needs the ones of the app MUST c
 
 ### Handing over between an agent and a program
 
-1. The agent starts the runner with `xctest_start`, and calls `release` when it has finished. The runner stays alive.
-2. The program calls `allow` with `approved_only: true`, and `xctest_start` with `reuse_only: true`. It gets `reused: true` and
+1. The agent starts the runner with `xctest_start`, and calls `release` when it has finished. The runner stays alive until the latest
+   `ends_at` that a connection has set. So the agent sets a time that is long enough for the program to begin.
+2. The program calls `allow` with `approved_only: true` and its own `ttl_seconds` and `purpose`, and `xctest_start` with `reuse_only: true`. It gets `reused: true` and
    no prompt appears on the device. When there is no runner it gets `no_runner`, and the approvals stay as they were.
 3. The program calls `xctest_status` until `state` is `ready`, and then `xctest_activate` before it reads or taps. A runner that was
    still starting has not brought the app forward, and `xctest_ocr` gives `runner_error` when the app is not in front.
@@ -222,8 +251,8 @@ change the approvals of the app. A program that needs the ones of the app MUST c
 5. The agent calls `allow` with `approved_only: true`, and `xctest_start` again. With `approval_revoked` it asks the person and
    does not approve the device by itself.
 
-Calls that write to one device take turns. Nothing is reserved between two calls. `selected_by` in `list` names the other
-connections that have selected the device. `in_use` is the queue of these turns for the UUID of the row: the connection that is
+Calls that write to one device take turns. Nothing is reserved between two calls. `selected_by` in `list` names the
+connections that have selected the device, and until when. `in_use` is the queue of these turns for the UUID of the row: the connection that is
 writing now (`by`, `action`) and the number that wait (`waiting`).
 
 ### Examples

@@ -1,6 +1,6 @@
 # physical
 
-Allow UUID. Release keeps XCTest 24h. xctest_start switches apps, xctest_stop ends it.
+Allow a UUID for ttl_seconds.
 
 Generated from the catalog by `scripts/generate-reference.sh`. Do not edit.
 
@@ -15,7 +15,7 @@ Generated from the catalog by `scripts/generate-reference.sh`. Do not edit.
 - [type](physical/1.md): Type US hardware keyboard characters into the focused field on the allowed iPhone
 - [sensor_replay](physical/1.md): Stage a sensor timeline for an app on a real device that contains the package SensorReplay
 - [xctest_start](physical/1.md): Start or reuse a signed XCTest runner on iPhone, iPad or Apple Watch and select the target app
-- [xctest_status](physical/1.md): Poll after xctest_start. Only status moves the session from starting to ready
+- [xctest_status](physical/2.md): Poll after xctest_start. Only status moves the session from starting to ready
 - [xctest_ping](physical/2.md): Ask an already ready runner of xctest_start to reply. Does not advance startup or check the foreground app
 - [xctest_activate](physical/2.md): With a ready runner of xctest_start, bring its app to the front. Starts it if needed. For another app call xctest_start again
 - [xctest_describe](physical/2.md): With a ready runner of xctest_start, read an accessibility snapshot of its app: element identifiers, labels and values

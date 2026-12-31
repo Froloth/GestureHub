@@ -2,6 +2,7 @@ import CoreGraphics
 import CryptoKit
 import Foundation
 import HubCatalog
+import Synchronization
 import Testing
 import XPC
 @testable import GestureCore
@@ -1062,9 +1063,36 @@ func withApprovals(_ body: (URL) throws -> Void) throws {
     try body(folder.appendingPathComponent("physical-devices.json"))
 }
 
+/// Time that passes only when a test says so.
+final class ManualClock: Sendable {
+    private struct State: Sendable {
+        var now = Date(timeIntervalSince1970: 1_800_000_000)
+        var wakes: [(at: Date, body: @Sendable () -> Void)] = []
+    }
+    private let state = Mutex(State())
+    var now: Date { state.withLock { $0.now } }
+    /// The moments for which somebody waits.
+    var wakes: [Date] { state.withLock { $0.wakes.map(\.at) } }
+
+    var source: PhysicalClockSource {
+        PhysicalClockSource(now: { self.now }, wake: { at, body in self.state.withLock { $0.wakes.append((at, body)) } })
+    }
+
+    func pass(_ seconds: TimeInterval) {
+        let due = state.withLock { value in
+            value.now += seconds
+            let due = value.wakes.filter { $0.at <= value.now }
+            value.wakes.removeAll { $0.at <= value.now }
+            return due.sorted { $0.at < $1.at }
+        }
+        for wake in due { wake.body() }
+    }
+}
+
 /// Connections to one host with a fake iPad runner.
 final class PhysicalFixture {
     let device: UUID
+    let clock = ManualClock()
     let host: PhysicalDeviceHost
     let store = connectionStore()
     var launches = [FakeRunnerTransport]()
@@ -1081,7 +1109,7 @@ final class PhysicalFixture {
     /// All tests of the process share the turns of a device. A test of the turns needs a device of its own.
     init(approvals: URL? = nil, device: UUID = padID) {
         self.device = device
-        host = PhysicalDeviceHost(approvals: approvals)
+        host = PhysicalDeviceHost(approvals: approvals, clock: clock.source)
         host.openApprovals()
     }
 

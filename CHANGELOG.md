@@ -2,14 +2,16 @@
 
 ## Unreleased
 
-- The approval of a physical device has no time limit now. GestureHub.app remembers each approved UUID, also after a restart, until `physical release` with `revoke: true`. Each connection still selects its device with `physical allow`.
+- The approval of a physical device and the time of the work are two things now. The person decides which device agents may use. GestureHub.app remembers that, also after a restart, until somebody revokes it. The agent decides how long its own work takes: `physical allow` has `ttl_seconds` (5 seconds to 30 days, 86400 without it) and `purpose`, like the lease of a simulator. Each connection has a time of its own, and `allow` again with `ttl_seconds` sets a new one.
+- After its time a connection gets `work_time_ended` and starts nothing new. An input that is going out is not cut. `allow` with a new time goes on without a person.
+- `physical allow` reports `ends_at` and `purpose`.
 - `physical list` reports `approved` instead of `daily_allowed`. Scripts that read `daily_allowed` must change.
-- The 24-hour (86400 s) limit of the XCTest runner starts with the runner, not with the approval.
+- The XCTest runner stays after `physical release` until the latest end that a connection set for the device. XCTest itself still ends a runner 86400 s after its start. Longer work starts a new one with `xctest_start`.
 - Scripts and other apps have a documented contract for all tools: `docs/INTEGRATION.md`, with examples in Python and Swift. On the joined list every failed call has `structuredContent.error` with a stable code, and the results of `physical xctest_*` have fields.
 - `physical xctest_start` has `reuse_only`. It fails with `no_runner` instead of starting a runner.
 - `physical ocr` reads the text on the screen of a real device. `physical xctest_ocr` reads the text of the app and gives points for `xctest_tap`. For `xctest_ocr` build the runner again with `prepare.py`.
 - `physical ocr` and `physical xctest_ocr` detect the language. They and `inspect ocr` have `languages`.
-- `physical list` names the other connections that use a device.
+- `physical list` has every connection that works with a device in `selected_by`, with its name, purpose and end.
 - `physical allow` has `approved_only`. It selects a device only while the approval exists, and fails with `not_approved` otherwise. It never approves a device.
 - GestureHub.app remembers a revoke, also after a restart. Every `physical allow` of a revoked device fails, also with `--areas simulator` and in `gesturectl physical xctest_start`, until a person approves it again with `undo_revoke: true` or `--undo-revoke`. On the joined list the code is `approval_revoked`. `physical list` shows `revoked`.
 - An approval and a selection are for one piece of hardware. When another device appears under the same UUID, an open connection cannot use it. `physical allow` has `hardware_udid` for a caller that has checked one device.

@@ -148,7 +148,9 @@ def run(hub, options):
     if device.get("in_use"):
         print("in use by", device["in_use"]["by"], file=sys.stderr)
     # Never without `approved_only`: that would approve a device that no person chose.
-    hub.call("physical", "allow", device=options.device, approved_only=True)
+    # The program decides how long its work takes. After an hour this loop ends with `work_time_ended`.
+    hub.call("physical", "allow", device=options.device, approved_only=True, ttl_seconds=3600,
+             purpose=f'Tap "{options.text}" in {options.bundle}')
     started = hub.call("physical", "xctest_start", bundle_id=options.bundle, reuse_only=True)
     print("reused", started["reused"])
     wait_until_ready(hub)

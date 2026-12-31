@@ -59,7 +59,7 @@ extension InspectorAction: CatalogAction {
             guard (try? server.store.authorize(server.simulatorCaller, udid: id, intent: .operate, token: token)) != nil else { return }
             try server.wakeIfPaused(id)
         }
-        client?.checkDevice = { try server.authorizeWebInspector($0, token: token) }
+        client?.checkDevice = { try server.authorizeWebInspector($0, token: token, hasBegun: $1) }
         defer {
             client?.prepareSimulator = nil
             client?.checkDevice = nil

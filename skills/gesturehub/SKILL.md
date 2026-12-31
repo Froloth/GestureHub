@@ -42,8 +42,10 @@ tool is long, and [commands](catalog/commands.md) for the shell.
 ## Real devices
 
 Select one UUID per connection with `physical allow`, and with `approved_only:true` whenever the person has not chosen it just
-now. GestureHub.app remembers the approval, also after a restart, and keeps the runner warm across `physical release` and MCP
-sessions. `xctest_start` reuses the runner and switches to the requested app. Use `xctest_stop` for teardown and `release` with
+now. GestureHub.app remembers the approval, also after a restart. The time is your decision and not a question for the person: give
+`ttl_seconds` for what the work needs and a `purpose` that the person understands, call `allow` again with a new time when it takes
+longer, and `physical release` when you are done. `work_time_ended` means the same: `allow` with a new time and go on. The runner
+stays warm across `release` and MCP sessions until the latest end that a connection set. `xctest_start` reuses the runner and switches to the requested app. Use `xctest_stop` for teardown and `release` with
 `revoke:true` to withdraw approval. A revoked device stays refused with `approval_revoked`.
 
 ## Simulators: lease, work, release

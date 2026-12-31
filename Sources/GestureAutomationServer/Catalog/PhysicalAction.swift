@@ -62,7 +62,8 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                 let approved = " approved:true means the person already chose this UUID. Missing or false means ask first."
                     + " revoked:true means that somebody withdrew the approval. Do not use the device then, unless the person asks for it again."
                     + " approvals_problem says that the saved approvals cannot be read, so nobody knows them."
-                let users = " selected_by names other connections that selected the device."
+                let users = " selected_by has every connection that works with the device now, with its name, purpose and ends_at. "
+                    + "this_connection marks yours."
                     + " in_use is the turn queue of this UUID: the connection that writes now and how many wait."
                     + " approvals_shared:false means that GestureHub.app is not behind this connection. Then its approvals and runners"
                     + " are its own and end with it."
@@ -83,18 +84,27 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     $0.unit = "only when the person asks"
                 },
                 Parameter("hardware_udid", .string, "The hardwareUDID of list that you checked. When the UUID has other hardware now, "
-                    + "the call fails with no_such_device and approves nothing").with { $0.lists = [.new] }
+                    + "the call fails with no_such_device and approves nothing").with { $0.lists = [.new] },
+                Parameter("ttl_seconds", .number(PhysicalWork.range), "How long your work with the device takes, from now. You decide it and do not "
+                    + "ask the person. Without it a new selection gets \(Int(PhysicalWork.usualSeconds)) and a present one keeps its end").with {
+                    $0.lists = [.new]
+                    $0.unit = "seconds"
+                },
+                Parameter("purpose", .string, "What you do with the device, in words that the person understands. The app shows it").with { $0.lists = [.new] }
             ], example: "\"device\":\"\(Self.id)\"", words: ["select", "authorize", "pair", "trust", "UUID", "switch", "another", "choose", "permission"]).with {
                 // The first example is the call of an agent that comes back.
-                $0.examples.insert(#"{"action":"allow","device":"\#(Self.id)","approved_only":true}"#, at: 0)
+                $0.examples.insert(#"{"action":"allow","device":"\#(Self.id)","approved_only":true,"ttl_seconds":1800,"purpose":"Check the login screen"}"#, at: 0)
                 $0.needs = [.state(Self.connection)]
-                $0.notes[.new] = "Returns the portrait size in points read by the last input on this connection, if any. After a display change it can be old. "
+                $0.notes[.new] = "Set the time that your work needs. When it takes longer, call allow again with a new ttl_seconds: it counts from now, "
+                    + "earlier or later. Call release when you are done. After ends_at no new call starts and each one gives work_time_ended, "
+                    + "but an input that is going out is not cut. allow with a new time goes on, without a person. Other connections have times of their own. "
+                    + "Returns the portrait size in points read by the last input on this connection, if any. After a display change it can be old. "
                     + "approval_saved:false means that the approval of this device is not in the file of GestureHub.app now. A warning says why. "
                     + "The next allow or revoke that can write the file saves it too. Without the app there is no file and no warning, "
                     + "and the approval ends with the process."
                 $0.effect = Effect(changes: "Ask the person before the first allow of a UUID, unless approved is true. This call asks nobody. "
-                    + "Select it on each connection. GestureHub.app remembers the approval without a time limit, also after a restart, "
-                    + "until release with revoke:true. Without the app it ends with the process. A revoked device is refused with approval_revoked "
+                    + "Select it on each connection. GestureHub.app remembers the approval, also after a restart, until somebody revokes it: "
+                    + "the person in the menu of the app, or release with revoke:true. The approval says which device, not for how long. Without the app it ends with the process. A revoked device is refused with approval_revoked "
                     + "when it is connected and paired, for every client and also after a restart. Only the selected UUID is available to physical and USB webinspector. "
                     + "Calls that write to one device take turns in the app. Nothing is reserved between your calls. "
                     + "Standalone clients, direct HID commands and Xcode do not wait for these turns.",
@@ -106,7 +116,8 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     + "it from now on, until the person approves it again")
             ], words: ["disconnect", "forget", "revoke"]).with {
                 for list in Simulator.mcp { $0.notes[list] = "Omit device to use the current selection." }
-                $0.effect = Effect(changes: "Release and MCP disconnect keep the approval and the warm runner in GestureHub.app. "
+                $0.effect = Effect(changes: "Your work time ends at once. Release and MCP disconnect keep the approval in GestureHub.app, and the warm runner "
+                    + "until the latest ends_at that a connection set for the device. "
                     + "Use xctest_stop for teardown only, or revoke:true to clear both. "
                     + "With an explicit UUID you can revoke after release. released reports a matching selection, revoked reports a removed approval. "
                     + "A device that had no approval is not remembered as revoked.")
@@ -215,7 +226,7 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                 $0.notes[.command] = "Keeps this terminal open and prints a CLI session UUID when ready. Bring the app forward on the device. "
                     + "Use that UUID in another terminal for xctest_tap or xctest_swipe. Ctrl-C detaches from the app-hosted runner. Standalone CLI and --no-app run a private runner, "
                     + "stop it at the end, and neither read nor change the approvals of the app. "
-                    + "With GestureHub.app it approves a device that nobody has approved yet, for every program of this macOS account and without a time limit, "
+                    + "With GestureHub.app it approves a device that nobody has approved yet, for every program of this macOS account, "
                     + "after it has checked the device, its lock and the files of the signed runner. It does not check that the target app is installed "
                     + "or that the device accepts the runner. The approval stays when the start then fails. "
                     + "A revoked device is refused."
@@ -227,13 +238,14 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     + "--bundle-prefix <PREFIX> --output <DIR> first. Use watchOS for Watch. Prepare once per platform. "
                     + "Ask the person for the team and prefix. Keep the output folder for every session. "
                     + "Add --allow-provisioning-updates when Xcode lacks a runner profile. It can change the developer account.")]
-                $0.effect = Effect(changes: "GestureHub.app keeps the runner for at most 24h (86400 s) from its start, "
-                    + "across physical release and MCP connections. A ready runner activates bundle_id, even a different app, "
+                $0.effect = Effect(changes: "GestureHub.app keeps the runner across physical release and MCP connections, until the latest ends_at "
+                    + "that a connection set with allow. XCTest itself ends it 86400 s after its start. When your work goes on after that, "
+                    + "call xctest_start again. The device can then ask the person for UI Automation. A ready runner activates bundle_id, even a different app, "
                     + "without restarting xcodebuild. After a target change other connections must call xctest_start again. "
                     + "Poll xctest_status before changing apps during startup. A cold start runs xcodebuild and installs the signed runner. "
                     + "Only the person may approve UI Automation. Retry start after a failed launch. Rebuild older runners with prepare.py. "
                     + "The result reports reused and transport (usbLoopback or containerFiles). Poll xctest_status until ready, "
-                    + "then xctest_activate if needed. xctest_stop, revocation, disconnection, the time limit or app quit ends the runner. "
+                    + "then xctest_activate if needed. xctest_stop, revocation, disconnection, these times or app quit ends the runner. "
                     + "After a transport change, allow again. Without the app, runner reuse ends at process exit.",
                     unproved: "readiness or foreground state")
                 $0.limits += [Limit("idle between runner requests", Self.lifetime, "s"), Limit("runner lifetime", Self.lifetime, "s"),

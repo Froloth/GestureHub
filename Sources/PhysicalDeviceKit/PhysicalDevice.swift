@@ -108,6 +108,8 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
     case notApproved(UUID)
     /// A person revoked the approval of this device. It stays so until a person approves the device again.
     case approvalRevoked(UUID)
+    /// The time that this connection set for its work is over. The approval of the device is still there.
+    case workTimeEnded(UUID, Date)
     /// Another connection is writing to the device.
     case busy(String)
     /// The call took too long after it may have sent something.
@@ -121,6 +123,7 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
         case .notAllowed, .nothingSelected: "not_allowed"
         case .notApproved: "not_approved"
         case .approvalRevoked: "approval_revoked"
+        case .workTimeEnded: "work_time_ended"
         case .unavailable: "unavailable"
         case .unreachable: "unreachable"
         case .locked, .lockedBeforeSend: "locked"
@@ -159,6 +162,10 @@ public enum PhysicalDeviceError: LocalizedError, Equatable, Sendable {
             return "The approval of device \(id.uuidString) was revoked. Nothing was selected, started or saved. A person must approve it again. "
                 + "Only when the person asked for that in this conversation, call physical allow with undo_revoke:true "
                 + "(not on the lists of --areas and --legacy-tools), or in a terminal gesturectl physical xctest_start with --undo-revoke."
+        case .workTimeEnded(let id, let end):
+            return "The time that this connection set for its work on device \(id.uuidString) ended at \(end.formatted(.iso8601)). "
+                + "Nothing was started or sent. When the work takes longer, call physical allow again with a new ttl_seconds "
+                + "(on the lists of --areas without it) and go on. Nobody has to approve the device again."
         }
     }
 }
@@ -302,9 +309,11 @@ public enum PhysicalDeviceChoice: Sendable {
 /// 세션마다 하나의 실기기만 UUID로 허용한다. 이름은 받지 않는다.
 public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     private let lock = NSLock()
-    private var selection: PhysicalDeviceInfo?
-    private let approval: ((PhysicalDeviceInfo, PhysicalDeviceChoice) throws -> () -> Bool)?
+    /// It stays after its end, so that the next call can say why the device is gone.
+    private var selection: PhysicalSelection?
+    private let approval: ((PhysicalDeviceInfo, PhysicalDeviceChoice) throws -> PhysicalAccess)?
     private var valid: (() -> Bool)?
+    private let now: () -> Date
     private var _onRelease: ((UUID) -> Void)?
     /// 허용이 풀린 기기(다른 기기 허용, release)를 알린다. XCTest·HID 세션 정리에 쓴다.
     public var onRelease: ((UUID) -> Void)? {
@@ -312,16 +321,22 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
         set { lock.withLock { _onRelease = newValue } }
     }
 
-    public init() { approval = nil }
+    public init() { (approval, now) = (nil, { Date() }) }
 
-    package init(approval: @escaping (PhysicalDeviceInfo, PhysicalDeviceChoice) throws -> () -> Bool) {
-        self.approval = approval
+    package init(now: @escaping () -> Date = { Date() },
+                 approval: @escaping (PhysicalDeviceInfo, PhysicalDeviceChoice) throws -> PhysicalAccess) {
+        (self.approval, self.now) = (approval, now)
     }
 
-    public var allowedDevice: PhysicalDeviceInfo? { lock.withLock { valid?() == false ? nil : selection } }
+    /// The selection while its approval counts and its time runs.
+    package var current: PhysicalSelection? { lock.withLock { live } }
 
-    /// The device of the last selection, also when somebody else has ended it.
-    package var lastDevice: UUID? { lock.withLock { selection?.identifier } }
+    private var live: PhysicalSelection? { valid?() == false ? nil : selection.flatMap { now() < $0.end ? $0 : nil } }
+
+    public var allowedDevice: PhysicalDeviceInfo? { current?.device }
+
+    /// The device of the last selection, also when a revoke or the time has ended it.
+    package var lastDevice: UUID? { lock.withLock { selection?.device.identifier } }
 
     public static func parseIdentifier(_ raw: String) throws -> UUID {
         guard let id = UUID(uuidString: raw.trimmingCharacters(in: .whitespaces)) else {
@@ -333,7 +348,8 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     /// `devices`는 방금 읽은 목록이다. 연결 문제가 있으면 허용하지 않는다.
     @discardableResult
     public func allow(deviceID raw: String, in devices: [PhysicalDeviceInfo],
-                      as choice: PhysicalDeviceChoice = .ordinary, hardwareUDID: String? = nil) throws -> PhysicalDeviceInfo {
+                      as choice: PhysicalDeviceChoice = .ordinary, hardwareUDID: String? = nil,
+                      for work: PhysicalWork = PhysicalWork()) throws -> PhysicalDeviceInfo {
         let id = try Self.parseIdentifier(raw)
         guard let found = devices.first(where: { $0.identifier == id }) else { throw PhysicalDeviceError.noSuchDevice(raw) }
         // The caller has checked one piece of hardware. Another one under the same UUID is another device.
@@ -343,12 +359,17 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
         if let problem = found.connectionProblem { throw PhysicalDeviceError.unavailable(problem) }
         // A store without a host remembers no approval.
         if choice == .approvedOnly, approval == nil { throw PhysicalDeviceError.notApproved(id) }
-        let validate = try approval?(found, choice)
-        let (previous, callback): (UUID?, ((UUID) -> Void)?) = lock.withLock {
-            valid = validate
-            defer { selection = found }
-            return (selection.flatMap { $0.identifier == id ? nil : $0.identifier }, _onRelease)
+        let access = try approval?(found, choice)
+        let (previous, end, callback): (UUID?, Date, ((UUID) -> Void)?) = lock.withLock {
+            // Without a new time or purpose, a selection that is still there keeps its own.
+            let kept = live.flatMap { $0.device.identifier == id && $0.device.hardwareUDID == found.hardwareUDID ? $0 : nil }
+            let end = work.seconds.map(now().addingTimeInterval) ?? kept?.end ?? now().addingTimeInterval(PhysicalWork.usualSeconds)
+            let previous = selection?.device.identifier
+            selection = PhysicalSelection(device: found, purpose: work.purpose ?? kept?.purpose, end: end)
+            valid = access?.isValid
+            return (previous == id ? nil : previous, end, _onRelease)
         }
+        access?.ends(end)
         if let previous { callback?(previous) }
         return found
     }
@@ -357,7 +378,7 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     public func release(deviceID raw: String) throws -> Bool {
         let id = try Self.parseIdentifier(raw)
         let (released, callback): (Bool, ((UUID) -> Void)?) = lock.withLock {
-            guard selection?.identifier == id else { return (false, nil) }
+            guard selection?.device.identifier == id else { return (false, nil) }
             selection = nil
             valid = nil
             return (true, _onRelease)
@@ -369,7 +390,7 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
     public func releaseAll() {
         let (previous, callback): (UUID?, ((UUID) -> Void)?) = lock.withLock {
             defer { selection = nil; valid = nil }
-            return (selection?.identifier, _onRelease)
+            return (selection?.device.identifier, _onRelease)
         }
         if let previous { callback?(previous) }
     }
@@ -378,8 +399,17 @@ public final class PhysicalDeviceAllowanceStore: @unchecked Sendable {
 
     @discardableResult
     public func requireAllowed(_ id: UUID) throws -> PhysicalDeviceInfo {
-        guard let s = allowedDevice, s.identifier == id else { throw PhysicalDeviceError.notAllowed(id) }
-        return s
+        try requireAllowed(id, untilEnd: true)
+    }
+
+    /// - Parameter untilEnd: `false` for work that has begun. The end of the time does not cut it, but a revoke does.
+    @discardableResult
+    package func requireAllowed(_ id: UUID, untilEnd: Bool) throws -> PhysicalDeviceInfo {
+        try lock.withLock {
+            guard let selection, selection.device.identifier == id, valid?() != false else { throw PhysicalDeviceError.notAllowed(id) }
+            guard !untilEnd || now() < selection.end else { throw PhysicalDeviceError.workTimeEnded(id, selection.end) }
+            return selection.device
+        }
     }
 
     /// `device` was just read from the inventory. The selection is for its hardware, and the same UUID can come back with other hardware.
@@ -608,9 +638,10 @@ public final class PhysicalDeviceManager: @unchecked Sendable {
     }
 
     @discardableResult
-    public func allow(deviceID: String, as choice: PhysicalDeviceChoice = .ordinary, hardwareUDID: String? = nil) throws -> PhysicalDeviceInfo {
+    public func allow(deviceID: String, as choice: PhysicalDeviceChoice = .ordinary, hardwareUDID: String? = nil,
+                      for work: PhysicalWork = PhysicalWork()) throws -> PhysicalDeviceInfo {
         _ = try PhysicalDeviceAllowanceStore.parseIdentifier(deviceID)  // 이름이면 목록을 읽기 전에 거부한다.
-        return try allowance.allow(deviceID: deviceID, in: listDevices(), as: choice, hardwareUDID: hardwareUDID)
+        return try allowance.allow(deviceID: deviceID, in: listDevices(), as: choice, hardwareUDID: hardwareUDID, for: work)
     }
 
     @discardableResult

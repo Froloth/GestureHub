@@ -5,9 +5,9 @@ import PhysicalDeviceKit
 /// One per verified app listener. A standalone server owns a private instance.
 /// Only an explicit UUID selection can use a grant. No runner keys leave this process.
 ///
-/// An approval has no time limit. It ends with `revoke`, and a revoked device stays refused until a person approves it again.
-/// With an `approvals` file both also outlive this process, but a grant never does: after a restart each connection must
-/// select its device again.
+/// The person decides which devices agents may use. That stays until `revoke`, and a revoked device stays refused until a person
+/// approves it again. With an `approvals` file both also outlive this process.
+/// The agent decides how long its work takes. That belongs to the selection of its connection, which never outlives this process.
 public final class PhysicalDeviceHost: @unchecked Sendable {
     /// A device that the person chose. The hardware UDID keeps an approval from passing to another device.
     private struct Approval: Codable, Hashable {
@@ -59,13 +59,15 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
     private var selections: [(name: String, store: Weak)] = []
     private struct Weak { weak var store: PhysicalDeviceAllowanceStore? }
     private let runners: PhysicalRunnerProcesses
+    private let clock: PhysicalClockSource
     let devicectl: PhysicalDeviceManager.DeviceCtl?
 
     /// - Parameter approvals: the file that remembers approved devices. `nil` remembers them in this process only.
     package init(approvals: URL? = nil,
                  runners: PhysicalRunnerProcesses = PhysicalRunnerProcesses(),
-                 devicectl: PhysicalDeviceManager.DeviceCtl? = nil) {
+                 devicectl: PhysicalDeviceManager.DeviceCtl? = nil, clock: PhysicalClockSource = PhysicalClockSource()) {
         self.approvals = approvals
+        self.clock = clock
         self.devicectl = devicectl
         self.runners = runners
     }
@@ -142,6 +144,9 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         let turn = NSLock()
         var session: PhysicalXCTestSession?
         var binding = UUID()
+        /// The last end that each connection stated, also after its `release`. `PhysicalDeviceHost.lock` guards both.
+        var ends: [UUID: Date] = [:]
+        var wake: Date?
 
         init(_ device: PhysicalDeviceInfo) { hardwareUDID = device.hardwareUDID }
 
@@ -171,10 +176,18 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
     }
 
     func selection(name: String) -> PhysicalDeviceAllowanceStore {
-        let store = PhysicalDeviceAllowanceStore { [weak self] device, choice in
+        let connection = UUID()
+        let store = PhysicalDeviceAllowanceStore(now: clock.now) { [weak self] device, choice in
             guard let self else { throw CancellationError() }
             let grant = try self.authorize(device, as: choice)
-            return self.validity(of: grant, for: device.identifier)
+            return PhysicalAccess(isValid: self.validity(of: grant, for: device.identifier)) { [weak self] end in
+                guard let self else { return }
+                self.lock.withLock {
+                    grant.ends = grant.ends.filter { $0.value > self.clock.now() }
+                    grant.ends[connection] = end
+                }
+                self.watch(grant)
+            }
         }
         lock.withLock {
             selections.removeAll { $0.store.store == nil }
@@ -183,12 +196,37 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         return store
     }
 
-    /// The names of the other connections that have selected a device. The same UUID with other hardware is another device.
-    func others(using device: PhysicalDeviceInfo, than own: PhysicalDeviceAllowanceStore) -> [String] {
+    /// The connections that have selected a device, the first end first. The same UUID with other hardware is another device.
+    func users(of device: PhysicalDeviceInfo) -> [(name: String, store: PhysicalDeviceAllowanceStore, selection: PhysicalSelection)] {
         // Outside the lock: a store asks `current` whether its selection is still valid.
         let all = lock.withLock { selections }
-        return all.filter { $0.store.store !== own && $0.store.store?.allowedDevice.map(Approval.init) == Approval(device) }
-            .map(\.name).sorted()
+        return all.compactMap { row in
+            guard let store = row.store.store, let selection = store.current, Approval(selection.device) == Approval(device) else { return nil }
+            return (row.name, store, selection)
+        }.sorted { ($0.selection.end, $0.name) < ($1.selection.end, $1.name) }
+    }
+
+    /// Wakes at the latest end that a connection stated for a device. An earlier call is enough, because it looks again.
+    private func watch(_ grant: Grant) {
+        let end: Date? = lock.withLock {
+            guard let last = grant.ends.values.max(), grant.wake.map({ last < $0 }) ?? true else { return nil }
+            grant.wake = last
+            return last
+        }
+        if let end { clock.wake(end) { [weak self, weak grant] in grant.map { self?.endRunner(of: $0, at: end) } } }
+    }
+
+    /// Nobody works with the device any more, so its runner stops. The turn lets a running input end first.
+    private func endRunner(of grant: Grant, at end: Date) {
+        grant.turn.withLock {
+            let isOver = lock.withLock {
+                if grant.wake == end { grant.wake = nil }
+                return grant.ends.values.allSatisfy { $0 <= clock.now() }
+            }
+            guard isOver else { return watch(grant) }
+            grant.session?.stop()
+            grant.session = nil
+        }
     }
 
     private func validity(of grant: Grant, for id: UUID) -> () -> Bool {
@@ -274,8 +312,9 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
             grant.session = nil
             // The runner uses its own allowance bound to this grant, never the originating connection.
             let authorized = validity(of: grant, for: id)
-            let allowance = PhysicalDeviceAllowanceStore { _, _ in authorized }
-            try allowance.allow(deviceID: id.uuidString, in: [device])
+            // It has no end of its own: `endRunner` stops the runner.
+            let allowance = PhysicalDeviceAllowanceStore { _, _ in PhysicalAccess(isValid: authorized) }
+            try allowance.allow(deviceID: id.uuidString, in: [device], for: PhysicalWork(seconds: .infinity))
             let owner = PhysicalDeviceManager(allowance: allowance, devicectl: manager.devicectl)
             let session = try launch(device, owner, target, runners)
             guard current(id) === grant else {
@@ -288,9 +327,12 @@ public final class PhysicalDeviceHost: @unchecked Sendable {
         }
     }
 
-    func withSession<T>(_ id: UUID, binding: UUID?, _ body: (PhysicalXCTestSession) throws -> T) throws -> T {
+    func withSession<T>(_ id: UUID, binding: UUID?, allowance: PhysicalDeviceAllowanceStore,
+                        _ body: (PhysicalXCTestSession) throws -> T) throws -> T {
         guard let grant = current(id) else { throw PhysicalDeviceError.notAllowed(id) }
         return try grant.turn.withLock {
+            // The time can end while the call waits for its turn.
+            try allowance.requireAllowed(id)
             guard current(id) === grant, grant.binding == binding, let session = grant.session else {
                 throw PhysicalXCTestError.noSession("No XCTest session for this target. Call physical xctest_start first.")
             }

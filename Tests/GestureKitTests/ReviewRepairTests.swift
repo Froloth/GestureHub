@@ -4,6 +4,7 @@ import GestureCore
 import Testing
 @testable import GestureAutomationServer
 @testable import HubCatalog
+import PhysicalDeviceKit
 import SimulatorCoordination
 import SimulatorEngine
 @testable import WebInspectorKit
@@ -327,6 +328,27 @@ extension ReviewRepairTests {
         }, { service, _, server in
             #expect(code(server, "eval", ["code": "act()", "await": true]) == "unconfirmed")
             #expect(service.methods == ["Runtime.evaluate"])
+        })
+    }
+
+    /// The end of the work time is like a revoke for a change that has not begun. One that has begun goes on.
+    @Test(.watchdog, arguments: ["queued", "open", "begun"]) func theEndOfTheTimeStopsOnlyWhatHasNotBegun(_ moment: String) throws {
+        try withPage({ service, fixture, _, method, id in
+            if method == (moment == "begun" ? "Runtime.evaluate" : moment) { fixture.clock.pass(PhysicalWork.usualSeconds) }
+            guard method != "open" else { return }
+            let result: [String: Any] = method == "Runtime.evaluate"
+                ? ["type": "object", "className": "Promise", "objectId": "1"] : ["type": "number", "value": 7]
+            try service.reply(id, ["result": result])
+        }, { service, fixture, server in
+            if moment == "queued" {
+                let end = try fixture.connect().beginDeviceWrite(fixture.device, action: "tap")
+                server.queuedDevice = { _ in
+                    fixture.clock.pass(PhysicalWork.usualSeconds)
+                    end()
+                }
+            }
+            #expect(code(server, "eval", ["code": "act()", "await": true]) == (moment == "begun" ? nil : "work_time_ended"))
+            #expect(service.methods == (moment == "begun" ? ["Runtime.evaluate", "Runtime.awaitPromise"] : []))
         })
     }
 

@@ -165,7 +165,9 @@ func run(_ hub: GestureHub, device: String, bundle: String, text: String, rounds
             + "Open the app first.")
     }
     // Never without `approved_only`: that would approve a device that no person chose.
-    try hub.call("physical", "allow", ["device": device, "approved_only": true])
+    // The program decides how long its work takes. After an hour this loop ends with `work_time_ended`.
+    try hub.call("physical", "allow", ["device": device, "approved_only": true, "ttl_seconds": 3600,
+                                       "purpose": "Tap \"\(text)\" in \(bundle)"])
     let started = try hub.call("physical", "xctest_start", ["bundle_id": bundle, "reuse_only": true])
     print("reused", started["reused"] as? Bool ?? false)
     try waitUntilReady(hub)
