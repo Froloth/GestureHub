@@ -120,7 +120,9 @@ func showPermissionGuide(_ permission: Permission) {
     DispatchQueue.main.async {
         guard guides[permission] == nil else { return }
         let app = macConfiguration.application
-        guides[permission] = AccessibilityGuide(permission, app: app, iconApp: app)
+        let guide = AccessibilityGuide(permission, app: app, iconApp: app)
+        guides[permission] = guide
+        guide.show()
     }
     #else
     let apps = macConfiguration.identifier == daemonBundleID ? [macConfiguration.application] : parentApps()
@@ -176,7 +178,10 @@ final class AccessibilityGuide: NSObject {
         let close = FirstMouseButton(title: "✕", target: self, action: #selector(finish))
         close.isBordered = false; close.setAccessibilityLabel("Close"); close.frame = NSRect(x: size.width - 30, y: size.height - 30, width: 22, height: 22)
         [icon, title, detail, ghostView, close].forEach(bg.addSubview)
+    }
 
+    /// Opens System Settings with the panel below its list.
+    func show() {
         NSWorkspace.shared.open(permission.settings); place(); panel.orderFrontRegardless()
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
     }
@@ -239,7 +244,9 @@ final class AccessibilityGuide: NSObject {
 func runPermissionGuide(_ permission: Permission, app: URL?, iconApp: URL?) -> Never {
     guard let app else { NSWorkspace.shared.open(permission.settings); exit(0) }
     NSApplication.shared.setActivationPolicy(.accessory)
-    withExtendedLifetime(AccessibilityGuide(permission, app: app, iconApp: iconApp ?? app)) { NSApplication.shared.run() }
+    let guide = AccessibilityGuide(permission, app: app, iconApp: iconApp ?? app)
+    guide.show()
+    withExtendedLifetime(guide) { NSApplication.shared.run() }
     exit(0)
 }
 
