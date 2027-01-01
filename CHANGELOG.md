@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.1.0 (14) — 2027-01-01
 
 - The approval of a physical device and the time of the work are two things now. The person decides which device agents may use. GestureHub.app remembers that, also after a restart, until somebody revokes it. The agent decides how long its own work takes: `physical allow` has `ttl_seconds` (5 seconds to 30 days, 86400 without it) and `purpose`, like the lease of a simulator. Each connection has a time of its own, and `allow` again with `ttl_seconds` sets a new one.
 - After its time a connection gets `work_time_ended` and starts nothing new. An input that is going out is not cut. `allow` with a new time goes on without a person.

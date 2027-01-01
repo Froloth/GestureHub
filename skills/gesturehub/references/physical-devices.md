@@ -23,8 +23,8 @@ Parameters: `help {"tool":"physical"}`.
    `approvals_shared:false` in `list` means that this connection runs without GestureHub.app and has its own approvals. Those are
    never saved, and there is no `warning`.
 3. The time of your work is your decision. Do not ask the person about it. Set `ttl_seconds` to what the work needs, from 5 seconds
-   to 30 days, and write a `purpose` that the person understands: the menu bar menu shows both, and
-   the person can stop the use there. Without `ttl_seconds` you get 86400. When the work takes
+   to 30 days, and write a `purpose` that the person understands: the menu bar menu shows both, with your
+   program and its folder and not the name of `--owner`, and the person can stop the use there. Without `ttl_seconds` you get 86400. When the work takes
    longer, call `allow` again with a new `ttl_seconds`: it counts from now, and the selection and the runner stay. Other agents
    on the same device have times of their own. `list` shows them in `selected_by`.
    `work_time_ended` says that your time is over and that nothing was started or sent. Call `allow` with a new time and go on. This is
