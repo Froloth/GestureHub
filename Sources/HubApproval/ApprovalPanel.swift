@@ -91,12 +91,12 @@ class ApprovalPanel: NSPanel {
         let taken = others + [NSRect(x: pointer.x, y: pointer.y, width: 1, height: 1)]
         var columns = [frame.minX, area.minX, area.maxX - frame.width], rows = [frame.minY, area.minY, area.maxY - frame.height]
         // Without a gap it finds each place that is free.
-        for gap in [12.0, 0] {
+        for gap: CGFloat in [12, 0] {
             for other in taken {
                 columns += [other.maxX + gap, other.minX - gap - frame.width]
                 rows += [other.maxY + gap, other.minY - gap - frame.height]
             }
-            var nearest: (place: NSPoint, distance: Double)?
+            var nearest: (place: NSPoint, distance: CGFloat)?
             for x in columns {
                 for y in rows {
                     let new = NSRect(x: x, y: y, width: frame.width, height: frame.height)
