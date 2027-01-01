@@ -23,6 +23,7 @@ public final class ApprovalPanels {
     var show: (ApprovalPanel) -> Void = { $0.appear() }
     var announce: (ApprovalPanel) -> Void = { $0.announce() }
     var isShown: (ApprovalPanel) -> Bool = { $0.isVisible && $0.isOnActiveSpace }
+    var uncover: (ApprovalPanel) -> Void = { $0.stepOutFromUnder() }
     private var look: (any DispatchSourceTimer)?
     private var missing = 0
     static let looks = 10
@@ -70,6 +71,7 @@ public final class ApprovalPanels {
         guard let request = requests.first else { return }
         guard !isShown(request.panel) else {
             missing = 0
+            uncover(request.panel)
             return
         }
         missing += 1

@@ -24,6 +24,8 @@ class ApprovalPanel: NSPanel {
     private(set) var labels: [NSTextField] = []
     private let refusal: Int
     var answer: (Int) -> Void = { _ in }
+    /// Since the start of the Mac, in seconds.
+    var appeared = -Double.infinity
 
     init(_ question: ApprovalQuestion) {
         refusal = question.refusal
@@ -51,12 +53,74 @@ class ApprovalPanel: NSPanel {
         if event.charactersIgnoringModifiers == "\u{1B}" { answer(refusal) } else { super.keyDown(with: event) }
     }
 
+    /// The second click of a double click on the question before is no answer.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown, event.timestamp - appeared < NSEvent.doubleClickInterval { return }
+        super.sendEvent(event)
+    }
+
     /// Command-period, and Escape where AppKit takes the key first.
     override func cancelOperation(_: Any?) { answer(refusal) }
 
     func appear() {
         center()
+        stepAside(from: Self.otherPanels(.optionOnScreenOnly, kCGNullWindowID))
         orderFrontRegardless()
+        appeared = ProcessInfo.processInfo.systemUptime
+    }
+
+    /// RemoteSudo asks about the same request in a larger panel in the middle of the screen, and it can come later.
+    func stepOutFromUnder() {
+        stepAside(from: Self.otherPanels(.optionOnScreenAboveWindow, CGWindowID(max(0, windowNumber))))
+    }
+
+    private func stepAside(from others: [NSRect]) {
+        guard let area = (screen ?? NSScreen.main)?.visibleFrame,
+              let place = Self.place(for: frame, beside: others, in: area, pointer: NSEvent.mouseLocation, isShown: isVisible) else { return }
+        setFrameOrigin(place)
+    }
+
+    /// The nearest free place next to the panels that lie over `frame`, or nil to stay. No button may move away from
+    /// under the pointer or come under it, because the click of the person would give another answer. So the next
+    /// question does not appear under a double click on the one before.
+    static func place(for frame: NSRect, beside others: [NSRect], in area: NSRect, pointer: NSPoint, isShown: Bool) -> NSPoint? {
+        // What fills the screen is an overlay that the person looks through.
+        let others = others.filter { !$0.contains(area) }, over = others.filter { $0.intersects(frame) }
+        let isPointed = frame.contains(pointer) && !over.contains { $0.contains(pointer) }
+        guard isShown ? !over.isEmpty && !isPointed : !over.isEmpty || isPointed else { return nil }
+        let taken = others + [NSRect(x: pointer.x, y: pointer.y, width: 1, height: 1)]
+        var columns = [frame.minX, area.minX, area.maxX - frame.width], rows = [frame.minY, area.minY, area.maxY - frame.height]
+        // Without a gap it finds each place that is free.
+        for gap: CGFloat in [12, 0] {
+            for other in taken {
+                columns += [other.maxX + gap, other.minX - gap - frame.width]
+                rows += [other.maxY + gap, other.minY - gap - frame.height]
+            }
+            var nearest: (place: NSPoint, distance: CGFloat)?
+            for x in columns {
+                for y in rows {
+                    let new = NSRect(x: x, y: y, width: frame.width, height: frame.height)
+                    let distance = hypot(x - frame.minX, y - frame.minY)
+                    guard area.contains(new), !taken.contains(where: new.intersects),
+                          distance < nearest?.distance ?? .infinity else { continue }
+                    nearest = (new.origin, distance)
+                }
+            }
+            if let nearest { return nearest.place }
+        }
+        return nil
+    }
+
+    /// Where the panels of other programs are. Needs no permission.
+    private static func otherPanels(_ option: CGWindowListOption, _ window: CGWindowID) -> [NSRect] {
+        let list = CGWindowListCopyWindowInfo(option, window) as? [[CFString: Any]] ?? []
+        let top = NSScreen.screens.first?.frame.maxY ?? 0
+        return list.compactMap { info in
+            guard let layer = info[kCGWindowLayer] as? Int, (Level.floating.rawValue...Level.modalPanel.rawValue).contains(layer),
+                  info[kCGWindowOwnerPID] as? pid_t != getpid(), info[kCGWindowAlpha] as? Double ?? 1 > 0,
+                  let bounds = info[kCGWindowBounds] as? NSDictionary, let frame = CGRect(dictionaryRepresentation: bounds) else { return nil }
+            return NSRect(x: frame.minX, y: top - frame.maxY, width: frame.width, height: frame.height)
+        }
     }
 
     var announcement: String { labels.map(\.stringValue).joined(separator: " ") }

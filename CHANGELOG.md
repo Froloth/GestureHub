@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.1 (16) — 2027-01-01
+
+- The approval panel for a Mac app steps aside when the panel of another program lies over it. RemoteSudo asks about the same request in the middle of the screen, and its larger panel hid the one of GestureHub.
+- A double click on Allow no longer answers the next question too. The panel takes no click that begins within the double-click time after it appears, and where there is room it does not appear or move under the pointer.
+
 ## 3.2.0 (15) — 2027-01-01
 
 - `physical xctest_swipe` has `hold`: the finger stays on the end point, within half a point, that long before it lifts.
