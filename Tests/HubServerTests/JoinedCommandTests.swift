@@ -155,7 +155,7 @@ struct JoinedCommandTests {
         #expect(Set(sides.keys) == ["x", "y", "width", "height"])
         #expect(sides.values.allSatisfy { $0["description"] == nil })
         let point = try object("gesture", "properties", "points", "items")
-        #expect(point["description"] as? String == "fraction 0-1")
+        #expect(point["description"] as? String == "0-1")
         // Fields without a common unit keep their own.
         let options = try object("browser", "properties", "options")
         #expect(options["description"] == nil)

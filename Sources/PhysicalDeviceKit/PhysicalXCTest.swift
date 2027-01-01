@@ -730,7 +730,8 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         self.runners = runners
         self.allowance = allowance
         self.keepAliveInterval = keepAliveInterval ?? transport.kind.keepAliveInterval
-        self.keepAlive = keepAlive ?? DispatchSource.makeTimerSource(queue: .global(qos: .utility))
+        // Its own queue. The global one starts no thread for a ping while the others are all busy.
+        self.keepAlive = keepAlive ?? DispatchSource.makeTimerSource(queue: DispatchQueue(label: "gesturehub.runner-ping", qos: .utility))
         self.keepAlive.setEventHandler { [weak self] in self?.pingIfIdle() }
         self.keepAlive.activate()
         // A client can detach between launch and the first status poll.

@@ -480,7 +480,8 @@ struct PhysicalKeepAliveTests {
         let session = try session(runner, timer: timer, interval: 0.04)
         #expect(try session.status() == .ready)
         try #require(ping.wait(timeout: .now() + 10) == .success)
-        DispatchQueue.global().async {
+        // Its own thread: the queue can be full of the waits of other tests.
+        Thread.detachNewThread {
             defer { session.stop(); done.signal() }
             started.signal()
             do {
@@ -489,7 +490,6 @@ struct PhysicalKeepAliveTests {
                 _ = try session.swipe(x: 0, y: 1, x2: 0, y2: 0)
             } catch { Issue.record(error) }
         }
-        // On a busy Mac a thread can start seconds late. Only the wait that must time out is short.
         #expect(started.wait(timeout: .now() + 10) == .success)
         #expect(done.wait(timeout: .now() + 0.02) == .timedOut)
         #expect(runner.requests.map(\.action) == ["ping"])

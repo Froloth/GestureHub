@@ -300,7 +300,7 @@
               "points": {
                 "items": {
                   "additionalProperties": false,
-                  "description": "fraction 0-1",
+                  "description": "0-1",
                   "properties": {
                     "x": {
                       "type": "number"
@@ -371,19 +371,19 @@
                 "type": "number"
               },
               "x": {
-                "description": "fraction 0-1",
+                "description": "0-1",
                 "type": "number"
               },
               "x2": {
-                "description": "fraction 0-1",
+                "description": "0-1",
                 "type": "number"
               },
               "y": {
-                "description": "fraction 0-1",
+                "description": "0-1",
                 "type": "number"
               },
               "y2": {
-                "description": "fraction 0-1",
+                "description": "0-1",
                 "type": "number"
               }
             },

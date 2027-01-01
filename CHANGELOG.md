@@ -5,6 +5,7 @@
 - `physical xctest_swipe` has `hold`: the finger stays on the end point, within half a point, that long before it lifts.
 - Points for `xctest_tap` and `xctest_swipe` on iPhone and iPad go out without the wait of XCTest for an app that never stops drawing. The runner uses classes for it that are private to XCTest. When an Xcode version does not have them, it uses the public way as before, and it does so for an app in a window too. With the new way a swipe is a quick flick and a page glides on, further than in 3.1.0. With `hold` the page stops where the finger stops. The public way glides on also with `hold`. The runner keeps the size of the app for at most 3 s between these touches. Build the runner again with `prepare.py`.
 - The lock state of a device with a runner is checked in the background while input goes out. An answer that is already there counts for at most 3 s. After that the next input waits for a new one. The runner still checks before each touch that the app is in front.
+- The check that an idle runner is still connected starts on time also while GestureHub is busy. Before, it could wait until the other work was done.
 
 ## 3.1.0 (14) — 2027-01-01
 
