@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `physical xctest_swipe` has `hold`: the finger stays on the end point that long before it lifts.
+- Points for `xctest_tap` and `xctest_swipe` on iPhone and iPad go out without the wait of XCTest for an app that never stops drawing. The runner uses classes for it that are private to XCTest. When an Xcode version does not have them, it uses the public way as before. The runner keeps the size of the app for at most 3 s between these touches. Build the runner again with `prepare.py`.
+- The lock state of a device with a runner is checked in the background while input goes out. An answer that is already there counts for at most 3 s. After that the next input waits for a new one. The runner still checks before each touch that the app is in front.
+
 ## 3.1.0 (14) — 2027-01-01
 
 - The approval of a physical device and the time of the work are two things now. The person decides which device agents may use. GestureHub.app remembers that, also after a restart, until somebody revokes it. The agent decides how long its own work takes: `physical allow` has `ttl_seconds` (5 seconds to 30 days, 86400 without it) and `purpose`, like the lease of a simulator. Each connection has a time of its own, and `allow` again with `ttl_seconds` sets a new one.

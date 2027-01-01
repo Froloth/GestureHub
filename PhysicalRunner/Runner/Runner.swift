@@ -186,6 +186,8 @@ private struct Request: Decodable {
     var seconds: Double?
     var text: String?
     var x, y, x2, y2: Double?
+    /// Stay on the end point this long before lifting, so a game joystick keeps walking.
+    var hold: Double?
 
     func point(_ x: Double?, _ y: Double?) throws -> CGVector {
         guard let x, let y, (0...1).contains(x), (0...1).contains(y) else {
@@ -194,6 +196,83 @@ private struct Request: Decodable {
         return CGVector(dx: x, dy: y)
     }
 }
+
+#if os(iOS)
+import UIKit
+
+/// One finger sent straight to the event daemon. XCUICoordinate waits for the app to become idle before and after
+/// each event, which takes over a second in a game that never stops drawing.
+/// These classes are private to XCTest, so everything is looked up at run time and `init?` fails when one is missing.
+private struct FastTouch {
+    private typealias InitTouch = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Unmanaged<AnyObject>
+    private typealias InitRecord = @convention(c) (AnyObject, Selector, NSString, Int) -> Unmanaged<AnyObject>
+    private typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
+    private typealias Lift = @convention(c) (AnyObject, Selector, Double) -> Void
+    private typealias Add = @convention(c) (AnyObject, Selector, AnyObject) -> Void
+    private typealias Send = @convention(c) (AnyObject, Selector, AutoreleasingUnsafeMutablePointer<NSError?>?) -> Bool
+
+    private let pathClass: AnyClass, recordClass: AnyClass
+    private let initTouch, move, lift, initRecord, add, send: (Selector, IMP)
+
+    init?() {
+        guard let path = NSClassFromString("XCPointerEventPath"), let record = NSClassFromString("XCSynthesizedEventRecord") else { return nil }
+        func method(_ c: AnyClass, _ name: String) -> (Selector, IMP)? {
+            let s = NSSelectorFromString(name)
+            return class_getInstanceMethod(c, s).map { (s, method_getImplementation($0)) }
+        }
+        guard let a = method(path, "initForTouchAtPoint:offset:"), let b = method(path, "moveToPoint:atOffset:"),
+              let c = method(path, "liftUpAtOffset:"), let d = method(record, "initWithName:interfaceOrientation:"),
+              let e = method(record, "addPointerEventPath:"), let f = method(record, "synthesizeWithError:") else { return nil }
+        pathClass = path; recordClass = record
+        initTouch = a; move = b; lift = c; initRecord = d; add = e; send = f
+    }
+
+    /// `init` consumes its receiver, so each new object gets one extra retain.
+    private func make(_ c: AnyClass, _ start: (AnyObject) -> Unmanaged<AnyObject>) throws -> AnyObject {
+        guard let raw = class_createInstance(c, 0) as AnyObject? else { throw RunnerFailure.message("No touch object.") }
+        _ = Unmanaged.passRetained(raw)
+        return start(raw).takeRetainedValue()
+    }
+
+    /// The event daemon takes points of the upright (portrait) screen, whatever orientation the record names
+    /// (seen on iPadOS 27.3 in landscape). nil when the frame and the orientation do not fit together.
+    static func portrait(_ p: CGPoint, frame: CGRect, orientation: Int) -> CGPoint? {
+        let w = frame.width, h = frame.height
+        switch UIInterfaceOrientation(rawValue: orientation) {
+        case .portrait where w < h: return p
+        case .portraitUpsideDown where w < h: return CGPoint(x: w - p.x, y: h - p.y)
+        case .landscapeRight where w > h: return CGPoint(x: h - p.y, y: p.x)
+        case .landscapeLeft where w > h: return CGPoint(x: p.y, y: w - p.x)
+        default: return nil
+        }
+    }
+
+    /// Points of the upright screen.
+    func callAsFunction(from start: CGPoint, to end: CGPoint?, press: Double, hold: Double = 0) throws {
+        let path = try make(pathClass) { unsafeBitCast(initTouch.1, to: InitTouch.self)($0, initTouch.0, start, 0) }
+        var time = max(press, 0.05)
+        if let end {
+            let steps = 8
+            for i in 1...steps {
+                let k = CGFloat(i) / CGFloat(steps)
+                time += 0.015
+                unsafeBitCast(move.1, to: Move.self)(path, move.0, CGPoint(x: start.x + (end.x - start.x) * k,
+                                                                         y: start.y + (end.y - start.y) * k), time)
+            }
+            time += max(hold, 0.03)
+        }
+        unsafeBitCast(lift.1, to: Lift.self)(path, lift.0, time)
+        let record = try make(recordClass) {
+            unsafeBitCast(initRecord.1, to: InitRecord.self)($0, initRecord.0, "GestureHub touch" as NSString, UIInterfaceOrientation.portrait.rawValue)
+        }
+        unsafeBitCast(add.1, to: Add.self)(record, add.0, path)
+        var error: NSError?
+        guard unsafeBitCast(send.1, to: Send.self)(record, send.0, &error) else {
+            throw RunnerFailure.message("Touch may have been sent. Check before retrying. " + (error?.localizedDescription ?? "No reason given."))
+        }
+    }
+}
+#endif
 
 #if !os(watchOS)
 private struct LoopbackSocket {
@@ -238,6 +317,24 @@ final class GestureHubRunnerTests: XCTestCase {
     private static let idleTimeout: TimeInterval = 86_400
     private let issueLock = NSLock()
     private var issueCount = 0
+    #if os(iOS)
+    private let fastTouch = FastTouch()
+    /// Reading the frame takes an accessibility snapshot (about 0.15 s in a game on an iPad Pro), so a row of touches
+    /// keeps it. Not for long: a person can make the window of an iPad app smaller, and a touch names no app.
+    private var layout: (bundleID: String, device: Int, frame: CGRect, orientation: Int, read: Double)?
+    private static let layoutAge = 3.0
+
+    @MainActor
+    private func currentLayout(_ app: XCUIApplication, bundleID: String) -> (frame: CGRect, orientation: Int)? {
+        let device = XCUIDevice.shared.orientation.rawValue
+        if let l = layout, l.bundleID == bundleID, l.device == device, now - l.read < Self.layoutAge { return (l.frame, l.orientation) }
+        guard app.responds(to: NSSelectorFromString("interfaceOrientation")),
+              let orientation = app.value(forKey: "interfaceOrientation") as? Int else { return nil }
+        let read = now, frame = app.frame
+        layout = (bundleID, device, frame, orientation, read)
+        return (frame, orientation)
+    }
+    #endif
 
     override func record(_ issue: XCTIssue) {
         issueLock.withLock { issueCount += 1 }
@@ -376,10 +473,15 @@ final class GestureHubRunnerTests: XCTestCase {
 
     @MainActor
     private func execute(_ request: Request, bundleID: String?) async throws -> [String: Any] {
+        let began = now
         if request.action == "ping" { return ["state": "pong"] }
         guard let bundleID, !bundleID.isEmpty else { throw RunnerFailure.message("This session has no target application.") }
         let app = XCUIApplication(bundleIdentifier: bundleID)
         func requireForeground() throws { try check(app.state == .runningForeground, "The selected app must already be in the foreground.") }
+        #if os(iOS)
+        // A caller that reads the screen takes its next point from what it read, so read the frame again too.
+        if request.action != "tap", request.action != "swipe" { layout = nil }
+        #endif
         if request.action == "activate" || request.action == "retarget" {
             app.activate()
             try requireForeground()
@@ -409,6 +511,30 @@ final class GestureHubRunnerTests: XCTestCase {
         if request.action == "swipe" || request.x != nil || request.y != nil || request.x2 != nil || request.y2 != nil {
             try check(request.target == nil && request.label == nil, "Coordinates cannot accompany an element selector.")
             let offset = try request.point(request.x, request.y)
+            #if os(iOS)
+            if let fastTouch, let (frame, orientation) = currentLayout(app, bundleID: bundleID), !frame.isEmpty,
+               frame.width.isFinite, frame.height.isFinite, frame.origin == .zero,
+               let start = FastTouch.portrait(CGPoint(x: offset.dx * frame.width, y: offset.dy * frame.height), frame: frame, orientation: orientation) {
+                let ready = now
+                var end: CGPoint?
+                let seconds = request.action == "tap" ? 0 : request.seconds ?? 0.05
+                if request.action == "tap" {
+                    try check(request.x2 == nil && request.y2 == nil, "Tap needs one point.")
+                } else {
+                    try check(request.action == "swipe", "Only tap and swipe take coordinates.")
+                    let destination = try request.point(request.x2, request.y2)
+                    try check(offset != destination && (0...10).contains(seconds), "Use distinct points and a press of 0 to 10 seconds.")
+                    end = FastTouch.portrait(CGPoint(x: destination.dx * frame.width, y: destination.dy * frame.height), frame: frame, orientation: orientation)
+                }
+                let hold = request.hold ?? 0
+                try check((0...10).contains(hold), "Hold for 0 to 10 seconds.")
+                // The event names no app: whatever is in front gets it. Reading the frame can take a second.
+                try requireForeground()
+                try fastTouch(from: start, to: end, press: seconds, hold: hold)
+                print("GestureHub fast touch: checks \(Int((ready - began) * 1000)) ms, touch \(Int((now - ready) * 1000)) ms, orientation \(orientation)")
+                return ["frame": ["width": frame.width, "height": frame.height], "hold": hold]
+            }
+            #endif
             let frame = app.frame
             try check(!frame.isEmpty && frame.width.isFinite && frame.height.isFinite, "The target app has no usable frame.")
             let start = app.coordinate(withNormalizedOffset: offset)
@@ -423,10 +549,16 @@ final class GestureHubRunnerTests: XCTestCase {
                 try check(offset != destination && (0...10).contains(seconds), "Use distinct points and a press of 0 to 10 seconds.")
                 let end = app.coordinate(withNormalizedOffset: destination)
                 try requireForeground()
-                start.press(forDuration: seconds, thenDragTo: end)
+                let hold = request.hold ?? 0
+                try check((0...10).contains(hold), "Hold for 0 to 10 seconds.")
+                if hold > 0 {
+                    start.press(forDuration: seconds, thenDragTo: end, withVelocity: .default, thenHoldForDuration: hold)
+                } else {
+                    start.press(forDuration: seconds, thenDragTo: end)
+                }
             default: throw RunnerFailure.message("Only tap and swipe take coordinates.")
             }
-            return ["frame": ["width": frame.width, "height": frame.height]]
+            return ["frame": ["width": frame.width, "height": frame.height], "hold": request.hold ?? 0]
         }
         guard ["wait", "tap", "type"].contains(request.action),
               (request.target == nil) != (request.label == nil), let value = request.target ?? request.label,

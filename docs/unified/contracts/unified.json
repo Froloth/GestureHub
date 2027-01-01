@@ -1086,6 +1086,9 @@
               "hardware_udid": {
                 "type": "string"
               },
+              "hold": {
+                "type": "number"
+              },
               "identifier": {
                 "type": "string"
               },

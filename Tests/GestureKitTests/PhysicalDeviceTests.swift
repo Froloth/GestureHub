@@ -615,6 +615,12 @@ struct PhysicalDeviceTests {
             #expect(throws: PhysicalXCTestError.runner(message)) { try session.swipe(x: 0, y: 1, x2: 0, y2: 0) }
             #expect(try session.ping() == "pong")
         }
+        // An earlier runner drags, but does not know `hold`.
+        runner.coordinateReply = #"{"frame":{"width":1180,"height":820}}"#
+        #expect(throws: PhysicalXCTestError.runner("The swipe went out, but the runner did not confirm hold. Look at the screen before you repeat it. \(hint)")) {
+            try session.swipe(x: 0, y: 1, x2: 0, y2: 0, hold: 1)
+        }
+        #expect(try session.swipe(x: 0, y: 1, x2: 0, y2: 0).width == 1180)
     }
 }
 
@@ -661,12 +667,18 @@ struct PhysicalDeviceTests {
     }
     #expect(throws: PhysicalXCTestError.self) { try session.swipe(x: 1, y: 0, x2: 1, y2: 0) }
     #expect(throws: PhysicalXCTestError.self) { try session.swipe(x: 0, y: 0, x2: 1, y2: 0, seconds: .nan) }
+    for bad in [-0.1, 10, Double.nan] {
+        #expect(throws: PhysicalXCTestError.self) { try session.swipe(x: 0, y: 0, x2: 1, y2: 0, hold: bad) }
+    }
     #expect(runner.requests.isEmpty)
     let tap = try session.tap(x: 0.25, y: 1)
     #expect(tap.width == 1180 && tap.height == 820)
     #expect(try session.swipe(x: 0, y: 1, x2: 0.8, y2: 0.2) == tap)
+    runner.coordinateReply = #"{"frame":{"width":1180,"height":820},"hold":1.5}"#
+    #expect(try session.swipe(x: 0, y: 1, x2: 0.8, y2: 0.2, hold: 1.5) == tap)
     #expect(runner.requests == [RunnerRequest(action: "tap", x: 0.25, y: 1),
-                                RunnerRequest(action: "swipe", seconds: 0.05, x: 0, y: 1, x2: 0.8, y2: 0.2)])
+                                RunnerRequest(action: "swipe", seconds: 0.05, x: 0, y: 1, x2: 0.8, y2: 0.2),
+                                RunnerRequest(action: "swipe", seconds: 0.05, x: 0, y: 1, x2: 0.8, y2: 0.2, hold: 1.5)])
     session.stop()
 }
 

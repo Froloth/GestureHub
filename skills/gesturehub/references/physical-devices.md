@@ -96,6 +96,12 @@ from the top. The reply includes the normalized points and the app width and hei
 - `physical {"action":"xctest_tap","x":0.5,"y":0.4}` taps one point. Omit both coordinates to use an identifier or label.
 - `physical {"action":"xctest_swipe","x":0.5,"y":0.8,"x2":0.5,"y2":0.2}` drags up. Endpoints must differ.
   The optional `seconds` sets the initial press before dragging, from 0 to 10 seconds. The default is 0.05 seconds.
+  `hold` stays on the end point before the finger lifts, for a control that works while it is held. `seconds` and `hold` together
+  are at most 10 s.
+  A full-screen app on iPhone or iPad usually gets the touch directly, without the wait of XCTest. Then the first press is at
+  least 0.05 s and the stop on the end point at least 0.03 s.
+- On iPhone and iPad the runner keeps the app size for up to 3 s while you tap and swipe by points. When the app or its window
+  changed its size or orientation, call `xctest_ocr` or `xctest_describe` before the next point.
 
 Without elements, `physical {"action":"xctest_ocr"}` finds texts in the app. Give `center_x` and `center_y` of a text to
 `xctest_tap`. The language is detected. Set `languages` when it reads a text wrong. A runner of an earlier version does not
@@ -122,4 +128,4 @@ and local MCP fallback have process-local state. Exiting that process stops its 
 
 - `gesturectl physical xctest_tap <session> 0.5 0.4`
 - `gesturectl physical xctest_tap <session> --label Next`
-- `gesturectl physical xctest_swipe <session> 0.5 0.8 0.5 0.2 --seconds 0.05`
+- `gesturectl physical xctest_swipe <session> 0.5 0.8 0.5 0.2 --seconds 0.05 --hold 1.5`

@@ -471,6 +471,7 @@ struct RunnerRequest: Codable, Equatable {
     var seconds: Double?
     var text: String?
     var x, y, x2, y2: Double?
+    var hold: Double?
 }
 
 struct RunnerReply: Codable, Equatable {
@@ -480,6 +481,8 @@ struct RunnerReply: Codable, Equatable {
     var elements: [PhysicalXCTestElement]?
     var truncated: Bool?
     var frame: PhysicalAppFrame?
+    /// How long a swipe stayed on its end. A runner of an earlier version does not say it.
+    var hold: Double?
     var picture: Data?
 }
 
@@ -507,11 +510,14 @@ public enum PhysicalXCTestPolicy {
         }
     }
 
-    public static func checkSwipe(x: Double, y: Double, x2: Double, y2: Double, seconds: Double) throws {
+    public static func checkSwipe(x: Double, y: Double, x2: Double, y2: Double, seconds: Double, hold: Double = 0) throws {
         try checkPoint(x, y)
         try checkPoint(x2, y2)
         guard x != x2 || y != y2 else { throw PhysicalXCTestError.refused("Swipe endpoints must differ.") }
         guard pressSeconds.contains(seconds) else { throw PhysicalXCTestError.refused("Press for 0 to 10 seconds before dragging.") }
+        guard hold >= 0, pressSeconds.contains(seconds + hold) else {
+            throw PhysicalXCTestError.refused("Press and hold together last 0 to 10 seconds.")
+        }
     }
 
     /// 승인·인증·설치·결제·설정 화면을 띄우는 시스템 앱. XCTest로 대상 지정하지 않는다.
@@ -757,12 +763,13 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         }
     }
 
-    static func checkForegroundAccess(_ id: UUID, manager: PhysicalDeviceManager) throws {
+    static func checkForegroundAccess(_ id: UUID, manager: PhysicalDeviceManager, watch: PhysicalUnlockWatch? = nil) throws {
         let current = try manager.allowance.requireAllowed(id)
         guard current.isWired || current.pairingState == "paired" else {
             throw PhysicalXCTestError.refused("Select a paired Apple Watch, or an iPhone or iPad over USB or paired on the network, for XCTest.")
         }
-        guard try !manager.isPasscodeRequired(id) else { throw PhysicalDeviceError.locked }
+        if let watch { try watch.requireUnlocked() }
+        else if try manager.isPasscodeRequired(id) { throw PhysicalDeviceError.locked }
         try manager.allowance.requireAllowed(id)
     }
 
@@ -795,7 +802,8 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
                              runners: PhysicalRunnerProcesses = .shared) throws -> PhysicalXCTestSession {
         let (allowed, udid, reg, base) = try checkStart(device: device, manager: manager, target: target, registration: registration,
                                                         additionalProtectedBundleIDs: additionalProtectedBundleIDs)
-        let access = { try checkForegroundAccess(allowed.identifier, manager: manager) }
+        let watch = PhysicalUnlockWatch { try manager.isPasscodeRequired(allowed.identifier) }
+        let access = { try checkForegroundAccess(allowed.identifier, manager: manager, watch: watch) }
         let kind = PhysicalXCTestTransportKind.select(for: allowed)
         let session = UUID(), key = EncryptedRunnerFrame.makeKey(), port = UInt16.random(in: 49152...65535)
         var env = ["GESTUREHUB_SESSION": session.uuidString, "GESTUREHUB_PORT": "\(port)",
@@ -1077,9 +1085,9 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
     }
 
     public func swipe(x: Double, y: Double, x2: Double, y2: Double,
-                      seconds: Double = PhysicalXCTestPolicy.defaultPressSeconds) throws -> PhysicalAppFrame {
-        try PhysicalXCTestPolicy.checkSwipe(x: x, y: y, x2: x2, y2: y2, seconds: seconds)
-        return try coordinateCommand(RunnerRequest(action: "swipe", seconds: seconds, x: x, y: y, x2: x2, y2: y2))
+                      seconds: Double = PhysicalXCTestPolicy.defaultPressSeconds, hold: Double = 0) throws -> PhysicalAppFrame {
+        try PhysicalXCTestPolicy.checkSwipe(x: x, y: y, x2: x2, y2: y2, seconds: seconds, hold: hold)
+        return try coordinateCommand(RunnerRequest(action: "swipe", seconds: seconds, x: x, y: y, x2: x2, y2: y2, hold: hold > 0 ? hold : nil))
     }
 
     private static let rebuild = "Rebuild the runner with PhysicalRunner/prepare.py."
@@ -1088,6 +1096,9 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         let reply = try newerCommand(request)
         guard let frame = reply.frame, frame.width > 0, frame.height > 0 else {
             throw PhysicalXCTestError.runner("Missing app frame. \(Self.rebuild)")
+        }
+        guard request.hold == nil || reply.hold == request.hold else {
+            throw PhysicalXCTestError.runner("The swipe went out, but the runner did not confirm hold. Look at the screen before you repeat it. \(Self.rebuild)")
         }
         return frame
     }
