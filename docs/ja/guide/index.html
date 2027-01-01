@@ -707,7 +707,7 @@
           <dt><code>app</code></dt><dd>アプリの起動・終了・インストール・ディープリンク、位置情報・プッシュ・アクセス許可・ステータスバー・外観・テキストサイズ、写真追加（<code>photos</code>）、シナリオ実行、センサーリプレイのステージング（<code>sensor_replay</code>）</dd>
           <dt><code>library</code></dt><dd>リースなしでランタイム・デバイスタイプ照会、シミュレータ作成、ランタイムインストールジョブ管理、デバイスカタログ更新</dd>
           <dt><code>webinspector</code></dt><dd>Safari不要のシミュレータ・USB <code>WKWebView</code>検査（一覧、JS評価、ページ遷移、スクリーンショット、コンソール、ネットワーク、Cookie、シークレット自動マスク）</dd>
-          <dt><code>physical</code></dt><dd>実機iPhone・iPad・Apple Watch制御（UUIDごとに24時間の承認、接続ごとの<code>allow</code>・<code>release</code>、スクリーンショット、CoreDevice HIDタッチ・ボタン・入力、センサーリプレイ、AES-256-GCM暗号化XCTestランナー）</dd>
+          <dt><code>physical</code></dt><dd>実機iPhone・iPad・Apple Watch制御（取り消すまで有効なUUIDごとの承認、接続ごとの<code>allow</code>・<code>release</code>、スクリーンショット、CoreDevice HIDタッチ・ボタン・入力、センサーリプレイ、AES-256-GCM暗号化XCTestランナー）。エージェントは接続ごとに<code>ttl_seconds</code>と<code>purpose</code>で作業の時間と目的を決めます。</dd>
         </dl>
 
         <h3 id="lease">人とエージェントで共有する（リース · 予算 · ハンドオフ）</h3>

@@ -334,7 +334,7 @@ extension Relay {
             do {
                 if try serveFile(&message, call) { return }
             } catch {
-                self.error(message["id"] ?? NSNull(), error.localizedDescription)
+                send(GestureMCPServer.encode(RelayCatalog.refusal(error, id: call.id, on: hello.list)))
                 return
             }
         }
@@ -387,8 +387,9 @@ extension Relay {
     }
 
     private func send(_ data: Data) {
+        let reply = hello.list == .new ? ProgramContract.naming(data) : data
         do {
-            try FileHandle.standardOutput.write(contentsOf: data + Data([10]))
+            try FileHandle.standardOutput.write(contentsOf: reply + Data([10]))
         } catch { lock.withLock { failed = true } }
     }
 }

@@ -4,16 +4,16 @@ import PhysicalDeviceKit
 import SimulatorCoordination
 
 enum PhysicalAction: String, CaseIterable, Sendable {
-    case list, allow, release, screenshot, tap, swipe, button, type, replay = "sensor_replay"
+    case list, allow, release, screenshot, ocr, tap, swipe, button, type, replay = "sensor_replay"
     case start = "xctest_start", status = "xctest_status", ping = "xctest_ping", activate = "xctest_activate"
     case describe = "xctest_describe", wait = "xctest_wait", testTap = "xctest_tap", testSwipe = "xctest_swipe"
-    case testType = "xctest_type", stop = "xctest_stop"
+    case testType = "xctest_type", testOCR = "xctest_ocr", stop = "xctest_stop"
 
     static let writerWait = Limit("wait for another writer of this device", GestureMCPServer.deviceWaitLimit, "s", on: Simulator.mcp)
 
     var writesDevice: Bool {
         switch self {
-        case .list, .allow, .release, .screenshot, .status, .ping, .describe, .wait: false
+        case .list, .allow, .release, .screenshot, .ocr, .status, .ping, .describe, .wait, .testOCR: false
         case .tap, .swipe, .button, .type, .replay, .start, .activate, .testTap, .testSwipe, .testType, .stop: true
         }
     }
@@ -28,6 +28,9 @@ enum PhysicalAction: String, CaseIterable, Sendable {
 
     private static let problem = "connection_problem says why the device cannot be used now and what to do. "
         + "A device with a connection problem cannot be allowed. "
+    private static let languages = Simulator.languages("Without it the language is detected")
+    private static let reading = ["text", "recognize", "vision", "read", "game", "canvas", "words", "iPhone"]
+    private static let found = Effect(proves: "text that was found, with its confidence", unproved: "that all visible text was found")
     private static let points = " A point outside the screen sends nothing. The error names width and height in points. "
         + "Multiply the screenshot x coordinate in pixels by the screen width in points and divide by the picture width. "
         + "Use the heights for y."
@@ -37,6 +40,7 @@ enum PhysicalAction: String, CaseIterable, Sendable {
     private var simulatorAction: String? {
         switch self {
         case .screenshot: "inspect screenshot"
+        case .ocr, .testOCR: "inspect ocr"
         case .tap, .testTap: "gesture tap"
         case .swipe, .testSwipe: "gesture swipe"
         case .button: "input button"
@@ -55,33 +59,69 @@ enum PhysicalAction: String, CaseIterable, Sendable {
         case .list:
             own = page("List real iPhones, iPads and Apple Watches visible to devicectl", [], words: ["connected", "USB", "paired", "UUID", "devices"],
                        commands: [CommandUse("physical"), CommandUse("physical list")]).with {
-                let daily = " daily_allowed:true means this UUID already has 24h approval. Missing or false means ask first."
-                $0.notes = [.new: Self.problem + Self.connection + daily, .simulator: Self.connection + daily,
+                let approved = " approved:true means the person already chose this UUID. Missing or false means ask first."
+                    + " revoked:true means that somebody withdrew the approval. Do not use the device then, unless the person asks for it again."
+                    + " approvals_problem says that the saved approvals cannot be read, so nobody knows them."
+                let users = " selected_by has every connection that works with the device now, with its name, purpose and ends_at. "
+                    + "this_connection marks yours."
+                    + " in_use is the turn queue of this UUID: the connection that writes now and how many wait."
+                    + " approvals_shared:false means that GestureHub.app is not behind this connection. Then its approvals and runners"
+                    + " are its own and end with it."
+                $0.notes = [.new: Self.problem + Self.connection + approved + users, .simulator: Self.connection + approved,
                             .command: "With --json, " + Self.problem + Self.connection]
                 $0.effect = Effect(unproved: "reachability, lock state or readiness for input")
             }
         case .allow:
             own = page("Allow one connected physical device on this connection", [
-                Parameter("device", .string, Self.uuid, required: true)
+                Parameter("device", .string, Self.uuid, required: true),
+                D.flag("approved_only", "Set it whenever nobody has just chosen the device in this conversation, for example because approved "
+                    + "is true, and in every script. Fails with not_approved without an approval. Approves and saves nothing")
+                    .with { $0.lists = [.new] },
+                D.flag("undo_revoke", "Approves a revoked device again. Set it only when the person asked in this conversation to use "
+                    + "this device again. Never in a script, never because a call was refused, and not with approved_only").with {
+                    $0.lists = [.new]
+                    // The tool list shows a unit, so an agent reads the condition before it opens the help.
+                    $0.unit = "only when the person asks"
+                },
+                Parameter("hardware_udid", .string, "The hardwareUDID of list that you checked. When the UUID has other hardware now, "
+                    + "the call fails with no_such_device and approves nothing").with { $0.lists = [.new] },
+                Parameter("ttl_seconds", .number(PhysicalWork.range), "How long your work with the device takes, from now. You decide it and do not "
+                    + "ask the person. Without it a new selection gets \(Int(PhysicalWork.usualSeconds)) and a present one keeps its end").with {
+                    $0.lists = [.new]
+                    $0.unit = "seconds"
+                },
+                Parameter("purpose", .string, "What you do with the device, in words that the person understands. The app shows it").with { $0.lists = [.new] }
             ], example: "\"device\":\"\(Self.id)\"", words: ["select", "authorize", "pair", "trust", "UUID", "switch", "another", "choose", "permission"]).with {
+                // The first example is the call of an agent that comes back.
+                $0.examples.insert(#"{"action":"allow","device":"\#(Self.id)","approved_only":true,"ttl_seconds":1800,"purpose":"Check the login screen"}"#, at: 0)
                 $0.needs = [.state(Self.connection)]
-                $0.notes[.new] = "Returns the portrait size in points read by the last input on this connection, if any. After a display change it can be old."
-                $0.effect = Effect(changes: "Ask the person once per UUID for 24h (86400 s), unless daily_allowed is true. This call asks nobody. "
-                    + "Select it on each connection. GestureHub.app reuses the approval across release, device switches and MCP restarts "
-                    + "without extending it. Only the selected UUID is available to physical and USB webinspector. "
+                $0.notes[.new] = "Set the time that your work needs. When it takes longer, call allow again with a new ttl_seconds: it counts from now, "
+                    + "earlier or later. Call release when you are done. After ends_at no new call starts and each one gives work_time_ended, "
+                    + "but an input that is going out is not cut. allow with a new time goes on, without a person. Other connections have times of their own. "
+                    + "Returns the portrait size in points read by the last input on this connection, if any. After a display change it can be old. "
+                    + "approval_saved:false means that the approval of this device is not in the file of GestureHub.app now. A warning says why. "
+                    + "The next allow or revoke that can write the file saves it too. Without the app there is no file and no warning, "
+                    + "and the approval ends with the process."
+                $0.effect = Effect(changes: "Ask the person before the first allow of a UUID, unless approved is true. This call asks nobody. "
+                    + "Select it on each connection. GestureHub.app remembers the approval, also after a restart, until somebody revokes it: "
+                    + "the person in the menu of the app, or release with revoke:true. The approval says which device, not for how long. Without the app it ends with the process. A revoked device is refused with approval_revoked "
+                    + "when it is connected and paired, for every client and also after a restart. Only the selected UUID is available to physical and USB webinspector. "
                     + "Calls that write to one device take turns in the app. Nothing is reserved between your calls. "
                     + "Standalone clients, direct HID commands and Xcode do not wait for these turns.",
                     unproved: "that the device is unlocked. XCTest needs xctest_start on this connection")
-                $0.limits.append(Limit("daily approval from first allow", Self.lifetime, "s"))
             }
         case .release:
             own = selected("Clear this connection’s physical device selection", [
-                D.flag("revoke", "Immediately revoke daily approval for this UUID across all app connections and stop its runner")
+                D.flag("revoke", "Withdraw the approval of this UUID, end its selection on all app connections, stop its runner and refuse "
+                    + "it from now on, until the person approves it again")
             ], words: ["disconnect", "forget", "revoke"]).with {
                 for list in Simulator.mcp { $0.notes[list] = "Omit device to use the current selection." }
-                $0.effect = Effect(changes: "Release and MCP disconnect keep approval and the warm runner in GestureHub.app for the "
-                    + "remaining 24h (86400 s) window. Use xctest_stop for teardown only, or revoke:true to clear both. "
-                    + "With an explicit UUID you can revoke after release. released reports a matching selection, revoked reports a removed approval.")
+                $0.effect = Effect(changes: "Your work time ends at once. Release and MCP disconnect keep the approval in GestureHub.app, and the warm runner "
+                    + "until the latest ends_at that a connection set for the device. "
+                    + "Use xctest_stop for teardown only, or revoke:true to clear both. "
+                    + "With an explicit UUID you can revoke after release. released reports a matching selection, revoked reports a removed approval. "
+                    + "A device that had no approval is not remembered as revoked.")
+                $0.notes[.new, default: ""] += " With revoke, approvals_shared:false means that the approvals of GestureHub.app were not changed."
             }
         case .screenshot:
             own = selected("Capture a single frame of the allowed iPhone, iPad or Apple Watch, even when locked", [
@@ -94,6 +134,23 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     $0.notes[list, default: ""] += " If conversion fails the original PNG can exceed max_size."
                 }
                 $0.notes[.command, default: ""] += " Writes the original full-size PNG regardless of extension."
+            }
+        case .ocr:
+            own = selected("Read the text on the screen of the allowed iPhone, iPad or Apple Watch without a runner, also from games and canvases",
+                           [Self.languages], words: Self.reading).with {
+                $0.lists = [.new]
+                $0.notes[.new, default: ""] += " center_x and center_y are the middle of the text as fractions of the picture of the whole screen. "
+                    + "They are not always points for xctest_tap. Use xctest_ocr for those."
+                $0.effect = Self.found
+            }
+        case .testOCR:
+            own = runner("With a ready runner of xctest_start, read the text in the picture of its app, also from games and canvases, "
+                + "with the points for xctest_tap", words: Self.reading + ["coordinates", "landscape"], foreground: true).with {
+                $0.lists = [.new]
+                $0.shape.fields.append(Self.languages)
+                $0.notes[.new, default: ""] += " center_x and center_y are fractions of the app frame, as xctest_tap takes them, "
+                    + "also in landscape or when the app does not fill the screen."
+                $0.effect = Self.found
             }
         case .tap:
             own = raw("Tap or hold one point on the allowed iPhone or Apple Watch", [
@@ -159,11 +216,20 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                 Parameter("bundle_id", .limited(bytes: 255), "Installed target app. Dotted ASCII letters, digits and hyphens. "
                     + "Excludes the home screen (com.apple.springboard), Settings, the Watch app, App Store, TestFlight, "
                     + "Wallet and system apps for sign-in and approvals", required: true)
-                    .with { $0.command = [.argument("bundle_id")] }
+                    .with { $0.command = [.argument("bundle_id")] },
+                D.flag("reuse_only", "Fail with the code no_runner instead of starting a runner, which can ask the person for approval")
+                    .with { $0.lists = [.new] },
+                D.flag("undo_revoke", "Approve the device again after a revoke. Only when the person asks for it. "
+                    + "Only for the runner of GestureHub.app", "--undo-revoke").with { $0.lists = [.command] }
             ], example: #""bundle_id":"org.example""#, words: ["test", "prepare", "sign", "runner", "timeout", "session", "idle", "UI", "build", "settings", "set"],
                            cli: ["org.example"]).with {
                 $0.notes[.command] = "Keeps this terminal open and prints a CLI session UUID when ready. Bring the app forward on the device. "
-                    + "Use that UUID in another terminal for xctest_tap or xctest_swipe. Ctrl-C detaches from the app-hosted runner. Standalone CLI and --no-app stop their own runner."
+                    + "Use that UUID in another terminal for xctest_tap or xctest_swipe. Ctrl-C detaches from the app-hosted runner. Standalone CLI and --no-app run a private runner, "
+                    + "stop it at the end, and neither read nor change the approvals of the app. "
+                    + "With GestureHub.app it approves a device that nobody has approved yet, for every program of this macOS account, "
+                    + "after it has checked the device, its lock and the files of the signed runner. It does not check that the target app is installed "
+                    + "or that the device accepts the runner. The approval stays when the start then fails. "
+                    + "A revoked device is refused."
                 $0.validation = Validation("The target must pass the XCTest bundle policy") { input, _ in
                     try Policy.checkTarget(try input.require("bundle_id", as: String.self))
                 }
@@ -172,13 +238,14 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     + "--bundle-prefix <PREFIX> --output <DIR> first. Use watchOS for Watch. Prepare once per platform. "
                     + "Ask the person for the team and prefix. Keep the output folder for every session. "
                     + "Add --allow-provisioning-updates when Xcode lacks a runner profile. It can change the developer account.")]
-                $0.effect = Effect(changes: "GestureHub.app keeps the runner for the remaining 24h (86400 s) from first allow, "
-                    + "across physical release and MCP connections. A ready runner activates bundle_id, even a different app, "
+                $0.effect = Effect(changes: "GestureHub.app keeps the runner across physical release and MCP connections, until the latest ends_at "
+                    + "that a connection set with allow. XCTest itself ends it 86400 s after its start. When your work goes on after that, "
+                    + "call xctest_start again. The device can then ask the person for UI Automation. A ready runner activates bundle_id, even a different app, "
                     + "without restarting xcodebuild. After a target change other connections must call xctest_start again. "
                     + "Poll xctest_status before changing apps during startup. A cold start runs xcodebuild and installs the signed runner. "
                     + "Only the person may approve UI Automation. Retry start after a failed launch. Rebuild older runners with prepare.py. "
                     + "The result reports reused and transport (usbLoopback or containerFiles). Poll xctest_status until ready, "
-                    + "then xctest_activate if needed. xctest_stop, revocation, disconnection, expiry or app quit ends the runner. "
+                    + "then xctest_activate if needed. xctest_stop, revocation, disconnection, these times or app quit ends the runner. "
                     + "After a transport change, allow again. Without the app, runner reuse ends at process exit.",
                     unproved: "readiness or foreground state")
                 $0.limits += [Limit("idle between runner requests", Self.lifetime, "s"), Limit("runner lifetime", Self.lifetime, "s"),
@@ -203,6 +270,8 @@ enum PhysicalAction: String, CaseIterable, Sendable {
         case .describe:
             own = runner("With a ready runner of xctest_start, read an accessibility snapshot of its app: element identifiers, labels and values",
                          words: ["tree", "elements", "inspect", "AX", "truncated"], foreground: true).with {
+                $0.shape.fields.append(D.flag("structured", "Return elements as fields for a program instead of an indented text")
+                    .with { $0.lists = [.new] })
                 $0.limits += [Limit("nodes", Policy.maxDescribeNodes), Limit("depth", Policy.maxDescribeDepth),
                               Limit("identifier, label or value", Policy.maxFieldBytes, "UTF-8 bytes"),
                               Limit("encoded rows", 960, "KiB")]

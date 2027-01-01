@@ -161,9 +161,27 @@ enum PhysicalClock { static var now: Double { ProcessInfo.processInfo.systemUpti
 
 public enum PhysicalXCTestError: LocalizedError, Equatable, Sendable {
     case refused(String), transport(String), runner(String), unconfirmed(String), ended(String)
+    /// This connection has not called `xctest_start` for its device and app.
+    case noSession(String)
+    /// Only an existing runner was wanted, and there is none.
+    case noRunner(String)
+
+    /// The name of the error in the contract for programs (docs/INTEGRATION.md). Never rename one.
+    package var code: String {
+        switch self {
+        case .refused: "refused"
+        case .transport: "runner_lost"
+        case .runner: "runner_error"
+        case .unconfirmed: "unconfirmed"
+        case .ended: "runner_ended"
+        case .noSession: "no_session"
+        case .noRunner: "no_runner"
+        }
+    }
+
     public var errorDescription: String? {
         switch self {
-        case .refused(let m), .transport(let m), .runner(let m), .ended(let m): return m
+        case .refused(let m), .transport(let m), .runner(let m), .ended(let m), .noSession(let m), .noRunner(let m): return m
         case .unconfirmed(let m): return "Unconfirmed XCTest delivery. Do not repeat input. Start a new session. \(m)"
         }
     }
@@ -462,6 +480,7 @@ struct RunnerReply: Codable, Equatable {
     var elements: [PhysicalXCTestElement]?
     var truncated: Bool?
     var frame: PhysicalAppFrame?
+    var picture: Data?
 }
 
 public struct PhysicalAppFrame: Codable, Equatable, Sendable {
@@ -669,6 +688,8 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
     private let accessCheck: () throws -> Void
     private let allowance: PhysicalDeviceAllowanceStore
     private static let pingWait: TimeInterval = 10
+    /// Whether the caller of a command may still use the device. The lock of the session and the check of the device can take long.
+    @TaskLocal package static var checkCaller: (@Sendable () throws -> Void)?
     private let process: Process?
     private let work: URL?
     private let configuration: URL?
@@ -745,15 +766,15 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         try manager.allowance.requireAllowed(id)
     }
 
-    /// 허용된 기기에서 러너를 띄운다. 기기가 잠겨 있으면 거부한다.
-    public static func start(device: PhysicalDeviceInfo, manager: PhysicalDeviceManager, target: String?,
-                             registration: PhysicalRunnerRegistration? = nil,
-                             additionalProtectedBundleIDs: Set<String> = [],
-                             runners: PhysicalRunnerProcesses = .shared) throws -> PhysicalXCTestSession {
+    /// Everything that is known before `start` launches something. It changes nothing.
+    /// `gesturectl` asks this before it lets the app approve a device.
+    @discardableResult
+    package static func checkStart(device: PhysicalDeviceInfo, manager: PhysicalDeviceManager, target: String?,
+                                   registration: PhysicalRunnerRegistration? = nil, additionalProtectedBundleIDs: Set<String> = [])
+        throws -> (device: PhysicalDeviceInfo, udid: String, registration: PhysicalRunnerRegistration, configuration: [String: Any]) {
         try PhysicalXCTestPolicy.checkTarget(target, additionalProtected: additionalProtectedBundleIDs)
         let allowed = try manager.allowance.requireAllowed(device.identifier)
-        let access = { try checkForegroundAccess(allowed.identifier, manager: manager) }
-        try access()
+        try checkForegroundAccess(allowed.identifier, manager: manager)
         guard let udid = allowed.hardwareUDID, !udid.isEmpty,
               udid.range(of: #"^[A-Za-z0-9-]+$"#, options: .regularExpression) != nil else {
             throw PhysicalXCTestError.refused("Missing or invalid hardware UDID for the selected device.")
@@ -762,6 +783,19 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         guard let base = NSDictionary(contentsOfFile: reg.configuration) as? [String: Any] else {
             throw PhysicalXCTestError.refused("Cannot read the run configuration at \(reg.configuration). Rebuild the runner.")
         }
+        // It needs a test target with a host. Without one `start` would fail after the approval.
+        _ = try PhysicalRunnerRegistration.inject(environment: [:], into: base)
+        return (allowed, udid, reg, base)
+    }
+
+    /// 허용된 기기에서 러너를 띄운다. 기기가 잠겨 있으면 거부한다.
+    public static func start(device: PhysicalDeviceInfo, manager: PhysicalDeviceManager, target: String?,
+                             registration: PhysicalRunnerRegistration? = nil,
+                             additionalProtectedBundleIDs: Set<String> = [],
+                             runners: PhysicalRunnerProcesses = .shared) throws -> PhysicalXCTestSession {
+        let (allowed, udid, reg, base) = try checkStart(device: device, manager: manager, target: target, registration: registration,
+                                                        additionalProtectedBundleIDs: additionalProtectedBundleIDs)
+        let access = { try checkForegroundAccess(allowed.identifier, manager: manager) }
         let kind = PhysicalXCTestTransportKind.select(for: allowed)
         let session = UUID(), key = EncryptedRunnerFrame.makeKey(), port = UInt16.random(in: 49152...65535)
         var env = ["GESTUREHUB_SESSION": session.uuidString, "GESTUREHUB_PORT": "\(port)",
@@ -821,6 +855,14 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
             recordExitIfNeeded()
             return finished ? .stopped : ready ? .ready : .starting
         }
+    }
+
+    /// As `state`, but without waiting for a command. A runner that answers one is there.
+    package var isLive: Bool {
+        guard lock.try() else { return true }
+        defer { lock.unlock() }
+        recordExitIfNeeded()
+        return !finished
     }
 
     // Called under the request lock, including from the process termination callback.
@@ -945,6 +987,7 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
             try checkAlive()
             guard ready else { throw PhysicalXCTestError.refused("Poll physical xctest_status until ready.") }
             try verifyAccess()
+            try Self.checkCaller?()
             return try exchangeLocked(request, deadline: PhysicalClock.now + commandWait)
         }
     }
@@ -984,6 +1027,7 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
             }
             let changed = requested != target
             let request = changed ? RunnerRequest(action: "retarget", target: requested) : RunnerRequest(action: "activate")
+            try Self.checkCaller?()
             let reply = try exchangeLocked(request, deadline: PhysicalClock.now + commandWait)
             guard reply.state == "foreground" else {
                 throw PhysicalXCTestError.runner("Target activation unconfirmed. Rebuild the runner with PhysicalRunner/prepare.py.")
@@ -1038,18 +1082,31 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
         return try coordinateCommand(RunnerRequest(action: "swipe", seconds: seconds, x: x, y: y, x2: x2, y2: y2))
     }
 
+    private static let rebuild = "Rebuild the runner with PhysicalRunner/prepare.py."
+
     private func coordinateCommand(_ request: RunnerRequest) throws -> PhysicalAppFrame {
-        let hint = "Rebuild the runner with PhysicalRunner/prepare.py."
-        let reply: RunnerReply
-        do {
-            reply = try command(request)
-        } catch PhysicalXCTestError.runner(let message) where message.contains("accessibility identifier or label") {
-            throw PhysicalXCTestError.runner("\(message) \(hint)")
-        }
+        let reply = try newerCommand(request)
         guard let frame = reply.frame, frame.width > 0, frame.height > 0 else {
-            throw PhysicalXCTestError.runner("Missing app frame. \(hint)")
+            throw PhysicalXCTestError.runner("Missing app frame. \(Self.rebuild)")
         }
         return frame
+    }
+
+    /// A runner of an earlier version takes a request that it does not know for a wrong selector.
+    private func newerCommand(_ request: RunnerRequest) throws -> RunnerReply {
+        do {
+            return try command(request)
+        } catch PhysicalXCTestError.runner(let message) where message.contains("accessibility identifier or label") {
+            throw PhysicalXCTestError.runner("\(message) \(Self.rebuild)")
+        }
+    }
+
+    /// A JPEG of the app, upright and cut to its frame, so a fraction of the picture is the same fraction for `tap(x:y:)`.
+    public func picture() throws -> Data {
+        guard let picture = try newerCommand(RunnerRequest(action: "picture")).picture, !picture.isEmpty else {
+            throw PhysicalXCTestError.runner("Missing app picture. \(Self.rebuild)")
+        }
+        return picture
     }
 
     public func type(_ text: String, into selector: PhysicalXCTestSelector) throws {
@@ -1085,28 +1142,36 @@ public final class PhysicalXCTestSession: @unchecked Sendable {
 
     /// 러너에 stop을 보내고 끝날 때까지 기다린 뒤 임시 파일을 지운다. 깨끗이 끝났으면 true.
     @discardableResult
-    public func stop() -> Bool {
-        lock.withLock {
-            guard !cleaned else { return false }
-            keepAlive.cancel()
-            let files = transport.kind == .containerFiles
-            if ready, !finished, process?.isRunning ?? true {
-                let sequence = codec.nextSendSequence
-                if let frame = try? codec.seal(JSONEncoder().encode(RunnerRequest(action: "stop"))) {
-                    try? transport.send(frame, sequence: sequence, deadline: PhysicalClock.now + (files ? 8 : 2))
-                }
-                waitForExit(files ? 30 : 10)
-            }
-            var clean = true
-            if let process {
-                clean = !process.isRunning && process.terminationReason == .exit && process.terminationStatus == 0
-            }
-            interrupt()
-            // waitUntilExit()는 기기에 닿지 못해 멈춘 xcodebuild를 끝없이 기다릴 수 있다. 시한을 둔다.
-            if let process { Shell.terminate(process, grace: 2) }
-            cleanup()
-            return clean
+    public func stop() -> Bool { lock.withLock(stopLocked) }
+
+    /// The stop that a call asks for. It can wait for a ping, so it looks at its caller again. When that refuses, the runner goes on.
+    package func stopForCaller() throws -> Bool {
+        try lock.withLock {
+            try Self.checkCaller?()
+            return stopLocked()
         }
+    }
+
+    private func stopLocked() -> Bool {
+        guard !cleaned else { return false }
+        keepAlive.cancel()
+        let files = transport.kind == .containerFiles
+        if ready, !finished, process?.isRunning ?? true {
+            let sequence = codec.nextSendSequence
+            if let frame = try? codec.seal(JSONEncoder().encode(RunnerRequest(action: "stop"))) {
+                try? transport.send(frame, sequence: sequence, deadline: PhysicalClock.now + (files ? 8 : 2))
+            }
+            waitForExit(files ? 30 : 10)
+        }
+        var clean = true
+        if let process {
+            clean = !process.isRunning && process.terminationReason == .exit && process.terminationStatus == 0
+        }
+        interrupt()
+        // waitUntilExit()는 기기에 닿지 못해 멈춘 xcodebuild를 끝없이 기다릴 수 있다. 시한을 둔다.
+        if let process { Shell.terminate(process, grace: 2) }
+        cleanup()
+        return clean
     }
 }
 

@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+- The approval of a physical device and the time of the work are two things now. The person decides which device agents may use. GestureHub.app remembers that, also after a restart, until somebody revokes it. The agent decides how long its own work takes: `physical allow` has `ttl_seconds` (5 seconds to 30 days, 86400 without it) and `purpose`, like the lease of a simulator. Each connection has a time of its own, and `allow` again with `ttl_seconds` sets a new one.
+- After its time a connection gets `work_time_ended` and starts nothing new. An input that is going out is not cut. `allow` with a new time goes on without a person.
+- `physical allow` reports `ends_at` and `purpose`.
+- The menu of the menu bar item and the device menu of a simulator window show each real device that agents use, with the agent, its purpose and the time left. One action stops the use: it is a revoke. A stopped device is there with one action to allow it again. When two devices have the same name, each one shows the end of an identifier. The menu bar item counts real devices too.
+- `physical list` reports `approved` instead of `daily_allowed`. Scripts that read `daily_allowed` must change.
+- The XCTest runner stays after `physical release` until the latest end that a connection set for the device. XCTest itself still ends a runner 86400 s after its start. Longer work starts a new one with `xctest_start`.
+- Scripts and other apps have a documented contract for all tools: `docs/INTEGRATION.md`, with examples in Python and Swift. On the joined list every failed call has `structuredContent.error` with a stable code, and the results of `physical xctest_*` have fields.
+- `physical xctest_start` has `reuse_only`. It fails with `no_runner` instead of starting a runner.
+- `physical ocr` reads the text on the screen of a real device. `physical xctest_ocr` reads the text of the app and gives points for `xctest_tap`. For `xctest_ocr` build the runner again with `prepare.py`.
+- `physical ocr` and `physical xctest_ocr` detect the language. They and `inspect ocr` have `languages`.
+- `physical list` has every connection that works with a device in `selected_by`, with its name, purpose and end.
+- `physical allow` has `approved_only`. It selects a device only while the approval exists, and fails with `not_approved` otherwise. It never approves a device.
+- GestureHub.app remembers a revoke, also after a restart. Every `physical allow` of a revoked device fails, also with `--areas simulator` and in `gesturectl physical xctest_start`, until a person allows it again in the menu, or with `undo_revoke: true` or `--undo-revoke`. On the joined list the code is `approval_revoked`. `physical list` shows `revoked`.
+- An approval and a selection are for one piece of hardware. When another device appears under the same UUID, an open connection cannot use it. `physical allow` has `hardware_udid` for a caller that has checked one device.
+- A `webinspector` call that waits for its turn, or is about to change the page, checks the selection again. A revoke before that wins.
+- `gesturectl physical xctest_start` approves a new device only after it has checked the device, its lock and the run configuration of the signed runner, and only the hardware that it checked. It prints a warning when the approval could not be saved.
+- When GestureHub.app cannot read its approvals, it says so in `physical list` and changes nothing, instead of starting with an empty list. It does not replace a file that another program changed while the app was running.
+- `webinspector` calls that change a page keep their answer when they are cancelled late. Without an answer they fail with `unconfirmed`, and not with `cancelled`.
+- `physical allow` reports `approval_saved`, and a warning when the approval of that device could not be saved. `physical list` reports `approvals_shared`: with `false` the connection runs without GestureHub.app and has its own approvals and runners.
+- GestureHub.app reads the approvals only after it owns its socket, and does not write them after it gives the socket up. A revoke during a restart is not lost.
+- A physical input that is cancelled after it went out keeps its answer. A missing timeline file gives `invalid_arguments`, a full browser queue `busy`, and a missing app `unavailable`, instead of a JSON-RPC error.
+
 ## 3.0.1 (13) — 2026-12-27
 
 - GestureHub.app remembers approval for each physical device UUID for 24 hours (86400 s) from the first `allow`, or until the app quits. Check `daily_allowed` and select the device with `physical allow` on each connection.

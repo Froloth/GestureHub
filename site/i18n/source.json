@@ -61,7 +61,7 @@
    "index.html:346"
   ]
  },
- "네. gesturectl physical과 MCP physical 도구로 실제 iPhone, iPad, Apple Watch의 스크린샷, CoreDevice HID 입력, 암호화 XCTest 러너 제어를 지원합니다. 기기를 잠금 해제하고 해당 UUID를 승인하세요. 앱은 승인을 최대 24시간 기억합니다.": {
+ "네. gesturectl physical과 MCP physical 도구로 실제 iPhone, iPad, Apple Watch의 스크린샷, CoreDevice HID 입력, 암호화 XCTest 러너 제어를 지원합니다. 기기를 잠금 해제하고 해당 UUID를 승인하세요. 승인은 취소할 때까지 유지됩니다. 작업 시간과 목적은 에이전트가 스스로 정합니다. 사용자는 메뉴 막대에서 둘 다 보고 언제든 사용을 중지할 수 있습니다.": {
   "where": [
    "index.html:24 (JSON-LD)"
   ]
@@ -419,7 +419,7 @@
    "index.html:222"
   ]
  },
- "기기 UUID별 24시간 승인과 잠금 시 입력 차단을 적용해 실제 기기의 스크린샷, CoreDevice HID 터치·버튼·입력, AES-256-GCM 암호화 XCTest 러너를 CLI와 MCP로 안전하게 다룹니다.": {
+ "기기 UUID별 승인과 잠금 시 입력 차단을 적용해 실제 기기의 스크린샷, CoreDevice HID 터치·버튼·입력, AES-256-GCM 암호화 XCTest 러너를 CLI와 MCP로 안전하게 다룹니다.": {
   "where": [
    "index.html:223"
   ]
@@ -640,7 +640,7 @@
    "index.html:339"
   ]
  },
- "네. <code>gesturectl physical</code>과 MCP <code>physical</code> 도구로 실제 iPhone, iPad, Apple Watch의 스크린샷, CoreDevice HID 입력, 암호화 XCTest 러너 제어를 지원합니다. 기기를 잠금 해제하고 해당 UUID를 승인하세요. 앱은 승인을 최대 24시간 기억합니다.": {
+ "네. <code>gesturectl physical</code>과 MCP <code>physical</code> 도구로 실제 iPhone, iPad, Apple Watch의 스크린샷, CoreDevice HID 입력, 암호화 XCTest 러너 제어를 지원합니다. 기기를 잠금 해제하고 해당 UUID를 승인하세요. 승인은 취소할 때까지 유지됩니다. 작업 시간과 목적은 에이전트가 스스로 정합니다. 사용자는 메뉴 막대에서 둘 다 보고 언제든 사용을 중지할 수 있습니다.": {
   "where": [
    "index.html:347"
   ]
@@ -2348,7 +2348,7 @@
    "guide/index.html:671"
   ]
  },
- "실제 iPhone·iPad·Apple Watch 제어(기기 UUID별 24시간 승인, 연결별 <code>allow</code>·<code>release</code>, 스크린샷, CoreDevice HID 터치·버튼·입력, 센서 리플레이, AES-256-GCM 암호화 XCTest 러너)": {
+ "실제 iPhone·iPad·Apple Watch 제어(취소할 때까지 유지되는 기기 UUID별 승인, 연결별 <code>allow</code>·<code>release</code>, 스크린샷, CoreDevice HID 터치·버튼·입력, 센서 리플레이, AES-256-GCM 암호화 XCTest 러너). 에이전트는 연결마다 <code>ttl_seconds</code>와 <code>purpose</code>로 작업 시간과 목적을 정합니다.": {
   "where": [
    "guide/index.html:672"
   ]
@@ -3091,7 +3091,7 @@
    "blog/index.html:177"
   ]
  },
- "또한 여러 에이전트가 동시에 시뮬레이터를 부팅하다가 Mac 메모리가 고갈되지 않도록 호스트 RAM·디스크 기반 부팅 천장(Xcode Previews 슬롯 1개 상시 예약)과 FIFO 대기열, 강제 탈취 없는 협력 핸드오프(<code>handoff_request</code>), Safari 없는 시크릿 마스킹 <code>WKWebView</code> 인스펙터, 독립 MIT 라이선스 <code>SensorReplay</code> SDK, 기기 UUID별 24시간 승인을 사용하는 실기기 암호화 XCTest 러너까지 하나의 일관된 안전 모델로 통합했습니다.": {
+ "또한 여러 에이전트가 동시에 시뮬레이터를 부팅하다가 Mac 메모리가 고갈되지 않도록 호스트 RAM·디스크 기반 부팅 천장(Xcode Previews 슬롯 1개 상시 예약)과 FIFO 대기열, 강제 탈취 없는 협력 핸드오프(<code>handoff_request</code>), Safari 없는 시크릿 마스킹 <code>WKWebView</code> 인스펙터, 독립 MIT 라이선스 <code>SensorReplay</code> SDK, 기기 UUID별 승인을 사용하는 실기기 암호화 XCTest 러너까지 하나의 일관된 안전 모델로 통합했습니다.": {
   "where": [
    "blog/index.html:178"
   ]

@@ -16,10 +16,16 @@ struct DeviceHandlerTests {
         let values: [String: Any] = [
             "runtime": "iOS", "boot": false, "build": "23A", "dry_run": true, "job_id": "missing", "device_type": "Test",
             "device": UUID().uuidString, "revoke": true, "app": "Example", "await": true, "values": false, "headers": false, "bodies": true,
-            "seconds": 1, "reload": false, "navigate_url": "https://example.org", "max_size": 320
+            "seconds": 1, "reload": false, "navigate_url": "https://example.org", "max_size": 320,
+            "languages": ["de"], "reuse_only": true, "approved_only": true, "undo_revoke": true, "structured": true,
+            "hardware_udid": "00008000-000A"
         ]
         for field in entry.shape.fields where field.isTaken(on: list) {
             if let value = values[field.name] { input[field.label(on: list)] = value }
+        }
+        // These two exclude each other.
+        if input["undo_revoke"] != nil, input["approved_only"] != nil {
+            return ["undo_revoke", "approved_only"].map { left in input.filter { $0.key != left } }
         }
         guard input["identifier"] != nil else { return [input] }
         var label = input
@@ -377,7 +383,7 @@ struct DeviceHandlerTests {
         let stager = try SensorReplayStager(store: store, backend: backend)
         #expect(throws: CancellationError.self) {
             try stager.stageDevice(identifier: "phone", bundleID: "org.example", timeline: timeline,
-                                   requester: .init(owner: "test", pid: getpid())) { throw CancellationError() }
+                                   requester: .init(owner: "test", pid: getpid())) { if $0 { throw CancellationError() } }
         }
         #expect(ready.wait(timeout: .now()) == .timedOut)
         do {

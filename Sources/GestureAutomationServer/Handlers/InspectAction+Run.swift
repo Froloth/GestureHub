@@ -24,7 +24,8 @@ extension InspectAction: CatalogAction {
             return described
         case .logs: return try logs(arguments, call, device)
         case .ocr:
-            let report = try SimulatorOCR.recognize(controller: device)
+            let report = try arguments.languages(for: entry).map { try SimulatorOCR.recognize(controller: device, languages: $0) }
+                ?? SimulatorOCR.recognize(controller: device)
             return call.value(["elapsed_ms": report.elapsedMs, "count": report.items.count,
                                "items": report.items.map { Self.textItem($0, call.list) }])
         case .audit:
@@ -116,7 +117,7 @@ extension InspectAction: CatalogAction {
         return .text(text)
     }
 
-    private static func textItem(_ item: SimulatorOCRItem, _ list: ToolList) -> Any {
+    static func textItem(_ item: SimulatorOCRItem, _ list: ToolList) -> Any {
         guard list == .new, var data = GestureMCPServer.plain(item) as? [String: Any] else { return GestureMCPServer.plain(item) }
         data["center_x"] = item.centerX
         data["center_y"] = item.centerY
@@ -218,6 +219,6 @@ extension Entry {
     /// An error that the entry declares, with the way out that it names.
     func failure(_ code: String, _ detail: String) -> GestureHubError {
         let cure = errors.first { $0.code == code }?.cure ?? ""
-        return GestureHubError("\(code): \(detail). \(cure)")
+        return GestureHubError("\(code): \(detail). \(cure)", code: code)
     }
 }

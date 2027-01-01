@@ -75,7 +75,7 @@ extension DeviceController {
                 return try postHinge(position: target, duration: duration)
             }
         } catch is CancellationError where cancel?.isCancelled == true { return }
-        if delivered, cancel?.isCancelled == true { throw GestureHubError("Cancelled after sending hinge") }
+        if delivered, cancel?.isCancelled == true { throw GestureHubError("Cancelled after sending hinge", code: "unconfirmed") }
         if delivered, waitForSensor {
             syncHingeSensor(position: target, cancel: cancel)
         } else if delivered {
@@ -84,7 +84,7 @@ extension DeviceController {
             }
         }
         try endingQuietly(cancel) { try settleLitDisplay(timeout: waitForSensor ? 2.0 : 0.9, cancel: cancel) }
-        if delivered, cancel?.isCancelled == true { throw GestureHubError("Cancelled after sending hinge") }
+        if delivered, cancel?.isCancelled == true { throw GestureHubError("Cancelled after sending hinge", code: "unconfirmed") }
     }
 
     /// SpringBoard 시험 도구(SBSDisplayToolService)는 자세만 바꾸고 가상 힌지 센서는 그대로 둔다. 그래서 `monitormotion`

@@ -72,9 +72,9 @@ extension MissingFeatures {
                     + "does the first ones. Its shake works only on simulators. A push to a real device goes through the servers of Apple and "
                     + "needs the key of the app",
                 "physical", #"{"action":"list"}"#),
-        missing("physical", "device_compare", "Compare the screen of a real device with a saved picture, read text in it, check its accessibility or run a file of steps",
-                ["visual regression", "ocr", "baseline", "recognize text", "audit", "a11y", "diff", "scenario", "steps file"],
-                because: "inspect compare, inspect ocr, inspect audit and app scenario need a simulator. Take a picture with physical screenshot and look at it. "
+        missing("physical", "device_compare", "Compare the screen of a real device with a saved picture, check its accessibility or run a file of steps",
+                ["visual regression", "baseline", "audit", "a11y", "diff", "scenario", "steps file"],
+                because: "inspect compare, inspect audit and app scenario need a simulator. Take a picture with physical screenshot and look at it, or read its text with physical ocr. "
                     + "After xctest_start, a ready runner reads the labels of the app in front with xctest_describe",
                 "physical", #"{"action":"screenshot"}"#)
     ]

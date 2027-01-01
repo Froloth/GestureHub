@@ -192,18 +192,7 @@ struct DevicePicker: View {
                     }
                 }
             }
-            if !model.leasesByDevice.isEmpty {
-                Section("에이전트 사용 현황") {
-                    ForEach(model.leasesByDevice.values.sorted { $0.acquiredAt < $1.acquiredAt }) { lease in
-                        let name = model.devices.first { $0.udid == lease.udid }?.name ?? lease.udid
-                        Menu("\(name)  ·  \(lease.holder)") {
-                            if let purpose = lease.purpose { Text(purpose) }
-                            Text("남은 시간 \(Int(max(0, lease.remaining)) / 60)분")
-                            Button("임대 강제로 풀기", role: .destructive) { model.forceRelease(lease.udid) }
-                        }
-                    }
-                }
-            }
+            if let real = model.windows?.realDevices { AgentUseSection(real: real) }
             Section("부팅해서 열기") {
                 let families = Dictionary(grouping: model.devices.filter { !$0.isBooted }, by: \.productFamily)
                 ForEach(["iPhone", "iPad", "Apple Watch", "Apple TV", "Apple Vision"], id: \.self) { family in
@@ -249,6 +238,28 @@ struct DevicePicker: View {
         if let lease = model.leasesByDevice[device.udid], lease.owner != AppModel.humanOwner { title += "  ·  " + String(localized: "\(lease.owner) 사용 중") }
         if model.isProtected(device.udid) { title += "  ·  " + String(localized: "보호") }
         return title
+    }
+}
+
+/// 에이전트가 빌린 시뮬레이터와 고른 실기기. 하나도 없으면 구역도 없다.
+private struct AgentUseSection: View {
+    @EnvironmentObject var model: AppModel
+    @ObservedObject var real: RealDevicesModel
+
+    var body: some View {
+        if !model.leasesByDevice.isEmpty || !real.uses.isEmpty {
+            Section("에이전트 사용 현황") {
+                ForEach(model.leasesByDevice.values.sorted { $0.acquiredAt < $1.acquiredAt }) { lease in
+                    let name = model.devices.first { $0.udid == lease.udid }?.name ?? lease.udid
+                    Menu("\(name)  ·  \(lease.holder)") {
+                        if let purpose = lease.purpose { Text(purpose) }
+                        Text("남은 시간 \(Int(max(0, lease.remaining)) / 60)분")
+                        Button("임대 강제로 풀기", role: .destructive) { model.forceRelease(lease.udid) }
+                    }
+                }
+                RealDeviceMenus(model: real, isMixed: true)
+            }
+        }
     }
 }
 

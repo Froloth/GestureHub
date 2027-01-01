@@ -16,7 +16,7 @@ plus browser and Linux · Windows remote CLI & MCP v2 automation in one place.
 [![macOS 26+](https://img.shields.io/badge/macOS-26%2B-6e6e73?style=flat-square&logo=apple)](#install)
 [![Swift](https://img.shields.io/badge/Swift-6.2-F05138?style=flat-square&logo=swift&logoColor=white)](Package.swift)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-4f8cff?style=flat-square)](LICENSE)
-[![MCP v2 (8 domain tools)](https://img.shields.io/badge/MCP%20v2-8%20domain%20tools-3ee0d0?style=flat-square)](#ai-agents-and-mcp)
+[![MCP v2 (13 tools)](https://img.shields.io/badge/MCP%20v2-13%20tools-3ee0d0?style=flat-square)](#ai-agents-and-mcp)
 [![Contributors](https://img.shields.io/github/contributors/Froloth/GestureHub?style=flat-square&color=ff8a5c)](#contributors)
 
 **[Website](https://froloth.github.io/GestureHub/)** · **[User guide](https://froloth.github.io/GestureHub/guide/)** · **[Blog](https://froloth.github.io/GestureHub/blog/)** · **[Download](https://github.com/Froloth/GestureHub/releases/latest/download/GestureHub.dmg)** · **[Technical notes](ARCHITECTURE.md)** · **[Capability ledger](docs/CAPABILITY_LEDGER.md)** · **[Themes](https://github.com/Froloth/gesturehub-themes)**
@@ -175,7 +175,7 @@ gesturectl monkey --app com.example.App --count 200 --seed 42 --out repro.json
 
 ## AI agents and MCP
 
-`gesturectl mcp` runs a token-efficient **MCP v2** server with 8 action-multiplexed domain tools (`device`, `gesture`, `input`, `inspect`, `app`, `library`, `webinspector`, `physical`) that shrink `tools/list` by 48%, return `structuredContent` with one-line summaries, support 1x JPEG screenshots with optional numbered AX guides, and fold AX deltas into action replies (`describe: true`). Pass `--legacy-tools` to keep the original 41 tools by name. A ready-to-use agent skill is included in [`skills/gesturehub/`](skills/gesturehub/SKILL.md).
+`gesturectl mcp` runs a token-efficient **MCP v2** server. With GestureHub.app it has 13 tools: 8 action-multiplexed domain tools for simulators and real devices (`device`, `gesture`, `input`, `inspect`, `app`, `library`, `webinspector`, `physical`), `get_app_state`, `act` and `tutor` for Mac apps, `browser`, and `help`. With `--no-app` or `--areas simulator` it has the 8 and `help`. The 8 shrink their `tools/list` by 48%, return `structuredContent` with one-line summaries, support 1x JPEG screenshots with optional numbered AX guides, and fold AX deltas into action replies (`describe: true`). Pass `--legacy-tools` to keep the original 41 tools by name. A ready-to-use agent skill is included in [`skills/gesturehub/`](skills/gesturehub/SKILL.md).
 
 **Device leases, budgets & cooperative handoff** keep multiple agents and people from colliding on the same simulator: host RAM/disk budgets prevent runaway boots (always reserving a slot for Xcode Previews), external `xcodebuild`/`simctl` runs are detected fail-safely, protected or human-operated devices are never taken, and agents can politely request or release devices with `handoff`.
 
@@ -229,7 +229,7 @@ swift test                       # unit tests
 
 - GestureHub relies on Xcode's **private frameworks**, so a major Xcode change can break it. It looks up what it needs at runtime and tells you what is not available.
 - The message format for three or more fingers is not published by Apple; it was built from observation and verified on the iOS 27.0 runtime.
-- For a physical iPhone, iPad or Apple Watch, select the intended UUID on each MCP connection with `physical allow`. GestureHub.app keeps its approval and warm XCTest runner for 24 hours (86400 s) from first approval across `physical release` and reconnects. `xctest_start` switches apps on a ready runner. Use `xctest_stop` to end the runner or `release` with `revoke:true` to clear both. A locked device refuses input but allows screenshots. See [physical devices](skills/gesturehub/references/physical-devices.md) for CLI and standalone behavior.
+- For a physical iPhone, iPad or Apple Watch, select the intended UUID on each MCP connection with `physical allow`. You decide which device agents may use: GestureHub.app remembers the approval, also after a restart, until you stop the use in the menu bar menu or somebody calls `release` with `revoke:true`. After that it refuses the device to every client until you allow it again. The menu shows each device in use with the agent, its purpose and the time left. The agent decides how long its work takes: `ttl_seconds` and `purpose` belong to its own connection, and a new `allow` sets a new time without asking you. Agents and scripts that come back use `approved_only:true`. In a terminal, `gesturectl physical xctest_start` approves a device that nobody has approved yet, and with `--no-app` it runs a private runner instead. The app keeps the XCTest runner warm across `physical release` and reconnects, until the latest end that a connection has set. `xctest_start` switches apps on a ready runner. Use `xctest_stop` to end the runner or `release` with `revoke:true` to clear both. A locked device refuses input but allows screenshots. See [physical devices](skills/gesturehub/references/physical-devices.md) for CLI and standalone behavior, and [the integration contract](docs/INTEGRATION.md) to call GestureHub from a script or another app.
 
 ## About Froloth
 

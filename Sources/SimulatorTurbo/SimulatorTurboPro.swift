@@ -104,8 +104,22 @@ public struct SimulatorOCRReport: Codable, Equatable, Sendable {
 }
 
 public enum SimulatorOCR {
+    /// The names in Vision for `tags`: `de` stands for `de-DE`. Nil if one is unknown. Vision itself then finds no text and says nothing.
+    package static func languages(for tags: [String]) throws -> [String]? {
+        let known = try supportedLanguages()
+        let found = tags.map { tag in known.filter { $0 == tag || $0.hasPrefix(tag + "-") } }
+        return found.contains([]) ? nil : found.flatMap(\.self)
+    }
+
+    package static func supportedLanguages() throws -> [String] {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        return try request.supportedRecognitionLanguages()
+    }
+
+    /// Without `languages`, Vision detects the language.
     public static func recognize(controller: DeviceController,
-                                 languages: [String] = ["ko-KR", "en-US", "ja-JP"]) throws -> SimulatorOCRReport {
+                                 languages: [String]? = ["ko-KR", "en-US", "ja-JP"]) throws -> SimulatorOCRReport {
         guard let surface = controller.copySurface(),
               let image = SurfaceImage.cgImage(from: surface) else {
             throw GestureHubError(String(localized: "화면 프레임버퍼를 읽지 못했습니다"))
@@ -115,14 +129,14 @@ public enum SimulatorOCR {
 
     public static func recognize(cgImage: CGImage,
                                  udid: String = "",
-                                 languages: [String] = ["ko-KR", "en-US", "ja-JP"]) throws -> SimulatorOCRReport {
+                                 languages: [String]? = ["ko-KR", "en-US", "ja-JP"]) throws -> SimulatorOCRReport {
         let start = CFAbsoluteTimeGetCurrent()
         let workImage = SurfaceImage.resized(cgImage, maxSide: 1280)
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
-        request.automaticallyDetectsLanguage = false
-        request.recognitionLanguages = languages
+        request.automaticallyDetectsLanguage = languages == nil
+        if let languages { request.recognitionLanguages = languages }
         // Pin Vision stages to Apple Silicon CPU/AMX to avoid the ~27s cold ANE JIT compile penalty on short-lived CLI processes (~120ms cold!).
         if let cpuDevice = MLComputeDevice.allComputeDevices.first(where: { if case .cpu = $0 { return true }; return false }),
            let stages = try? request.supportedComputeStageDevices {

@@ -707,7 +707,7 @@
           <dt><code>app</code></dt><dd>启动、终止、安装与深层链接 App，位置、推送、权限、状态栏、外观与字体大小，导入照片（<code>photos</code>），运行场景，传感器回放暂存（<code>sensor_replay</code>）</dd>
           <dt><code>library</code></dt><dd>无需租用即可查询运行时和设备类型、创建模拟器、管理运行时安装任务、刷新设备目录</dd>
           <dt><code>webinspector</code></dt><dd>无需 Safari 即可检查模拟器与 USB 上的 <code>WKWebView</code>（列表、JS 求值、导航、截屏、控制台、网络、Cookie；自动脱敏密钥）</dd>
-          <dt><code>physical</code></dt><dd>控制真机 iPhone、iPad 和 Apple Watch（按设备 UUID 授权 24 小时，每次连接使用 <code>allow</code> 和 <code>release</code>、截屏、CoreDevice HID 触控、按键和输入、传感器回放、AES-256-GCM 加密 XCTest 运行器）</dd>
+          <dt><code>physical</code></dt><dd>控制真机 iPhone、iPad 和 Apple Watch（按设备 UUID 授权，撤销前一直有效，每次连接使用 <code>allow</code> 和 <code>release</code>、截屏、CoreDevice HID 触控、按键和输入、传感器回放、AES-256-GCM 加密 XCTest 运行器）。智能体在每个连接上用 <code>ttl_seconds</code> 和 <code>purpose</code> 设定工作的时间和目的。</dd>
         </dl>
 
         <h3 id="lease">人与智能体共用（租用 · 预算 · 交接）</h3>

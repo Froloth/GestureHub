@@ -52,7 +52,7 @@ package enum SimulatorCatalog {
     ].map { field in
         field.with { option in
             if option.name == "no_app" {
-                option.hiddenOnCommands = ["physical", "webinspector", "catalog", "create", "runtime", "runtimes", "devicetypes", "pair"]
+                option.hiddenOnCommands = ["webinspector", "catalog", "create", "runtime", "runtimes", "devicetypes", "pair"]
             }
             if option.type.isFlag { option.fallback = false }
             if ["udid", "lease", "wait", "owner", "apple_encoder", "dump"].contains(option.name) {

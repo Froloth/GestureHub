@@ -707,7 +707,7 @@
           <dt><code>app</code></dt><dd>Lanzar, cerrar, instalar y deep links de apps, ubicación, push, permisos, barra de estado, apariencia y tamaño de texto, añadir fotos (<code>photos</code>), ejecutar escenarios y preparar SensorReplay (<code>sensor_replay</code>)</dd>
           <dt><code>library</code></dt><dd>Consulta de runtimes y tipos de dispositivo sin concesión, creación de simuladores, gestión de instalaciones de runtimes y actualización del catálogo de dispositivos</dd>
           <dt><code>webinspector</code></dt><dd>Inspección <code>WKWebView</code> sin Safari en simulador y por USB (lista, evaluación JS, navegación, captura, consola, red y cookies; ocultación automática de secretos)</dd>
-          <dt><code>physical</code></dt><dd>Control de iPhone, iPad y Apple Watch reales (autorización de 24 horas por UUID, <code>allow</code> y <code>release</code> en cada conexión, capturas, toques, botones y texto CoreDevice HID, SensorReplay, runner XCTest cifrado AES-256-GCM)</dd>
+          <dt><code>physical</code></dt><dd>Control de iPhone, iPad y Apple Watch reales (autorización por UUID hasta que la revoques, <code>allow</code> y <code>release</code> en cada conexión, capturas, toques, botones y texto CoreDevice HID, SensorReplay, runner XCTest cifrado AES-256-GCM). El agente fija el tiempo y el propósito de su trabajo en cada conexión con <code>ttl_seconds</code> y <code>purpose</code>.</dd>
         </dl>
 
         <h3 id="lease">Personas y agentes juntos (concesión · presupuesto · relevo)</h3>

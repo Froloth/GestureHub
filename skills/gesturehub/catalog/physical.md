@@ -1,6 +1,6 @@
 # physical
 
-Allow UUID. Release keeps XCTest 24h. xctest_start switches apps, xctest_stop ends it.
+Allow a UUID for ttl_seconds.
 
 Generated from the catalog by `scripts/generate-reference.sh`. Do not edit.
 
@@ -8,20 +8,22 @@ Generated from the catalog by `scripts/generate-reference.sh`. Do not edit.
 - [allow](physical/1.md): Allow one connected physical device on this connection
 - [release](physical/1.md): Clear this connection’s physical device selection
 - [screenshot](physical/1.md): Capture a single frame of the allowed iPhone, iPad or Apple Watch, even when locked
+- [ocr](physical/1.md): Read the text on the screen of the allowed iPhone, iPad or Apple Watch without a runner, also from games and canvases
 - [tap](physical/1.md): Tap or hold one point on the allowed iPhone or Apple Watch
 - [swipe](physical/1.md): Swipe between two points on the allowed iPhone or Apple Watch
 - [button](physical/1.md): Press or hold a hardware button of the allowed iPhone to change the volume, lock the phone or go home
 - [type](physical/1.md): Type US hardware keyboard characters into the focused field on the allowed iPhone
 - [sensor_replay](physical/1.md): Stage a sensor timeline for an app on a real device that contains the package SensorReplay
 - [xctest_start](physical/1.md): Start or reuse a signed XCTest runner on iPhone, iPad or Apple Watch and select the target app
-- [xctest_status](physical/1.md): Poll after xctest_start. Only status moves the session from starting to ready
-- [xctest_ping](physical/1.md): Ask an already ready runner of xctest_start to reply. Does not advance startup or check the foreground app
+- [xctest_status](physical/2.md): Poll after xctest_start. Only status moves the session from starting to ready
+- [xctest_ping](physical/2.md): Ask an already ready runner of xctest_start to reply. Does not advance startup or check the foreground app
 - [xctest_activate](physical/2.md): With a ready runner of xctest_start, bring its app to the front. Starts it if needed. For another app call xctest_start again
 - [xctest_describe](physical/2.md): With a ready runner of xctest_start, read an accessibility snapshot of its app: element identifiers, labels and values
 - [xctest_wait](physical/2.md): With a ready runner of xctest_start, wait for at least one matching element. found is false at timeout. Does not test hittability
 - [xctest_tap](physical/2.md): Tap one enabled, hittable element by identifier or label, or a normalized point in the foreground app with XCTest
 - [xctest_swipe](physical/2.md): Swipe between two normalized points in the foreground app with XCTest
 - [xctest_type](physical/2.md): With a ready runner of xctest_start, tap one enabled, hittable text field, text view or search field and type at the insertion point. No secure fields. Does not clear existing text
+- [xctest_ocr](physical/2.md): With a ready runner of xctest_start, read the text in the picture of its app, also from games and canvases, with the points for xctest_tap
 - [xctest_stop](physical/2.md): Stop the shared XCTest runner for this UUID and remove temporary test files. stopped is false without a session. clean is there only with stopped true and reports a normal successful process exit. The physical device stays allowed.
 - [apple_tv](physical/2.md): Automate a physical Apple TV box
 - [vision_pro](physical/2.md): Control a real Apple Vision Pro headset
@@ -38,4 +40,4 @@ Generated from the catalog by `scripts/generate-reference.sh`. Do not edit.
 - [device_logs](physical/2.md): Read logs, crash reports, network requests, processes or CPU use of a real device, or record its screen as a video
 - [device_network](physical/2.md): Record, fake, block or slow down the network requests of an app on a real device
 - [device_events](physical/2.md): Simulate Face ID, Touch ID, a shake or a push notification on a real device
-- [device_compare](physical/2.md): Compare the screen of a real device with a saved picture, read text in it, check its accessibility or run a file of steps
+- [device_compare](physical/2.md): Compare the screen of a real device with a saved picture, check its accessibility or run a file of steps

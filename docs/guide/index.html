@@ -708,7 +708,7 @@
           <dt><code>app</code></dt><dd>Launch, terminate, install and deep-link apps, location, push, permissions, status bar, appearance and text size, seed photos (<code>photos</code>), run scenarios, stage sensor replay (<code>sensor_replay</code>)</dd>
           <dt><code>library</code></dt><dd>Query runtimes and device types without a lease, create simulators, manage runtime install jobs and refresh the device catalog</dd>
           <dt><code>webinspector</code></dt><dd>Safari-free simulator and USB <code>WKWebView</code> inspection (list, JS evaluation, navigation, screenshots, console, network, cookies; automatic secret redaction)</dd>
-          <dt><code>physical</code></dt><dd>Physical iPhone, iPad and Apple Watch control (24-hour approval per device UUID, <code>allow</code> and <code>release</code> on each connection, screenshots, CoreDevice HID touch, buttons and input, sensor replay, AES-256-GCM encrypted XCTest runner)</dd>
+          <dt><code>physical</code></dt><dd>Physical iPhone, iPad and Apple Watch control (approval per device UUID that stays until you revoke it, <code>allow</code> and <code>release</code> on each connection, screenshots, CoreDevice HID touch, buttons and input, sensor replay, AES-256-GCM encrypted XCTest runner). The agent sets the time and the purpose of its work on each connection with <code>ttl_seconds</code> and <code>purpose</code>.</dd>
         </dl>
 
         <h3 id="lease">Sharing devices between people and agents (leases, budgets and handoff)</h3>

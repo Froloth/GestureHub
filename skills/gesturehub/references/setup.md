@@ -2,13 +2,14 @@
 
 ## Which tools you see
 
-- `gesturectl mcp` gives all tools through the GestureHub app and starts it when needed. With `--no-app` the simulator tools run in
-  the process itself.
+- `gesturectl mcp` gives all 13 tools through the GestureHub app and starts it when needed. With `--no-app` the simulator tools and
+  `physical` run in the process itself, and the tools for Mac apps and browsers are missing.
 - Old clients keep their lists: `gesturectl mcp --areas simulator`, `gesturectl mcp --legacy-tools`, and the program `mac-cu`, which
   lies beside `gesturectl` in the app. `help` works on each of them.
 - An agent reads the list when it starts. After an installation or an update it needs a new session.
-- Bundled `gesturectl physical xctest_start` connects to GestureHub.app and starts it if needed to share the
-  24-hour runner with MCP. With `--no-app`, it runs a private runner that stops when the command exits.
+- Bundled `gesturectl physical xctest_start` connects to GestureHub.app and starts it if needed to share its
+  runner with MCP. It also [approves](physical-devices.md#command-line) a device that nobody has approved yet.
+  With `--no-app`, it runs a private runner that stops when the command exits.
 - Other real-device commands and commands about runtimes, models and web pages do not start the app.
   They also accept `--no-app`.
 

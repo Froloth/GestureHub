@@ -6,6 +6,17 @@ import SimulatorTurbo
 import WebInspectorKit
 
 extension InspectorAction: CatalogAction {
+    /// The page did what the call asked for, so its answer stays when somebody cancels it late.
+    static func completedChange(_ checked: CheckedCall?) throws -> Bool {
+        guard let checked, checked.entry.tool == "webinspector" else { return false }
+        switch Self(rawValue: checked.entry.action) {
+        case .eval, .navigate, .reload: return true
+        case .console, .network:
+            return try checked.arguments.value("reload") == true || checked.arguments.value("navigate_url", as: String.self) != nil
+        case .list, .screenshot, .cookies, nil: return false
+        }
+    }
+
     func request(_ args: Arguments, command: Bool) throws -> (WebInspectorQuery, WebInspectorAction) {
         var query = WebInspectorQuery(device: try args.value("device"))
         if self != .list {
@@ -48,8 +59,10 @@ extension InspectorAction: CatalogAction {
             guard (try? server.store.authorize(server.simulatorCaller, udid: id, intent: .operate, token: token)) != nil else { return }
             try server.wakeIfPaused(id)
         }
+        client?.checkDevice = { try server.authorizeWebInspector($0, token: token, hasBegun: $1) }
         defer {
             client?.prepareSimulator = nil
+            client?.checkDevice = nil
             client?.cancelled = { false }
             if let includeUSB { client?.includeUSBDevices = includeUSB }
         }
@@ -70,7 +83,8 @@ extension InspectorAction: CatalogAction {
         let result: WebInspectorResult
         do { result = try server.webInspector.perform(action, on: query, authorize: gate) }
         catch {
-            try call.cancel?.check()
+            // `cancelled` promises that nothing went out to the page.
+            if (error as? WebInspectorError)?.followsChange != true { try call.cancel?.check() }
             throw error
         }
         switch result {

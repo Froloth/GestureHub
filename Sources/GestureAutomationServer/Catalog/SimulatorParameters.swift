@@ -93,6 +93,13 @@ enum Simulator {
 
     static func onlyCommand(_ field: Parameter) -> Parameter { field.with { $0.lists = [.command] } }
 
+    /// Languages for reading text in a picture. The default differs by action.
+    static func languages(_ fallback: String) -> Parameter {
+        Parameter("languages", .list(of: .string, count: 1...SimulatorLimits.open),
+                  "Languages to read, such as de or zh-Hans, in order of preference. A wrong one lists all. " + fallback)
+            .with { $0.lists = [.new] }
+    }
+
     /// The default differs by gesture.
     static func easing(_ spec: GestureSpec, _ note: String = "") -> Parameter {
         let text = "Speed curve of the movement" + (note.isEmpty ? "" : ". \(note)")

@@ -4,6 +4,13 @@ import HubCatalog
 import PhysicalDeviceKit
 
 extension PhysicalAction: CatalogAction {
+    /// A call that is over has changed something on the device or in the app. Its answer stays when somebody cancels it
+    /// late: a program that reads only `cancelled` would repeat an input that went out.
+    static func completedChange(_ checked: CheckedCall?) -> Bool {
+        guard let checked, checked.entry.tool == "physical", let action = Self(rawValue: checked.entry.action) else { return false }
+        return action.writesDevice || action == .allow || action == .release
+    }
+
     func run(_ arguments: Arguments, on call: SimulatorCall) throws -> GestureMCPServer.Output {
         var output = try call.server.physicalTool(self, arguments)
         guard call.list == .new else { return output }
@@ -12,7 +19,7 @@ extension PhysicalAction: CatalogAction {
         case .tap, .swipe, .button, .type:
             proof = output.data?["acknowledged"] as? Bool == true ? .sent : .partial
         case .testTap, .testSwipe, .testType, .activate, .start: proof = .sent
-        case .list, .allow, .release, .screenshot, .status, .describe, .wait, .ping, .stop, .replay: proof = .verified
+        case .list, .allow, .release, .screenshot, .ocr, .testOCR, .status, .describe, .wait, .ping, .stop, .replay: proof = .verified
         }
         if output.data == nil { output.appendText("effect: " + proof.rawValue) }
         else { output.data?["effect"] = proof.rawValue }

@@ -47,7 +47,7 @@ public final class GestureMCPServer: @unchecked Sendable {
     var observe: ((Entry, Arguments) -> Void)?
     private let state = NSLock()
     private var closing = false
-    fileprivate var connected: Bool { state.withLock { !closing } }
+    var connected: Bool { state.withLock { !closing } }
     private let closed = DispatchGroup()
     private let workers = DispatchGroup()
     private let serial = NSLock()
@@ -90,6 +90,7 @@ public final class GestureMCPServer: @unchecked Sendable {
     /// The one physical device this session allowed (`physical allow`). WebInspector device actions also check it.
     let physicalAllowance: PhysicalDeviceAllowanceStore
     private lazy var physical = PhysicalDeviceManager(allowance: physicalAllowance, devicectl: physicalDevicectl)
+    var sensorCopies = SensorReplayStager.Backend.live
     var startXCTest: PhysicalDeviceHost.Launch = {
         try PhysicalXCTestSession.start(device: $0, manager: $1, target: $2, runners: $3)
     }
@@ -150,7 +151,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         self.webInspector = webInspector ?? WebInspectorClient()
         self.ownsPhysicalHost = physicalHost == nil
         self.physicalHost = physicalHost ?? PhysicalDeviceHost(runners: runners)
-        self.physicalAllowance = physicalAllowance ?? self.physicalHost.selection()
+        self.physicalAllowance = physicalAllowance ?? self.physicalHost.selection(name: owner, label: client.identity.label, pid: client.pid)
         self.physicalDevicectl = physicalDevicectl ?? physicalHost?.devicectl
         self.physicalGate = PhysicalCallGate(queue: physicalQueue, limit: physicalCallLimit)
         self.write = output
@@ -389,7 +390,7 @@ public final class GestureMCPServer: @unchecked Sendable {
         } catch {
             worker.end(force: true)
             _ = state.withLock { helpers.removeValue(forKey: token) }
-            throw GestureHubError("unverifiable: device helper ended. The lease remains held.")
+            throw GestureHubError("unverifiable: device helper ended. The lease remains held.", code: "unconfirmed")
         }
     }
 
@@ -616,7 +617,8 @@ public final class GestureMCPServer: @unchecked Sendable {
             updatePresence(.idle)
             return result([
                 "protocolVersion": params["protocolVersion"] as? String ?? "2025-06-18",
-                "capabilities": ["tools": ["listChanged": list == .new]],
+                "capabilities": ["tools": ["listChanged": list == .new]]
+                    .merging(list == .new ? ["experimental": ProgramContract.capability] : [:]) { $1 },
                 "serverInfo": ["name": "gesturehub", "version": legacyTools ? "1.0" : "2.0"],
                 "instructions": Self.instructions(on: list),
             ])
@@ -639,8 +641,11 @@ public final class GestureMCPServer: @unchecked Sendable {
                    let response = try forwarded(name, arguments: arguments, id: id,
                                                 params: params) { return response }
                 let output = legacyTools ? try run(call, cancel: cancel) : try self.call(name, arguments, call)
-                // Keep the result when cancellation raced an irreversible change or a running installation.
-                if cancel?.isCancelled == true, try !LibraryAction.completedChange(call) { throw CancellationError() }
+                // Keep the result when cancellation raced an irreversible change, a running installation or an input to a device or page.
+                if cancel?.isCancelled == true, !PhysicalAction.completedChange(call), try !InspectorAction.completedChange(call),
+                   try !LibraryAction.completedChange(call) {
+                    throw CancellationError()
+                }
                 let omit = legacyTools || (list == .simulator && ["device", "library", "webinspector", "physical"].contains(name))
                 return result((omit ? output : withWaiters(output)).payload)
             } catch {
@@ -652,11 +657,28 @@ public final class GestureMCPServer: @unchecked Sendable {
     }
 
     /// On the new list every error ends with the `help` call that explains it. Wrong input has it already.
+    /// It also has a name there for programs, so that they do not read the sentence.
     private func toolError(_ error: Error, id: Any, entry: Entry? = nil) -> [String: Any] {
         let prefix = legacyTools ? "오류: " : "Error: "
         let ending = entry.flatMap { list == .new && !(error is InputError) ? "\n" + $0.helpCall : nil } ?? ""
-        let content = [["type": "text", "text": prefix + error.localizedDescription + ending]]
-        return ["jsonrpc": "2.0", "id": id, "result": ["content": content, "isError": true]]
+        let text = prefix + error.localizedDescription + ending
+        var result: [String: Any] = ["content": [["type": "text", "text": text]], "isError": true]
+        if list == .new { result["structuredContent"] = ProgramContract.error(Self.code(of: error), text) }
+        return ["jsonrpc": "2.0", "id": id, "result": result]
+    }
+
+    /// The names of `docs/INTEGRATION.md`. Never rename one.
+    package static func code(of error: Error) -> String {
+        switch error {
+        case is InputError: "invalid_arguments"
+        case is CancellationError: "cancelled"
+        case let error as PhysicalDeviceError: error.code
+        case let error as PhysicalXCTestError: error.code
+        case let error as LeaseError: error.code
+        case let error as WebInspectorError: error.isUnconfirmed ? "unconfirmed" : "failed"
+        case let error as GestureHubError: error.code ?? "failed"
+        default: "failed"
+        }
     }
 
     // MARK: - Encoding
@@ -761,7 +783,7 @@ public final class GestureMCPServer: @unchecked Sendable {
     gesture/input/app launch|open_url/ax_action (appends the AX delta) over screenshots; screenshots are 1x JPEG.
     Protected devices cannot be leased; busy ones wait wait_seconds. Ask a holder with device handoff_request; never force.
     Use device sessions to inspect active agents and queues; finish or release promptly when a Handoff: or Queue: line appears.
-    library needs no lease. physical needs allow on each connection. The app retains approval and XCTest for 24h (86400 s) across release.
+    library needs no lease. physical needs allow on each connection. The app keeps approval until revoke, and XCTest across release.
     """
 
     static let legacyInstructions = """
@@ -1405,8 +1427,9 @@ public final class GestureMCPServer: @unchecked Sendable {
     /// Access gate for every webinspector action except `list`.
     /// - Simulator page: this session must hold the simulator's lease (`token`, or a live lease of this connection),
     ///   and the simulator must not be protected.
-    /// - USB device page: the device must be the one this session allowed with `physical allow`.
-    func authorizeWebInspector(_ target: WebInspectorTarget, token: String?) throws {
+    /// - USB device page: the device must be the one this session allowed with `physical allow`. When a change of the call has
+    ///   gone out already (`hasBegun`), the end of the work time does not cut the rest.
+    func authorizeWebInspector(_ target: WebInspectorTarget, token: String?, hasBegun: Bool = false) throws {
         let id = target.connectionID
         switch target.connectionKind {
         case .simulator:
@@ -1415,11 +1438,14 @@ public final class GestureMCPServer: @unchecked Sendable {
             try wakeIfPaused(id)
         case .device:
             if list == .new, token != nil { throw GestureHubError("token is for a simulator page only.") }
-            guard let allowed = physicalAllowance.allowedDevice,
-                  allowed.identifier.uuidString.caseInsensitiveCompare(id) == .orderedSame
-                    || allowed.hardwareUDID.map({ $0.caseInsensitiveCompare(id) == .orderedSame }) == true else {
-                throw GestureHubError("webinspector refused: device \(id) is not allowed in this session; physical allow it first")
-            }
+            let refusal = GestureHubError("webinspector refused: device \(id) is not allowed in this session; physical allow it first",
+                                          code: "not_allowed")
+            guard let last = physicalAllowance.lastDevice else { throw refusal }
+            let allowed: PhysicalDeviceInfo
+            do { allowed = try physicalAllowance.requireAllowed(last, untilEnd: false) } catch { throw refusal }
+            guard allowed.identifier.uuidString.caseInsensitiveCompare(id) == .orderedSame
+                    || allowed.hardwareUDID.map({ $0.caseInsensitiveCompare(id) == .orderedSame }) == true else { throw refusal }
+            try physicalAllowance.requireAllowed(last, untilEnd: !hasBegun)
         }
     }
 
@@ -1466,14 +1492,16 @@ public final class GestureMCPServer: @unchecked Sendable {
         return try box.value!.get()
     }
 
-    private func physicalDevice(_ args: Arguments) throws -> PhysicalDeviceInfo {
-        if let raw: String = try args.value("device") {
-            return try physical.allowance.requireAllowed(try PhysicalDeviceAllowanceStore.parseIdentifier(raw))
-        }
-        guard let allowed = physical.allowance.allowedDevice else {
-            throw PhysicalDeviceError.invalidArgument("No allowed device: physical allow(device UUID) first.")
-        }
-        return allowed
+    private func physicalDevice(_ args: Arguments) throws -> PhysicalDeviceInfo { try physicalSelection(args).device }
+
+    private func physicalSelection(_ args: Arguments) throws -> PhysicalSelection {
+        let id = try args.value("device", as: String.self).map(PhysicalDeviceAllowanceStore.parseIdentifier)
+        if let current = physicalAllowance.current, id == nil || id == current.device.identifier { return current }
+        // A selection that a revoke has ended says so, because selecting the device again is refused too.
+        guard let lost = id ?? physicalAllowance.lastDevice else { throw PhysicalDeviceError.nothingSelected }
+        if physicalHost.isRevoked(lost) { throw PhysicalDeviceError.approvalRevoked(lost) }
+        try physicalAllowance.requireAllowed(lost)
+        throw PhysicalDeviceError.notAllowed(lost)
     }
 
     private func selector(_ args: Arguments) throws -> PhysicalXCTestSelector {
@@ -1501,7 +1529,7 @@ public final class GestureMCPServer: @unchecked Sendable {
             return { Self.deviceWrites.release(resource: resource, sessionID: holder.sessionID) }
         case .cancelled: throw CancellationError()
         case .timedOut(let current, _):
-            throw GestureHubError("\(resource.key) is held by \(current.label) (\(current.tool)). Try again after it finishes.")
+            throw PhysicalDeviceError.busy("\(resource.key) is held by \(current.label) (\(current.tool)). Try again after it finishes.")
         }
     }
 
@@ -1518,43 +1546,112 @@ public final class GestureMCPServer: @unchecked Sendable {
 
     private func performPhysical(_ action: PhysicalAction, _ args: Arguments, cancel: CancellationFlag?) throws -> Output {
         precondition(!Thread.isMainThread, "physical calls must run off the main thread")
+        func check(_ device: PhysicalDeviceInfo) -> PhysicalDeviceHost.CallerCheck {
+            { [self] in
+                try cancel?.check()
+                // A call that is over its limit is not pending any more, so a close does not cancel it.
+                guard connected else { throw CancellationError() }
+                try physicalAllowance.requireAllowed(device.identifier)
+            }
+        }
         func xctest<T>(_ body: (PhysicalXCTestSession) throws -> T) throws -> T {
             let device = try physicalDevice(args)
-            return try physicalHost.withSession(device.identifier, binding: physicalBinding, body)
+            return try physicalHost.withSession(device.identifier, binding: physicalBinding, check: check(device), body)
         }
         func report(_ r: PhysicalInputReport) -> Output {
             .object(["action": r.action, "acknowledged": r.acknowledged, "message": r.message],
                     summary: r.acknowledged ? "\(r.action) sent; connection drained (\(r.barrierMilliseconds ?? 0) ms). Check the screen to confirm"
                                             : "\(r.action) submitted; delivery unconfirmed. Check the screen")
         }
+        func texts(in picture: Data, _ languages: [String]?) throws -> Output {
+            guard let source = CGImageSourceCreateWithData(picture as CFData, nil),
+                  let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+                throw PhysicalDeviceError.commandFailed("The picture of the device cannot be read.")
+            }
+            let report = try SimulatorOCR.recognize(cgImage: image, languages: languages)
+            return .object(["elapsed_ms": report.elapsedMs, "count": report.items.count, "image_width": report.imageWidth,
+                            "image_height": report.imageHeight, "items": report.items.map { InspectAction.textItem($0, list) }])
+        }
+        /// A program reads the fields. The old list keeps its plain sentence.
+        func said(_ text: String, _ data: [String: Any] = ["acknowledged": true]) -> Output {
+            guard list == .new else { return .text(text) }
+            return .object(data.merging(["action": action.rawValue, "message": text]) { $1 }, summary: text)
+        }
+        /// Without the app a connection has approvals and runners of its own, so what it says or ends does not count for others.
+        func shared(_ data: [String: Any]) -> [String: Any] {
+            list == .new ? data.merging(["approvals_shared": !ownsPhysicalHost]) { $1 } : data
+        }
         switch action {
         case .list:
-            let devices = try physical.listDevices()
+            let devices = try physical.listDevices(), turns = Self.deviceWrites.snapshot()
+            var problem: String?
+            do { try physicalHost.readApprovals() } catch { problem = error.localizedDescription }
+            let decided = physicalHost.decided()
             let rows = devices.map { device in
                 var row = list == .new ? Self.physicalListing(device) : Self.plain(device) as? [String: Any] ?? [:]
-                let approved = physicalHost.approved(device)
+                let (approved, revoked) = decided(device)
                 // Preserve the simulator list's original shape for unapproved devices.
-                if list == .new || approved { row["daily_allowed"] = approved }
+                if problem == nil, list == .new || approved { row["approved"] = approved }
+                if revoked { row["revoked"] = true }
+                guard list == .new else { return row }
+                // Somebody can allow and select a device after the decisions were read.
+                let users = revoked ? [] : physicalHost.users(of: device).map { user in
+                    var fields = Self.workFields(user.selection)
+                    fields["name"] = user.name
+                    if user.store === physicalAllowance { fields["this_connection"] = true }
+                    return fields
+                }
+                if !users.isEmpty { row["selected_by"] = users }
+                let resource = CoordinationResource.device(device.identifier.uuidString)
+                if let holder = turns.holders[resource] {
+                    row["in_use"] = ["by": holder.label, "action": holder.tool, "waiting": turns.waitingCount(for: resource)]
+                }
                 return row
             }
-            return .object(["devices": rows,
-                            "allowed": physical.allowance.allowedDevice.map { $0.identifier.uuidString } ?? NSNull()])
+            // The same UUID with other hardware is not the device that this connection selected.
+            let selected = physical.allowance.allowedDevice.flatMap { selected in
+                devices.contains { $0.identifier == selected.identifier && $0.hardwareUDID != selected.hardwareUDID } ? nil : selected
+            }
+            var result: [String: Any] = ["devices": rows, "allowed": selected.map { $0.identifier.uuidString } ?? NSNull()]
+            result["approvals_problem"] = problem
+            var output = Output.object(shared(result))
+            if let problem { output.appendText(problem) }
+            return output
         case .allow:
             let previous = physicalAllowance.allowedDevice
-            let allowed = try physical.allow(deviceID: try args.require("device"))
+            let approvedOnly = try args.value("approved_only") ?? false, undoRevoke = try args.value("undo_revoke") ?? false
+            guard !approvedOnly || !undoRevoke else { throw PhysicalDeviceError.invalidArgument("Set approved_only or undo_revoke, not both.") }
+            let choice: PhysicalDeviceChoice = undoRevoke ? .undoRevoke : approvedOnly ? .approvedOnly : .ordinary
+            let work = PhysicalWork(seconds: try args.value("ttl_seconds"), purpose: try args.value("purpose"))
+            let allowed = try physical.allow(deviceID: try args.require("device"), as: choice,
+                                             hardwareUDID: try args.value("hardware_udid"), for: work)
             if previous?.identifier != allowed.identifier { physicalBinding = nil }
+            // A revoke can come while the device is selected.
+            let selection = try physicalSelection(args)
             var result = ["allowed": Self.plain(allowed)]
+            if list == .new { result.merge(Self.workFields(selection)) { $1 } }
             if list == .new, let size = physical.knownPortraitSize(allowed.identifier) {
                 result["portrait_points"] = ["width": size.width, "height": size.height]
             }
-            return .object(result, summary: "allowed identifier=\(allowed.identifier.uuidString) platform=\(allowed.platform.rawValue)")
+            // One file has all devices. A write that fails for another one is not a problem of this device.
+            if choice != .approvedOnly { try? physicalHost.saveApprovals() }
+            let durability = physicalHost.durability(of: allowed)
+            let warning = durability.problem.map {
+                "The approval of this device could not be saved: \($0) It counts until GestureHub.app quits. "
+                    + "The next allow or revoke that can write the file saves it too. Without one the person must choose the device again after that."
+            }
+            if list == .new { result["approval_saved"] = durability.isSaved }
+            result["warning"] = warning
+            var output = Output.object(result, summary: "allowed identifier=\(allowed.identifier.uuidString) platform=\(allowed.platform.rawValue)")
+            if let warning { output.appendText(warning) }
+            return output
         case .release:
             let revoke = try args.require("revoke", as: Bool.self)
             let raw = try args.value("device", as: String.self) ?? physicalDevice(args).identifier.uuidString
             let id = try PhysicalDeviceAllowanceStore.parseIdentifier(raw)
             let released = try physical.release(deviceID: raw)
             if released { physicalBinding = nil }
-            if revoke { return .object(["released": released, "revoked": physicalHost.revoke(id)]) }
+            if revoke { return .object(shared(["released": released, "revoked": try physicalHost.revoke(id)])) }
             return .object(["released": released])
         case .screenshot:
             let maxSide = try args.require("max_size", as: Int.self)
@@ -1562,6 +1659,12 @@ public final class GestureMCPServer: @unchecked Sendable {
             let png = try physical.screenshot(deviceID: device.identifier)
             let (data, mime) = Self.reencodeJPEG(png, maxSide: maxSide) ?? (png, "image/png")
             return .image(data, mime: mime, note: "\(device.name) \(data.count)B")
+        case .ocr:
+            let languages = try args.languages(for: action.entry)
+            return try texts(in: physical.screenshot(deviceID: physicalDevice(args).identifier), languages)
+        case .testOCR:
+            let languages = try args.languages(for: action.entry)
+            return try texts(in: xctest { try $0.picture() }, languages)
         case .tap, .swipe, .button, .type:
             let input = try PhysicalInput(action.rawValue, args)
             let device = try physicalDevice(args)
@@ -1570,38 +1673,49 @@ public final class GestureMCPServer: @unchecked Sendable {
             let bundle: String = try args.require("bundle_id")
             let timeline = try args.document("timeline").data
             let device = try physicalDevice(args)
+            // The copies go to the UUID, so the hardware behind it must be the selected one.
+            try physical.allowance.requireAllowed(physical.device(device.identifier))
             var requester = SensorReplayStager.Requester(owner: owner, pid: connection.pid)
             requester.ownership = ownership
-            let receipt = try SensorReplayStager(store: store).stageDevice(
-                identifier: device.identifier.uuidString, bundleID: bundle, timeline: timeline, requester: requester) {
+            let receipt = try SensorReplayStager(store: store, backend: sensorCopies).stageDevice(
+                identifier: device.identifier.uuidString, bundleID: bundle, timeline: timeline, requester: requester) { hasBegun in
                     try cancel?.check()
                     guard connected else { throw CancellationError() }
-                    _ = try physical.allowance.requireAllowed(device.identifier)
+                    // After the first copy only a revoke stops the others.
+                    try physical.allowance.requireAllowed(device.identifier, untilEnd: !hasBegun)
                 }
             return .object(["receipt": Self.plain(receipt)], summary: Self.receiptSummary(receipt))
         case .start:
             let target: String = try args.require("bundle_id")
             try PhysicalXCTestPolicy.checkTarget(target)
+            let reuseOnly = try args.value("reuse_only") ?? false
             let device = try physicalDevice(args)
-            let start = try physicalHost.start(device, target: target, manager: physical, launch: startXCTest)
+            let start = try physicalHost.start(device, target: target, manager: physical, reuseOnly: reuseOnly, check: check(device),
+                                               launch: startXCTest)
             physicalBinding = start.binding
             let session = start.session
             return .object(["session": session.sessionID.uuidString, "transport": session.transportKind.rawValue,
                             "state": session.state.rawValue, "reused": start.reused])
         case .stop:
             let device = try physicalDevice(args)
+            let result = try physicalHost.stop(device.identifier, check: check(device))
             physicalBinding = nil
-            guard let clean = physicalHost.stop(device.identifier) else { return .object(["stopped": false]) }
+            guard let clean = result else { return .object(["stopped": false]) }
             return .object(["stopped": true, "clean": clean])
         case .status:
             return .object(["state": try xctest { try $0.status().rawValue }])
         case .ping:
-            return .text(try xctest { try $0.ping() })
+            let state = try xctest { try $0.ping() }
+            return said(state, ["state": state])
         case .activate:
             try xctest { try $0.activate() }
-            return .text("Activated")
+            return said("Activated")
         case .describe:
+            let structured = try args.value("structured") ?? false
             let snapshot = try xctest { try $0.describe() }
+            if structured {
+                return .object(["elements": Self.plain(snapshot.elements), "count": snapshot.elements.count, "truncated": snapshot.truncated])
+            }
             let lines = snapshot.elements.map { e in
                 String(repeating: " ", count: e.depth) + "type=\(e.type) id=\(e.identifier) label=\(e.label)" + (e.value.map { " value=\($0)" } ?? "")
                     + (e.enabled ? "" : " disabled")
@@ -1614,13 +1728,19 @@ public final class GestureMCPServer: @unchecked Sendable {
             return .object(["found": found])
         case .testTap, .testSwipe:
             let input = try PhysicalXCTestInput(action.rawValue, args)
-            return .text(try xctest { try input.send(to: $0) })
+            return said(try xctest { try input.send(to: $0) })
         case .testType:
             let target = try selector(args)
             let text: String = try args.require("text")
             try xctest { try $0.type(text, into: target) }
-            return .text("Typed")
+            return said("Typed")
         }
+    }
+
+    private static func workFields(_ selection: PhysicalSelection) -> [String: Any] {
+        var fields: [String: Any] = ["ends_at": selection.endDate.formatted(.iso8601)]
+        fields["purpose"] = selection.purpose
+        return fields
     }
 
     private func stopPhysicalSessions() {
@@ -1987,7 +2107,8 @@ public final class PhysicalCallGate: @unchecked Sendable {
             let input = Self.inputActions.contains(action)
                 ? "; delivery is unconfirmed, so check the screen before repeating the input" : ""
             let replay = action == "sensor_replay" ? ". The timeline may still become ready. Check before retrying." : ""
-            throw PhysicalDeviceError.unreachable("physical \(action) did not finish within \(Int(limit)) seconds\(input)\(replay)")
+            let message = "physical \(action) did not finish within \(Int(limit)) seconds\(input)\(replay)"
+            throw input.isEmpty && replay.isEmpty ? PhysicalDeviceError.unreachable(message) : .unconfirmed(message)
         }
     }
 }

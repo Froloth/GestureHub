@@ -33,7 +33,8 @@ private struct Worker: Sendable {
 public final class HubListener: Sendable {
     private let listener: FrameListener
     private let sessions = LiveSessions()
-    private let physical: PhysicalDeviceHost
+    /// The menus of the app read and stop the use of real devices here.
+    package let physical: PhysicalDeviceHost
     private let mac: MacHost?
     let browser: BrowserService
 
@@ -46,7 +47,9 @@ public final class HubListener: Sendable {
         let versions = Versions(app: version)
         if configuration != nil { _ = resolveLayoutKey(for: "a") }
         let host = configuration.map { config in MacHost { try HostedMac(config) } }
-        let devices = PhysicalDeviceHost()
+        let approvals = URL(fileURLWithPath: path).deletingLastPathComponent()
+            .appendingPathComponent("physical-devices.json")
+        let devices = PhysicalDeviceHost(approvals: approvals)
         try self.init(path: path, versions: versions, mac: host, physical: devices, verify: { channel in
             try channel.verifiedPeer(executable: client, identifier: "gesturectl")
         }, factory: { hello, connection in
@@ -69,8 +72,14 @@ public final class HubListener: Sendable {
         }
         self.browser = service
         var installed = false
-        defer { if !installed { mac?.stop {} } }
-        listener = try FramedChannels.listen(unixDomainSocketPath: path) { [sessions] channel in
+        defer {
+            if !installed {
+                mac?.stop {}
+                physical.closeApprovals()
+            }
+        }
+        listener = try FramedChannels.listen(unixDomainSocketPath: path,
+                                             owned: physical.openApprovals) { [sessions] channel in
             defer { channel.close() }
             do {
                 let pid = try verify(channel)
@@ -87,12 +96,16 @@ public final class HubListener: Sendable {
         installed = true
     }
 
-    public func close() { listener.close() }
+    public func close() {
+        // Closing lets another process own the approvals.
+        physical.closeApprovals()
+        listener.close()
+    }
 
     public func shutdown() { shutdown(until: .now() + 5) }
 
     func shutdown(until deadline: DispatchTime) {
-        listener.close()
+        close()
         sessions.interrupt()
         let ended = DispatchGroup()
         if let mac {

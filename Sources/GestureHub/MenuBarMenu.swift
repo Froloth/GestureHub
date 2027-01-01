@@ -14,12 +14,16 @@ struct HubCounts: Equatable {
 
     init(simulators: WorkspaceCoordinator, mac: MacPanelState?, browser: BrowserPanelState?) {
         self.init(simulatorPIDs: simulators.activeSessions.map(\.pid), leases: simulators.leasesByDevice.count,
-                  waiting: simulators.queuesByDevice.values.reduce(0) { $0 + $1.count }, mac: mac, browser: browser)
+                  waiting: simulators.queuesByDevice.values.reduce(0) { $0 + $1.count }, mac: mac, browser: browser,
+                  real: simulators.realDevices.uses)
     }
 
-    init(simulatorPIDs: [Int32], leases: Int, waiting: Int, mac: MacPanelState?, browser: BrowserPanelState? = nil) {
-        sessions = Set(simulatorPIDs).union(mac?.sessions.map(\.pid) ?? []).union(browser?.agents.map(\.pid) ?? []).count
+    init(simulatorPIDs: [Int32], leases: Int, waiting: Int, mac: MacPanelState?, browser: BrowserPanelState? = nil,
+         real: [PhysicalUse] = []) {
+        sessions = Set(simulatorPIDs).union(mac?.sessions.map(\.pid) ?? []).union(browser?.agents.map(\.pid) ?? [])
+            .union(real.flatMap(\.agents).map(\.pid)).count
         held = leases + (mac?.occupancy.filter { $0.holder != nil }.count ?? 0) + (browser?.heldCount ?? 0)
+            + real.filter { !$0.isRevoked }.count
         self.waiting = waiting + (mac?.waiterCount ?? 0) + (browser?.waiterCount ?? 0)
     }
 }
@@ -28,6 +32,7 @@ struct GestureHubMenuBarLabel: View {
     @ObservedObject var coordinator: WorkspaceCoordinator
     @ObservedObject var mac: MacPanelModel
     @ObservedObject var browser: BrowserPanelModel
+    @ObservedObject var realDevices: RealDevicesModel
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -59,6 +64,7 @@ struct GestureHubMenuBarMenu: View {
     @ObservedObject var coordinator: WorkspaceCoordinator
     @ObservedObject var mac: MacPanelModel
     @ObservedObject var browser: BrowserPanelModel
+    @ObservedObject var realDevices: RealDevicesModel
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -70,6 +76,10 @@ struct GestureHubMenuBarMenu: View {
             switch kind {
             case .simulator:
                 SimulatorMenuSection(coordinator: coordinator)
+                if !realDevices.uses.isEmpty {
+                    Divider()
+                    Section("실기기") { RealDeviceMenus(model: realDevices) }
+                }
             case .mac:
                 Section("Mac") {
                     MacMenuContent(model: mac)

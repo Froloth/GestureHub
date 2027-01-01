@@ -6,6 +6,7 @@ import GestureKit
 import HubServer
 import MacControl
 import MacPanel
+import SimulatorPanel
 
 @MainActor
 enum HubLaunch {
@@ -16,6 +17,9 @@ enum HubLaunch {
 
     /// 서버가 뜨기 전이나 Mac 영역이 멈춘 동안에는 영역이 없다.
     static func makeMacPanel() -> MacPanelModel { MacPanelModel { listener?.macArea } }
+
+    /// 실기기의 선택과 허용은 이 프로세스의 서버가 쥔다.
+    static func makeRealDevices() -> RealDevicesModel { RealDevicesModel { listener?.physical } }
 
     /// 권한은 Mac 영역이 돌지 않아도 읽고 요청한다. 영역이 돌면 새 프로세스의 확인을 더 쓴다.
     /// 잠금 파일은 `gesturectl`의 `AppHost.acquireLock()`이 쓰는 것과 같아야 한다.

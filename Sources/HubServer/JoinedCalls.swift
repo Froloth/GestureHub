@@ -1,5 +1,6 @@
 import Foundation
 import GestureAutomationServer
+import HubCatalog
 import HubIPC
 import HubMCP
 import Synchronization
@@ -81,13 +82,13 @@ final class JoinedCalls: Sendable {
         finish(ticket, reply)
     }
 
-    func fail(_ ticket: Ticket, _ text: String, code: Int? = nil) {
+    func fail(_ ticket: Ticket, _ text: String, code: Int? = nil, named name: String = "unavailable") {
         guard let id = (try? JSONSerialization.jsonObject(with: ticket.key) as? [Any])?.first else { return }
         var message: [String: Any] = ["jsonrpc": "2.0", "id": id]
         if let code {
             message["error"] = ["code": code, "message": text] as [String: Any]
         } else {
-            message["result"] = ["isError": true, "content": [["type": "text", "text": text]]] as [String: Any]
+            message["result"] = ProgramContract.failure(name, text)
         }
         finish(ticket, HubReply(GestureMCPServer.encode(message)))
     }
@@ -97,7 +98,7 @@ final class JoinedCalls: Sendable {
             table.values.map(\.ticket).filter { $0.area == .mac(generation) }
         }
         for ticket in tickets {
-            fail(ticket, "Mac control stopped. Check the result before sending any input again.")
+            fail(ticket, "Mac control stopped. Check the result before sending any input again.", named: "unconfirmed")
         }
     }
 

@@ -40,7 +40,8 @@ public enum FramedChannels {
         return adopt(input: descriptor, output: descriptor, framing: framing)
     }
 
-    public static func listen(unixDomainSocketPath path: String, framing: Framing = Framing(),
+    /// `owned` runs when this process has the lock of the path and before anybody can connect.
+    public static func listen(unixDomainSocketPath path: String, framing: Framing = Framing(), owned: () -> Void = {},
                               accept: @escaping @Sendable (FrameChannel) -> Void) throws -> FrameListener {
         let lock = open(path + ".lock", O_RDWR | O_CREAT | O_EXLOCK | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW, 0o600)
         guard lock >= 0 else { throw ChannelError.system(errno) }
@@ -50,6 +51,7 @@ public enum FramedChannels {
                 guard info.st_uid == getuid(), info.st_mode & S_IFMT == S_IFSOCK else { throw ChannelError.refused }
                 unlink(path)
             }
+            owned()
             let descriptor = try openSocket(path, listener: true)
             return FrameListener(descriptor: descriptor, lock: lock, path: path, framing: framing, accept: accept)
         } catch {

@@ -140,6 +140,29 @@ struct JoinedCommandTests {
         }
         #expect(bytes.count <= 21_504)
     }
+
+    /// The four numbers of a rectangle are points of the window. The list says that once and loses no unit.
+    @Test func aSharedUnitIsSaidOnce() throws {
+        let list = try HostedList.make(appVersion: "5")
+        func object(_ tool: String, _ path: String...) throws -> [String: Any] {
+            let found = list.tools.first { $0["name"] as? String == tool }
+            let start = try #require(found?["inputSchema"] as? [String: Any])
+            return try path.reduce(start) { try #require($0[$1] as? [String: Any], "\(tool) \($1)") }
+        }
+        let rect = try object("tutor", "properties", "step_patch", "properties", "target", "properties", "rect")
+        #expect(rect["description"] as? String == "window points")
+        let sides = try #require(rect["properties"] as? [String: [String: Any]])
+        #expect(Set(sides.keys) == ["x", "y", "width", "height"])
+        #expect(sides.values.allSatisfy { $0["description"] == nil })
+        let point = try object("gesture", "properties", "points", "items")
+        #expect(point["description"] as? String == "fraction 0-1")
+        // Fields without a common unit keep their own.
+        let options = try object("browser", "properties", "options")
+        #expect(options["description"] == nil)
+        let fields = try #require(options["properties"] as? [String: [String: Any]])
+        #expect(fields["dx"]?["description"] as? String == "CSS pixels")
+        #expect(try object("physical", "properties", "x")["description"] as? String == "points or 0-1")
+    }
 }
 
 extension JoinedCommandTests {

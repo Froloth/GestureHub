@@ -12,11 +12,16 @@
     "jsonrpc": "2.0",
     "result": {
       "capabilities": {
+        "experimental": {
+          "gesturehub": {
+            "contract": 1
+          }
+        },
         "tools": {
           "listChanged": true
         }
       },
-      "instructions": "Use help {} for all actions or help with a tool and action for limits and examples.\ndevice — Find, lease, start, stop or pause simulators. Sessions, queues, handoff, budget, saved states and warm pool.\ngesture — Touches on a leased simulator: tap, swipe, drag, pinch, rotate; eyes, hands and head on Apple Vision Pro. Screen fractions use the portrait screen.\ninput — Buttons, text, keyboards, rotation, Face ID, hinge, crown and TV remote of a leased simulator. After rotation, gestures still use the portrait screen.\ninspect — Reads a leased simulator: screen, accessibility tree, text, logs, processes, CPU; waits; compares pictures.\napp — Apps of a leased simulator: start, install, links, push, permissions, settings, network, scenarios, sensors.\nlibrary — Xcode runtimes, simulator models and profiles, new simulators and Watch pairing.\nwebinspector — Inspect a web page in an app on a leased simulator or allowed USB device. Start with list.\nphysical — Allow UUID. Release keeps XCTest 24h. xctest_start switches apps, xctest_stop ends it.\nget_app_state — Reads the front window of a Mac app: numbered elements, and a picture if you ask for it.\nact — Operates a Mac app with clicks, text, keys, menus, scrolling and dragging, in the background when possible.\ntutor — Shows a person step by step what to do in a Mac app, and sees when a step is done.\nbrowser — Choose an engine. Read tabs, then page. Use its ref and numbers. With webkit call open before tabs. Use command with chromium for snapshot refs, waits, downloads and emulation.",
+      "instructions": "Use help {} for all actions or help with a tool and action for limits and examples.\ndevice — Find, lease, start, stop or pause simulators. Sessions, queues, handoff, budget, saved states and warm pool.\ngesture — Touches on a leased simulator: tap, swipe, drag, pinch, rotate; eyes, hands and head on Apple Vision Pro. Screen fractions use the portrait screen.\ninput — Buttons, text, keyboards, rotation, Face ID, hinge, crown and TV remote of a leased simulator. After rotation, gestures still use the portrait screen.\ninspect — Reads a leased simulator: screen, accessibility tree, text, logs, processes, CPU; waits; compares pictures.\napp — Apps of a leased simulator: start, install, links, push, permissions, settings, network, scenarios, sensors.\nlibrary — Xcode runtimes, simulator models and profiles, new simulators and Watch pairing.\nwebinspector — Inspect a web page in an app on a leased simulator or allowed USB device. Start with list.\nphysical — Allow a UUID for ttl_seconds.\nget_app_state — Reads the front window of a Mac app: numbered elements, and a picture if you ask for it.\nact — Operates a Mac app with clicks, text, keys, menus, scrolling and dragging, in the background when possible.\ntutor — Shows a person step by step what to do in a Mac app, and sees when a step is done.\nbrowser — Choose an engine. Read tabs, then page. Use its ref and numbers. With webkit call open before tabs. Use command with chromium for snapshot refs, waits, downloads and emulation.",
       "protocolVersion": "2025-06-18",
       "serverInfo": {
         "name": "gesturehub",
@@ -34,7 +39,13 @@
           "type": "text"
         }
       ],
-      "isError": true
+      "isError": true,
+      "structuredContent": {
+        "error": {
+          "code": "invalid_arguments",
+          "message": "command: unknown value. Nearest: open. Valid: open, snapshot, click, fill, type, press, hover, select, drag, scroll, wait, eval, screenshot, get, back, forward, reload, tab list, tab new, tab switch, tab close, dialog status, dialog accept, dialog dismiss, cookie list, cookie delete, cookie clear, storage delete, storage clear, download list, upload, pdf, network list, network clear, network har, console, console clear, console capture, route add, route list, route remove, route clear, emulate viewport, emulate ua, emulate reset, events, request-human, trace start, trace stop, record start, record stop, record status. help {\"tool\":\"browser\",\"action\":\"command open\"}"
+        }
+      }
     }
   },
   "requests": [
@@ -289,13 +300,12 @@
               "points": {
                 "items": {
                   "additionalProperties": false,
+                  "description": "fraction 0-1",
                   "properties": {
                     "x": {
-                      "description": "fraction 0-1",
                       "type": "number"
                     },
                     "y": {
-                      "description": "fraction 0-1",
                       "type": "number"
                     }
                   },
@@ -597,6 +607,12 @@
               },
               "guides": {
                 "type": "boolean"
+              },
+              "languages": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               },
               "max_size": {
                 "description": "pixels",
@@ -1018,7 +1034,7 @@
           "name": "webinspector"
         },
         {
-          "description": "Allow UUID. Release keeps XCTest 24h. xctest_start switches apps, xctest_stop ends it.",
+          "description": "Allow a UUID for ttl_seconds.",
           "inputSchema": {
             "additionalProperties": false,
             "properties": {
@@ -1028,6 +1044,7 @@
                   "allow",
                   "release",
                   "screenshot",
+                  "ocr",
                   "tap",
                   "swipe",
                   "button",
@@ -1042,9 +1059,13 @@
                   "xctest_tap",
                   "xctest_swipe",
                   "xctest_type",
+                  "xctest_ocr",
                   "xctest_stop"
                 ],
                 "type": "string"
+              },
+              "approved_only": {
+                "type": "boolean"
               },
               "bundle_id": {
                 "type": "string"
@@ -1062,21 +1083,39 @@
               "device": {
                 "type": "string"
               },
+              "hardware_udid": {
+                "type": "string"
+              },
               "identifier": {
                 "type": "string"
               },
               "label": {
                 "type": "string"
               },
+              "languages": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "max_size": {
                 "description": "pixels",
                 "type": "integer"
+              },
+              "purpose": {
+                "type": "string"
+              },
+              "reuse_only": {
+                "type": "boolean"
               },
               "revoke": {
                 "type": "boolean"
               },
               "seconds": {
                 "type": "number"
+              },
+              "structured": {
+                "type": "boolean"
               },
               "text": {
                 "type": "string"
@@ -1086,6 +1125,13 @@
                   "object",
                   "string"
                 ]
+              },
+              "ttl_seconds": {
+                "type": "number"
+              },
+              "undo_revoke": {
+                "description": "only when the person asks",
+                "type": "boolean"
               },
               "x": {
                 "description": "points or 0-1",
@@ -1370,21 +1416,18 @@
                               },
                               "rect": {
                                 "additionalProperties": false,
+                                "description": "window points",
                                 "properties": {
                                   "height": {
-                                    "description": "points",
                                     "type": "number"
                                   },
                                   "width": {
-                                    "description": "points",
                                     "type": "number"
                                   },
                                   "x": {
-                                    "description": "window points",
                                     "type": "number"
                                   },
                                   "y": {
-                                    "description": "window points",
                                     "type": "number"
                                   }
                                 },
@@ -1437,21 +1480,18 @@
                       },
                       "rect": {
                         "additionalProperties": false,
+                        "description": "window points",
                         "properties": {
                           "height": {
-                            "description": "points",
                             "type": "number"
                           },
                           "width": {
-                            "description": "points",
                             "type": "number"
                           },
                           "x": {
-                            "description": "window points",
                             "type": "number"
                           },
                           "y": {
-                            "description": "window points",
                             "type": "number"
                           }
                         },
@@ -1532,21 +1572,18 @@
                                 },
                                 "rect": {
                                   "additionalProperties": false,
+                                  "description": "window points",
                                   "properties": {
                                     "height": {
-                                      "description": "points",
                                       "type": "number"
                                     },
                                     "width": {
-                                      "description": "points",
                                       "type": "number"
                                     },
                                     "x": {
-                                      "description": "window points",
                                       "type": "number"
                                     },
                                     "y": {
-                                      "description": "window points",
                                       "type": "number"
                                     }
                                   },
@@ -1602,21 +1639,18 @@
                         },
                         "rect": {
                           "additionalProperties": false,
+                          "description": "window points",
                           "properties": {
                             "height": {
-                              "description": "points",
                               "type": "number"
                             },
                             "width": {
-                              "description": "points",
                               "type": "number"
                             },
                             "x": {
-                              "description": "window points",
                               "type": "number"
                             },
                             "y": {
-                              "description": "window points",
                               "type": "number"
                             }
                           },

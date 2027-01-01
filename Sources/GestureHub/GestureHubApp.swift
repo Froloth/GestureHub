@@ -48,9 +48,11 @@ struct GestureHubApp: App {
         .restorationBehavior(restoresWindows ? .automatic : .disabled)
 
         MenuBarExtra {
-            GestureHubMenuBarMenu(coordinator: coordinator, mac: coordinator.mac, browser: coordinator.browser.panel)
+            GestureHubMenuBarMenu(coordinator: coordinator, mac: coordinator.mac, browser: coordinator.browser.panel,
+                                  realDevices: coordinator.realDevices)
         } label: {
-            GestureHubMenuBarLabel(coordinator: coordinator, mac: coordinator.mac, browser: coordinator.browser.panel)
+            GestureHubMenuBarLabel(coordinator: coordinator, mac: coordinator.mac, browser: coordinator.browser.panel,
+                                   realDevices: coordinator.realDevices)
         }
         .menuBarExtraStyle(.menu)
 

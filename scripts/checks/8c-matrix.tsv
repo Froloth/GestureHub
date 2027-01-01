@@ -100,7 +100,7 @@ read the screen	mac	exists	get_app_state	read the elements on the screen on the 
 read the screen	chromium	exists	browser page	read the elements on the screen in Chromium
 read the screen	personal	exists	browser page	read the elements on the screen in Safari
 text in a picture	simulator	exists	inspect ocr	read the text in a picture in the simulator
-text in a picture	device	missing	physical device_compare	read the text in a picture on a real iPhone
+text in a picture	device	exists	physical ocr	read the text in a picture on a real iPhone
 text in a picture	mac	missing	get_app_state compare_pictures	read the text in a picture on the Mac
 text in a picture	chromium	missing	browser ocr	read the text in a picture in Chromium
 text in a picture	personal	missing	browser ocr	read the text in a picture in Safari

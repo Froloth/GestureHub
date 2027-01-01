@@ -3,7 +3,10 @@ import simd
 
 public struct GestureHubError: LocalizedError, Sendable {
     public var message: String
+    /// The name of the error for programs (docs/INTEGRATION.md), when it has one.
+    package var code: String?
     public init(_ message: String) { self.message = message }
+    package init(_ message: String, code: String) { (self.message, self.code) = (message, code) }
     public var errorDescription: String? { message }
 }
 
