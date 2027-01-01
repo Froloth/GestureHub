@@ -71,7 +71,8 @@ the actions below need a runner that is started and ready, an unlocked device, a
 2. Call `physical xctest_start` with `bundle_id` on each connection. On a cold start the device may request
    UI Automation approval. If startup fails, let the person approve it before starting again.
    With a ready runner, `reused:true` means the same runner activated the requested app. Changing `bundle_id`
-   switches apps without launching xcodebuild again. Other connections must call `xctest_start` again after a switch.
+   switches apps without launching xcodebuild again. Other connections must call `xctest_start` again after a switch, and each
+   connection after its work time ended and `allow` set a new one.
 3. Poll `physical xctest_status` until ready before changing apps or sending input. Only status advances startup.
    `physical xctest_ping` checks that a ready runner still answers.
 4. Use `physical xctest_activate` to bring the app forward if needed.

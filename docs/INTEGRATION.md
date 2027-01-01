@@ -226,7 +226,8 @@ Every program of your macOS account can run `gesturectl`. GestureHub does not te
 people, not a proof. Unlocking, UI Automation prompts and permission to send, buy or delete stay with the person.
 
 **The person can look and stop at any time.** The menu of the menu bar item and the device menu of a simulator window show each
-device that a connection has selected or that has a live runner, with the name of the agent, its `purpose` and the time left. The
+device that a connection has selected or that has a live runner, with its agent, the `purpose` and the time left. The agent is the program and the
+folder that GestureHub finds for the process, not the name of `--owner`. So a program SHOULD give a `purpose` that says who works. The
 action there is a revoke: every selection of the device ends, the runner stops after an input that is going out, and each client gets
 `approval_revoked`. A revoked device stays in the menus with an action to allow it again. The app does not ask, notify or open a
 window for this.
@@ -255,8 +256,9 @@ After `ends_at` `allowed` of `list` is `null`, and each call that uses the selec
 every action of `physical` except `list`, `allow` and `release` with `device`, and `webinspector` for a page of the device. `release`
 with `device` works as before the end and gives `released: true`. After it the code is `not_allowed`, because nothing is selected any
 more. A call that was waiting, for its turn or for the runner, does not start. An input that was already going out is not cut, and its answer is the
-true one. `allow` with a new time goes on, with `approved_only: true` as before, and no person has to approve anything. A revoke is
-stronger than every time: then the code is `approval_revoked`.
+true one. `allow` with a new time goes on, with `approved_only: true` as before, and no person has to approve anything. The end also
+ended the use of the runner by this connection: call `xctest_start` again, otherwise the code is `no_session`. While the runner is
+alive it gives `reused: true`, and the device asks nothing. A revoke is stronger than every time: then the code is `approval_revoked`.
 
 The runner is shared. After a `release` it stays until the latest end that a connection set for the device, and stops then, after a
 running input. XCTest itself ends a runner 86400 seconds after its start. For longer work call `xctest_start` again. The device can
