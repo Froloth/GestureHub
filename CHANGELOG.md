@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.2.0 (15) — 2027-01-01
 
 - `physical xctest_swipe` has `hold`: the finger stays on the end point that long before it lifts.
 - Points for `xctest_tap` and `xctest_swipe` on iPhone and iPad go out without the wait of XCTest for an app that never stops drawing. The runner uses classes for it that are private to XCTest. When an Xcode version does not have them, it uses the public way as before. The runner keeps the size of the app for at most 3 s between these touches. Build the runner again with `prepare.py`.
