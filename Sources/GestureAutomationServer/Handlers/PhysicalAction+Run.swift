@@ -32,7 +32,7 @@ extension PhysicalAction: CatalogAction {
 package enum PhysicalXCTestInput {
     case element(PhysicalXCTestSelector)
     case tap(Double, Double)
-    case swipe(Double, Double, Double, Double, Double)
+    case swipe(Double, Double, Double, Double, Double, hold: Double)
 
     package init(_ action: String, _ args: Arguments) throws {
         switch action {
@@ -45,7 +45,8 @@ package enum PhysicalXCTestInput {
                 self = try .element(.label(args.require("label")))
             }
         case "xctest_swipe":
-            self = try .swipe(args.require("x"), args.require("y"), args.require("x2"), args.require("y2"), args.require("seconds"))
+            self = try .swipe(args.require("x"), args.require("y"), args.require("x2"), args.require("y2"), args.require("seconds"),
+                              hold: args.require("hold"))
         default: throw GestureHubError("Expected xctest_tap or xctest_swipe.")
         }
     }
@@ -60,8 +61,8 @@ package enum PhysicalXCTestInput {
         case .tap(let x, let y):
             frame = try session.tap(x: x, y: y)
             result = "Tapped (\(x), \(y))"
-        case .swipe(let x, let y, let x2, let y2, let seconds):
-            frame = try session.swipe(x: x, y: y, x2: x2, y2: y2, seconds: seconds)
+        case .swipe(let x, let y, let x2, let y2, let seconds, let hold):
+            frame = try session.swipe(x: x, y: y, x2: x2, y2: y2, seconds: seconds, hold: hold)
             result = "Swiped (\(x), \(y)) -> (\(x2), \(y2))"
         }
         return "\(result) in app.frame \(frame.width) x \(frame.height) pt"

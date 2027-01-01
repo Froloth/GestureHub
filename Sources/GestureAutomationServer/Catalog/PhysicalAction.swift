@@ -410,9 +410,13 @@ enum PhysicalAction: String, CaseIterable, Sendable {
                     $0.unit = "seconds"
                     $0.fallback = .number(Policy.defaultPressSeconds)
                 })
-                entry.validation = Validation("Start and end must differ") { input, _ in
+                entry.shape.fields.append(D.option("hold", "Stay on the end before lifting", "--hold", .number(Policy.pressSeconds)).with {
+                    $0.unit = "seconds"
+                    $0.fallback = .number(0)
+                })
+                entry.validation = Validation("Start and end must differ. seconds and hold together are at most 10") { input, _ in
                     try Policy.checkSwipe(x: input.require("x"), y: input.require("y"), x2: input.require("x2"),
-                                          y2: input.require("y2"), seconds: input.require("seconds"))
+                                          y2: input.require("y2"), seconds: input.require("seconds"), hold: input.require("hold"))
                 }
             }
             entry.examples = swipe ? [#"{"action":"xctest_swipe","x":0.5,"y":0.8,"x2":0.5,"y2":0.2}"#]

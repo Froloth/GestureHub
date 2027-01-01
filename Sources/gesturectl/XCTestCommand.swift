@@ -214,8 +214,8 @@ private extension PhysicalXCTestInput {
         case .element(.identifier(let id)): ["action": "xctest_tap", "identifier": id]
         case .element(.label(let label)): ["action": "xctest_tap", "label": label]
         case .tap(let x, let y): ["action": "xctest_tap", "x": x, "y": y]
-        case .swipe(let x, let y, let x2, let y2, let seconds):
-            ["action": "xctest_swipe", "x": x, "y": y, "x2": x2, "y2": y2, "seconds": seconds]
+        case .swipe(let x, let y, let x2, let y2, let seconds, let hold):
+            ["action": "xctest_swipe", "x": x, "y": y, "x2": x2, "y2": y2, "seconds": seconds, "hold": hold]
         }
     }
 }
