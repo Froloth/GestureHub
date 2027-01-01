@@ -96,10 +96,13 @@ from the top. The reply includes the normalized points and the app width and hei
 - `physical {"action":"xctest_tap","x":0.5,"y":0.4}` taps one point. Omit both coordinates to use an identifier or label.
 - `physical {"action":"xctest_swipe","x":0.5,"y":0.8,"x2":0.5,"y2":0.2}` drags up. Endpoints must differ.
   The optional `seconds` sets the initial press before dragging, from 0 to 10 seconds. The default is 0.05 seconds.
-  `hold` stays on the end point before the finger lifts, for a control that works while it is held. `seconds` and `hold` together
+  `hold` keeps the finger on the end point, within half a point, before it lifts, for a control that works while it is held. `seconds` and `hold` together
   are at most 10 s.
   A full-screen app on iPhone or iPad usually gets the touch directly, without the wait of XCTest. Then the first press is at
-  least 0.05 s and the stop on the end point at least 0.03 s.
+  least 0.05 s, and the finger lifts at least 0.03 s after it reached the end point. Such a swipe is a flick: a page glides on,
+  several times as far as the finger. With `hold` the finger goes back by half a point just before it lifts, so the page stops
+  there. To move a page by the way of the finger, use `hold` 0.1. An app in a window, or an Xcode version without the direct
+  way, gets the touch from XCTest: a page glides on also with `hold`. Look at the screen after a swipe.
 - On iPhone and iPad the runner keeps the app size for up to 3 s while you tap and swipe by points. When the app or its window
   changed its size or orientation, call `xctest_ocr` or `xctest_describe` before the next point.
 

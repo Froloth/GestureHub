@@ -259,7 +259,15 @@ private struct FastTouch {
                 unsafeBitCast(move.1, to: Move.self)(path, move.0, CGPoint(x: start.x + (end.x - start.x) * k,
                                                                          y: start.y + (end.y - start.y) * k), time)
             }
-            time += max(hold, 0.03)
+            let lifts = time + max(hold, 0.03)
+            if hold > 0 {
+                // A scroll view takes the speed of the last move, however long the finger rests, and glides on.
+                // Half a point back just before the lift tells it that the finger has stopped.
+                let back = min(1, 0.5 / hypot(end.x - start.x, end.y - start.y))
+                unsafeBitCast(move.1, to: Move.self)(path, move.0, CGPoint(x: end.x + (start.x - end.x) * back,
+                                                                         y: end.y + (start.y - end.y) * back), lifts - 0.016)
+            }
+            time = lifts
         }
         unsafeBitCast(lift.1, to: Lift.self)(path, lift.0, time)
         let record = try make(recordClass) {
