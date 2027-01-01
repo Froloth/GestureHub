@@ -50,7 +50,8 @@ extension Catalog {
     private static func shortUnit(_ units: Set<String>, name: String) -> String? {
         if units.contains("fraction of the current app frame"), units.count > 1 { return "points or 0-1" }
         if units.contains("meters"), units.count > 1 { return "screen widths or meters for orbit" }
-        if units.contains(where: { $0.hasPrefix("fraction 0-1") }) { return "fraction 0-1" }
+        // The text of the tool says of what it is a fraction.
+        if units.contains(where: { $0.hasPrefix("fraction 0-1") }) { return "0-1" }
         guard let unit = units.first, units.count == 1 else { return nil }
         return unitText(unit, name: name)
     }

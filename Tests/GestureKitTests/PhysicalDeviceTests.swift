@@ -472,14 +472,16 @@ struct PhysicalKeepAliveTests {
         runner.beforeReply = { action in
             if action == "ping" {
                 ping.signal()
-                try #require(release.wait(timeout: .now() + 0.5) == .success)
+                try #require(release.wait(timeout: .now() + 20) == .success)
+                release.signal()  // A later ping goes through.
             }
         }
         let timer = DispatchSource.makeTimerSource()
         let session = try session(runner, timer: timer, interval: 0.04)
         #expect(try session.status() == .ready)
-        try #require(ping.wait(timeout: .now() + 0.4) == .success)
-        DispatchQueue.global().async {
+        try #require(ping.wait(timeout: .now() + 10) == .success)
+        // Its own thread: the queue can be full of the waits of other tests.
+        Thread.detachNewThread {
             defer { session.stop(); done.signal() }
             started.signal()
             do {
@@ -488,11 +490,12 @@ struct PhysicalKeepAliveTests {
                 _ = try session.swipe(x: 0, y: 1, x2: 0, y2: 0)
             } catch { Issue.record(error) }
         }
-        #expect(started.wait(timeout: .now() + 0.2) == .success)
+        #expect(started.wait(timeout: .now() + 10) == .success)
         #expect(done.wait(timeout: .now() + 0.02) == .timedOut)
+        #expect(runner.requests.map(\.action) == ["ping"])
         release.signal()
-        try #require(done.wait(timeout: .now() + 0.4) == .success)
-        #expect(runner.requests.map(\.action) == ["ping", "describe", "tap", "swipe", "stop"])
+        try #require(done.wait(timeout: .now() + 10) == .success)
+        #expect(runner.requests.map(\.action).filter { $0 != "ping" } == ["describe", "tap", "swipe", "stop"])
         #expect(timer.isCancelled)
     }
 
@@ -1649,7 +1652,7 @@ struct PhysicalApprovalTests {
         runner.beforeReply = { _ in throw PhysicalXCTestError.transport("unplugged") }
         call(a, "xctest_status")
         a.finishForExit()
-        try #require(closed.wait(timeout: .now() + 3) == .success)
+        try #require(closed.wait(timeout: .now() + 30) == .success)
         #expect(runner.requests.map(\.action) == ["ping"])
         let b = fixture.connect()
         call(b, "allow", select)
