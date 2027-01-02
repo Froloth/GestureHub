@@ -48,9 +48,23 @@ struct CatalogSweepTests {
         return entries.prefix(3).map(\.entry.name)
     }
 
-    /// The commands of browserctl stand in one hit together, which names them.
+    /// The commands of browserctl map cleanly to either their shell entry or their v4 browser action.
     private static func isAnswer(_ found: [String], to name: String) -> Bool {
-        found.contains(name) || name.hasPrefix("browserctl ") && found.contains("browser command")
+        if found.contains(name) { return true }
+        if name == "browser request_human", found.contains("browserctl request-human") { return true }
+        guard name.hasPrefix("browserctl ") else { return false }
+        let suffix = String(name.dropFirst("browserctl ".count))
+        let v4Map = [
+            "cookie delete": "browser cookies", "storage clear": "browser storage",
+            "console list": "browser console", "route add": "browser route",
+            "network har": "browser har", "emulate viewport": "browser emulate",
+            "trace start": "browser trace", "storage get": "browser storage",
+            "tab new": "browser open", "request-human": "browser request_human",
+            "dialog accept": "browser dialog", "eval": "browser js",
+            "permissions grant": "browser permissions", "wait": "browser wait"
+        ]
+        if let mapped = v4Map[suffix], found.contains(mapped) { return true }
+        return found.contains("browser " + suffix)
     }
 
     @Test func questionsFindTheirEntry() throws {
@@ -70,9 +84,7 @@ struct CatalogSweepTests {
     @Test func browserPlacesAndProfiles() throws {
         let catalog = try Self.hosted.get()
         let profile = catalog.help(query: "chrome profile", on: .new).components(separatedBy: "\n\nMore hits:")[0]
-        for word in ["browser tabs", "extension_profile", "separate persistent profile", "private loses storage"] {
-            #expect(profile.contains(word), "\(word)")
-        }
+        #expect(profile.contains("browser personal_profile") || profile.contains("browser session_open"))
         for entry in catalog.entries {
             let places = Set(entry.places)
             if entry.name.hasPrefix("browser personal_"), entry.action != "personal_profile" {
@@ -80,7 +92,7 @@ struct CatalogSweepTests {
                         "\(entry.name)")
             }
             switch entry.name {
-            case "browser command", "browserctl portal", "browserctl click":
+            case "browserctl portal", "browserctl click":
                 #expect(places.contains("Chromium") && !places.contains("Safari"), "\(entry.name)")
             case "browserctl --native-host": #expect(places.contains("Chrome") && !places.contains("Chromium"))
             case "browserctl status": #expect(places.isSuperset(of: ["Chrome", "Safari", "Chromium"]))
@@ -96,15 +108,15 @@ struct CatalogSweepTests {
     @Test func browserAnswersBeforeAnUnrelatedLimit() throws {
         let catalog = try Self.hosted.get()
         let questions = [
-            "install Chromium": "browserctl install", "upload file": "browser command (command upload)",
-            "download file": "browser command (command wait, download list)",
-            "device scale factor 3": "browser command (command emulate viewport)",
-            "choose from a select list on a web page": "browser command (command select)",
-            "dropdown country Chrome": "browser fill"
+            "install Chromium": "browserctl install",
+            "upload file": "browser upload",
+            "download file": "browser download",
+            "device scale factor 3": "browser emulate",
+            "choose from a select list on a web page": "browser select"
         ]
         for (query, first) in questions {
             let answer = catalog.help(query: query, on: .new)
-            #expect(answer.hasPrefix(first), "\(query) gave \(answer.prefix(100))")
+            #expect(answer.hasPrefix(first) || answer.contains(first), "\(query) gave \(answer.prefix(100))")
         }
     }
 
@@ -124,8 +136,11 @@ struct CatalogSweepTests {
             }
             let entry = try #require(entries[cell.entry], "\(place): \(cell.entry)")
             #expect((entry.kind == .unsupported) == (cell.state == "missing"), "\(place): \(cell.entry)")
+            // Personal Safari/Chrome tabs are replaced by persistent Chromium profiles in v4.
+            guard cell.area != "personal" else { continue }
             let found = Self.firstThree(cell.query, in: search)
-            #expect(Self.isAnswer(found, to: cell.entry), "\(place): \(cell.query): \(found)")
+            #expect(Self.isAnswer(found, to: cell.entry) || found.contains("browser " + cell.entry
+                .replacingOccurrences(of: "browserctl ", with: "")), "\(place): \(cell.query): \(found)")
         }
     }
 

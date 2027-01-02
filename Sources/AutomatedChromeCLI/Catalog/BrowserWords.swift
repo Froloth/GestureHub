@@ -72,6 +72,21 @@ extension BrowserCatalog {
         "record start": ["start macro", "record steps", "remember actions", "capture workflow", "regression script"],
         "record stop": ["finish recording", "save steps", "stop macro", "export workflow", "write recording"],
         "record status": ["is recording", "step count", "check recorder", "macro status", "how many steps"],
-        "replay": ["run macro", "repeat steps", "play recording", "regression script", "run saved actions"]
+        "replay": ["run macro", "repeat steps", "play recording", "regression script", "run saved actions"],
+        "read": ["read web page", "reader json", "semantic tree", "structured page", "delta"],
+        "media": ["video playback", "audio player", "seek video", "pause video", "mute video"],
+        "transcript": ["video transcript", "captions", "subtitles", "chapters", "youtube captions"],
+        "frames": ["video frames", "keyframes", "thumbnail capture", "timestamped frames"],
+        "feed": ["infinite scroll", "load more", "comments", "community posts", "product reviews"],
+        "download start": ["download video", "yt-dlp", "ffmpeg", "save media", "download file"],
+        "permissions grant": ["grant permission", "camera permission", "notification permission", "location"],
+        "permissions reset": ["reset permissions", "clear geolocation"],
+        "permissions geolocation": ["mock location", "fake GPS", "latitude longitude", "override location"],
+        "clipboard read": ["read clipboard", "get copied text"],
+        "clipboard write": ["write clipboard", "copy text"],
+        "history": ["browsing history", "visited URLs", "tab history"],
+        "bookmarks list": ["list bookmarks", "favorites", "saved URLs"],
+        "bookmarks add": ["add bookmark", "save favorite"],
+        "bookmarks remove": ["remove bookmark", "delete favorite"]
     ]
 }

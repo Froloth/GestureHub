@@ -11,14 +11,24 @@ extension HostedDaemon {
     package func browserCommand(
         _ method: RPCMethod, params: [String: JSONValue], session: SessionID, epoch: UInt64
     ) async throws(ABError) -> JSONValue {
-        _ = try await sessions.runningEntry(session, autoOpen: false)
-        let wait = method == .controlWaitHumanDone
+        let sessionAdmin: Set<RPCMethod> = [.sessionOpen, .sessionList, .sessionClose, .sessionResume]
+        let isAdmin = sessionAdmin.contains(method)
+        if !isAdmin {
+            _ = try await sessions.runningEntry(session, autoOpen: false)
+        }
+        let wait = method == .controlWaitHumanDone || isAdmin
         if !wait { try await sessions.control.requireAgent(session) }
         let result = try await command(method, params, expectedEpoch: wait ? nil : epoch)
         if !wait, await leaseEpoch(session: session).epoch != epoch {
             throw ABError(.humanRequired, "Control changed during this command. Read again after handback.",
                           details: ["sent": .string(method.rawValue)])
         }
+        return try Self.maskBrowserCommandResult(result, for: method)
+    }
+
+    private static func maskBrowserCommandResult(
+        _ result: JSONValue, for method: RPCMethod
+    ) throws(ABError) -> JSONValue {
         do {
             switch method {
             case .eventsList:

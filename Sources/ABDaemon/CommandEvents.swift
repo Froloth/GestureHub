@@ -61,8 +61,11 @@ enum CommandEvents {
     // MARK: - Control lease
 
     /// `control.requested`: the reason by name, the agent's own words when it gave any, and the gate.
-    static func controlRequested(_ reason: ControlReason, session: SessionID) -> SessionEvent {
+    static func controlRequested(
+        _ reason: ControlReason, session: SessionID, handoff: GateHandoffPayload? = nil
+    ) -> SessionEvent {
         var event = SessionEvent(.controlRequested, session: session)
+        event.handoff = handoff
         switch reason {
         case .agentRequested(let text):
             event.text = text.map { "\(reason.name): \($0)" } ?? reason.name

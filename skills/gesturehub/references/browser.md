@@ -1,102 +1,54 @@
-# Web pages in a desktop browser
+# Web pages in the unified v4 browser
 
-Every call names an `engine`. Actions, parameters and limits: `help {"tool":"browser"}`, `help {"tool":"browser","action":"fill"}`.
-A page in a simulator or on a device: [webinspector-and-sensors](webinspector-and-sensors.md).
+GestureHub v4 serves a single unified `browser` tool backed by Chromium with persistent named profiles (`shop`, `youtube`, etc.) shared live with `browserctl tui`, `browserctl portal`, and `browserctl remote serve`.
 
-## Choose the engine
+Check actions, parameters, and limits with `help {"tool":"browser"}` or `help {"tool":"browser","action":"read"}`.
+A page in a simulator or on a real device uses [webinspector-and-sensors](webinspector-and-sensors.md).
 
-| Task | `engine` | What it cannot do |
-| --- | --- | --- |
-| Anything that needs no login of the person | `chromium`: no window, a profile of its own for each `session` | It has none of the person's logins. A site can detect automation |
-| The person's signed-in Chrome | `extension`: through the extension in that Chrome | Console, downloads, uploads. Chrome shows a debugging bar meanwhile |
-| Safari or another browser of the person; Chrome without the extension | `apple_events`: real pointer and keys in the front window | Input in the background, `response_body`, frames; `network` has only performance entries, without IDs, headers or bodies; `js` in Safari. The only one with F1 to F12 |
-| A visible Chrome to watch, without logins | `devtools`: a separate Chrome | The person's logins, console, downloads, uploads |
-| How a page behaves in WebKit | `webkit`: a web view of GestureHub | Network, Promises in `js`. Without `"presentation":"visible"` also `click`, `fill` and `key` |
+## Persistent profiles and session lifecycle
 
-Start with `chromium`. Take the person's browser only when the task needs their login or the page they have open, because each
-step there is theirs too: the first use asks for approval, as for a Mac app ([setup](setup.md)). Never move a login from one engine
-to another.
+- Pass `profile` (for example `"profile":"shop"` or `"profile":"youtube"`) to reuse a persistent profile that keeps cookies, IndexedDB, localStorage, and agent bookmarks across idle teardown.
+- Each persistent profile allows at most one active Chromium session at a time. Concurrent callers serialize through the daemon queue.
+- Idle sessions close only the Chromium process while preserving the profile and journal; the next `open` or `read` call transparently resumes them.
+- Start a session explicitly with `browser {"action":"session_open","profile":"shop"}`, list sessions with `browser {"action":"session_list"}`, or close with `browser {"action":"session_close","profile":"shop"}`.
 
-## The loop
+## Core loop (single `@eN` ref namespace)
 
-1. **Open** with a name for your task:
-   `browser {"action":"open","engine":"chromium","session":"task-1","url":"https://example.com"}`. `default` is shared by
-   everyone. In the person's browser use `tabs` first: `*` marks the tab that you work on, and `select_tab` with that ID as
-   `tab` changes it. `webkit` needs `open` before `tabs`.
-2. **Read:** `browser {"action":"page","engine":"chromium","session":"task-1"}`. The numbers follow the order of the document.
-   Elements outside the view are marked. At most 500 are listed, and those in view come first when there are more.
-3. **Act** with the number and the `ref` of that answer: `click`, `fill`, `key`. For a list use `option` with the value or the
-   label, not `text`. `"read":true` gives what changed.
-4. **Wait** for the result with `wait` and a `selector`, then read. A `click` says what was sent, not that the page accepted it.
-5. **End:** `browser {"action":"quit","engine":"chromium","session":"task-1"}`. Leave the person's browser and tabs open.
+1. **Open:** `browser {"action":"open","profile":"shop","url":"https://example.org/"}`.
+2. **Read:** `browser {"action":"read","profile":"shop","view":"reader","focus":true}`.
+   - Default `view` is `"reader"` with `focus` enabled (header/nav chrome folded) plus interactive `@eN` refs, scroll geometry, open dialog, control lease, and `<video>`/`<audio>` summaries.
+   - Request `"view":"semantic"` or `"view":"both"` when full accessibility rows are needed, and `"delta":true` to return only blocks/rows changed in the current generation.
+   - Password and OTP values are never serialized.
+3. **Act** with `@eN` refs (or `css=`, `text=`, `role=`): `click`, `fill`, `type`, `press` (supports `Return`, `Insert`, `F1`–`F12`), `select`, `hover`, `drag`, `scroll`, `upload`.
+4. **Wait** for state, text, URL, load, JS predicate, or download: `browser {"action":"wait","target":"css=.spinner","state":"hidden"}`.
+5. **Tabs & dialogs:** `tabs`, `select_tab`, `close_tab`, and `dialog` (`status`, `accept`, `dismiss`).
 
-`stale_ref` means that the page or the control changed: read again. Input into a tab that is not shown is refused, and no
-engine clicks by script instead: show the tab with `select_tab`.
+## Rich media, feeds, and hybrid downloads
 
-## When `command` is the right way
+- **Media control:** `browser {"action":"media","op":"status"}` (also `play`, `pause`, `seek`, `rate`, `volume`, `mute`).
+- **Transcript & chapters:** `browser {"action":"transcript","lang":"ko"}` reads HTML5 `<track>`/WebVTT cues first and YouTube timedtext JSON3 tracks when present.
+- **Keyframes:** `browser {"action":"frames","count":4}` seeks the video element and saves clipped PNG frames (up to 12) for multimodal inspection.
+- **Feeds & comments:** `browser {"action":"feed","op":"load_more","expand":true,"max_items":20}` scrolls and expands safe `Show more` / `Read more` controls (never clicking cart, checkout, order, or sign-in actions), returning deduplicated blocks with whether more items remain and `cursor`.
+- **Hybrid download:** `browser {"action":"download","op":"start","strategy":"auto"}`.
+  - Direct files download via Chromium CDP (`strategy: "browser"`).
+  - Adaptive DASH/HLS streams (YouTube, Vimeo, Twitch, and HLS or DASH streams) use local `yt-dlp` (+ `ffmpeg`) with a temporary 0600 Netscape cookie file scoped to the page origin that is always unlinked immediately on exit or cancellation.
+  - Streams protected by DRM fail cleanly.
 
-Take a named action when there is one. `command` belongs to `chromium` and has what they lack:
+## Desktop parity and diagnostics
 
-- waiting until something is **gone**, longer than 30 seconds, or for a download: `wait`
-- frames of other sites and shadow roots, as the accessibility tree: `snapshot`
-- variables of the page itself: `eval` with `main_world`; `js` and plain `eval` run apart from them
-- phone size, console, dialogs, uploads, downloads, PDF, blocked or replaced requests, traces
+- **Capture & scripts:** `screenshot`, `pdf`, `js` (`main_world` optional), `network`, `response_body`, `har`, `console` (`list`, `clear`, `capture`), `trace`, `events`.
+- **State & browser controls:** `cookies` (values stay masked in MCP; use `browserctl cookie list --show-values` only in the shell when authorized), `storage`, `permissions` (`grant`, `reset`, `geolocation`), `clipboard` (`read`, `write`), `emulate` (`viewport`, `ua`, `reset`), `route` (`add`, `list`, `remove`, `clear`), `history` (`tab` or read-only `profile` SQLite copy), and `bookmarks` (`list`, `add`, `remove` via atomic `0600` `ab-bookmarks.json`).
 
-`browser {"action":"command","engine":"chromium","session":"task-1","command":"wait","options":{"target":"css=#spinner","state":"hidden"}}`
+## Shopping safety and 3-channel human handoff
 
-`help {"tool":"browser","action":"command"}` lists the commands. Look up the one that you need before the call:
-`help {"tool":"browser","action":"command wait"}`.
+Search, filtering, variant selection, and cart preparation run autonomously. Crossing login, CAPTCHA, OTP/2FA, or final payment boundaries pauses the session with `human_required` and returns `details.handoff`:
 
-**Two kinds of numbers.** `page` gives `element` and `ref` for `click` and `fill`. `snapshot` gives refs of the form `@eN` for `command`.
-Never mix them.
+- `channels.tui`: `browserctl tui --session <session> --takeover`
+- `channels.portal`: `browserctl portal --session <session>`
+- `channels.remote`: availability, paired device count, and `browserctl remote serve`
 
-A few things exist only in the shell, for example the values of cookies: `browserctl cookie list --show-values --session shop`. They
-are secrets: read them only when the task needs them, and do not repeat them. All commands: [commands](../catalog/commands.md).
+While a person holds control, stop sending writes and wait with `browser {"action":"wait_human_done"}`. Never bypass a gate or enter passwords/OTP codes on the person's behalf. After handback, call `read` again because earlier `@eN` refs are cleared.
 
-## Network and console
+## Shell commands
 
-An engine keeps requests only **since it attached to the tab**, at most 500. `extension` attaches with the first call that needs
-the page, not with `tabs`, `open` or `reload`. It checks once a minute, and leaves a tab that was idle for five minutes; after
-that the record starts empty. So for a page that is already loaded: `network`, `reload`, `network` with a `filter`, then
-`response_body` with the `request_id`. A reload can lose what the person typed: ask first.
-
-The console exists only in `chromium`: `console capture` on, `reload`, then `console`. Nothing reads it in the person's browser.
-
-## Control, sign-in and human checks
-
-Passwords, codes, payment and "are you human" pages belong to the person. Do not try another engine to get around them.
-
-- `chromium` answers `human_required`, or you call `request-human` with a `reason`. That only posts a request: control moves
-  when the person takes over. Tell the person which `session` waits. They take it with `browserctl portal --session shop` or
-  `browserctl tui --session shop`, and hand it back there. `tui` on an open session only watches until `t`, or with `--takeover`
-  or `--headed`. When somebody has control, `portal` needs `--owner` with the name of that holder.
-- **While the person has control, your writes are refused.** Do not repeat them and do not take control back. In
-  `chromium` wait with `command` `wait` and `"for":"human-done"`. In `webkit` nothing waits: the person gives the session back with
-  Return Control in the browser window of GestureHub, or in the terminal that took it. Ask them to tell you, or look with `control`.
-- After that, read the page again: all numbers and refs are old, and the person may have finished your step already.
-- In their own browser the person does the step in the window. Continue when they say so.
-
-## Dialogs, downloads, uploads
-
-- A dialog stops the page. In `chromium` the click that opened it **was sent**: do not repeat it. Answer with `dialog accept` or
-  `dialog dismiss`; ask first when it confirms something. `webkit` closes dialogs itself and tells you. With the other engines ask
-  the person to close it.
-- Downloads and uploads work only with `command`. In every other engine the person does them.
-
-## What is lost
-
-- A `chromium` or `webkit` session closes after a rest (30 minutes, unless the person changed that) and at `quit`. Logins stay in its
-  profile, open pages and typed text do not. With `"profile":"private"` nothing stays, nor in a session
-  that a `browserctl` command opened in the shell.
-- `quit` first when you need another `profile` or `presentation`.
-- The Chrome of `devtools` keeps its own profile in `~/Library/Application Support/BrowserHub/devtools-profile`.
-
-## When it does not work
-
-| What you see | What to do |
-| --- | --- |
-| The person pressed Cancel in the debugging bar | That tab is closed to you. Do not try it again. Ask |
-| `extension` is not connected, or several profiles are | Send the ID from the error as `extension_profile`, or ask the person to open Chrome |
-| JavaScript from Apple Events is off | Tabs and navigation still work; in Safari `back` and `forward` do not. Ask the person to allow it |
-| `apple_events` refuses a covered window | Ask before you bring it to the front |
-| Another session has the browser | Calls wait in a queue. Use your own `session`; do not `quit` one that is not yours |
+Every capability is also exposed via `browserctl` with `--json`, including commands available only in the shell such as `takeover`, `handback`, `tui`, `portal`, `remote serve`, `cookie set`, `storage set`, `fill --secret-env`, and `replay`. See [commands](../catalog/commands.md).

@@ -61,11 +61,16 @@ struct GateHandoffDaemonTests {
     @Test func aPersonInControlKeepsTheHintThatWaitsForTheHandback() {
         let held = ControlState.humanControl(owner: .cli, preTakeoverURL: "https://before.test/")
         let paused = GateHandoff.paused(held, session: Self.session)
-        #expect(paused == ControlLease.humanRequired(held, session: Self.session))
+        let baseHeld = ControlLease.humanRequired(held, session: Self.session)
+        #expect(paused.code == baseHeld.code && paused.message == baseHeld.message && paused.hint == baseHeld.hint)
         #expect(paused.hint?.contains("browserctl tui") == false)
+        #expect(paused.details?["handoff"] != nil)
         let asked = ControlState.handoffRequested(.agentRequested("please look"))
-        #expect(GateHandoff.paused(asked, session: Self.session)
-            == ControlLease.humanRequired(asked, session: Self.session))
+        let pausedAsked = GateHandoff.paused(asked, session: Self.session)
+        let baseAsked = ControlLease.humanRequired(asked, session: Self.session)
+        #expect(pausedAsked.code == baseAsked.code && pausedAsked.message == baseAsked.message)
+        #expect(pausedAsked.hint == baseAsked.hint)
+        #expect(pausedAsked.details?["handoff"] != nil)
     }
 
     @Test func aPendingGateRefusesAPageActionWithTheHandoffCommands() async throws {

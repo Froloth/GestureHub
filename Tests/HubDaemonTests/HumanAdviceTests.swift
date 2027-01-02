@@ -23,13 +23,13 @@ import Testing
                 let web = browserError(held, of: .webkit).message
                 #expect(!web.contains("browser command"), "\(web)")
                 #expect(web.contains("Return Control") == (list == .new) && web.contains("hint: ") == (list != .new))
-                #expect(browserError(held).message.contains("browser command wait") == (list == .new))
+                #expect(browserError(held).message.contains("browser wait_human_done") == (list == .new))
                 for action in ["page", "click"] {
                     let refusal = #expect(throws: BrowserError.self) {
                         _ = try route.engine(action: action, args: ["session": "work"])
                     }
                     #expect(refusal?.code == "human_required")
-                    #expect(refusal?.message.contains("browser command wait") == (list == .new))
+                    #expect(refusal?.message.contains("browser wait_human_done") == (list == .new))
                 }
             }
         }

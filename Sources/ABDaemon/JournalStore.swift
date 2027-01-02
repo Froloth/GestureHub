@@ -38,6 +38,25 @@ enum JournalStore {
         return try? SessionJournal.decode(Array(data), expecting: session)
     }
 
+    /// Scans `sessions/` for a saved journal bound to `profile`. Returns the most recently updated match.
+    package static func findSession(forProfile profile: ProfileName, paths: AppPaths) -> SessionJournal? {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: paths.sessionsDirectory)) ?? []
+        var best: SessionJournal?
+        for name in names.sorted() {
+            guard let id = try? SessionID(name), let journal = read(id, paths: paths),
+                  journal.profile == profile
+            else { continue }
+            if let current = best {
+                if journal.updatedAtEpochSeconds > current.updatedAtEpochSeconds {
+                    best = journal
+                }
+            } else {
+                best = journal
+            }
+        }
+        return best
+    }
+
     /// Removes a session directory. With `keepingJournal` its `state.json` stays, and the directory with it.
     static func clearSessionDirectory(_ directory: String, keepingJournal: Bool) {
         let manager = FileManager.default

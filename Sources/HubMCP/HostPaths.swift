@@ -48,19 +48,8 @@ public struct HostPaths: Sendable {
             guard expandHome, path.hasPrefix("~/") else { return path }
             return home.appendingPathComponent(String(path.dropFirst(2))).path
         }
-        if name == "browser", args["action"] as? String == "command",
-           let command = args["command"] as? String, var options = args["options"] as? [String: Any] {
-            // Keep parent components for the daemon's path checks. Cookie paths belong to the site.
-            func file(_ raw: String) -> String {
-                let path = expanded(raw)
-                return path.isEmpty || path.hasPrefix("/") ? path : directory.appendingPathComponent(path).path
-            }
-            let keys = command == "cookie delete" ? ["output", "save_as"] : ["output", "save_as", "path"]
-            for key in keys {
-                if let path = options[key] as? String { options[key] = file(path) }
-            }
-            if let paths = options["files"] as? [String] { options["files"] = paths.map(file) }
-            args["options"] = options
+        if name == "browser" {
+            resolveBrowserPaths(&args, expandHome: expandHome)
             params["arguments"] = args
             message["params"] = params
             return false
@@ -83,5 +72,30 @@ public struct HostPaths: Sendable {
         params["arguments"] = args
         message["params"] = params
         return local
+    }
+
+    private func resolveBrowserPaths(_ args: inout [String: Any], expandHome: Bool) {
+        // Keep parent components for the daemon's path checks. Cookie paths belong to the site.
+        func file(_ raw: String) -> String {
+            let path = expandHome && raw.hasPrefix("~/")
+                ? home.appendingPathComponent(String(raw.dropFirst(2))).path : raw
+            return path.isEmpty || path.hasPrefix("/") ? path : directory.appendingPathComponent(path).path
+        }
+        if args["action"] as? String == "command",
+           let command = args["command"] as? String, var options = args["options"] as? [String: Any] {
+            let keys = command == "cookie delete" ? ["output", "save_as"] : ["output", "save_as", "path"]
+            for key in keys {
+                if let path = options[key] as? String { options[key] = file(path) }
+            }
+            if let paths = options["files"] as? [String] { options["files"] = paths.map(file) }
+            args["options"] = options
+            return
+        }
+        let keys = (args["action"] as? String) == "cookies"
+            ? ["output", "save_as"] : ["output", "output_dir", "save_as", "path"]
+        for key in keys {
+            if let path = args[key] as? String { args[key] = file(path) }
+        }
+        if let paths = args["files"] as? [String] { args["files"] = paths.map(file) }
     }
 }

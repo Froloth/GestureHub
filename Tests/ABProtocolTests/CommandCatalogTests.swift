@@ -125,7 +125,8 @@ import Testing
             .hello, .daemonStatus, .sessionList, .pageSnapshot, .pageWait, .pageScreenshot, .pageGet, .tabList,
             .dialogStatus, .cookieList, .storageList, .storageGet, .downloadList, .pagePDF, .networkList, .consoleList,
             .routeList, .eventsList, .eventsSubscribe, .controlStatus, .controlWaitHumanDone,
-            .pageScreencast, .networkHar, .recordStatus
+            .pageScreencast, .networkHar, .recordStatus,
+            .pageRead, .pageTranscript, .clipboardRead, .historyList, .bookmarksList
         ]
         for descriptor in CommandCatalog.all {
             #expect(descriptor.isMutating == !nonMutating.contains(descriptor.method))

@@ -80,3 +80,18 @@ wait --download
 wait --for human-done
 click @e1 --timeout-ms=123
 type @e2 -- -hello
+read --tab t1 --view both --no-focus --delta --scope main --max-depth 4 --max-tokens 1000 --timeout-ms 5000
+media seek --tab t1 --target @e1 --time-seconds 10 --rate 1.5 --volume 0.5 --muted --timeout-ms 5000
+transcript --tab t1 --target @e1 --lang ko --timeout-ms 5000
+frames --tab t1 --target @e1 --timestamps 0,1 --interval-seconds 2 --count 2 --output-dir frames --timeout-ms 5000
+feed load_more --tab t1 --target @e1 --sort-by newest --expand --max-items 10 --max-scrolls 2 --timeout-ms 5000
+download start --tab t1 --url http://127.0.0.1/file --target @e1 --strategy browser --format best --max-height 720 --subtitles --output-dir out --save-as out.txt --timeout-ms 5000
+permissions grant geolocation --tab t1 --origin http://127.0.0.1
+permissions reset
+permissions geolocation --tab t1 --latitude 37.5 --longitude 127.0 --accuracy 10 --clear
+clipboard read --tab t1
+clipboard write hello --tab t1
+history --tab t1 --scope profile --query form --limit 10
+bookmarks list --folder Agent --query form --limit 10
+bookmarks add http://127.0.0.1/form --title Form --folder Agent
+bookmarks remove --id bm-1 --url http://127.0.0.1/form

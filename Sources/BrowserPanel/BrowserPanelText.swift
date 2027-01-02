@@ -39,6 +39,8 @@ enum BrowserPanelText {
         switch label {
         case .captcha: String(localized: "보안 확인 필요")
         case .auth: String(localized: "로그인 필요")
+        case .otp: String(localized: "추가 인증 필요")
+        case .payment: String(localized: "결제 확인 필요")
         case .cleared: String(localized: "인증 통과됨")
         case .page: nil
         }

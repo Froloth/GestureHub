@@ -264,7 +264,7 @@ enum PNGFixture {
         }
         #expect(BrowserTUIIntent.insertText(Redacted("x")).needsLease)
         #expect(BrowserTUIState.keySpec(for: Self.key(.character("e\u{301}"))) == nil)
-        // ABCore has no names for function keys, so they do not reach the page.
-        #expect(BrowserTUIState.keySpec(for: Self.key(.function(5))) == nil)
+        // v4 supports function keys F1-F12 for CDP keyboard dispatch.
+        #expect(BrowserTUIState.keySpec(for: Self.key(.function(5))) == "F5")
     }
 }

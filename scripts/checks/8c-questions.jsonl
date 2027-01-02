@@ -205,23 +205,23 @@
 {"name": "tutor stop", "query": "end the walkthrough"}
 {"name": "mac-cu --mode", "query": "let me work without the agent taking the front of my Mac"}
 {"name": "mac-cu --status", "query": "which agents use the Mac right now"}
-{"name": "browserctl tab new", "query": "open a web page in a new browser tab"}
+{"name": "browser open", "query": "open a URL in the browser"}
 {"name": "browser click", "query": "click a link in Chrome"}
-{"name": "browser tabs", "query": "chrome profile"}
+{"name": "browser personal_profile", "query": "chrome profile"}
 {"name": "browser fill", "query": "fill in a web form in Chrome"}
 {"name": "browser js", "query": "run a script in the browser page"}
-{"name": "browser page", "query": "read the text of a web page"}
+{"name": "browser read", "query": "read the text of a web page"}
 {"name": "browser screenshot", "query": "screenshot of a web page in the browser"}
-{"name": "browser tabs", "query": "list the open tabs of Chrome"}
+{"name": "browser tabs", "query": "list the open browser tabs"}
 {"name": "browser wait", "query": "wait until the web page is loaded in the browser"}
 {"name": "browser back", "query": "go back in the browser history"}
-{"name": "browser cookies", "query": "which cookies does the web site set in Chrome"}
-{"name": "browserctl pdf", "query": "save a web page as PDF"}
-{"name": "browserctl upload", "query": "upload a file in the browser"}
-{"name": "browserctl route add", "query": "mock an API answer in Chromium"}
-{"name": "browserctl network har", "query": "export the browser traffic as a HAR file"}
-{"name": "browserctl emulate viewport", "query": "pretend to be a phone in the browser"}
-{"name": "browserctl trace start", "query": "record a performance trace of a web page"}
-{"name": "browserctl storage get", "query": "read local storage in Chromium"}
-{"name": "browserctl screenshot", "query": "full page screenshot in Chromium"}
-{"name": "browserctl request-human", "query": "let a person solve a captcha"}
+{"name": "browser cookies", "query": "which cookies does the web site set in Chromium"}
+{"name": "browser pdf", "query": "save a web page as PDF"}
+{"name": "browser upload", "query": "upload a file in the browser"}
+{"name": "browser route", "query": "mock an API answer in Chromium"}
+{"name": "browser har", "query": "export the browser traffic as a HAR file"}
+{"name": "browser emulate", "query": "pretend to be a phone in the browser"}
+{"name": "browser trace", "query": "record a performance trace of a web page"}
+{"name": "browser storage", "query": "read local storage in Chromium"}
+{"name": "browser screenshot", "query": "full page screenshot in Chromium"}
+{"name": "browser request_human", "query": "let a person solve a captcha"}

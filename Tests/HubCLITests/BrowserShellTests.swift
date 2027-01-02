@@ -101,10 +101,7 @@ extension BrowserCatalogTests {
 
     @Test func policyOnHelpPages() {
         let cli = Self.catalog.commandHelp(for: .browserCommand)
-        let commands = ["network list", "route add", "trace start", "wait"]
-        let command = commands.map { Self.catalog.help(tool: "browser", action: "command " + $0) }
-            .joined(separator: "\n")
-        for page in [cli, command] {
+        for page in [cli] {
             #expect(page.contains("frames from denied hosts can fail to load"))
             #expect(page.contains("a document from a denied host fails before any route rule"))
             #expect(page.contains("without increasing the drop count"))
@@ -119,11 +116,13 @@ extension BrowserCatalogTests {
         #expect(cli.contains("Only transport swiftail"))
         #expect(cli.contains("Only with transport swiftail"))
         #expect(cli.components(separatedBy: "Domain rules check main pages only").count >= 3)
-        for list in [ToolList.new, .browserHub] {
-            #expect(Self.catalog.help(tool: "browser", action: "network", on: list).contains(BrowserCatalog.frameGap))
-            let page = Self.catalog.help(tool: "browser", action: "page", on: list)
-            #expect(page.contains("Values are hidden for password fields at the time of the read."))
-        }
+        #expect(Self.catalog.help(tool: "browser", action: "network", on: .new).contains(BrowserCatalog.frameGap))
+        #expect(Self.catalog.help(tool: "browser", action: "network", on: .browserHub)
+            .contains(BrowserCatalog.frameGap))
+        let readPage = Self.catalog.help(tool: "browser", action: "read", on: .new)
+        #expect(readPage.contains("Values are hidden for password fields at the time of the read."))
+        let oldPage = Self.catalog.help(tool: "browser", action: "page", on: .browserHub)
+        #expect(oldPage.contains("Values are hidden for password fields at the time of the read."))
         for entry in BrowserCatalog.entries where entry.tool == "browserctl" {
             #expect(cli.contains(entry.effect.proves), "\(entry.name)")
         }
@@ -147,7 +146,7 @@ extension BrowserCatalogTests {
     @Test func shellVariables() throws {
         let files = ["ABCore/AppPaths", "ABChromium/BrowserLocator", "AutomatedChromeCLI/Commands",
                      "BrowserKit/HostedEngine", "ABCore/PolicyEngine", "ABChromium/BrowserInstaller",
-                     "ABTUI/OmniboxResolver", "ABPortal/PortalOptions"]
+                     "ABReader/OmniboxResolver", "ABPortal/PortalOptions"]
         let sources = try files.map(source).joined(separator: "\n")
         let tokens = BrowserCatalog.environment.split { !$0.isLetter && $0 != "_" }
         let variables = Set(tokens.filter { $0.hasPrefix("BROWSERHUB_") }.map(String.init))

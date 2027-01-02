@@ -2335,6 +2335,609 @@
         }
       ],
       "summary": "Turn page console and exception capture of a tab on or off. On enables the CDP Runtime domain, which pages can detect; it is off by default."
+    },
+    {
+      "method": "page.read",
+      "mutating": false,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "tab",
+          "required": false,
+          "summary": "Target tab identifier, such as t1. Defaults to the active tab."
+        },
+        {
+          "kind": "string",
+          "name": "view",
+          "required": false,
+          "summary": "View: reader, semantic, or both."
+        },
+        {
+          "kind": "boolean",
+          "name": "focus",
+          "required": false,
+          "summary": "Fold chrome blocks (default true)."
+        },
+        {
+          "kind": "boolean",
+          "name": "delta",
+          "required": false,
+          "summary": "Return changes since last read."
+        },
+        {
+          "kind": "string",
+          "name": "scope",
+          "required": false,
+          "summary": "@eN, @fN, or main."
+        },
+        {
+          "kind": "integer",
+          "name": "maxDepth",
+          "required": false,
+          "summary": "Maximum semantic tree depth."
+        },
+        {
+          "kind": "integer",
+          "name": "maxTokens",
+          "required": false,
+          "summary": "Token budget for snapshot."
+        },
+        {
+          "kind": "integer",
+          "name": "timeoutMs",
+          "required": false,
+          "summary": "Timeout in milliseconds."
+        }
+      ],
+      "summary": "Read structured Reader and Semantic JSON with @eN refs, scroll state, and media metadata."
+    },
+    {
+      "method": "page.media",
+      "mutating": true,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "tab",
+          "required": false,
+          "summary": "Target tab identifier, such as t1. Defaults to the active tab."
+        },
+        {
+          "kind": "string",
+          "name": "op",
+          "required": false,
+          "summary": "status, play, pause, seek, rate, volume, or mute."
+        },
+        {
+          "kind": "string",
+          "name": "target",
+          "required": false,
+          "summary": "Optional media target @eN ref, css=<selector>, text=<text>, or role=<role>[name=\"…\"]."
+        },
+        {
+          "kind": "number",
+          "name": "timeSeconds",
+          "required": false,
+          "summary": "Target time in seconds for seek."
+        },
+        {
+          "kind": "number",
+          "name": "rate",
+          "required": false,
+          "summary": "Playback rate (0.25 to 4.0)."
+        },
+        {
+          "kind": "number",
+          "name": "volume",
+          "required": false,
+          "summary": "Volume (0.0 to 1.0)."
+        },
+        {
+          "kind": "boolean",
+          "name": "muted",
+          "required": false,
+          "summary": "Mute state for mute."
+        },
+        {
+          "kind": "integer",
+          "name": "timeoutMs",
+          "required": false,
+          "summary": "Timeout in milliseconds."
+        }
+      ],
+      "summary": "Inspect or control HTML5 video/audio elements."
+    },
+    {
+      "method": "page.transcript",
+      "mutating": false,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "tab",
+          "required": false,
+          "summary": "Target tab identifier, such as t1. Defaults to the active tab."
+        },
+        {
+          "kind": "string",
+          "name": "target",
+          "required": false,
+          "summary": "Optional media target @eN ref, css=<selector>, text=<text>, or role=<role>[name=\"…\"]."
+        },
+        {
+          "kind": "string",
+          "name": "lang",
+          "required": false,
+          "summary": "Preferred caption language code."
+        },
+        {
+          "kind": "integer",
+          "name": "timeoutMs",
+          "required": false,
+          "summary": "Timeout in milliseconds."
+        }
+      ],
+      "summary": "Extract timed captions and chapters for the active video/audio."
+    },
+    {
+      "method": "page.frames",
+      "mutating": true,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "tab",
+          "required": false,
+          "summary": "Target tab identifier, such as t1. Defaults to the active tab."
+        },
+        {
+          "kind": "string",
+          "name": "target",
+          "required": false,
+          "summary": "Optional video target @eN ref, css=<selector>, text=<text>, or role=<role>[name=\"…\"]."
+        },
+        {
+          "kind": "string",
+          "name": "timestamps",
+          "required": false,
+          "summary": "Comma-separated seconds."
+        },
+        {
+          "kind": "number",
+          "name": "intervalSeconds",
+          "required": false,
+          "summary": "Sampling interval in seconds."
+        },
+        {
+          "kind": "integer",
+          "name": "count",
+          "required": false,
+          "summary": "Frame count (1 to 12, default 4)."
+        },
+        {
+          "kind": "string",
+          "name": "outputDir",
+          "required": false,
+          "summary": "Directory for saved PNG frames."
+        },
+        {
+          "kind": "integer",
+          "name": "timeoutMs",
+          "required": false,
+          "summary": "Timeout in milliseconds."
+        }
+      ],
+      "summary": "Seek a video element and capture timestamped PNG keyframes."
+    },
+    {
+      "method": "page.feed",
+      "mutating": true,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "tab",
+          "required": false,
+          "summary": "Target tab identifier, such as t1. Defaults to the active tab."
+        },
+        {
+          "kind": "string",
+          "name": "op",
+          "required": false,
+          "summary": "load_more, expand, comments, or sort."
+        },
+        {
+          "kind": "string",
+          "name": "target",
+          "required": false,
+          "summary": "Optional feed container @eN ref, css=<selector>, text=<text>, or role=<role>[name=\"…\"]."
+        },
+        {
+          "kind": "string",
+          "name": "sortBy",
+          "required": false,
+          "summary": "Sort option label for op=sort."
+        },
+        {
+          "kind": "boolean",
+          "name": "expand",
+          "required": false,
+          "summary": "Click safe Show more/Read more buttons."
+        },
+        {
+          "kind": "integer",
+          "name": "maxItems",
+          "required": false,
+          "summary": "Item budget (1 to 100, default 20)."
+        },
+        {
+          "kind": "integer",
+          "name": "maxScrolls",
+          "required": false,
+          "summary": "Scroll budget (1 to 20, default 5)."
+        },
+        {
+          "kind": "integer",
+          "name": "timeoutMs",
+          "required": false,
+          "summary": "Timeout in milliseconds."
+        }
+      ],
+      "summary": "Scroll, expand, and collect deduplicated items from infinite feeds or comments."
+    },
+    {
+      "method": "download.start",
+      "mutating": true,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "tab",
+          "required": false,
+          "summary": "Target tab identifier, such as t1. Defaults to the active tab."
+        },
+        {
+          "kind": "string",
+          "name": "url",
+          "required": false,
+          "summary": "URL to download (defaults to active tab)."
+        },
+        {
+          "kind": "string",
+          "name": "target",
+          "required": false,
+          "summary": "Element to click for browser download."
+        },
+        {
+          "kind": "string",
+          "name": "strategy",
+          "required": false,
+          "summary": "auto, browser, or stream."
+        },
+        {
+          "kind": "string",
+          "name": "format",
+          "required": false,
+          "summary": "best, video, or audio."
+        },
+        {
+          "kind": "integer",
+          "name": "maxHeight",
+          "required": false,
+          "summary": "Maximum video height in pixels."
+        },
+        {
+          "kind": "boolean",
+          "name": "subtitles",
+          "required": false,
+          "summary": "Download subtitles with stream."
+        },
+        {
+          "kind": "string",
+          "name": "outputDir",
+          "required": false,
+          "summary": "Destination directory."
+        },
+        {
+          "kind": "string",
+          "name": "saveAs",
+          "required": false,
+          "summary": "Destination file path."
+        },
+        {
+          "kind": "integer",
+          "name": "timeoutMs",
+          "required": false,
+          "summary": "Timeout in milliseconds."
+        }
+      ],
+      "summary": "Download a direct file via Chromium or an adaptive stream via cookie-scoped yt-dlp/ffmpeg."
+    },
+    {
+      "method": "permissions.grant",
+      "mutating": true,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "tab",
+          "required": false,
+          "summary": "Target tab identifier, such as t1. Defaults to the active tab."
+        },
+        {
+          "kind": "stringList",
+          "name": "permissions",
+          "required": true,
+          "summary": "Permission names to grant."
+        },
+        {
+          "kind": "string",
+          "name": "origin",
+          "required": false,
+          "summary": "Origin URL (defaults to active tab)."
+        }
+      ],
+      "summary": "Grant CDP browser permissions for an origin."
+    },
+    {
+      "method": "permissions.reset",
+      "mutating": true,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        }
+      ],
+      "summary": "Reset granted browser permissions and geolocation override."
+    },
+    {
+      "method": "permissions.geolocation",
+      "mutating": true,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "tab",
+          "required": false,
+          "summary": "Target tab identifier, such as t1. Defaults to the active tab."
+        },
+        {
+          "kind": "number",
+          "name": "latitude",
+          "required": false,
+          "summary": "Latitude in degrees (-90 to 90)."
+        },
+        {
+          "kind": "number",
+          "name": "longitude",
+          "required": false,
+          "summary": "Longitude in degrees (-180 to 180)."
+        },
+        {
+          "kind": "number",
+          "name": "accuracy",
+          "required": false,
+          "summary": "Accuracy in meters."
+        },
+        {
+          "kind": "boolean",
+          "name": "clear",
+          "required": false,
+          "summary": "Clear the geolocation override."
+        }
+      ],
+      "summary": "Set or clear a geolocation override for the tab."
+    },
+    {
+      "method": "clipboard.read",
+      "mutating": false,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "tab",
+          "required": false,
+          "summary": "Target tab identifier, such as t1. Defaults to the active tab."
+        }
+      ],
+      "summary": "Read text from the active tab's clipboard scope."
+    },
+    {
+      "method": "clipboard.write",
+      "mutating": true,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "tab",
+          "required": false,
+          "summary": "Target tab identifier, such as t1. Defaults to the active tab."
+        },
+        {
+          "kind": "string",
+          "name": "text",
+          "required": true,
+          "summary": "Text to copy."
+        }
+      ],
+      "summary": "Write text into the active tab's clipboard scope."
+    },
+    {
+      "method": "history.list",
+      "mutating": false,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "tab",
+          "required": false,
+          "summary": "Target tab identifier, such as t1. Defaults to the active tab."
+        },
+        {
+          "kind": "string",
+          "name": "scope",
+          "required": false,
+          "summary": "tab or profile."
+        },
+        {
+          "kind": "string",
+          "name": "query",
+          "required": false,
+          "summary": "Case-insensitive URL/title filter."
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": false,
+          "summary": "Maximum entries (1 to 500)."
+        }
+      ],
+      "summary": "List tab navigation history or profile SQLite history (read-only)."
+    },
+    {
+      "method": "bookmarks.list",
+      "mutating": false,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "folder",
+          "required": false,
+          "summary": "Folder name filter."
+        },
+        {
+          "kind": "string",
+          "name": "query",
+          "required": false,
+          "summary": "Case-insensitive URL/title filter."
+        },
+        {
+          "kind": "integer",
+          "name": "limit",
+          "required": false,
+          "summary": "Maximum entries (1 to 500)."
+        }
+      ],
+      "summary": "List Chromium and agent-managed bookmarks for the profile."
+    },
+    {
+      "method": "bookmarks.add",
+      "mutating": true,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "url",
+          "required": true,
+          "summary": "HTTP or HTTPS URL."
+        },
+        {
+          "kind": "string",
+          "name": "title",
+          "required": false,
+          "summary": "Bookmark title."
+        },
+        {
+          "kind": "string",
+          "name": "folder",
+          "required": false,
+          "summary": "Folder name (default Agent)."
+        }
+      ],
+      "summary": "Save an HTTP/HTTPS bookmark to the profile's agent bookmarks store."
+    },
+    {
+      "method": "bookmarks.remove",
+      "mutating": true,
+      "parameters": [
+        {
+          "kind": "string",
+          "name": "session",
+          "required": true,
+          "summary": "Session name."
+        },
+        {
+          "kind": "string",
+          "name": "id",
+          "required": false,
+          "summary": "Bookmark id."
+        },
+        {
+          "kind": "string",
+          "name": "url",
+          "required": false,
+          "summary": "Bookmark URL."
+        }
+      ],
+      "summary": "Remove an agent-managed bookmark by id or url."
     }
   ],
   "envelope": {

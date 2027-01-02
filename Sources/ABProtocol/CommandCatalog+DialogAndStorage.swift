@@ -6,19 +6,7 @@ extension CommandCatalog {
         case .dialogStatus: dialogStatusDescriptor
         case .dialogAccept: dialogAcceptDescriptor
         case .dialogDismiss: dialogDismissDescriptor
-        case .hello, .daemonStatus, .daemonStop, .sessionOpen, .sessionList, .sessionClose, .pageOpen, .pageSnapshot,
-            .pageClick, .pageFill, .pageType, .pagePress, .pageWait, .pageEval, .pageScreenshot, .pageGet, .pageBack,
-            .pageForward, .pageReload, .tabList, .tabNew, .tabSwitch, .tabClose, .cookieList, .cookieSet, .cookieDelete,
-            .cookieClear, .storageList, .storageGet, .storageSet, .storageDelete, .storageClear, .downloadList,
-            .downloadWait, .pageUpload, .pagePDF,
-            .networkList, .networkClear, .consoleList, .consoleClear, .consoleCapture,
-            .routeAdd, .routeList, .routeRemove, .routeClear,
-            .emulateViewport, .emulateUserAgent, .emulateReset, .eventsList, .eventsSubscribe,
-            .sessionResume, .sessionRelaunch, .sessionConnect,
-            .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .controlHumanInput, .pageScreencast, .networkHar, .traceStart, .traceStop, .recordStart, .recordStop,
-            .recordStatus, .pageHover, .pageSelect, .pageDrag, .pageScroll:
-            storageDescriptor(for: method)
+        default: storageDescriptor(for: method)
         }
     }
 
@@ -33,18 +21,7 @@ extension CommandCatalog {
         case .storageSet: storageDescriptor(.storageSet, "Write one Web Storage value.", key: true, value: true)
         case .storageDelete: storageDescriptor(.storageDelete, "Remove one Web Storage key.", key: true)
         case .storageClear: storageDescriptor(.storageClear, "Remove every Web Storage entry of the tab's origin.")
-        case .hello, .daemonStatus, .daemonStop, .sessionOpen, .sessionList, .sessionClose, .pageOpen, .pageSnapshot,
-            .pageClick, .pageFill, .pageType, .pagePress, .pageWait, .pageEval, .pageScreenshot, .pageGet, .pageBack,
-            .pageForward, .pageReload, .tabList, .tabNew, .tabSwitch, .tabClose, .dialogStatus, .dialogAccept,
-            .dialogDismiss, .downloadList, .downloadWait, .pageUpload, .pagePDF,
-            .networkList, .networkClear, .consoleList, .consoleClear, .consoleCapture,
-            .routeAdd, .routeList, .routeRemove, .routeClear,
-            .emulateViewport, .emulateUserAgent, .emulateReset, .eventsList, .eventsSubscribe,
-            .sessionResume, .sessionRelaunch, .sessionConnect,
-            .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .controlHumanInput, .pageScreencast, .networkHar, .traceStart, .traceStop, .recordStart, .recordStop,
-            .recordStatus, .pageHover, .pageSelect, .pageDrag, .pageScroll:
-            transferDescriptor(for: method)
+        default: transferDescriptor(for: method)
         }
     }
 

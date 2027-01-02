@@ -35,6 +35,8 @@ public struct BrowserError: Error, Equatable, CustomStringConvertible {
     package var commandDispatched = false
     /// The transport refused a world ID before the script could run.
     package var contextMissing = false
+    /// UTF-8 JSON object carrying engine error details (such as `handoff`) across the BrowserKit boundary.
+    package var detailsJSON: Data?
 
     /// Decode a remote debugger failure before adding the human-readable method prefix.
     mutating func debuggerFailure(_ method: String, number: Int?, reason: String) {

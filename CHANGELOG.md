@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.0.0 (17) — 2027-01-02
+
+- **Breaking**: Terminal Browser v4 unifies the joined `browser` MCP tool and `browserctl --json` CLI around Chromium sessions (`ABDaemon`), structured Reader/Semantic JSON (`read`), and a single `@eN` reference namespace. Removed integer `element` indices, `page`, multi-engine `engine` selection on the joined `browser` tool, and the `action: "command"` wrapper; legacy `ToolList.browserHub` remains intact for standalone `browserctl` compatibility.
+- Extracted pure, `TerminalUI`-free `ABReader` module shared by `ABDaemon` and `ABTUI` so agent JSON and human TUI share identical `@eN` refs, landmark folding, protected-field redaction, and form metadata.
+- Enforced one active Chromium session per persistent named profile (`shop`, `youtube`, etc.) with serialized write turns and policy-matched auto-resume from session journals after idle shutdown.
+- Added desktop parity primitives: `F1`–`F12`, `Return`, and `Insert` keys; `permissions` (`grant`, `reset`, `geolocation`); `clipboard` (`read`, `write`); `history` (tab CDP and read-only SQLite copy); and `bookmarks` (read-only Chromium `Bookmarks` plus atomic `0600` `ab-bookmarks.json`).
+- Added high-level media, feed, and hybrid download actions: `media` (`status`, `play`, `pause`, `seek`, `rate`, `volume`, `mute`), `transcript` (HTML5 `<track>`/WebVTT and YouTube timed-text cues/chapters), `frames` (clipped keyframe PNGs), bounded `feed` (`expand`, `load_more`, `comments`, `sort` with deduplication), and `download` (`strategy: "auto" | "browser" | "stream"`, using origin-scoped `0600` ephemeral Netscape cookies handed off to local `yt-dlp`/`ffmpeg`).
+- Extended `GateKind` and `GateDetector` with `otp` and `payment` markers (never reading field values), normalized the 3-channel `GateHandoffPayload` (`tui`, `portal`, `remote` with paired device count), and updated Portal/Panel/TUI banners.
+- Cleaned strict SwiftLint baseline issues in `ApprovalPanel.swift` and `ApprovalPanelTests.swift`.
+
 ## 3.2.1 (16) — 2027-01-01
 
 - The approval panel for a Mac app steps aside when the panel of another program lies over it. RemoteSudo asks about the same request in the middle of the screen, and its larger panel hid the one of GestureHub.

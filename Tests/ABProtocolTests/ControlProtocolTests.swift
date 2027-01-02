@@ -35,7 +35,7 @@ import Testing
         ])
         #expect(CommandCatalog.pageActingMethods == [
             .pageClick, .pageFill, .pageType, .pagePress, .pageEval, .pageUpload, .pageHover, .pageSelect,
-            .pageDrag, .pageScroll
+            .pageDrag, .pageScroll, .pageMedia, .pageFrames, .pageFeed, .clipboardWrite, .downloadStart
         ])
         // Everything exempt or page-acting is a mutating command: the sets name no reader by mistake.
         for method in CommandCatalog.leaseExemptMethods.union(CommandCatalog.pageActingMethods) {

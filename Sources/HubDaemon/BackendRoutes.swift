@@ -13,7 +13,7 @@ enum BackendArguments {
     /// What an agent on the new list can do when a person has control, or has to take it.
     static func humanAdvice(_ backend: BackendKind) -> String {
         backend == .webkit ? BackendControl.webKitHandback
-            : "Ask a person for help, then use browser command wait with for set to human-done."
+            : "Ask a person for help (see details.handoff.channels), then use browser wait_human_done."
     }
 
     static func session(_ args: [String: Any]) throws -> SessionID {

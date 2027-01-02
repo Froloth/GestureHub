@@ -15,9 +15,67 @@ enum CLIPaths {
 struct DownloadCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "download",
-        abstract: "Inspect downloads. Use `wait --download` to wait for one to finish.",
-        subcommands: [List.self]
+        abstract: "Start or inspect downloads. Use `wait --download` to wait for a browser download.",
+        subcommands: [List.self, Start.self]
     )
+
+    struct Start: ABCommand {
+        static let configuration = CommandConfiguration(
+            abstract: CommandCatalog.descriptor(for: .downloadStart).summary)
+        static let commandName = "download start"
+        @OptionGroup var options: GlobalOptions
+
+        @Option(name: .long, help: "URL to download (defaults to active tab).")
+        var url: String?
+
+        @Option(name: .long, help: "Optional target to click for browser download.")
+        var target: String?
+
+        @Option(name: .long, help: "Strategy: auto, browser, or stream.")
+        var strategy: String?
+
+        @Option(name: .long, help: "Stream format: best, video, or audio.")
+        var format: String?
+
+        @Option(name: .customLong("max-height"), help: "Maximum video height in pixels.")
+        var maxHeight: Int?
+
+        @Flag(name: .long, help: "Also download subtitles for stream downloads.")
+        var subtitles = false
+
+        @Option(name: .customLong("output-dir"), help: "Destination directory.")
+        var outputDir: String?
+
+        @Option(name: .customLong("save-as"), help: "Destination file path.")
+        var saveAs: String?
+
+        @Option(name: .long, help: "Target tab identifier, such as t1. Defaults to the active tab.")
+        var tab: String?
+
+        @Option(name: .long, help: "Timeout in milliseconds.")
+        var timeoutMs: Int?
+
+        func execute(_ context: CommandContext) async throws(ABError) -> CommandOutput {
+            let session = try options.sessionID(environment: context.environment)
+            let params = DownloadStartParams(
+                session: session, tab: try CLIValidation.tabID(tab), url: url,
+                target: try target.map { raw throws(ABError) in try ActionTarget(parsing: raw) },
+                strategy: strategy, format: format, maxHeight: maxHeight,
+                subtitles: subtitles ? true : nil,
+                outputDir: try outputDir.map { path throws(ABError) in
+                    try CLIPaths.absolute(path, purpose: "output directory")
+                },
+                saveAs: try saveAs.map { path throws(ABError) in try CLIPaths.absolute(path, purpose: "save-as") },
+                timeoutMs: try CLIValidation.timeoutMs(timeoutMs))
+            let result = try await CLIValidation.withExistingSession(
+                session, in: context
+            ) { connection throws(ABError) in
+                try await connection.call(.downloadStart, params: params, as: DownloadStartResult.self)
+            }
+            return try CommandOutput(
+                result, text: "\(result.strategy) \(result.path) \(result.bytes) bytes sha256=\(result.sha256)")
+        }
+    }
 
     struct List: ABCommand {
         static let configuration = CommandConfiguration(

@@ -30,9 +30,16 @@ import Testing
 
     @Test func theNewMethodsCloseTheListAndBelongToEveryFamilyOfActions() {
         #expect(Self.advanced.map(\.rawValue) == ["page.hover", "page.select", "page.drag", "page.scroll"])
-        // Methods are only appended: `console.capture` came after the four actions.
-        #expect(Array(RPCMethod.allCases.suffix(5).prefix(4)) == Self.advanced)
-        #expect(RPCMethod.allCases.last == .consoleCapture)
+        // Methods are only appended: `console.capture` came after the four actions, followed by v4 methods.
+        if let start = RPCMethod.allCases.firstIndex(of: .pageHover) {
+            #expect(Array(RPCMethod.allCases[start..<(start + 4)]) == Self.advanced)
+            #expect(RPCMethod.allCases[start + 4] == .consoleCapture)
+            let trailing = Array(RPCMethod.allCases[(start + 5)...])
+            #expect(trailing.first == .pageRead && trailing.last == .bookmarksRemove)
+            #expect(trailing.count == 15)
+        } else {
+            Issue.record("pageHover missing from RPCMethod.allCases")
+        }
         for method in Self.advanced {
             let descriptor = CommandCatalog.descriptor(for: method)
             #expect(descriptor.method == method)

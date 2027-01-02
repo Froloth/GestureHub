@@ -31,13 +31,20 @@ extension ChromeCommands {
     private static let units = [
         "timeoutMs": "milliseconds", "pointX": "CSS pixels", "pointY": "CSS pixels",
         "deltaX": "CSS pixels", "deltaY": "CSS pixels", "width": "CSS pixels", "height": "CSS pixels",
-        "limit": "rows", "maxTokens": "estimated tokens", "depth": "levels", "scale": "device pixels per CSS pixel"
+        "limit": "rows", "maxTokens": "estimated tokens", "depth": "levels", "scale": "device pixels per CSS pixel",
+        "latitude": "degrees", "longitude": "degrees", "accuracy": "meters",
+        "timeSeconds": "seconds", "intervalSeconds": "seconds"
     ]
 
     private static let types: [String: ValueType] = [
         "session": .limited(bytes: SessionID.maxLength), "owner": .limited(bytes: ControlOwner.maxLength),
         "gen": .integer(1 ... .infinity), "maxTokens": .integer(1 ... .infinity), "depth": .integer(1 ... .infinity),
+        "maxDepth": .integer(1 ... .infinity), "maxItems": .integer(1...100), "maxScrolls": .integer(1...20),
+        "count": .integer(1...12), "maxHeight": .integer(144...4_320),
         "maxEvents": .integer(1 ... .infinity), "since": .integer(0 ... .infinity), "limit": .integer(1...500),
+        "view": .choice(["reader", "semantic", "both"]),
+        "strategy": .choice(["auto", "browser", "stream"]),
+        "format": .choice(["best", "video", "audio"]),
         "button": .cases(of: MouseButton.self), "sameSite": .cases(of: SameSitePolicy.self),
         "property": .cases(of: PageProperty.self), "level": .cases(of: ConsoleLevel.self),
         "action": .choice(["block", "mock", "continue"]), "condition": .choice(["human-done"]),
@@ -74,8 +81,7 @@ extension ChromeCommands {
         "secretEnv": "CLI only. Read a secret from this environment variable and redact it from recording.",
         "secretStdin": "CLI only. Read a secret from standard input instead of an argument.",
         "key": KeyPress.names.joined(separator: " ")
-            + " or one printable character. Join Ctrl, Alt, Shift or Meta with + as in Shift+Tab. "
-            + "No Return or function keys.",
+            + " or one printable character. Join Ctrl, Alt, Shift or Meta with + as in Shift+Tab.",
         "values": "One or more option values, labels or texts. Supply multiple words for a multiple select.",
         "deltaX": "Horizontal wheel amount. Defaults to zero.",
         "deltaY": "Positive is down. Defaults to zero if dx is given, otherwise 400.",
@@ -128,7 +134,40 @@ extension ChromeCommands {
         "version": "Two to four dot-separated decimal components. Excludes channel.",
         "manifestURL": "Manifest URL. HTTPS or HTTP loopback. Overrides the environment.",
         "sha256": "Exactly 64 hex digits of the expected archive digest.",
-        "remove": "Delete the managed installation. Cannot be combined with installation options."
+        "remove": "Delete the managed installation. Cannot be combined with installation options.",
+        "view": "Structured output view: reader, semantic, or both.",
+        "noFocus": "Keep header and nav chrome unfolded instead of focusing main content.",
+        "delta": "Return only blocks and rows changed since the last read in this generation.",
+        "maxDepth": "Maximum semantic tree depth.",
+        "op": "Operation name for this command.",
+        "timeSeconds": "Target playback time in seconds for seek.",
+        "rate": "Playback rate between 0.25 and 4.0.",
+        "volume": "Audio volume between 0.0 and 1.0.",
+        "muted": "Mute the media element.",
+        "unmuted": "Unmute the media element.",
+        "lang": "Preferred caption language code.",
+        "timestamps": "Comma-separated timestamps in seconds.",
+        "intervalSeconds": "Sampling interval between captured frames in seconds.",
+        "count": "Number of frames to capture (1 to 12, default 4).",
+        "outputDir": "Destination directory path.",
+        "expand": "Click safe Show more or Read more controls.",
+        "sortBy": "Sort option label for op=sort.",
+        "maxItems": "Maximum items to collect (1 to 100, default 20).",
+        "maxScrolls": "Maximum scroll steps (1 to 20, default 5).",
+        "strategy": "Download strategy: auto, browser, or stream.",
+        "format": "Stream download format: best, video, or audio.",
+        "maxHeight": "Maximum video height in pixels for stream downloads.",
+        "subtitles": "Also download subtitles for stream downloads.",
+        "permissions": "One or more CDP permission names.",
+        "origin": "HTTP or HTTPS origin URL (defaults to active tab).",
+        "latitude": "Latitude in degrees (-90 to 90).",
+        "longitude": "Longitude in degrees (-180 to 180).",
+        "accuracy": "Geolocation accuracy in meters.",
+        "clear": "Clear the geolocation override.",
+        "query": "Case-insensitive URL or title filter.",
+        "folder": "Bookmark folder filter or destination folder.",
+        "title": "Bookmark title.",
+        "id": "Bookmark ID to remove."
     ]
 }
 

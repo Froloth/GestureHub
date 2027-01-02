@@ -6,8 +6,8 @@ internal import ABProtocol
 extension Router {
     /// Commands after which the page is checked for a gate.
     private static let gateCheckedMethods: Set<RPCMethod> = [
-        .pageOpen, .pageBack, .pageForward, .pageReload, .pageSnapshot, .pageClick, .pageFill, .pageType,
-        .pagePress, .tabNew, .pageHover, .pageSelect, .pageDrag, .pageScroll
+        .pageOpen, .pageBack, .pageForward, .pageReload, .pageSnapshot, .pageRead, .pageFeed, .downloadStart,
+        .pageClick, .pageFill, .pageType, .pagePress, .tabNew, .pageHover, .pageSelect, .pageDrag, .pageScroll
     ]
 
     static func sessionID(of request: RPCRequest) -> SessionID? {
@@ -39,7 +39,10 @@ extension Router {
         ) { lease in lease.isHumanControlled }
         let actsOnPage = CommandCatalog.pageActingMethods.contains(method)
         guard settled.lease.admission(isMutating: true, actsOnPage: actsOnPage) == .proceed else {
-            throw GateHandoff.paused(settled.lease.state, session: session)
+            let profile = await sessions.sessions[session]?.info.profile
+            let paired = GateHandoff.pairedDeviceCount(home: configuration.paths.home)
+            throw GateHandoff.paused(
+                settled.lease.state, session: session, profile: profile, pairedDevices: paired)
         }
         var guarded = self
         guarded.rechecksLease = true
@@ -66,9 +69,10 @@ extension Router {
         // A page that could not be read says nothing: the lease stays as it is.
         guard let checked, let evidence = checked.evidence else { return }
         if let found = GateDetector.classify(evidence, tab: checked.tab) {
-            if let pause = await sessions.gateFound(found, in: session) { throw pause }
-        } else if lease.pendingGate != nil, method != .pageSnapshot {
-            // The agent left the gate behind: the request for a person is withdrawn.
+            if let pause = await sessions.gateFound(found, in: session, url: evidence.url) { throw pause }
+        } else if let pending = lease.pendingGate, method != .pageSnapshot, method != .pageRead,
+            pending.tab == nil || pending.tab == checked.tab {
+            // The agent left the gate behind on its own tab: the request for a person is withdrawn.
             await sessions.gateCleared(in: session)
         }
     }
@@ -155,7 +159,10 @@ extension Router {
         }
         let after = await sessions.control.settle(params.session, timeout: timeout) { $0.state != .agentControl }
         guard after.lease.state == .agentControl else {
-            var error = GateHandoff.paused(after.lease.state, session: params.session)
+            let profile = await sessions.sessions[params.session]?.info.profile
+            let paired = GateHandoff.pairedDeviceCount(home: configuration.paths.home)
+            var error = GateHandoff.paused(
+                after.lease.state, session: params.session, profile: profile, pairedDevices: paired)
             error.message = "no handback within \(timeout); " + error.message
             error.retryable = true
             throw error

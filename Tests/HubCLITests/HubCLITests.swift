@@ -157,7 +157,7 @@ private struct SampleRoot: AsyncParsableCommand {
 
         let cliSpec = AutomatedChromeCLI.commandSpec
         #expect(cliSpec.name == "browserctl")
-        #expect(cliSpec.subcommands.count == 41)
+        #expect(cliSpec.subcommands.count == 50)
         let helpText = BrowserHelp.page([])
         for child in cliSpec.subcommands {
             #expect(helpText.contains("\n\(child.name)"), "\(child.name)")

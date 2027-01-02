@@ -8,15 +8,17 @@ import Testing
     private static let allowedImports: [String: Set<String>] = [
         "ABCore": ["Foundation", "Synchronization", "ABCore"],
         "ABProtocol": ["Foundation", "ABCore"],
-        "ABTUI": ["Foundation", "Observation", "Synchronization", "ABCore", "ABProtocol", "TerminalUI"]
+        "ABReader": ["Foundation", "ABCore", "ABProtocol"],
+        "ABTUI": ["Foundation", "Observation", "Synchronization", "ABCore", "ABProtocol", "ABReader", "TerminalUI"]
     ]
     private static let forbiddenSymbols = [
         "FileManager", "FileHandle", "Process(", "ProcessInfo", "URLSession", "DispatchQueue", "DispatchSource",
         "Thread.", "NIO"
     ]
-    /// `ABTUI` also stays off the platform libc, Apple UI frameworks, the main actor and raw memory:
+    /// `ABReader` and `ABTUI` also stay off the platform libc, Apple UI frameworks, the main actor and raw memory:
     /// terminal I/O belongs to `TerminalDriver`, and the render pipeline runs inside `TerminalUI`.
     private static let extraForbiddenSymbols: [String: [String]] = [
+        "ABReader": ["Darwin", "Glibc", "Musl", "AppKit", "SwiftUI", "MainActor", "Unsafe", "withUnsafe", "TerminalUI"],
         "ABTUI": ["Darwin", "Glibc", "Musl", "AppKit", "SwiftUI", "MainActor", "Unsafe", "withUnsafe"]
     ]
 
@@ -49,7 +51,7 @@ import Testing
             .sorted { $0.path < $1.path }
     }
 
-    @Test(arguments: ["ABCore", "ABProtocol", "ABTUI"])
+    @Test(arguments: ["ABCore", "ABProtocol", "ABReader", "ABTUI"])
     func targetIsPure(target: String) throws {
         let directory = Self.sourcesDirectory.appendingPathComponent(target)
         let files = Self.swiftFiles(under: directory)

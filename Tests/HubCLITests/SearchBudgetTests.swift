@@ -48,8 +48,8 @@ struct SearchBudgetTests {
                     continue
                 }
                 let parts = text.components(separatedBy: "\n\nMore hits:\n")
-                let lines = parts.dropFirst().flatMap { $0.split(separator: "\n") }
-                let count = hits.count - lines.count
+                let (lines, omitted) = Self.summaryLines(parts.dropFirst().flatMap { $0.split(separator: "\n") })
+                let count = hits.count - lines.count - omitted
                 guard (1...3).contains(count) else {
                     Issue.record("\(query) gave \(count) full hits")
                     continue
@@ -68,6 +68,19 @@ struct SearchBudgetTests {
             }
         }
         print("Longest search answer bytes \(longest)")
+    }
+
+    private static func summaryLines(_ rawLines: [Substring]) -> ([Substring], Int) {
+        var omitted = 0
+        let lines = rawLines.filter { line in
+            if let match = line.wholeMatch(of: /(\d+) more had no room\. Search with more exact words/),
+               let count = Int(match.1) {
+                omitted += count
+                return false
+            }
+            return true
+        }
+        return (lines, omitted)
     }
 
     private func check(_ line: String, hit: Search.Hit, list: ToolList,

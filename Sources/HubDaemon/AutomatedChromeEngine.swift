@@ -378,6 +378,7 @@ func browserError(_ error: ABError, of backend: BackendKind = .chromium) -> Brow
     var failure = BrowserError(kind, message, code: error.code.rawValue)
     failure.commandDispatched = error.details?["sent"] != nil
     failure.contextMissing = error.contextMissing
+    failure.detailsJSON = error.details.flatMap { try? JSONCoding.encode(JSONValue.object($0)) }.map { Data($0) }
     return failure
 }
 
@@ -392,9 +393,7 @@ enum JSONBridge {
     }
 
     static func object(_ value: JSONValue) -> [String: Any] {
-        guard let data = try? JSONEncoder().encode(value),
-            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return [:] }
-        return object
+        let data = try? JSONEncoder().encode(value)
+        return data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
     }
 }

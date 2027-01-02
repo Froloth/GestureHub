@@ -29,6 +29,8 @@ public struct ControlStatusResult: Sendable, Equatable, Codable {
     public var liveGateChecked: Bool?
     /// Whether the `owner` of the request holds the lease. Nil when the request named no owner.
     public var held: Bool?
+    /// Normalized 3-channel handoff payload when a person is requested.
+    public var handoff: GateHandoffPayload?
 
     public init(
         session: SessionID, state: ControlState, heldBy owner: ControlOwner? = nil, liveGate: GateInfo? = nil,

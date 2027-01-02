@@ -1,6 +1,8 @@
+import ABCore
 @testable import BrowserKit
 import Foundation
 import HubCatalog
+import HubDaemon
 import HubIPC
 import HubMCP
 @testable import HubServer
@@ -42,55 +44,14 @@ extension MacListenerTests {
         let fixture = try JoinedFixture(mac: MacHost { [config] in try broker.open(config) })
         defer { fixture.listener.shutdown() }
         let peer = try fixture.peer()
-        let other = try fixture.peer()
-        defer { peer.close(); other.close() }
-        func denied(_ link: FrameChannel, _ engine: String, _ browser: String? = nil) throws {
-            var args = ["engine": engine, "action": "tabs"]
-            args["browser"] = browser
-            let response = try fixture.call(link, args)
-            #expect(response.contains("Fixture denied") && !response.contains("effect"), "\(response)")
+        defer { peer.close() }
+        for engine in ["apple_events", "devtools", "extension"] {
+            let reply = try fixture.call(peer, ["engine": engine, "action": "tabs"])
+            #expect(reply.contains("isError") && reply.contains("engine"), "\(engine) \(reply)")
         }
-        let keyboard = try fixture.call(peer, ["engine": "apple_events", "action": "key", "browser": "safari",
-                                               "key": "Enter"])
-        #expect(keyboard.contains("Real input requires production paths"), "\(keyboard)")
-        try denied(peer, "apple_events", "safari")
-        try denied(peer, "devtools")
-        try denied(peer, "extension")
-        try denied(other, "extension")
-        _ = try fixture.call(peer, ["action": "page", "engine": "chromium"])
-        let calls = broker.calls.withLock { $0 }
-        try #require(calls.count == 4)
-        let session = try #require(calls[0].split(separator: "/").last)
-        #expect(calls[0] == "Safari/com.apple.Safari/" + session)
-        #expect(calls[1] == "Google Chrome (devtools)/mac-cu.devtools/" + session)
-        #expect(calls[2] == "Google Chrome/com.google.Chrome/" + session)
-        #expect(calls[3] != calls[2])
-        broker.hold.withLock { $0 = true }
-        try peer.write(Data("""
-        {"method":"tools/call","id":2,"params":{"name":"browser","arguments":\
-        {"engine":"extension","action":"tabs"}}}
-        """.utf8))
-        try #require(broker.asking.wait(timeout: .now() + 5) == .success)
-        try whileWaiting(peer, fixture)
-        peer.close()
-        #expect(broker.ended.wait(timeout: .now() + 5) == .success)
-    }
-
-    private func whileWaiting(_ peer: FrameChannel, _ fixture: JoinedFixture) throws {
-        try peer.write(Data("""
-        {"method":"tools/call","id":3,"params":{"name":"browser","arguments":{"engine":"extension","action":"tabs"}}}
-        """.utf8))
-        try peer.write(Data(#"{"method":"notifications/cancelled","params":{"requestId":3}}"#.utf8))
-        let frame = try #require(try peer.read(deadline: .now() + 3))
-        let data = try JSONDecoder().decode(HubReply.self, from: frame).response
-        let answer = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(answer["id"] as? Int == 3)
-        #expect((answer["error"] as? [String: Any])?["code"] as? Int == -32800)
-        #expect(try fixture.call(peer, ["query": "browser page"], tool: "help").contains("browser page"))
-        let text = try fixture.call(peer, ["action": "sessions"], tool: "device")
-        let message = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
-        let result = try #require(message["result"] as? [String: Any])
-        #expect(result["isError"] as? Bool == false)
+        #expect(broker.calls.withLock { $0.isEmpty })
+        let help = try fixture.call(peer, ["query": "browser read"], tool: "help")
+        #expect(help.contains("browser read"))
     }
 
     @Test func unavailableAndLostHostsRefuse() throws {
@@ -98,7 +59,7 @@ extension MacListenerTests {
         let peer = try fixture.peer()
         defer { peer.close() }
         let response = try fixture.call(peer, ["engine": "extension", "action": "tabs"])
-        #expect(response.contains("Mac control is not running"))
+        #expect(response.contains("isError") && response.contains("unknown key"))
         let cancelled = Mutex(false)
         let host = BrowserApproval(ask: { _, _, _ in cancelled.withLock { $0 = true } },
                                    cancelled: { cancelled.withLock { $0 } })
@@ -110,31 +71,27 @@ extension MacListenerTests {
 
 extension MacListenerTests {
     @Test func quitDuringAQuestion() throws {
-        try FileManager.default.createDirectory(at: Self.root, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: Self.root) }
-        for quit in [false, true] {
-            let broker = BrowserBroker()
-            broker.hold.withLock { $0 = true }
-            let fixture = try JoinedFixture(mac: MacHost { [config] in try broker.open(config) })
-            defer { fixture.listener.shutdown() }
-            let peer = try fixture.peer()
-            defer { peer.close() }
-            try peer.write(Data("""
-            {"method":"tools/call","id":2,"params":{"name":"browser","arguments":\
-            {"engine":"extension","action":"tabs"}}}
-            """.utf8))
-            try #require(broker.asking.wait(timeout: .now() + 5) == .success)
-            if quit {
-                fixture.listener.shutdown()
-            } else {
-                try fixture.stop()
-                let frame = try #require(try peer.read(deadline: .now() + 3))
-                let data = try JSONDecoder().decode(HubReply.self, from: frame).response
-                #expect(String(data: data, encoding: .utf8)?.contains("isError") == true)
-                #expect(try fixture.call(peer, ["action": "sessions"], tool: "device").contains("result"))
-            }
-            #expect(broker.ended.wait(timeout: .now() + 5) == .success)
+        let fixture = try JoinedFixture()
+        defer { fixture.listener.shutdown() }
+        let peer = try fixture.peer()
+        defer { peer.close() }
+        let generation = try #require(
+            try fixture.listener.browser.open(starts: true, home: fixture.home.path, pid: getpid()))
+        let identity = SessionIdentity(agent: "other", session: "s", project: "p", pid: getpid(), processStart: nil)
+        _ = try generation.host.area.queue.acquire(
+            "browser:automated_chrome/default", by: BrowserCaller(identity, owner: "other"),
+            purpose: "hold", seconds: 0)
+        try peer.write(Data(
+            #"{"method":"tools/call","id":2,"params":{"name":"browser","arguments":{"action":"click","target":"@e1"}}}"#
+                .utf8))
+        let limit = ContinuousClock.now + .seconds(5)
+        while generation.host.area.queue.waiting(behind: "other").isEmpty, ContinuousClock.now < limit {
+            Thread.sleep(forTimeInterval: 0.01)
         }
+        try fixture.stop()
+        let frame = try #require(try peer.read(deadline: .now() + 5))
+        let data = try JSONDecoder().decode(HubReply.self, from: frame).response
+        #expect(String(data: data, encoding: .utf8)?.contains("isError") == true)
     }
 
     @Test func macFailureKeepsItsReason() {
@@ -171,14 +128,16 @@ extension MacListenerTests {
 
 extension MacListenerTests {
     @Test func joinedQueueAndActiveCancellation() throws {
-        try FileManager.default.createDirectory(at: Self.root, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: Self.root) }
-        let broker = BrowserBroker()
-        broker.hold.withLock { $0 = true }
-        let fixture = try JoinedFixture(mac: MacHost { [config] in try broker.open(config) })
+        let fixture = try JoinedFixture()
         defer { fixture.listener.shutdown() }
         let peer = try fixture.peer()
         defer { peer.close() }
+        let generation = try #require(
+            try fixture.listener.browser.open(starts: true, home: fixture.home.path, pid: getpid()))
+        let identity = SessionIdentity(agent: "other", session: "s", project: "p", pid: getpid(), processStart: nil)
+        _ = try generation.host.area.queue.acquire(
+            "browser:automated_chrome/default", by: BrowserCaller(identity, owner: "other"),
+            purpose: "hold", seconds: 0)
         let limit = Hello.Browser.maxOutstanding
         func read() throws -> [String: Any] {
             let frame = try #require(try peer.read(deadline: .now() + 4))
@@ -187,14 +146,17 @@ extension MacListenerTests {
         }
         for id in 0...limit + 1 {
             try peer.write(Data("""
-            {"method":"tools/call","id":\(id),"params":{"name":"browser",
-            "arguments":{"engine":"extension","action":"tabs"}}}
-            """.replacingOccurrences(of: "\n", with: "").utf8))
-            if id == 0 { try #require(broker.asking.wait(timeout: .now() + 5) == .success) }
+            {"method":"tools/call","id":\(id),"params":{"name":"browser","arguments":{"action":"click","target":"@e1"}}}
+            """.utf8))
+            if id == 0 {
+                let end = ContinuousClock.now + .seconds(5)
+                while generation.host.area.queue.waiting(behind: "other").isEmpty, ContinuousClock.now < end {
+                    Thread.sleep(forTimeInterval: 0.01)
+                }
+            }
         }
         let overflow = try read()
         #expect(overflow["id"] as? Int == limit + 1)
-        // Nothing was sent, and a program must be able to see that.
         let refused = try #require(overflow["result"] as? [String: Any], "\(overflow)")
         #expect(refused["isError"] as? Bool == true)
         let named = (refused["structuredContent"] as? [String: Any])?["error"] as? [String: Any]
@@ -207,7 +169,5 @@ extension MacListenerTests {
             #expect(answer["id"] as? Int == id)
             if id > 0 { #expect((answer["error"] as? [String: Any])?["code"] as? Int == -32800) }
         }
-        #expect(broker.ended.wait(timeout: .now() + 5) == .success)
-        #expect(broker.calls.withLock { $0.count } == 1)
     }
 }

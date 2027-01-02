@@ -82,6 +82,17 @@ extension BrowserPage {
         return (result["cookies"]?.arrayValue ?? []).compactMap(Self.cookieRecord)
     }
 
+    /// Cookies scoped strictly to the given URLs via `Network.getCookies`.
+    public func cookies(forURLs urls: [String]) async throws(ABError) -> [CookieRecord] {
+        try await ensureAttached()
+        guard !urls.isEmpty else { return [] }
+        let result = try await send(
+            "Network.getCookies",
+            params: ["urls": .array(urls.map(JSONValue.string))],
+            sessionID: mainSessionID)
+        return (result["cookies"]?.arrayValue ?? []).compactMap(Self.cookieRecord)
+    }
+
     public func setCookie(_ spec: CookieSpec) async throws(ABError) {
         try await ensureAttached()
         var params: [String: JSONValue] = [

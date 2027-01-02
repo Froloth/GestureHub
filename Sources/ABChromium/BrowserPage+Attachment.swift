@@ -1,6 +1,7 @@
 internal import ABCDP
 package import ABCore
 internal import ABSystem
+internal import Foundation
 
 /// Session attachment, CDP request plumbing, and frame/world registry helpers shared with
 /// `SnapshotCollector` and `ActionExecutor`.
@@ -323,13 +324,40 @@ extension BrowserPage {
         guard nodeName.uppercased() == "INPUT" else { return .notPassword }
 
         let attrs = (node["attributes"]?.arrayValue ?? []).map { $0.stringValue ?? "" }
+        return Self.isProtectedInputAttributes(attrs) ? .password : .notPassword
+    }
+
+    static func isProtectedInputAttributes(_ flatAttributes: [String]) -> Bool {
+        var map: [String: String] = [:]
         var index = 0
-        while index + 1 < attrs.count {
-            if attrs[index].lowercased() == "type", attrs[index + 1].lowercased() == "password" {
-                return .password
-            }
+        while index + 1 < flatAttributes.count {
+            map[flatAttributes[index].lowercased()] = flatAttributes[index + 1]
             index += 2
         }
-        return .notPassword
+        let type = (map["type"] ?? "").lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        if type == "password" { return true }
+        let protectedAutocompletes: Set<String> = [
+            "one-time-code", "cc-number", "cc-csc", "cc-exp", "cc-exp-month", "cc-exp-year"
+        ]
+        if let autocomplete = map["autocomplete"]?.lowercased() {
+            let parts = autocomplete.split { $0.isWhitespace }.map(String.init)
+            if parts.contains(where: protectedAutocompletes.contains) { return true }
+        }
+        guard type.isEmpty || ["text", "tel", "number"].contains(type) else { return false }
+        let metaKeys = ["name", "id", "placeholder", "aria-label", "data-testid"]
+        let meta = metaKeys.compactMap { map[$0] }.joined(separator: " ").lowercased()
+        if ["인증번호", "카드번호", "보안코드"].contains(where: meta.contains) { return true }
+        let tokens = meta.split { !$0.isASCII || (!$0.isLetter && !$0.isNumber) }.map(String.init)
+        let singleTokens: Set<String> = [
+            "otp", "2fa", "totp", "cvv", "cvc", "csc", "cardnumber", "verificationcode", "securitycode"
+        ]
+        if tokens.contains(where: singleTokens.contains) { return true }
+        for offset in 0..<max(0, tokens.count - 1) {
+            let pair = (tokens[offset], tokens[offset + 1])
+            if pair == ("card", "number") || pair == ("verification", "code") || pair == ("security", "code") {
+                return true
+            }
+        }
+        return false
     }
 }

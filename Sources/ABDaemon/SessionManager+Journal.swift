@@ -38,4 +38,13 @@ extension SessionManager {
         }
         return journal
     }
+
+    func hasJournal(_ id: SessionID, matchingPolicy policy: PolicyConfig) -> Bool {
+        guard let journal = JournalStore.read(id, paths: paths) else { return false }
+        if policy.isPermissive { return true }
+        let saved = journal.policy
+        return Set(saved.allowDomains.map { $0.lowercased() }) == Set(policy.allowDomains.map { $0.lowercased() })
+            && Set(saved.denyDomains.map { $0.lowercased() }) == Set(policy.denyDomains.map { $0.lowercased() })
+            && saved.allowEval == policy.allowEval
+    }
 }

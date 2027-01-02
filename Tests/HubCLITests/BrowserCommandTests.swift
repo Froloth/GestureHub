@@ -83,30 +83,25 @@ extension BrowserCatalogTests {
     }
 
     @Test func chromiumCommandBoundaries() throws {
-        let entry = try #require(Self.catalog.entries.first { $0.name == "browser command" })
-        func parse(_ command: String, _ options: [String: Any] = [:]) throws {
-            var call: [String: Any] = ["engine": "chromium", "command": command]
-            if !options.isEmpty { call["options"] = options }
-            _ = try Arguments(call, for: entry)
+        try #expect(BrowserV4Command(["action": "wait", "target": "css=input", "state": "hidden"]).action == "wait")
+        try #expect(BrowserV4Command(["action": "read", "view": "reader", "focus": true]).action == "read")
+        try #expect(BrowserV4Command(["action": "emulate", "op": "viewport", "width": 320, "height": 600])
+            .action == "emulate")
+        try #expect(BrowserV4Command(["action": "hover", "target": "@e2"]).action == "hover")
+        try #expect(BrowserV4Command(["action": "select", "target": "@e3", "values": ["one"]]).action == "select")
+        try #expect(BrowserV4Command(["action": "console"]).action == "console")
+        try #expect(BrowserV4Command(["action": "cookies"]).action == "cookies")
+        for forbidden in ["takeover", "handback", "control.humanInput", "daemon stop", "command"] {
+            #expect(throws: (any Error).self) { _ = try BrowserV4Command(["action": forbidden]) }
         }
-        try parse("wait", ["target": "css=input", "state": "hidden"])
-        try parse("snapshot", ["scope": "@e1", "diff": false])
-        try parse("wait", ["target": "@e1", "download": false, "main_world": false])
-        #expect(throws: InputError.self) { try parse("wait", ["load": false]) }
-        try parse("wait", ["download": true, "load": false, "main_world": false])
-        try parse("wait", ["for": "human-done", "download": false, "load": false, "main_world": false])
-        try parse("emulate viewport", ["width": 320, "height": 600])
-        try parse("hover", ["target": "@e2"])
-        try parse("select", ["target": "@e3", "values": ["one"]])
-        try parse("console")
-        try parse("cookie list")
-        for forbidden in ["takeover", "handback", "control.humanInput", "daemon stop", "session open", "cookie set"] {
-            #expect(throws: InputError.self) { try parse(forbidden) }
+        #expect(throws: (any Error).self) { _ = try BrowserV4Command(["action": "cookies", "show_values": true]) }
+        #expect(throws: (any Error).self) {
+            _ = try BrowserV4Command(["action": "fill", "target": "@e2", "secret_env": "NAME"])
         }
-        #expect(throws: InputError.self) { try parse("cookie list", ["show_values": true]) }
-        #expect(throws: InputError.self) { try parse("fill", ["target": "@e2", "secret_env": "NAME"]) }
-        #expect(throws: InputError.self) { try parse("emulate viewport", ["width": 0, "height": 1]) }
-        #expect(throws: InputError.self) { try parse("wait", ["state": "gone"]) }
+        #expect(throws: (any Error).self) {
+            _ = try BrowserV4Command(["action": "emulate", "op": "viewport", "width": 0, "height": 1])
+        }
+        #expect(throws: (any Error).self) { _ = try BrowserV4Command(["action": "wait", "state": "gone"]) }
     }
 }
 
@@ -142,7 +137,9 @@ extension BrowserCatalogTests {
     private static func checkTimeout(_ field: Parameter, action: String) {
         switch action {
         case "events", "wait": #expect(field.fallback == nil)
-        case "open", "back", "forward", "reload", "tab new": #expect(field.fallback == 30_000, "\(action)")
+        case "open", "back", "forward", "reload", "tab new", "frames", "feed":
+            #expect(field.fallback == 30_000, "\(action)")
+        case "download start": #expect(field.fallback == 60_000, "\(action)")
         default: #expect(field.fallback == 10_000, "\(action)")
         }
     }
@@ -154,5 +151,27 @@ extension BrowserCatalogTests {
         #expect(field.description.contains("10000 on page conditions"))
         #expect(field.description.contains("30000 with download"))
         #expect(field.description.contains("60000 with for human-done"))
+    }
+
+    @Test func v4CommandHandlesWaitDownloadMediaStatusAndStorageScope() throws {
+        let waitDL = try BrowserV4Command(["action": "wait", "download": true])
+        #expect(waitDL.method == .downloadWait)
+        #expect(waitDL.params["download"] == nil)
+
+        let mediaStatus = try BrowserV4Command(["action": "media", "op": "status"])
+        #expect(!mediaStatus.writes)
+        let mediaPlay = try BrowserV4Command(["action": "media", "op": "play"])
+        #expect(mediaPlay.writes)
+
+        let storage = try BrowserV4Command(["action": "storage", "op": "get", "scope": "session", "key": "k"])
+        #expect(storage.params["sessionStorage"] == .bool(true))
+        #expect(storage.params["scope"] == nil)
+
+        do {
+            _ = try BrowserV4Command(["action": "DONT_ECHO_9911"])
+            Issue.record("expected unknown action error")
+        } catch {
+            #expect(!String(describing: error).contains("DONT_ECHO_9911"))
+        }
     }
 }

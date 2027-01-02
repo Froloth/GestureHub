@@ -11,7 +11,7 @@ package enum HostedList {
     /// the person.
     private static func placed(_ entry: Entry) -> Entry {
         guard entry.places.isEmpty else { return entry }
-        let isAutomated = entry.kind == .command || entry.name == "browser command"
+        let isAutomated = entry.kind == .command || entry.tool == "browser"
         return entry.with { own in
             own.places = ["browser", "Chromium", "headless", "web"] + (isAutomated ? [] : ["Chrome", "Safari"])
         }
@@ -50,7 +50,7 @@ package enum HostedList {
         if areas.contains(.browser) {
             let entries = BrowserCatalog.entries.map(placed)
             sources[.browser] = .init(Catalog(entries, appVersion: appVersion,
-                                              summaries: ["browser": BrowserCatalog.summary]))
+                                              summaries: ["browser": BrowserCatalog.v4Summary]))
         }
         // Catalog asks for state by requirements, including on a search hit. A Mac reader can
         // answer only the paths of the Mac tools served on this connection.

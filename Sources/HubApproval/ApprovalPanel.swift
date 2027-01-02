@@ -76,20 +76,25 @@ class ApprovalPanel: NSPanel {
 
     private func stepAside(from others: [NSRect]) {
         guard let area = (screen ?? NSScreen.main)?.visibleFrame,
-              let place = Self.place(for: frame, beside: others, in: area, pointer: NSEvent.mouseLocation, isShown: isVisible) else { return }
+              let place = Self.place(
+                  for: frame, beside: others, in: area, pointer: NSEvent.mouseLocation, isShown: isVisible)
+        else { return }
         setFrameOrigin(place)
     }
 
     /// The nearest free place next to the panels that lie over `frame`, or nil to stay. No button may move away from
     /// under the pointer or come under it, because the click of the person would give another answer. So the next
     /// question does not appear under a double click on the one before.
-    static func place(for frame: NSRect, beside others: [NSRect], in area: NSRect, pointer: NSPoint, isShown: Bool) -> NSPoint? {
+    static func place(
+        for frame: NSRect, beside others: [NSRect], in area: NSRect, pointer: NSPoint, isShown: Bool
+    ) -> NSPoint? {
         // What fills the screen is an overlay that the person looks through.
-        let others = others.filter { !$0.contains(area) }, over = others.filter { $0.intersects(frame) }
+        let nonOverlay = others.filter { !$0.contains(area) }, over = nonOverlay.filter { $0.intersects(frame) }
         let isPointed = frame.contains(pointer) && !over.contains { $0.contains(pointer) }
         guard isShown ? !over.isEmpty && !isPointed : !over.isEmpty || isPointed else { return nil }
-        let taken = others + [NSRect(x: pointer.x, y: pointer.y, width: 1, height: 1)]
-        var columns = [frame.minX, area.minX, area.maxX - frame.width], rows = [frame.minY, area.minY, area.maxY - frame.height]
+        let taken = nonOverlay + [NSRect(x: pointer.x, y: pointer.y, width: 1, height: 1)]
+        var columns = [frame.minX, area.minX, area.maxX - frame.width]
+        var rows = [frame.minY, area.minY, area.maxY - frame.height]
         // Without a gap it finds each place that is free.
         for gap: CGFloat in [12, 0] {
             for other in taken {
@@ -116,9 +121,12 @@ class ApprovalPanel: NSPanel {
         let list = CGWindowListCopyWindowInfo(option, window) as? [[CFString: Any]] ?? []
         let top = NSScreen.screens.first?.frame.maxY ?? 0
         return list.compactMap { info in
-            guard let layer = info[kCGWindowLayer] as? Int, (Level.floating.rawValue...Level.modalPanel.rawValue).contains(layer),
+            guard let layer = info[kCGWindowLayer] as? Int,
+                  (Level.floating.rawValue...Level.modalPanel.rawValue).contains(layer),
                   info[kCGWindowOwnerPID] as? pid_t != getpid(), info[kCGWindowAlpha] as? Double ?? 1 > 0,
-                  let bounds = info[kCGWindowBounds] as? NSDictionary, let frame = CGRect(dictionaryRepresentation: bounds) else { return nil }
+                  let bounds = info[kCGWindowBounds] as? NSDictionary,
+                  let frame = CGRect(dictionaryRepresentation: bounds)
+            else { return nil }
             return NSRect(x: frame.minX, y: top - frame.maxY, width: frame.width, height: frame.height)
         }
     }

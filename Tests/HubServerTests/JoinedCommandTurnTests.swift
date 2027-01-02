@@ -63,7 +63,7 @@ extension JoinedChromiumTests {
         let before = waitFor { await daemon.leaseEpoch(session: session) }
         _ = try host.command(.controlRequestHuman, params: params, session: session, caller: reader)
         let after = waitFor { await daemon.leaseEpoch(session: session) }
-        #expect(before == after)
+        #expect(after.human == false && after.epoch == before.epoch && after.asksForPerson)
         let waiting = params.merging(["timeoutMs": 200]) { old, _ in old }
         let timeout = #expect(throws: BrowserError.self) {
             try host.command(.downloadWait, params: waiting, session: session, caller: reader)

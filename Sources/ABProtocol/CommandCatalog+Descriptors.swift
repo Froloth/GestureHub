@@ -9,19 +9,7 @@ extension CommandCatalog {
         case .hello: helloDescriptor
         case .daemonStatus: daemonStatusDescriptor
         case .daemonStop: daemonStopDescriptor
-        case .sessionOpen, .sessionList, .sessionClose, .pageOpen, .pageSnapshot, .pageClick, .pageFill, .pageType,
-            .pagePress, .pageWait, .pageEval, .pageScreenshot, .pageGet, .pageBack, .pageForward, .pageReload, .tabList,
-            .tabNew, .tabSwitch, .tabClose, .dialogStatus, .dialogAccept, .dialogDismiss, .cookieList, .cookieSet,
-            .cookieDelete, .cookieClear, .storageList, .storageGet, .storageSet, .storageDelete, .storageClear,
-            .downloadList, .downloadWait, .pageUpload, .pagePDF,
-            .networkList, .networkClear, .consoleList, .consoleClear, .consoleCapture,
-            .routeAdd, .routeList, .routeRemove, .routeClear,
-            .emulateViewport, .emulateUserAgent, .emulateReset, .eventsList, .eventsSubscribe,
-            .sessionResume, .sessionRelaunch, .sessionConnect,
-            .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .controlHumanInput, .pageScreencast, .networkHar, .traceStart, .traceStop, .recordStart, .recordStop,
-            .recordStatus, .pageHover, .pageSelect, .pageDrag, .pageScroll:
-            sessionDescriptor(for: method)
+        default: sessionDescriptor(for: method)
         }
     }
 
@@ -33,18 +21,7 @@ extension CommandCatalog {
         case .sessionResume: sessionResumeDescriptor
         case .sessionRelaunch: sessionRelaunchDescriptor
         case .sessionConnect: connectDescriptor(method: .sessionConnect)
-        case .hello, .daemonStatus, .daemonStop, .pageOpen, .pageSnapshot, .pageClick, .pageFill, .pageType, .pagePress,
-            .pageWait, .pageEval, .pageScreenshot, .pageGet, .pageBack, .pageForward, .pageReload, .tabList, .tabNew,
-            .tabSwitch, .tabClose, .dialogStatus, .dialogAccept, .dialogDismiss, .cookieList, .cookieSet, .cookieDelete,
-            .cookieClear, .storageList, .storageGet, .storageSet, .storageDelete, .storageClear, .downloadList,
-            .downloadWait, .pageUpload, .pagePDF,
-            .networkList, .networkClear, .consoleList, .consoleClear, .consoleCapture,
-            .routeAdd, .routeList, .routeRemove, .routeClear,
-            .emulateViewport, .emulateUserAgent, .emulateReset, .eventsList, .eventsSubscribe,
-            .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .controlHumanInput, .pageScreencast, .networkHar, .traceStart, .traceStop, .recordStart, .recordStop,
-            .recordStatus, .pageHover, .pageSelect, .pageDrag, .pageScroll:
-            pageNavigationDescriptor(for: method)
+        default: pageNavigationDescriptor(for: method)
         }
     }
 
@@ -54,19 +31,7 @@ extension CommandCatalog {
         case .pageBack: historyDescriptor(.pageBack, "Navigate back in session history.")
         case .pageForward: historyDescriptor(.pageForward, "Navigate forward in session history.")
         case .pageReload: historyDescriptor(.pageReload, "Reload the current page.")
-        case .hello, .daemonStatus, .daemonStop, .sessionOpen, .sessionList, .sessionClose, .pageSnapshot, .pageClick,
-            .pageFill, .pageType, .pagePress, .pageWait, .pageEval, .pageScreenshot, .pageGet, .tabList, .tabNew,
-            .tabSwitch, .tabClose, .dialogStatus, .dialogAccept, .dialogDismiss, .cookieList, .cookieSet, .cookieDelete,
-            .cookieClear, .storageList, .storageGet, .storageSet, .storageDelete, .storageClear, .downloadList,
-            .downloadWait, .pageUpload, .pagePDF,
-            .networkList, .networkClear, .consoleList, .consoleClear, .consoleCapture,
-            .routeAdd, .routeList, .routeRemove, .routeClear,
-            .emulateViewport, .emulateUserAgent, .emulateReset, .eventsList, .eventsSubscribe,
-            .sessionResume, .sessionRelaunch, .sessionConnect,
-            .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .controlHumanInput, .pageScreencast, .networkHar, .traceStart, .traceStop, .recordStart, .recordStop,
-            .recordStatus, .pageHover, .pageSelect, .pageDrag, .pageScroll:
-            pageActionDescriptor(for: method)
+        default: pageActionDescriptor(for: method)
         }
     }
 
@@ -77,19 +42,7 @@ extension CommandCatalog {
         case .pageType: pageTypeDescriptor
         case .pagePress: pagePressDescriptor
         case .pageEval: pageEvalDescriptor
-        case .hello, .daemonStatus, .daemonStop, .sessionOpen, .sessionList, .sessionClose, .pageOpen, .pageSnapshot,
-            .pageWait, .pageScreenshot, .pageGet, .pageBack, .pageForward, .pageReload, .tabList, .tabNew, .tabSwitch,
-            .tabClose, .dialogStatus, .dialogAccept, .dialogDismiss, .cookieList, .cookieSet, .cookieDelete,
-            .cookieClear, .storageList, .storageGet, .storageSet, .storageDelete, .storageClear, .downloadList,
-            .downloadWait, .pageUpload, .pagePDF,
-            .networkList, .networkClear, .consoleList, .consoleClear, .consoleCapture,
-            .routeAdd, .routeList, .routeRemove, .routeClear,
-            .emulateViewport, .emulateUserAgent, .emulateReset, .eventsList, .eventsSubscribe,
-            .sessionResume, .sessionRelaunch, .sessionConnect,
-            .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .controlHumanInput, .pageScreencast, .networkHar, .traceStart, .traceStop, .recordStart, .recordStop,
-            .recordStatus, .pageHover, .pageSelect, .pageDrag, .pageScroll:
-            pageQueryDescriptor(for: method)
+        default: pageQueryDescriptor(for: method)
         }
     }
 
@@ -99,19 +52,7 @@ extension CommandCatalog {
         case .pageWait: pageWaitDescriptor
         case .pageScreenshot: pageScreenshotDescriptor
         case .pageGet: pageGetDescriptor
-        case .hello, .daemonStatus, .daemonStop, .sessionOpen, .sessionList, .sessionClose, .pageOpen, .pageClick,
-            .pageFill, .pageType, .pagePress, .pageEval, .pageBack, .pageForward, .pageReload, .tabList, .tabNew,
-            .tabSwitch, .tabClose, .dialogStatus, .dialogAccept, .dialogDismiss, .cookieList, .cookieSet, .cookieDelete,
-            .cookieClear, .storageList, .storageGet, .storageSet, .storageDelete, .storageClear, .downloadList,
-            .downloadWait, .pageUpload, .pagePDF,
-            .networkList, .networkClear, .consoleList, .consoleClear, .consoleCapture,
-            .routeAdd, .routeList, .routeRemove, .routeClear,
-            .emulateViewport, .emulateUserAgent, .emulateReset, .eventsList, .eventsSubscribe,
-            .sessionResume, .sessionRelaunch, .sessionConnect,
-            .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .controlHumanInput, .pageScreencast, .networkHar, .traceStart, .traceStop, .recordStart, .recordStop,
-            .recordStatus, .pageHover, .pageSelect, .pageDrag, .pageScroll:
-            tabDescriptor(for: method)
+        default: tabDescriptor(for: method)
         }
     }
 
@@ -121,19 +62,7 @@ extension CommandCatalog {
         case .tabNew: tabNewDescriptor
         case .tabSwitch: tabSwitchDescriptor
         case .tabClose: tabCloseDescriptor
-        case .hello, .daemonStatus, .daemonStop, .sessionOpen, .sessionList, .sessionClose, .pageOpen, .pageSnapshot,
-            .pageClick, .pageFill, .pageType, .pagePress, .pageWait, .pageEval, .pageScreenshot, .pageGet, .pageBack,
-            .pageForward, .pageReload, .dialogStatus, .dialogAccept, .dialogDismiss, .cookieList, .cookieSet,
-            .cookieDelete, .cookieClear, .storageList, .storageGet, .storageSet, .storageDelete, .storageClear,
-            .downloadList, .downloadWait, .pageUpload, .pagePDF,
-            .networkList, .networkClear, .consoleList, .consoleClear, .consoleCapture,
-            .routeAdd, .routeList, .routeRemove, .routeClear,
-            .emulateViewport, .emulateUserAgent, .emulateReset, .eventsList, .eventsSubscribe,
-            .sessionResume, .sessionRelaunch, .sessionConnect,
-            .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .controlHumanInput, .pageScreencast, .networkHar, .traceStart, .traceStop, .recordStart, .recordStop,
-            .recordStatus, .pageHover, .pageSelect, .pageDrag, .pageScroll:
-            controlDescriptor(for: method)
+        default: controlDescriptor(for: method)
         }
     }
 

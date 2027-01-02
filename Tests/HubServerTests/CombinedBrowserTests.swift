@@ -70,18 +70,18 @@ final class JoinedFixture {
 }
 
 struct CombinedBrowserTests {
-    private let page = ["action": "page", "engine": "chromium", "session": "joined"]
+    private let page = ["action": "read", "session": "joined"]
 
     @Test func metadataAndInvalidCallsStayLazy() throws {
         let host = try JoinedFixture()
         let peer = try host.peer { $0.browser?.pin = "/wrong-pin" }
         defer { peer.close() }
-        #expect(try host.call(peer, ["query": "browser page"], tool: "help").contains("browser page"))
-        #expect(try host.call(peer, ["action": "page"]).contains("isError"))
+        #expect(try host.call(peer, ["query": "browser read"], tool: "help").contains("browser read"))
+        #expect(try host.call(peer, ["action": "read", "view": "bogus"]).contains("isError"))
         #expect(!FileManager.default.fileExists(atPath: host.home.path))
         let refusal = try host.call(peer, page)
         #expect(refusal.contains("wrong-pin") && !refusal.contains("effect"))
-        let write = try host.call(peer, ["action": "open", "engine": "chromium", "url": "https://example.test"])
+        let write = try host.call(peer, ["action": "open", "url": "https://example.test"])
         #expect(write.contains("wrong-pin") && write.contains("refused"))
         let other = try host.peer { $0.browserHome = "/wrong-home" }
         defer { other.close() }

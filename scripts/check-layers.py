@@ -12,7 +12,7 @@ layers = {
     "sim": "SimBridge GestureCore SimulatorEngine SimulatorCoordination SimulatorTurbo PhysicalDeviceKit "
            "WebInspectorKit GestureAutomationServer GestureKit SimulatorStageUI ViewInspector GestureStageKit",
     "mac": "MacControl",
-    "browser": "BrowserKit ABCore ABProtocol ABSystem ABCDP ABChromium ABDaemon ABClient ABWebKit ABTUI "
+    "browser": "BrowserKit ABCore ABProtocol ABReader ABSystem ABCDP ABChromium ABDaemon ABClient ABWebKit ABTUI "
                "AutomatedChromeCLI HubDaemon HubRemote ABRemote",
     "panel": "SimulatorPanel MacPanel BrowserPanel BrowserHub MenuDesign ABPortal",
     "top": "GestureHub gesturectl HubList HubServer browserctl agent-test-server",

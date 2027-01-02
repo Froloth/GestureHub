@@ -76,6 +76,8 @@ extension SessionManager {
         let id = entry.info.id
         let directory = paths.sessionDirectory(id)
         lastHoverEvent.withLock { $0[id] = nil }
+        readBaselines.withLock { $0[id] = nil }
+        feedSeenKeys.withLock { $0[id] = nil }
         eventHubs[id]?.post(SessionEvent(.sessionClosed, session: id))
         // A closed session has no lease: whoever waits for a person to finish is released. A takeover that still waits
         // in the queue is refused, and the next session of this name starts with a free lease.

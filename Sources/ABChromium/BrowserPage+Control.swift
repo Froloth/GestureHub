@@ -60,13 +60,19 @@ extension BrowserPage {
                 return rect.isValid ? rect : nil
             }
         }
+        let hasHeadings = value["headings"]?.arrayValue != nil
         var evidence = GateEvidence(
             title: value["title"]?.stringValue ?? "",
             url: value["url"]?.stringValue ?? "",
             frameURLs: strings("frames"),
             markers: strings("markers"),
             labels: strings("labels"),
-            texts: strings("texts"))
+            texts: strings("texts"),
+            autocompletes: strings("autocompletes"),
+            inputSignals: strings("inputSignals"),
+            submitLabels: strings("submitLabels"),
+            headings: strings("headings"),
+            headingsCollected: hasHeadings)
         evidence.frameRects = rects("frameRects")
         evidence.markerRects = rects("markerRects")
         return evidence
@@ -95,6 +101,30 @@ extension BrowserPage {
             .filter((node) => node.nodeType === Node.TEXT_NODE)
             .map((node) => (node.textContent || '').trim().slice(0, 200))
             .filter((text) => text.length > 0).slice(0, 8);
+          const visible = (el) => {
+            if (!el || el.disabled) return false;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0;
+          };
+          const inputs = nodes('input', 80).filter(visible);
+          const autocompletes = inputs.flatMap((el) =>
+            (el.getAttribute('autocomplete') || '').toLowerCase().trim().split(/\\s+/).filter(Boolean));
+          const otpRe = /(?:^|[^a-z0-9])(otp|2fa|totp|verification[ _-]?code)(?:$|[^a-z0-9])|인증번호/i;
+          const cardRe = /(?:^|[^a-z0-9])(card[ _-]?number|cvv|cvc|csc|cardnumber)(?:$|[^a-z0-9])/i;
+          const inputSignals = [];
+          for (const el of inputs) {
+            const meta = [el.name, el.id, el.placeholder, el.getAttribute('aria-label'), el.dataset?.testid]
+              .filter(Boolean).join(' ');
+            const type = (el.type || 'text').toLowerCase();
+            if (['text', 'tel', 'number'].includes(type)) {
+              if (otpRe.test(meta)) inputSignals.push('otp-input');
+              if (cardRe.test(meta)) inputSignals.push('card-input');
+            }
+          }
+          const submitLabels = nodes('button, [role=button]', 40).filter(visible)
+            .map((el) => (el.innerText || el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 80))
+            .filter(Boolean);
+          const headings = take('h1, h2, h3', 24, (node) => (node.innerText || '').trim().slice(0, 120));
           return {
             title: document.title,
             url: location.href,
@@ -106,7 +136,8 @@ extension BrowserPage {
               'h1, h2, label, button, [role=button], [role=checkbox], [role=slider], [data-nc-lang], .nc-lang-cnt',
               40, (node) => (node.innerText || '').slice(0, 120)),
             texts: loose.concat(take('p', 12,
-              (node) => node.querySelector(controls) ? '' : (node.innerText || '').trim().slice(0, 200)))
+              (node) => node.querySelector(controls) ? '' : (node.innerText || '').trim().slice(0, 200))),
+            autocompletes, inputSignals, submitLabels, headings
           };
         })()
         """

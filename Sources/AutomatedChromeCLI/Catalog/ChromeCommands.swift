@@ -66,7 +66,7 @@ struct Guide: Sendable {
     }
 
     static let index = Dictionary(uniqueKeysWithValues:
-        (actions + navigation + storage + telemetry + sessions + utilities).map { ($0.name, $0) })
+        (actions + navigation + storage + telemetry + sessions + utilities + v4).map { ($0.name, $0) })
 
     private static let navigation = [
         Self("open", .pageOpen, "Navigate to a URL, opening a missing automation session.",

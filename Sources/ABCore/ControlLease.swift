@@ -4,6 +4,82 @@ public enum GateKind: String, Sendable, Codable, CaseIterable {
     case captcha
     /// A sign-in step a person has to complete, such as a passkey prompt.
     case auth
+    /// A one-time passcode, SMS, TOTP, or 2FA verification step.
+    case otp
+    /// A checkout payment boundary (card entry, PG widget, or final order submission).
+    case payment
+}
+
+/// Summary of the detected gate included in the unified 3-channel handoff payload.
+public struct GateSummary: Sendable, Equatable, Codable {
+    public var kind: GateKind
+    public var marker: String
+    public var tab: String?
+    public var url: String?
+
+    public init(kind: GateKind, marker: String, tab: String? = nil, url: String? = nil) {
+        self.kind = kind
+        self.marker = marker
+        self.tab = tab
+        self.url = url
+    }
+}
+
+/// Mobile remote channel availability inside `GateHandoffPayload`.
+public struct GateRemoteChannel: Sendable, Equatable, Codable {
+    public var available: Bool
+    public var pairedDevices: Int
+    public var hint: String
+
+    private enum CodingKeys: String, CodingKey {
+        case available
+        case pairedDevices = "paired_devices"
+        case hint
+    }
+
+    public init(available: Bool, pairedDevices: Int, hint: String = "browserctl remote serve") {
+        self.available = available
+        self.pairedDevices = pairedDevices
+        self.hint = hint
+    }
+}
+
+/// The three human takeover channels returned for `human_required`.
+public struct GateChannels: Sendable, Equatable, Codable {
+    public var tui: String
+    public var portal: String
+    public var remote: GateRemoteChannel
+
+    public init(tui: String, portal: String, remote: GateRemoteChannel) {
+        self.tui = tui
+        self.portal = portal
+        self.remote = remote
+    }
+}
+
+/// Normalized 3-channel handoff object attached to `human_required` errors and events.
+public struct GateHandoffPayload: Sendable, Equatable, Codable {
+    public var code: String
+    public var session: String
+    public var profile: String?
+    public var gate: GateSummary?
+    public var channels: GateChannels
+
+    public init(
+        session: String,
+        profile: String? = nil,
+        gate: GateSummary? = nil,
+        pairedDevices: Int = 0
+    ) {
+        self.code = ErrorCode.humanRequired.rawValue
+        self.session = session
+        self.profile = profile
+        self.gate = gate
+        self.channels = GateChannels(
+            tui: "browserctl tui --session \(session) --takeover",
+            portal: "browserctl portal --session \(session)",
+            remote: GateRemoteChannel(available: pairedDevices > 0, pairedDevices: pairedDevices))
+    }
 }
 
 /// A gate found on a page. It names what was seen, never the content of the page.

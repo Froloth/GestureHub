@@ -246,8 +246,13 @@ browserctl
 --version  Print the client version.
 -h  Choose a browserctl command and its environment.
 back  Go back in this tab.
+bookmarks add <url>  Save an HTTP/HTTPS bookmark to ab-bookmarks.json.
+bookmarks list  List Chromium and agent-managed bookmarks for the profile.
+bookmarks remove  Remove an agent-managed bookmark by id or url.
 browser --batch  Send one browser action per JSON line on stdin.
 click <target>  Click a target, including right or double click.
+clipboard read  Read text from the active tab's clipboard scope.
+clipboard write <text>  Write text into the active tab's clipboard scope.
 connect <endpoint>  Attach a session to an existing loopback DevTools endpoint.
 console capture <state>  Enable or disable console capture in this tab.
 console clear  Discard recorded console messages.
@@ -263,27 +268,36 @@ dialog accept  Accept a pending dialog, optionally answering a prompt.
 dialog dismiss  Cancel a pending dialog.
 dialog status  Read a pending alert, confirm, prompt or beforeunload dialog.
 download list  List known downloads and their states.
+download start  Download a direct file or adaptive media stream.
 drag <source> <destination>  Drag from one page target to another.
 emulate reset  Clear viewport and User-Agent overrides.
 emulate ua <user-agent>  Override the User-Agent for this tab.
 emulate viewport <width> <height>  Resize the Chromium viewport and optionally emulate mobile.
 eval <expression>  Evaluate a script in isolation or in the page's main world.
 events  Read session events or watch a live stream as NDJSON.
+feed [<op>]  Scroll, expand, and collect deduplicated items from feeds or comments.
 fill <target> <value>  Replace a field or choose an option in a select.
 forward  Go forward in history.
+frames  Seek a video element and save timestamped PNG keyframes.
 get <property> [<target>] [<attribute-arg>]  Read a page property or target attribute.
 handback  Return control to the agent.
 help  Choose a browserctl command and its environment.
+history  List tab navigation history or read-only profile SQLite history.
 hover <target>  Move the mouse over a target without clicking.
 install  Install or inspect the managed Chrome for Testing build.
 mcp  Serve the browser tool on standard input and output.
+media [<op>]  Inspect or control HTML5 video and audio elements.
 network clear  Discard retained network records.
 network har  Export the tab's recorded requests as HAR 1.2.
 network list  List retained HTTP requests, optionally filtering by status and URL.
 open <url>  Navigate to a URL, opening a missing automation session.
 pdf  Print a page as PDF.
+permissions geolocation  Override or clear geolocation coordinates.
+permissions grant <permissions>...  Grant CDP browser permissions for an origin.
+permissions reset  Reset granted permissions and geolocation overrides.
 portal  Open a foreground window for a person to resolve a gate in a running automation session.
 press <key>  Press a key combination, optionally on a target.
+read  Read structured Reader and Semantic JSON with @eN refs and media state.
 record start  Start recording replayable automation actions.
 record status  Inspect the current recording.
 record stop  Finish recording to a JSON file.
@@ -324,6 +338,7 @@ tab switch <tab>  Select a tab from tab list.
 takeover  Take control as a person.
 trace start  Start a Chromium performance trace.
 trace stop  Stop tracing and write a JSON artifact.
+transcript  Extract timed captions and chapters for the active media.
 tui [<url>]  Open the interactive terminal browser for a person.
 type <target> <text>  Type into the target without clearing first.
 upload <target> <files>...  Set files on a file input without the native chooser.

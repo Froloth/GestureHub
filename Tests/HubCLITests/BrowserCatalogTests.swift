@@ -66,7 +66,8 @@ import Testing
     }
 
     @Test func numberedMenuSelection() throws {
-        let fill = try #require(Self.catalog.entries.first { $0.name == "browser fill" })
+        let kit = Catalog(BrowserCatalog.actions, appVersion: "fixture")
+        let fill = try #require(kit.entries.first { $0.name == "browser fill" })
         for variant in fill.shape.variants {
             let engine = variant.value.name
             let menu: [String: Any] = ["engine": engine, "element": 3, "option": "Blue"]
@@ -86,14 +87,15 @@ import Testing
     }
 
     @Test func engineFieldsAndBoundsAreChecked() throws {
-        let page = try #require(Self.catalog.entries.first { $0.name == "browser page" })
+        let kit = Catalog(BrowserCatalog.actions, appVersion: "fixture")
+        let page = try #require(kit.entries.first { $0.name == "browser page" })
         for engine in page.shape.variants.map(\.value.name) {
             let key = engine == "apple_events" ? "session" : "browser"
             #expect(throws: InputError.self) { try Arguments(["engine": engine, key: "foreign"], for: page) }
         }
-        let wait = try #require(Self.catalog.entries.first { $0.name == "browser wait" })
-        let network = try #require(Self.catalog.entries.first { $0.name == "browser network" })
-        let fill = try #require(Self.catalog.entries.first { $0.name == "browser fill" })
+        let wait = try #require(kit.entries.first { $0.name == "browser wait" })
+        let network = try #require(kit.entries.first { $0.name == "browser network" })
+        let fill = try #require(kit.entries.first { $0.name == "browser fill" })
         #expect(throws: InputError.self) { try Arguments(["engine": "webkit", "seconds": 0.49], for: wait) }
         #expect(throws: InputError.self) { try Arguments(["engine": "chromium", "limit": -1], for: network) }
         #expect(throws: InputError.self) { try Arguments(["engine": "devtools", "element": 1], for: fill) }

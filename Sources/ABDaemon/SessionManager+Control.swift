@@ -1,6 +1,8 @@
 internal import ABChromium
 internal import ABCore
 internal import ABProtocol
+internal import Foundation
+internal import Synchronization
 
 /// The control lease commands: `request-human`, `takeover`, `handback`, and what gate detection does.
 ///
@@ -46,10 +48,17 @@ extension SessionManager {
         try requireSession(id)
         let changed = await control.update(id) { lease in lease.request(.agentRequested(reason)) }
         let state = await control.lease(of: id).state
+        let profile = sessions[id]?.info.profile
+        let paired = GateHandoff.pairedDeviceCount(home: paths.home)
+        let handoff = GateHandoffPayload(
+            session: id.rawValue, profile: profile?.rawValue, gate: nil, pairedDevices: paired)
         if changed {
-            eventHub(for: id).post(CommandEvents.controlRequested(.agentRequested(reason), session: id))
+            eventHub(for: id).post(
+                CommandEvents.controlRequested(.agentRequested(reason), session: id, handoff: handoff))
         }
-        return ControlStatusResult(session: id, state: state)
+        var result = ControlStatusResult(session: id, state: state)
+        result.handoff = handoff
+        return result
     }
 
     /// Gives the session to `owner`. With `headed` a headless browser is relaunched with a window first,
@@ -132,6 +141,8 @@ extension SessionManager {
             }
         }
         let released = try await coordinator.release(id, owner: owner, force: force, currentURL: currentURL)
+        readBaselines.withLock { $0[id] = nil }
+        feedSeenKeys.withLock { $0[id] = nil }
         eventHub(for: id).post(CommandEvents.controlReleased(urlChanged: released.urlChanged, session: id))
         return ControlHandbackResult(
             session: id, state: await coordinator.lease(of: id).state.name, urlChanged: released.urlChanged,
@@ -140,17 +151,26 @@ extension SessionManager {
 
     /// Records a gate found on a page of the session and returns the error that pauses the agent.
     /// Returns nil when a person controls the session: a person is who a gate is for.
-    func gateFound(_ gate: GateInfo, in id: SessionID) async -> ABError? {
+    func gateFound(_ gate: GateInfo, in id: SessionID, url: String? = nil) async -> ABError? {
         let outcome = await control.update(id) { lease -> GateOutcome in
             guard !lease.isHumanControlled else { return GateOutcome(state: lease.state, changed: false) }
             let changed = lease.request(.gateDetected(gate))
             return GateOutcome(state: lease.state, changed: changed)
         }
         if case .humanControl = outcome.state { return nil }
+        let profile = sessions[id]?.info.profile
+        let paired = GateHandoff.pairedDeviceCount(home: paths.home)
+        let safeURL = url.map(HARBuilder.redactQuery(in:))
+        let summary = GateSummary(kind: gate.kind, marker: gate.marker, tab: gate.tab?.rawValue, url: safeURL)
+        let handoff = GateHandoffPayload(
+            session: id.rawValue, profile: profile?.rawValue, gate: summary, pairedDevices: paired)
         if outcome.changed {
-            eventHub(for: id).post(CommandEvents.controlRequested(.gateDetected(gate), session: id))
+            eventHub(for: id).post(
+                CommandEvents.controlRequested(.gateDetected(gate), session: id, handoff: handoff))
         }
-        return GateHandoff.paused(.handoffRequested(.gateDetected(gate)), session: id)
+        return GateHandoff.paused(
+            .handoffRequested(.gateDetected(gate)), session: id,
+            profile: profile, url: safeURL, pairedDevices: paired)
     }
 
     /// Withdraws the request of a gate the agent navigated away from.
@@ -173,6 +193,14 @@ extension SessionManager {
 
 /// The `human_required` of a gate, with what a person runs to pass it without leaving BrowserHub.
 enum GateHandoff {
+    static func pairedDeviceCount(home: String) -> Int {
+        let path = home + "/remote-devices.json"
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+              let parsed = try? JSONDecoder().decode(RemoteDevicesFile.self, from: data)
+        else { return 0 }
+        return (parsed.devices ?? []).filter { $0.revoked != true }.count
+    }
+
     /// The two ways to take over, ready to run: in the terminal, or in BrowserHub's own Chromium window.
     static func hint(session: SessionID) -> String {
         "ask a person to pass it inside BrowserHub: `browserctl tui --session \(session)` "
@@ -181,10 +209,30 @@ enum GateHandoff {
             + "and tabs); then run `browserctl wait --for human-done`"
     }
 
-    /// `ControlLease.humanRequired`, naming the handoff commands when a gate is what waits for a person.
-    static func paused(_ state: ControlState, session: SessionID) -> ABError {
+    /// `ControlLease.humanRequired`, naming the handoff commands and attaching the 3-channel handoff payload.
+    static func paused(
+        _ state: ControlState,
+        session: SessionID,
+        profile: ProfileName? = nil,
+        url: String? = nil,
+        pairedDevices: Int = 0
+    ) -> ABError {
         var error = ControlLease.humanRequired(state, session: session)
-        if case .handoffRequested(.gateDetected) = state { error.hint = hint(session: session) }
+        let summary: GateSummary?
+        if case .handoffRequested(.gateDetected(let gate)) = state {
+            error.hint = hint(session: session)
+            let safeURL = url.map(HARBuilder.redactQuery(in:))
+            summary = GateSummary(kind: gate.kind, marker: gate.marker, tab: gate.tab?.rawValue, url: safeURL)
+        } else {
+            summary = nil
+        }
+        let payload = GateHandoffPayload(
+            session: session.rawValue, profile: profile?.rawValue, gate: summary, pairedDevices: pairedDevices)
+        if let encoded = try? JSONValue(encoding: payload) {
+            var details = error.details ?? [:]
+            details["handoff"] = encoded
+            error.details = details
+        }
         return error
     }
 }
@@ -197,4 +245,12 @@ private struct HandbackPage: Sendable {
 private struct GateOutcome: Sendable {
     var state: ControlState
     var changed: Bool
+}
+
+private struct RemoteDevicesFile: Decodable {
+    var devices: [RemoteDeviceEntry]?
+}
+
+private struct RemoteDeviceEntry: Decodable {
+    var revoked: Bool?
 }

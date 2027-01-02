@@ -12,7 +12,7 @@ extension Catalog {
     static let macDigest = "78662a59"
 
     /// The list assembled by the app, including the served browser actions and searchable command pages.
-    static let joinedDigest = "2910e5b5"
+    static let joinedDigest = "dbb1c8a6"
 
     /// FNV-1a of the declarations and of all texts and tool lists that come from them. `more` is what a server adds.
     /// It is the same on every run and every Mac.

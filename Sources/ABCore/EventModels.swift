@@ -61,6 +61,8 @@ public struct SessionEvent: Sendable, Equatable, Codable {
     public var network: NetworkRecord?
     /// The gate of a `control.requested` event that gate detection caused.
     public var gate: GateInfo?
+    /// Normalized 3-channel handoff payload for `control.requested`.
+    public var handoff: GateHandoffPayload?
     /// For `control.released`: whether the active tab is somewhere else than at takeover. The URLs
     /// themselves are not in the event.
     public var urlChanged: Bool?

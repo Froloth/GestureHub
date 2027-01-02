@@ -28,27 +28,28 @@ import Testing
         let host = try JoinedFixture()
         let peer = try host.peer(), wrong = try host.peer { $0.browser?.pin = "/wrong-pin" }
         defer { peer.close(); wrong.close() }
-        let found = try text(host.call(peer, page("page"), tool: "help"))
-        #expect(found.contains("Now, engine chromium") && found.contains(": available"), "\(found)")
-        let other = try text(host.call(wrong, page("page"), tool: "help"))
+        let found = try text(host.call(peer, page("read"), tool: "help"))
+        #expect(found.contains("Now:") && found.contains("available"), "\(found)")
+        let other = try text(host.call(wrong, page("read"), tool: "help"))
         #expect(other.contains("the browser pin /wrong-pin of this client differs"))
         #expect(!FileManager.default.fileExists(atPath: host.home.path))
         // The words of the refusal that the call then gives.
-        #expect(try host.call(wrong, ["action": "page", "engine": "chromium"]).contains("wrong-pin"))
+        #expect(try host.call(wrong, ["action": "read"]).contains("wrong-pin"))
     }
 
     @Test func anOpenSessionIsNamedOnBothLists() throws {
         let host = try JoinedFixture()
         let peer = try host.peer(), old = try host.peer { $0.startedAs = "browserctl"; $0.browser?.starts = true }
         defer { peer.close(); old.close() }
-        #expect(try text(host.call(peer, page("quit"), tool: "help")).contains("no chromium session is open"))
-        _ = try host.call(peer, ["action": "page", "engine": "chromium", "session": "shop"])
-        #expect(try text(host.call(peer, page("quit"), tool: "help")).contains("only for an open session: shop"))
+        #expect(try text(host.call(peer, page("session_close"), tool: "help")).contains("no chromium session is open"))
+        _ = try host.call(peer, ["action": "read", "session": "shop"])
+        #expect(try text(host.call(peer, page("session_close"), tool: "help"))
+            .contains("only for an open session: shop"))
         let mine = try text(host.call(old, page("quit"), tool: "help"))
         #expect(mine.contains("only for an open session: shop") && mine.contains("backend chromium"), "\(mine)")
         #expect(try text(host.call(old, page("page"), tool: "help")).contains("no BrowserHub extension is connected"))
         try host.stop()
-        #expect(try text(host.call(peer, page("quit"), tool: "help")).contains("no chromium session is open"))
+        #expect(try text(host.call(peer, page("session_close"), tool: "help")).contains("no chromium session is open"))
     }
 
     /// Each call of that client is refused, so `help` names no session of the service.
@@ -56,13 +57,14 @@ import Testing
         let host = try JoinedFixture()
         let peer = try host.peer(), other = try host.peer { $0.browserHome = "/wrong-home" }
         defer { peer.close(); other.close() }
-        _ = try host.call(peer, ["action": "page", "engine": "chromium", "session": "shop"])
-        #expect(try text(host.call(peer, page("quit"), tool: "help")).contains("only for an open session: shop"))
-        let found = try text(host.call(other, page("quit"), tool: "help"))
-        #expect(!found.contains("shop"))
+        _ = try host.call(peer, ["action": "read", "session": "shop"])
+        #expect(try text(host.call(peer, page("session_close"), tool: "help"))
+            .contains("only for an open session: shop"))
+        let found = try text(host.call(other, page("session_close"), tool: "help"))
+        #expect(!found.contains("only for an open session: shop"))
         #expect(found.contains("not now: Browser home /wrong-home differs from GestureHub's"), "\(found)")
         #expect(found.contains("Start the client with the same BROWSERHUB_HOME, or without it"))
-        let quit = ["action": "quit", "engine": "chromium", "session": "shop"]
+        let quit = ["action": "session_close", "session": "shop"]
         #expect(try host.call(other, quit).contains("/wrong-home"))
     }
 

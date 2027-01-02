@@ -46,38 +46,46 @@ struct ApprovalPanelTests {
 
     /// Measured over a full-screen app: only this kind of panel shows there and gets the click.
     @Test func thePersonKeepsTheAppAndTheKeyboard() {
-        let panel = Spy(Self.question())
-        panel.appear()
-        #expect(panel.calls == ["shown"])
-        #expect(panel.styleMask == [.titled, .nonactivatingPanel] && panel.level == .floating)
-        #expect(panel.collectionBehavior == [.canJoinAllSpaces, .fullScreenAuxiliary])
-        #expect(!panel.hidesOnDeactivate && panel.canBecomeKey && !panel.canBecomeMain && panel.worksWhenModal)
-        #expect(panel.identifier?.rawValue == "GestureHub.MacApproval")
+        let dialog = Spy(Self.question())
+        dialog.appear()
+        #expect(dialog.calls == ["shown"])
+        #expect(dialog.styleMask == [.titled, .nonactivatingPanel] && dialog.level == .floating)
+        #expect(dialog.collectionBehavior == [.canJoinAllSpaces, .fullScreenAuxiliary])
+        #expect(!dialog.hidesOnDeactivate && dialog.canBecomeKey && !dialog.canBecomeMain && dialog.worksWhenModal)
+        #expect(dialog.identifier?.rawValue == "GestureHub.MacApproval")
     }
 
-    private static let screen = NSRect(x: 0, y: 0, width: 1920, height: 1050)
-    private static let panel = NSRect(x: 810, y: 523, width: 300, height: 367)
-    private static let sudo = NSRect(x: 750, y: 520, width: 420, height: 372)
+    private static let screenArea = NSRect(x: 0, y: 0, width: 1920, height: 1050)
+    private static let panelFrame = NSRect(x: 810, y: 523, width: 300, height: 367)
+    private static let sudoFrame = NSRect(x: 750, y: 520, width: 420, height: 372)
 
-    private func place(_ others: [NSRect], in area: NSRect = Self.screen, pointer: NSPoint = .zero, isShown: Bool = true) -> NSRect? {
-        ApprovalPanel.place(for: Self.panel, beside: others, in: area, pointer: pointer, isShown: isShown).map { NSRect(origin: $0, size: Self.panel.size) }
+    private func place(
+        _ others: [NSRect], in area: NSRect = Self.screenArea, pointer: NSPoint = .zero, isShown: Bool = true
+    ) -> NSRect? {
+        ApprovalPanel.place(for: Self.panelFrame, beside: others, in: area, pointer: pointer, isShown: isShown)
+            .map { NSRect(origin: $0, size: Self.panelFrame.size) }
     }
 
     /// Measured on a screen of 1920 x 1080: RemoteSudo came half a second later and lay over the whole panel.
     @Test func aPanelStepsAsideFromAnother() throws {
-        let screen = Self.screen, sudo = Self.sudo
-        #expect(sudo.contains(Self.panel))
-        let new = try #require(place([sudo]))
-        #expect(screen.contains(new) && !new.intersects(sudo))
+        let area = Self.screenArea, cover = Self.sudoFrame
+        #expect(cover.contains(Self.panelFrame))
+        let new = try #require(place([cover]))
+        #expect(area.contains(new) && !new.intersects(cover))
         // Nothing lies over it, or there is no room: it stays.
-        #expect(place([]) == nil && place([NSRect(x: 0, y: 0, width: 100, height: 100)]) == nil && place([sudo], in: sudo) == nil)
+        let small = NSRect(x: 0, y: 0, width: 100, height: 100)
+        #expect(place([]) == nil && place([small]) == nil && place([cover], in: cover) == nil)
         // The free place is not under a third panel, and a transparent window over the whole screen hides nothing.
-        let third = try #require(place([sudo, new, screen]))
-        #expect(!third.intersects(sudo) && !third.intersects(new) && screen.contains(third))
+        let third = try #require(place([cover, new, area]))
+        #expect(!third.intersects(cover) && !third.intersects(new) && area.contains(third))
         // Only a corner is free.
-        let corner = [NSRect(x: 500, y: 600, width: 100, height: 100), NSRect(x: 1200, y: 600, width: 100, height: 100), NSRect(x: 900, y: 200, width: 100, height: 100)]
-        let free = try #require(place([sudo] + corner))
-        #expect(screen.contains(free) && !([sudo] + corner).contains { $0.intersects(free) })
+        let corner = [
+            NSRect(x: 500, y: 600, width: 100, height: 100),
+            NSRect(x: 1200, y: 600, width: 100, height: 100),
+            NSRect(x: 900, y: 200, width: 100, height: 100)
+        ]
+        let free = try #require(place([cover] + corner))
+        #expect(area.contains(free) && !([cover] + corner).contains { $0.intersects(free) })
     }
 
     /// A click must never get another answer because the panel moved.
@@ -90,23 +98,34 @@ struct ApprovalPanelTests {
         #expect(!first.contains(NSPoint(x: 900, y: 700)) && !first.intersects(edge))
         // The next question after a click on Allow, also when nothing lies over it.
         let second = try #require(place([], pointer: NSPoint(x: 900, y: 700), isShown: false))
-        #expect(!second.contains(NSPoint(x: 900, y: 700)) && Self.screen.contains(second))
+        #expect(!second.contains(NSPoint(x: 900, y: 700)) && Self.screenArea.contains(second))
         #expect(place([], pointer: NSPoint(x: 900, y: 700)) == nil && place([], isShown: false) == nil)
         // On the cover it belongs to the other window, and the panel does not come under it.
-        let covered = try #require(place([Self.sudo], pointer: NSPoint(x: 900, y: 700)))
-        let there = NSPoint(x: covered.midX, y: covered.midY), other = try #require(place([Self.sudo], pointer: there))
-        #expect(!other.contains(there) && !other.intersects(Self.sudo))
+        let covered = try #require(place([Self.sudoFrame], pointer: NSPoint(x: 900, y: 700)))
+        let there = NSPoint(x: covered.midX, y: covered.midY)
+        let other = try #require(place([Self.sudoFrame], pointer: there))
+        #expect(!other.contains(there) && !other.intersects(Self.sudoFrame))
         // The only free side has the pointer: there is room below it.
-        let small = NSRect(x: 0, y: 0, width: 1024, height: 768), cover = NSRect(x: 280, y: 295, width: 420, height: 372), pointer = NSPoint(x: 850, y: 500)
-        let low = try #require(ApprovalPanel.place(for: NSRect(x: 362, y: 300, width: 300, height: 367), beside: [cover], in: small, pointer: pointer, isShown: true))
-        let new = NSRect(origin: low, size: Self.panel.size)
+        let small = NSRect(x: 0, y: 0, width: 1024, height: 768)
+        let cover = NSRect(x: 280, y: 295, width: 420, height: 372)
+        let pointer = NSPoint(x: 850, y: 500)
+        let low = try #require(ApprovalPanel.place(
+            for: NSRect(x: 362, y: 300, width: 300, height: 367),
+            beside: [cover], in: small, pointer: pointer, isShown: true))
+        let new = NSRect(origin: low, size: Self.panelFrame.size)
         #expect(small.contains(new) && !new.contains(pointer) && !new.intersects(cover))
         // A small screen has room only at its edge.
         let wide = NSRect(x: 302, y: 295, width: 420, height: 372), tight = NSRect(x: 0, y: 0, width: 1024, height: 738)
-        #expect(ApprovalPanel.place(for: NSRect(x: 362, y: 300, width: 300, height: 367), beside: [wide], in: tight, pointer: NSPoint(x: 512, y: 400), isShown: true) != nil)
+        let edgePoint = ApprovalPanel.place(
+            for: NSRect(x: 362, y: 300, width: 300, height: 367),
+            beside: [wide], in: tight, pointer: NSPoint(x: 512, y: 400), isShown: true)
+        #expect(edgePoint != nil)
         // The free place is only ten points wider than the panel.
         let short = NSRect(x: 0, y: 0, width: 1280, height: 690), tools = NSRect(x: 0, y: 240, width: 120, height: 200)
-        let narrow = try #require(ApprovalPanel.place(for: NSRect(x: 490, y: 250, width: 300, height: 367), beside: [NSRect(x: 430, y: 245, width: 420, height: 372), tools], in: short, pointer: NSPoint(x: 1050, y: 345), isShown: true))
+        let narrow = try #require(ApprovalPanel.place(
+            for: NSRect(x: 490, y: 250, width: 300, height: 367),
+            beside: [NSRect(x: 430, y: 245, width: 420, height: 372), tools],
+            in: short, pointer: NSPoint(x: 1050, y: 345), isShown: true))
         #expect((120...130).contains(narrow.x))
     }
 
@@ -120,11 +139,11 @@ struct ApprovalPanelTests {
 
     /// Where no place is free, the next question appears under the pointer.
     @Test func aDoubleClickAnswersOneQuestion() throws {
-        let panel = Clear(Self.question()), button = panel.buttons[2]
+        let dialog = Clear(Self.question()), button = dialog.buttons[2]
         var answers: [Int] = []
-        panel.answer = { answers.append($0) }
-        panel.appear()
-        defer { panel.orderOut(nil) }
+        dialog.answer = { answers.append($0) }
+        dialog.appear()
+        defer { dialog.orderOut(nil) }
         // A key and VoiceOver press the button at once. `performClick` on a panel that is on the screen stops the main
         // loop, and the whole test run ends there without a failure.
         button.sendAction(button.action, to: button.target)
@@ -133,9 +152,10 @@ struct ApprovalPanelTests {
         // The release can come later than the double-click time.
         for (press, release, count) in [(0.1, 0.2, 1), (0.7, 1.1, 1), (1.1, 1.3, 2)] {
             for (type, time) in [(NSEvent.EventType.leftMouseDown, press), (.leftMouseUp, release)] {
-                try panel.sendEvent(#require(NSEvent.mouseEvent(
-                    with: type, location: point, modifierFlags: [], timestamp: panel.appeared + time * NSEvent.doubleClickInterval,
-                    windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+                let eventTime = dialog.appeared + time * NSEvent.doubleClickInterval
+                try dialog.sendEvent(#require(NSEvent.mouseEvent(
+                    with: type, location: point, modifierFlags: [], timestamp: eventTime,
+                    windowNumber: dialog.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
                 )))
             }
             #expect(answers.count == count)
@@ -158,8 +178,8 @@ struct ApprovalPanelTests {
     /// The person can hide GestureHub. What it shows to the person must stay.
     @Test func aHiddenAppKeepsItsPanels() {
         let guide = AccessibilityGuide(.accessibility, app: AreaTests.areaURL, iconApp: AreaTests.areaURL)
-        let panels = [ApprovalPanel(Self.question()), TutorPaneWindow(), TutorSpotlightWindow(), guide.panel]
-        #expect(panels.allSatisfy { !$0.canHide && !$0.isVisible })
+        let windows = [ApprovalPanel(Self.question()), TutorPaneWindow(), TutorSpotlightWindow(), guide.panel]
+        #expect(windows.allSatisfy { !$0.canHide && !$0.isVisible })
     }
 
     @Test func theButtonsAnswer() {
@@ -174,8 +194,8 @@ struct ApprovalPanelTests {
 
     /// As in the alert before. A person who clicks the first button by habit must not allow by it.
     @Test func theRefusalStandsFirst() throws {
-        let panel = ApprovalPanel(Self.question())
-        let stack = try #require(panel.contentView as? NSStackView)
+        let dialog = ApprovalPanel(Self.question())
+        let stack = try #require(dialog.contentView as? NSStackView)
         let titles = stack.arrangedSubviews.compactMap { ($0 as? NSButton)?.title }
         #expect(titles == ["Don’t Allow", "Allow", "Always Allow"])
     }
@@ -186,16 +206,16 @@ struct ApprovalPanelTests {
         for refusal in [(UInt16(36), "\r"), (53, "\u{1B}")] {
             desk.replies = []
             _ = desk.ask()
-            let panel = try #require(desk.shown.last)
+            let dialog = try #require(desk.shown.last)
             // As the window does when it comes on the screen.
-            panel.makeFirstResponder(panel.initialFirstResponder)
+            dialog.makeFirstResponder(dialog.initialFirstResponder)
             for (code, text) in [(UInt16(0), "a"), refusal] {
                 #expect(desk.replies.isEmpty)
                 let event = try #require(NSEvent.keyEvent(
-                    with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
+                    with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: dialog.windowNumber,
                     context: nil, characters: text, charactersIgnoringModifiers: text, isARepeat: false, keyCode: code
                 ))
-                if !panel.performKeyEquivalent(with: event) { panel.sendEvent(event) }
+                if !dialog.performKeyEquivalent(with: event) { dialog.sendEvent(event) }
             }
             #expect(desk.replies == [.button(1)], "key \(refusal.0)")
         }
@@ -208,11 +228,11 @@ struct ApprovalPanelTests {
         _ = desk.ask()
         _ = desk.ask()
         #expect(desk.announced.count == 1 && desk.announced.first === desk.shown.first)
-        let panel = desk.announced[0]
-        #expect(panel.accessibilityTitle() == panel.title && panel.title.contains("“Example”"))
-        #expect(panel.buttons.map { $0.accessibilityTitle() } == panel.buttons.map(\.title))
-        #expect(panel.announcement == panel.labels.map(\.stringValue).joined(separator: " "))
-        #expect(panel.announcement.contains("“Codex”"))
+        let dialog = desk.announced[0]
+        #expect(dialog.accessibilityTitle() == dialog.title && dialog.title.contains("“Example”"))
+        #expect(dialog.buttons.map { $0.accessibilityTitle() } == dialog.buttons.map(\.title))
+        #expect(dialog.announcement == dialog.labels.map(\.stringValue).joined(separator: " "))
+        #expect(dialog.announcement.contains("“Codex”"))
     }
 
     nonisolated private static let names = [
@@ -221,17 +241,17 @@ struct ApprovalPanelTests {
     ]
 
     @Test(arguments: names) func nothingIsCut(app: String, client: String) throws {
-        let panel = ApprovalPanel(Self.question(app: app, client: client))
-        let content = try #require(panel.contentView)
+        let dialog = ApprovalPanel(Self.question(app: app, client: client))
+        let content = try #require(dialog.contentView)
         content.layoutSubtreeIfNeeded()
-        let texts = panel.labels.map(\.stringValue)
+        let texts = dialog.labels.map(\.stringValue)
         #expect(texts[0].contains(app) && texts[1].contains(client))
-        for label in panel.labels {
+        for label in dialog.labels {
             let room = NSRect(x: 0, y: 0, width: label.bounds.width, height: .greatestFiniteMagnitude)
             let needed = try #require(label.cell?.cellSize(forBounds: room))
             #expect(needed.height <= label.bounds.height + 0.5 && label.maximumNumberOfLines == 0)
         }
-        for view in panel.labels + panel.buttons {
+        for view in dialog.labels + dialog.buttons {
             let frame = view.convert(view.bounds, to: content)
             #expect(content.bounds.contains(frame), "\(frame) in \(content.bounds)")
             #expect(view.alignmentRect(forFrame: view.frame).width == 260)
@@ -244,9 +264,9 @@ struct ApprovalPanelTests {
         let folder = URL(filePath: ProcessInfo.processInfo.environment["GH_PANEL_PICTURES"] ?? "")
         for (index, name) in Self.names.enumerated() {
             for look in [NSAppearance.Name.aqua, .darkAqua] {
-                let panel = ApprovalPanel(Self.question(app: name.0, client: name.1))
-                panel.appearance = NSAppearance(named: look)
-                let view = try #require(panel.contentView?.superview)
+                let dialog = ApprovalPanel(Self.question(app: name.0, client: name.1))
+                dialog.appearance = NSAppearance(named: look)
+                let view = try #require(dialog.contentView?.superview)
                 view.layoutSubtreeIfNeeded()
                 let picture = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
                 view.cacheDisplay(in: view.bounds, to: picture)
@@ -255,7 +275,9 @@ struct ApprovalPanelTests {
             }
         }
     }
+}
 
+extension ApprovalPanelTests {
     // MARK: The queue
 
     @Test func oneAfterTheOther() {
