@@ -7,7 +7,7 @@ extension CommandCatalog {
         case .pageSelect: pageSelectDescriptor
         case .pageDrag: pageDragDescriptor
         case .pageScroll: pageScrollDescriptor
-        default: daemonDescriptor(for: method)
+        default: v4Descriptor(for: method)
         }
     }
 

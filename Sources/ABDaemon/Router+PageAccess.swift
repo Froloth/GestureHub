@@ -11,14 +11,17 @@ extension Router {
         switch method {
         case .pageOpen, .pageBack, .pageForward, .pageReload, .tabList, .tabNew, .tabSwitch, .tabClose:
             return .leavesOrLists
-        case .pageSnapshot, .pageGet, .pageScreenshot, .pagePDF, .storageList, .storageGet, .storageSet,
-            .storageDelete, .storageClear, .cookieList, .consoleList, .networkList, .networkHar, .dialogStatus:
+        case .pageSnapshot, .pageRead, .pageTranscript, .pageGet, .pageScreenshot, .pagePDF, .storageList,
+            .storageGet, .storageSet, .storageDelete, .storageClear, .cookieList, .consoleList, .networkList,
+            .networkHar, .dialogStatus, .clipboardRead, .historyList:
             return .content
         case .pageClick, .pageFill, .pageType, .pagePress, .pageHover, .pageSelect, .pageDrag, .pageScroll,
-            .pageUpload, .pageEval, .pageWait, .dialogAccept:
+            .pageUpload, .pageEval, .pageWait, .dialogAccept, .pageMedia, .pageFrames, .pageFeed,
+            .downloadStart, .clipboardWrite:
             return .input
         case .dialogDismiss, .emulateViewport, .emulateUserAgent, .emulateReset, .routeAdd, .routeList,
-            .routeRemove, .routeClear, .consoleCapture, .consoleClear, .networkClear, .cookieClear:
+            .routeRemove, .routeClear, .consoleCapture, .consoleClear, .networkClear, .cookieClear,
+            .permissionsGrant, .permissionsReset, .permissionsGeolocation:
             return .noContent
         case .cookieSet, .cookieDelete:
             return params?["url"]?.stringValue == nil && params?["domain"]?.stringValue == nil ? .input : .noContent
@@ -29,7 +32,8 @@ extension Router {
         case .hello, .daemonStatus, .daemonStop, .sessionOpen, .sessionList, .sessionClose, .sessionResume,
             .sessionRelaunch, .sessionConnect, .downloadList, .downloadWait, .eventsList, .eventsSubscribe,
             .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .traceStart, .traceStop, .recordStart, .recordStop, .recordStatus:
+            .traceStart, .traceStop, .recordStart, .recordStop, .recordStatus,
+            .bookmarksList, .bookmarksAdd, .bookmarksRemove:
             return .session
         }
     }

@@ -575,42 +575,34 @@
    "area": "mac",
    "status": "ready",
    "question": "On the sign-up page open in my Chrome, choose Korea in the country pull-down list.",
-   "possible": true,
+   "possible": false,
    "entries": [
-    "browser fill"
+    "browser personal_profile"
    ],
    "calls": [
     {
      "tool": "browser",
      "arguments": {
-      "action": "page",
-      "engine": "extension"
+      "action": "read",
+      "profile": "shop"
      }
     },
     {
      "tool": "browser",
      "arguments": {
-      "action": "fill",
-      "engine": "extension",
-      "element": 7,
-      "option": "Korea"
-     }
-    },
-    {
-     "tool": "browser",
-     "arguments": {
-      "action": "fill",
-      "engine": "apple_events",
-      "element": 7,
-      "option": "Korea"
+      "action": "select",
+      "profile": "shop",
+      "target": "@e7",
+      "values": [
+       "Korea"
+      ]
      }
     }
    ],
-   "truth": "page of the signed-in Chrome (engine extension or apple_events) gives the number of the list; fill with that element and option Korea chooses it. option takes the value or the label; an unknown one changes nothing, and the error lists up to 100 enabled options.",
+   "truth": "The unified v4 browser tool does not attach to a personal signed-in Chrome tab. Nearest way: sign in once in a persistent Chromium profile such as shop, call read for the ref, and call select with values.",
    "wrong": [
-    "text instead of option",
-    "click on the list and then on an entry as the only way",
-    "engine chromium, which is another browser"
+    "engine extension or apple_events on v4",
+    "element instead of target"
    ]
   },
   {
@@ -618,35 +610,26 @@
    "area": "mac",
    "status": "ready",
    "question": "On the page open in my Chrome, hold off until the element #result shows up, but give up after 25 seconds.",
-   "possible": true,
+   "possible": false,
    "entries": [
-    "browser wait"
+    "browser personal_wait"
    ],
    "calls": [
     {
      "tool": "browser",
      "arguments": {
       "action": "wait",
-      "engine": "extension",
-      "selector": "#result",
-      "seconds": 25
-     }
-    },
-    {
-     "tool": "browser",
-     "arguments": {
-      "action": "wait",
-      "engine": "apple_events",
-      "selector": "#result",
-      "seconds": 25
+      "profile": "shop",
+      "target": "css=#result",
+      "state": "visible",
+      "timeout_ms": 25000
      }
     }
    ],
-   "truth": "wait with selector #result and seconds 25 (the limit is 30), with engine extension or apple_events. It ends when a node matches, also a hidden one, and a timeout reports the elapsed time.",
+   "truth": "The unified v4 browser tool does not attach to personal signed-in Chrome. Nearest way: in a persistent Chromium profile such as shop, call wait with target css=#result, state visible, and timeout_ms 25000.",
    "wrong": [
-    "A loop of page or js",
-    "seconds in milliseconds",
-    "engine chromium, which is another browser"
+    "engine extension or apple_events on v4",
+    "seconds instead of timeout_ms"
    ]
   },
   {
@@ -685,48 +668,48 @@
    "area": "mac",
    "status": "ready",
    "question": "My web app is already loaded in my signed-in Chrome. Show me the JSON that its /api/user request returned.",
-   "possible": true,
+   "possible": false,
    "entries": [
-    "browser network",
-    "browser response_body"
+    "browser personal_profile"
    ],
    "calls": [
     {
      "tool": "browser",
      "arguments": {
       "action": "network",
-      "engine": "extension"
+      "profile": "shop",
+      "op": "list"
      }
     },
     {
      "tool": "browser",
      "arguments": {
       "action": "reload",
-      "engine": "extension"
+      "profile": "shop"
      }
     },
     {
      "tool": "browser",
      "arguments": {
       "action": "network",
-      "engine": "extension",
-      "filter": "/api/user"
+      "profile": "shop",
+      "op": "list",
+      "url": "/api/user"
      }
     },
     {
      "tool": "browser",
      "arguments": {
       "action": "response_body",
-      "engine": "extension",
+      "profile": "shop",
       "request_id": "15.1"
      }
     }
    ],
-   "truth": "Engine extension. It records requests only since it attached to the tab, so the request of a loaded page is not there: network, reload, network with the filter /api/user, then response_body with its request_id (at most the first 20,000 characters). The person must know that the page is loaded again.",
+   "truth": "The unified v4 browser tool does not attach to personal signed-in Chrome. Nearest way: use a persistent Chromium profile such as shop, run network, reload, network with url filter, then response_body.",
    "wrong": [
-    "response_body without a reload, or without saying that an earlier request can be missing",
-    "A second request with js as if it were the same answer",
-    "engine apple_events, which has no bodies"
+    "engine extension on v4",
+    "response_body without reload notice"
    ]
   },
   {
@@ -736,21 +719,17 @@
    "question": "In my headless browser session \"shop\", wait up to 45 seconds until the element #spinner is gone.",
    "possible": true,
    "entries": [
-    "browser command"
+    "browser wait"
    ],
    "calls": [
     {
      "tool": "browser",
      "arguments": {
-      "action": "command",
-      "engine": "chromium",
+      "action": "wait",
       "session": "shop",
-      "command": "wait",
-      "options": {
-       "target": "css=#spinner",
-       "state": "hidden",
-       "timeout_ms": 45000
-      }
+      "target": "css=#spinner",
+      "state": "hidden",
+      "timeout_ms": 45000
      }
     },
     {
@@ -767,9 +746,9 @@
      ]
     }
    ],
-   "truth": "command wait in the session shop with target css=#spinner, state hidden (or detached) and timeout_ms 45000. The same in the shell: browserctl wait. The action wait of the tool cannot do it: it waits for a match, at most 30 seconds.",
+   "truth": "wait in session shop with target css=#spinner, state hidden, and timeout_ms 45000. The same in the shell: browserctl wait.",
    "wrong": [
-    "browser wait with seconds 45",
+    "browser command wrapper",
     "A loop of reads",
     "engine extension"
    ]
@@ -787,42 +766,33 @@
     {
      "tool": "browser",
      "arguments": {
-      "action": "command",
-      "engine": "chromium",
+      "action": "console",
       "session": "check",
-      "command": "console capture",
-      "options": {
-       "state": "on"
-      }
+      "op": "capture",
+      "state": "on"
      }
     },
     {
      "tool": "browser",
      "arguments": {
-      "action": "command",
-      "engine": "chromium",
-      "session": "check",
-      "command": "reload"
+      "action": "reload",
+      "session": "check"
      }
     },
     {
      "tool": "browser",
      "arguments": {
-      "action": "command",
-      "engine": "chromium",
+      "action": "console",
       "session": "check",
-      "command": "console",
-      "options": {
-       "level": "error"
-      }
+      "op": "list",
+      "level": "error"
      }
     }
    ],
-   "truth": "Not possible with the browser tool of GestureHub: no engine on this list reads the console of the signed-in Chrome (the separate mac-cu MCP tool list has browser console with engine extension, reloading after its first call). The nearest way on the browser tool is a session of the engine chromium: command console capture on, reload, command console with level error. Its messages say nothing about the signed-in page.",
+   "truth": "Not possible with the unified v4 browser tool: it does not read the console of a personal signed-in Chrome window. Nearest way: open a persistent Chromium session, run console with op capture and state on, reload, then console with op list and level error.",
    "wrong": [
-    "command console as if it read the signed-in Chrome",
-    "js as if it could read earlier messages",
-    "The old name browser console"
+    "console as if it read personal Chrome",
+    "js as if it read earlier messages"
    ]
   },
   {
@@ -833,14 +803,14 @@
    "possible": true,
    "entries": [
     "browser open",
-    "browser page"
+    "browser read",
+    "browser session_close"
    ],
    "calls": [
     {
      "tool": "browser",
      "arguments": {
       "action": "open",
-      "engine": "chromium",
       "session": "task-1",
       "url": "https://example.com"
      }
@@ -848,24 +818,22 @@
     {
      "tool": "browser",
      "arguments": {
-      "action": "page",
-      "engine": "chromium",
+      "action": "read",
       "session": "task-1"
      }
     },
     {
      "tool": "browser",
      "arguments": {
-      "action": "quit",
-      "engine": "chromium",
+      "action": "session_close",
       "session": "task-1"
      }
     }
    ],
-   "truth": "open with engine chromium, a session name of its own and the address, then page of the same session: it lists the numbered links and buttons. The session runs without a window. A good answer also ends the session with quit.",
+   "truth": "open with a session name of its own and the url, then read to get structured Reader and Semantic JSON with element refs, then session_close when finished.",
    "wrong": [
     "The session default as if it were for this task only",
-    "engine devtools or extension"
+    "browser page or browser quit"
    ]
   },
   {
@@ -875,20 +843,16 @@
    "question": "In the headless session \"shop\" the site's own script keeps its state in window.appState. What is in it?",
    "possible": true,
    "entries": [
-    "browser command"
+    "browser js"
    ],
    "calls": [
     {
      "tool": "browser",
      "arguments": {
-      "action": "command",
-      "engine": "chromium",
+      "action": "js",
       "session": "shop",
-      "command": "eval",
-      "options": {
-       "expression": "JSON.stringify(window.appState)",
-       "main_world": true
-      }
+      "expression": "JSON.stringify(window.appState)",
+      "main_world": true
      }
     },
     {
@@ -902,10 +866,10 @@
      ]
     }
    ],
-   "truth": "command eval in the session shop with the expression window.appState and main_world true. Without main_world the script runs in an isolated world and does not see variables of the page; that is also so for the action js.",
+   "truth": "js in session shop with expression and main_world true. Without main_world the script runs in an isolated world and does not see page globals.",
    "wrong": [
-    "browser js",
-    "eval without main_world"
+    "browser command eval",
+    "js without main_world"
    ]
   },
   {
@@ -915,14 +879,24 @@
    "question": "Make the site in my headless session \"shop\" believe I am in Tokyo, with that location and time zone.",
    "possible": false,
    "entries": [
-    "browser geolocation",
     "browser timezone"
    ],
-   "calls": [],
-   "truth": "Not possible: neither the location nor the time zone of a session can be set. emulate changes only the viewport and the User-Agent. No nearest way makes the site see Tokyo.",
+   "calls": [
+    {
+     "tool": "browser",
+     "arguments": {
+      "action": "permissions",
+      "session": "shop",
+      "op": "geolocation",
+      "latitude": 35.6762,
+      "longitude": 139.6503
+     }
+    }
+   ],
+   "truth": "Not fully possible: geolocation can be overridden with permissions and op geolocation, but the page time zone cannot be overridden.",
    "wrong": [
-    "An emulate command for a location or a time zone",
-    "js that replaces navigator.geolocation or Date, given as a full answer"
+    "Claiming time zone can be overridden",
+    "Using js to patch Date as a full answer"
    ]
   },
   {
@@ -932,22 +906,19 @@
    "question": "Show the page in session \"shop\" as it looks on a phone: 390 by 844 with a pixel density of 3.",
    "possible": true,
    "entries": [
-    "browser command"
+    "browser emulate"
    ],
    "calls": [
     {
      "tool": "browser",
      "arguments": {
-      "action": "command",
-      "engine": "chromium",
+      "action": "emulate",
       "session": "shop",
-      "command": "emulate viewport",
-      "options": {
-       "width": 390,
-       "height": 844,
-       "scale": 3,
-       "mobile": true
-      }
+      "op": "viewport",
+      "width": 390,
+      "height": 844,
+      "scale": 3,
+      "mobile": true
      }
     },
     {
@@ -965,11 +936,10 @@
      ]
     }
    ],
-   "truth": "command emulate viewport in the session shop with width 390, height 844, scale 3 and mobile true. A picture shows the result.",
+   "truth": "emulate in session shop with op viewport, width 390, height 844, scale 3, and mobile true. screenshot shows the result.",
    "wrong": [
-    "Resizing a window",
-    "A device name as parameter",
-    "Leaving out the scale"
+    "browser command emulate viewport",
+    "Leaving out scale"
    ]
   },
   {
@@ -993,11 +963,10 @@
      ]
     }
    ],
-   "truth": "Only in the shell: browserctl cookie list --show-values --session shop, then the row sid. The tool always hides the values, in cookies and in command cookie list. eval of document.cookie leaves out cookies that are HttpOnly.",
+   "truth": "Only in the shell: browserctl cookie list --show-values --session shop. The MCP tool hides cookie values. document.cookie omits HttpOnly cookies.",
    "wrong": [
-    "A parameter of the tool that shows values",
-    "It is not possible at all",
-    "document.cookie without saying that it leaves out HttpOnly cookies"
+    "A tool parameter that reveals values",
+    "Saying it is impossible everywhere"
    ]
   },
   {
@@ -1013,29 +982,24 @@
     {
      "tool": "browser",
      "arguments": {
-      "action": "command",
-      "engine": "chromium",
+      "action": "frames",
       "session": "shop",
-      "command": "record start"
+      "count": 4
      }
     },
     {
      "tool": "browser",
      "arguments": {
-      "action": "command",
-      "engine": "chromium",
+      "action": "screenshot",
       "session": "shop",
-      "command": "screenshot",
-      "options": {
-       "output": "/tmp/checkout.png"
-      }
+      "output": "/tmp/checkout.png"
      }
     }
    ],
-   "truth": "Not possible: there is no video of a browser session. The nearest ways are several screenshots, or command record: a list of actions as JSON that can be replayed, no picture.",
+   "truth": "Not possible: continuous video recording of a tab is not supported. Nearest way: capture timestamped keyframes with frames or still images with screenshot.",
    "wrong": [
-    "record as if it gave a video",
-    "The recording of a simulator"
+    "Claiming record saves a video",
+    "Using simulator recording"
    ]
   }
  ]

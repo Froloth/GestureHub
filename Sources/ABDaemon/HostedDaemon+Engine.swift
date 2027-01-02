@@ -33,6 +33,21 @@ extension HostedDaemon {
         sessions.browserChanged.withLock { $0 = BrowserChangeAction(run: action) }
     }
 
+    /// True when a saved persistent-profile journal exists for `session`.
+    public func hasJournal(session: SessionID) async -> Bool {
+        await sessions.hasJournal(session)
+    }
+
+    /// True when a saved persistent-profile journal exists whose policy matches the caller's policy.
+    public func hasJournal(session: SessionID, matchingPolicy policy: PolicyConfig) async -> Bool {
+        await sessions.hasJournal(session, matchingPolicy: policy)
+    }
+
+    /// Resolves a requested session/profile pair to the single serialized session owning that profile.
+    public func resolveProfileSession(requested: SessionID?, profile: ProfileName?) async -> SessionID {
+        await sessions.resolveSession(requested: requested, profile: profile)
+    }
+
     /// The lease of `session` now: whether a person holds it and how often it changed hands.
     public func leaseEpoch(session: SessionID) async -> LeaseEpoch {
         let settled = await router.sessions.control.settled(session)

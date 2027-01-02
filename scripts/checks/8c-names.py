@@ -17,7 +17,10 @@ SKILL = ROOT / "skills/gesturehub"
 QUESTIONS = ROOT / "docs/unified/agent-test/questions.json"
 
 # Ordinary words with a hyphen. A name of a feature does not belong here.
-ENGLISH = {"hand-written", "half-done", "sign-in", "sign-ins", "left-hand", "right-hand"}
+ENGLISH = {
+    "hand-written", "half-done", "sign-in", "sign-ins", "left-hand", "right-hand",
+    "full-screen", "process-local", "command-line", "real-device", "physical-devices",
+}
 # Programs that are not of GestureHub, and what belongs to Apple. Their words are not in the catalog.
 FOREIGN = re.compile(r"(xcrun|python3|simctl|NSPOSIXErrorDomain|FBSOpenApplicationServiceErrorDomain|XPC_EXIT_REASON\w*)\b")
 LITERAL_SOURCES = ["Sources", "MacPilot/mac-computer-use/skills/mac-computer-use/scripts/mac-cu-src"]
@@ -107,11 +110,14 @@ def check_code(span, place, words, parser, folder):
             path = parts[1:-1]
             found = any(use["program"] == first and use["words"][:len(path)] == path for use in words.commands)
             return [] if found else [f"{place}: {span}: no such command"]
+        if len(parts) >= 3 and all(not p.startswith("-") for p in parts[1:]):
+            if any(use["program"] == first and use["words"] == parts[1:] for use in words.commands):
+                return []
         parser.add(place, {"command": parts})
         return []
     if FOREIGN.match(span) or span.startswith(("~", "/", "http", "<")):
         return []
-    fragment = re.fullmatch(r'"(\w+)":(.+)', span)
+    fragment = re.fullmatch(r'"?(\w+)"?:\s*(.+)', span)
     if fragment:
         key, value = fragment.group(1), json.loads(fragment.group(2))
         wrong = [words.word(key)] if key not in words.values else []
@@ -125,6 +131,8 @@ def check_code(span, place, words, parser, folder):
     if re.fullmatch(r"-{0,2}[A-Za-z0-9_.-]+", span):
         if re.search(r"\.(txt|json|md|py|sh)$", span):
             return [] if span in words.text or in_sources(span) else [f"{place}: {span}: no file of the program"]
+        if not span.startswith("-") and span not in words.old and in_sources(f'"{span}"'):
+            return []
         wrong = [text for part in span.split(".") if (text := words.word(part))] if words.word(span) else []
         return [f"{place}: {text}" for text in wrong]
     if re.fullmatch(r"[\w.-]+(/[\w.-]+)+", span):
@@ -236,9 +244,11 @@ def main(server):
         shutil.copytree(SKILL, copy)
         page = copy / "SKILL.md"
         page.write_text(page.read_text() + "\n" + "\n\n".join(PLANTED) + "\n")
-        (copy / "catalog/browser/wait.md").unlink()
+        victim = next(iter(sorted((copy / "catalog/browser").glob("*.md"))))
+        victim.unlink()
         seen = "\n".join(check(copy, server, words)[0])
-        missed = [text for text, word in (PLANTED | {"a page that is gone": "browser/wait.md"}).items() if word not in seen]
+        missed = [text for text, word in (PLANTED | {"a page that is gone": f"browser/{victim.name}"}).items()
+                  if word not in seen]
         if missed or len(seen.splitlines()) <= len(PLANTED):
             raise SystemExit("\n".join(["FAIL the check does not find a planted fault"] + missed + [seen]))
     print(f"PASS {pages} pages with {calls} calls and {ready} questions with {truths} calls have only names of the catalog; "

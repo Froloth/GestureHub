@@ -31,7 +31,7 @@ struct CombinedRoutingTests {
             #expect(frame["mac-cu"] == nil)
         }
         try check("device", ["action": "list"], .simulator)
-        try check("browser", ["action": "tabs", "engine": "webkit"], .browser)
+        try check("browser", ["action": "tabs"], .browser)
         try check("get_app_state", ["app": "A"], .mac)
         try check("act", [:], .mac)
         try check("tutor", ["action": "status"], .mac)
@@ -56,7 +56,7 @@ struct CombinedRoutingTests {
     }
 
     @Test func badCallsStayOffTheWorkers() throws {
-        for decision in [route("brower", [:]), route("browser", ["action": "tabs"]),
+        for decision in [route("brower", [:]), route("browser", ["action": "tabs", "engine": "webkit"]),
                          route("browser", ["action": "missing"]), route("device", ["action": "missing"]),
                          route("help", ["wrong": 1])] {
             guard case .reply(let reply) = decision else { Issue.record("Dispatched invalid call"); continue }

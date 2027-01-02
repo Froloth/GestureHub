@@ -150,11 +150,13 @@ public struct KeyPress: Sendable, Equatable {
     /// The named keys in the order that help lists them. A name is read without regard to case.
     private static let keyTable = [
         NamedKey("Enter", NamedKeySpec(key: "Enter", code: "Enter", virtualKeyCode: 13, text: "\r")),
+        NamedKey("Return", NamedKeySpec(key: "Enter", code: "Enter", virtualKeyCode: 13, text: "\r")),
         NamedKey("Tab", NamedKeySpec(key: "Tab", code: "Tab", virtualKeyCode: 9, text: nil)),
         NamedKey("Escape", NamedKeySpec(key: "Escape", code: "Escape", virtualKeyCode: 27, text: nil)),
         NamedKey("Esc", NamedKeySpec(key: "Escape", code: "Escape", virtualKeyCode: 27, text: nil)),
         NamedKey("Backspace", NamedKeySpec(key: "Backspace", code: "Backspace", virtualKeyCode: 8, text: nil)),
         NamedKey("Delete", NamedKeySpec(key: "Delete", code: "Delete", virtualKeyCode: 46, text: nil)),
+        NamedKey("Insert", NamedKeySpec(key: "Insert", code: "Insert", virtualKeyCode: 45, text: nil)),
         NamedKey("Space", NamedKeySpec(key: " ", code: "Space", virtualKeyCode: 32, text: " ")),
         NamedKey("ArrowUp", NamedKeySpec(key: "ArrowUp", code: "ArrowUp", virtualKeyCode: 38, text: nil)),
         NamedKey("ArrowDown", NamedKeySpec(key: "ArrowDown", code: "ArrowDown", virtualKeyCode: 40, text: nil)),
@@ -163,7 +165,19 @@ public struct KeyPress: Sendable, Equatable {
         NamedKey("Home", NamedKeySpec(key: "Home", code: "Home", virtualKeyCode: 36, text: nil)),
         NamedKey("End", NamedKeySpec(key: "End", code: "End", virtualKeyCode: 35, text: nil)),
         NamedKey("PageUp", NamedKeySpec(key: "PageUp", code: "PageUp", virtualKeyCode: 33, text: nil)),
-        NamedKey("PageDown", NamedKeySpec(key: "PageDown", code: "PageDown", virtualKeyCode: 34, text: nil))
+        NamedKey("PageDown", NamedKeySpec(key: "PageDown", code: "PageDown", virtualKeyCode: 34, text: nil)),
+        NamedKey("F1", NamedKeySpec(key: "F1", code: "F1", virtualKeyCode: 112, text: nil)),
+        NamedKey("F2", NamedKeySpec(key: "F2", code: "F2", virtualKeyCode: 113, text: nil)),
+        NamedKey("F3", NamedKeySpec(key: "F3", code: "F3", virtualKeyCode: 114, text: nil)),
+        NamedKey("F4", NamedKeySpec(key: "F4", code: "F4", virtualKeyCode: 115, text: nil)),
+        NamedKey("F5", NamedKeySpec(key: "F5", code: "F5", virtualKeyCode: 116, text: nil)),
+        NamedKey("F6", NamedKeySpec(key: "F6", code: "F6", virtualKeyCode: 117, text: nil)),
+        NamedKey("F7", NamedKeySpec(key: "F7", code: "F7", virtualKeyCode: 118, text: nil)),
+        NamedKey("F8", NamedKeySpec(key: "F8", code: "F8", virtualKeyCode: 119, text: nil)),
+        NamedKey("F9", NamedKeySpec(key: "F9", code: "F9", virtualKeyCode: 120, text: nil)),
+        NamedKey("F10", NamedKeySpec(key: "F10", code: "F10", virtualKeyCode: 121, text: nil)),
+        NamedKey("F11", NamedKeySpec(key: "F11", code: "F11", virtualKeyCode: 122, text: nil)),
+        NamedKey("F12", NamedKeySpec(key: "F12", code: "F12", virtualKeyCode: 123, text: nil))
     ]
 
     public static let names = keyTable.map(\.name)

@@ -7,19 +7,7 @@ extension CommandCatalog {
         case .downloadWait: downloadWaitDescriptor
         case .pageUpload: pageUploadDescriptor
         case .pagePDF: pagePDFDescriptor
-        case .hello, .daemonStatus, .daemonStop, .sessionOpen, .sessionList, .sessionClose, .pageOpen, .pageSnapshot,
-            .pageClick, .pageFill, .pageType, .pagePress, .pageWait, .pageEval, .pageScreenshot, .pageGet, .pageBack,
-            .pageForward, .pageReload, .tabList, .tabNew, .tabSwitch, .tabClose, .dialogStatus, .dialogAccept,
-            .dialogDismiss, .cookieList, .cookieSet, .cookieDelete, .cookieClear, .storageList, .storageGet,
-            .storageSet, .storageDelete, .storageClear,
-            .networkList, .networkClear, .consoleList, .consoleClear, .consoleCapture,
-            .routeAdd, .routeList, .routeRemove, .routeClear,
-            .emulateViewport, .emulateUserAgent, .emulateReset, .eventsList, .eventsSubscribe,
-            .sessionResume, .sessionRelaunch, .sessionConnect,
-            .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .controlHumanInput, .pageScreencast, .networkHar, .traceStart, .traceStop, .recordStart, .recordStop,
-            .recordStatus, .pageHover, .pageSelect, .pageDrag, .pageScroll:
-            telemetryDescriptor(for: method)
+        default: telemetryDescriptor(for: method)
         }
     }
 

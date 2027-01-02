@@ -101,7 +101,7 @@ extension TUISessionController {
     }
 
     private static func prefersPixelView(for gate: GateInfo?) -> Bool {
-        gate?.kind == .captcha
+        gate?.kind == .captcha || gate?.kind == .payment
     }
 
     private func startOwnBrowser(_ launch: TUILaunch, sessionExists: Bool) async throws(ABError) {

@@ -2,41 +2,103 @@
 
 Generated from the catalog by `scripts/generate-reference.sh`. Do not edit.
 
-Only what `browser command` cannot do. The other 47 commands take the same options with dashes, and `--session`: `browserctl click --help`. [All commands](commands.md)
+All `browserctl` subcommands (`browserctl <cmd> --help`). [All commands](commands.md)
 
+- [open](browserctl/1.md): Navigate to a URL, opening a missing automation session.
+- [read](browserctl/1.md): Read structured Reader and Semantic JSON with @eN refs and media state.
+- [snapshot](browserctl/1.md): Read an accessibility snapshot and @eN element or @fN frame refs.
+- [media](browserctl/1.md): Inspect or control HTML5 video and audio elements.
+- [transcript](browserctl/1.md): Extract timed captions and chapters for the active media.
+- [frames](browserctl/1.md): Seek a video element and save timestamped PNG keyframes.
+- [feed](browserctl/1.md): Scroll, expand, and collect deduplicated items from feeds or comments.
+- [click](browserctl/1.md): Click a target, including right or double click.
 - [fill](browserctl/1.md): Replace a field or choose an option in a select.
-- [cookie list](browserctl/1.md): List cookies across all sites and tabs.
-- [cookie set](browserctl/1.md): Write a cookie.
-- [storage list](browserctl/1.md): List Web Storage keys and values for the origin.
-- [storage get](browserctl/1.md): Read a Web Storage value.
-- [storage set](browserctl/1.md): Set a Web Storage value.
-- [network list](browserctl/1.md): List retained HTTP requests, optionally filtering by status and URL.
-- [network har](browserctl/1.md): Export the tab's recorded requests as HAR 1.2.
-- [events](browserctl/1.md): Read session events or watch a live stream as NDJSON.
-- [takeover](browserctl/1.md): Take control as a person.
-- [handback](browserctl/1.md): Return control to the agent.
-- [tui](browserctl/1.md): Open the interactive terminal browser for a person.
-- [session open](browserctl/1.md): Start or reuse an automation session.
-- [session list](browserctl/1.md): List running or crashed Chromium sessions.
-- [session close](browserctl/1.md): Close a session.
-- [session resume](browserctl/2.md): Restore a journaled session with a named profile.
-- [session relaunch](browserctl/2.md): Restart an owned browser with optional mode change.
-- [connect](browserctl/2.md): Attach a session to an existing loopback DevTools endpoint.
-- [replay](browserctl/2.md): Run the actions in a recording against this session.
-- [schema](browserctl/2.md): Print the command and JSON-RPC schema.
-- [daemon status](browserctl/2.md): Inspect daemon PID, build and sessions.
-- [daemon stop](browserctl/2.md): Close all browser sessions.
-- [install](browserctl/2.md): Install or inspect the managed Chrome for Testing build.
-- [help](browserctl/2.md): Choose a browserctl command and its environment.
-- [--version](browserctl/2.md): Print the client version.
-- [daemon](browserctl/2.md): Start the browser service.
-- [status](browserctl/2.md): Report the browser write queue and holders.
-- [mcp](browserctl/2.md): Serve the browser tool on standard input and output.
-- [--native-host](browserctl/2.md): Bridge Chrome extension native messaging.
-- [--batch](browserctl/2.md): Send one browser action per JSON line on stdin.
-- [portal](browserctl/2.md): Open a foreground window for a person to resolve a gate in a running automation session.
-- [remote pair](browserctl/2.md): Pair a phone with this Mac.
-- [remote serve](browserctl/2.md): Run a bridge for paired phones.
-- [remote devices](browserctl/2.md): List paired phones.
-- [remote revoke](browserctl/2.md): Revoke a paired device.
-- [remote help](browserctl/2.md): Show phone bridge usage.
+- [type](browserctl/1.md): Type into the target without clearing first.
+- [press](browserctl/1.md): Press a key combination, optionally on a target.
+- [hover](browserctl/1.md): Move the mouse over a target without clicking.
+- [select](browserctl/1.md): Choose one or more HTML select options by value, label or text.
+- [drag](browserctl/2.md): Drag from one page target to another.
+- [scroll](browserctl/2.md): Turn the wheel at a target, a point or the viewport center.
+- [wait](browserctl/2.md): Wait for page conditions, a completed download or handback.
+- [eval](browserctl/2.md): Evaluate a script in isolation or in the page's main world.
+- [screenshot](browserctl/2.md): Capture a PNG of the viewport or full page.
+- [get](browserctl/2.md): Read a page property or target attribute.
+- [back](browserctl/2.md): Go back in this tab.
+- [forward](browserctl/2.md): Go forward in history.
+- [reload](browserctl/2.md): Reload the tab.
+- [tab list](browserctl/2.md): List automation tabs.
+- [tab new](browserctl/2.md): Create a tab, optionally loading a URL.
+- [tab switch](browserctl/2.md): Select a tab from tab list.
+- [tab close](browserctl/2.md): Close a tab.
+- [dialog status](browserctl/2.md): Read a pending alert, confirm, prompt or beforeunload dialog.
+- [dialog accept](browserctl/2.md): Accept a pending dialog, optionally answering a prompt.
+- [dialog dismiss](browserctl/2.md): Cancel a pending dialog.
+- [cookie list](browserctl/2.md): List cookies across all sites and tabs.
+- [cookie set](browserctl/2.md): Write a cookie.
+- [cookie delete](browserctl/3.md): Delete a named cookie.
+- [cookie clear](browserctl/3.md): Clear browser cookies.
+- [storage list](browserctl/3.md): List Web Storage keys and values for the origin.
+- [storage get](browserctl/3.md): Read a Web Storage value.
+- [storage set](browserctl/3.md): Set a Web Storage value.
+- [storage delete](browserctl/3.md): Remove one Web Storage key.
+- [storage clear](browserctl/3.md): Clear this origin's selected Web Storage area.
+- [permissions grant](browserctl/3.md): Grant CDP browser permissions for an origin.
+- [permissions reset](browserctl/3.md): Reset granted permissions and geolocation overrides.
+- [permissions geolocation](browserctl/3.md): Override or clear geolocation coordinates.
+- [clipboard read](browserctl/3.md): Read text from the active tab's clipboard scope.
+- [clipboard write](browserctl/3.md): Write text into the active tab's clipboard scope.
+- [history](browserctl/3.md): List tab navigation history or read-only profile SQLite history.
+- [bookmarks list](browserctl/3.md): List Chromium and agent-managed bookmarks for the profile.
+- [bookmarks add](browserctl/3.md): Save an HTTP/HTTPS bookmark to ab-bookmarks.json.
+- [bookmarks remove](browserctl/3.md): Remove an agent-managed bookmark by id or url.
+- [download list](browserctl/3.md): List known downloads and their states.
+- [download start](browserctl/3.md): Download a direct file or adaptive media stream.
+- [upload](browserctl/3.md): Set files on a file input without the native chooser.
+- [pdf](browserctl/3.md): Print a page as PDF.
+- [network list](browserctl/4.md): List retained HTTP requests, optionally filtering by status and URL.
+- [network clear](browserctl/4.md): Discard retained network records.
+- [network har](browserctl/4.md): Export the tab's recorded requests as HAR 1.2.
+- [console list](browserctl/4.md): Read retained Chromium console messages.
+- [console clear](browserctl/4.md): Discard recorded console messages.
+- [console capture](browserctl/4.md): Enable or disable console capture in this tab.
+- [route add](browserctl/4.md): Intercept matching requests in this tab. First matching rule wins.
+- [route list](browserctl/4.md): List interception rules in order.
+- [route remove](browserctl/4.md): Remove one interception rule by ID.
+- [route clear](browserctl/4.md): Remove all interception rules in this tab.
+- [emulate viewport](browserctl/4.md): Resize the Chromium viewport and optionally emulate mobile.
+- [emulate ua](browserctl/4.md): Override the User-Agent for this tab.
+- [emulate reset](browserctl/4.md): Clear viewport and User-Agent overrides.
+- [events](browserctl/4.md): Read session events or watch a live stream as NDJSON.
+- [request-human](browserctl/4.md): Ask a person to handle a gate.
+- [takeover](browserctl/4.md): Take control as a person.
+- [handback](browserctl/4.md): Return control to the agent.
+- [tui](browserctl/4.md): Open the interactive terminal browser for a person.
+- [session open](browserctl/4.md): Start or reuse an automation session.
+- [session list](browserctl/4.md): List running or crashed Chromium sessions.
+- [session close](browserctl/4.md): Close a session.
+- [session resume](browserctl/5.md): Restore a journaled session with a named profile.
+- [session relaunch](browserctl/5.md): Restart an owned browser with optional mode change.
+- [connect](browserctl/5.md): Attach a session to an existing loopback DevTools endpoint.
+- [trace start](browserctl/5.md): Start a Chromium performance trace.
+- [trace stop](browserctl/5.md): Stop tracing and write a JSON artifact.
+- [record start](browserctl/5.md): Start recording replayable automation actions.
+- [record stop](browserctl/5.md): Finish recording to a JSON file.
+- [record status](browserctl/5.md): Inspect the current recording.
+- [replay](browserctl/5.md): Run the actions in a recording against this session.
+- [schema](browserctl/5.md): Print the command and JSON-RPC schema.
+- [daemon status](browserctl/5.md): Inspect daemon PID, build and sessions.
+- [daemon stop](browserctl/5.md): Close all browser sessions.
+- [install](browserctl/5.md): Install or inspect the managed Chrome for Testing build.
+- [help](browserctl/5.md): Choose a browserctl command and its environment.
+- [--version](browserctl/5.md): Print the client version.
+- [daemon](browserctl/5.md): Start the browser service.
+- [status](browserctl/5.md): Report the browser write queue and holders.
+- [mcp](browserctl/5.md): Serve the browser tool on standard input and output.
+- [--native-host](browserctl/5.md): Bridge Chrome extension native messaging.
+- [--batch](browserctl/5.md): Send one browser action per JSON line on stdin.
+- [portal](browserctl/5.md): Open a foreground window for a person to resolve a gate in a running automation session.
+- [remote pair](browserctl/5.md): Pair a phone with this Mac.
+- [remote serve](browserctl/5.md): Run a bridge for paired phones.
+- [remote devices](browserctl/5.md): List paired phones.
+- [remote revoke](browserctl/5.md): Revoke a paired device.
+- [remote help](browserctl/5.md): Show phone bridge usage.

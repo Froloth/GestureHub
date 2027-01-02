@@ -10,6 +10,7 @@ included:
   - Sources/ABFixtureServer
   - Sources/ABPortal
   - Sources/ABProtocol
+  - Sources/ABReader
   - Sources/ABSystem
   - Sources/ABTUI
   - Sources/ABWebKit
@@ -40,6 +41,7 @@ included:
   - Tests/ABEndToEndTests
   - Tests/ABPortalTests
   - Tests/ABProtocolTests
+  - Tests/ABReaderTests
   - Tests/ABTUITests
   - Tests/ABWebKitTests
   - Tests/BrowserHubTests

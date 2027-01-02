@@ -13,16 +13,8 @@ enum StaticRefusals {
         switch call.entry.tool {
         case "get_app_state", "act", "tutor":
             if let text = MacRefusals.text(tool, arguments) { throw Failed(text) }
-        case "browser" where call.entry.action == "command":
-            _ = try BrowserCommand(arguments, served: JoinedCatalog.served)
         case "browser":
-            do {
-                try BrowserRefusals.check(arguments, approve: { browser in
-                    try MacRefusals.checkBrowser(browser.name, bundleID: browser.bundleID)
-                }, backend: BackendRefusals.check)
-            } catch let error as BrowserError {
-                throw Failed(error.message)
-            }
+            _ = try BrowserV4Command(arguments)
         case "library" where call.entry.action == "pair":
             if try call.arguments.require("op", as: String.self) == "create" {
                 _ = try Pairing.members(call.arguments.require("watch_udid"), call.arguments.require("phone_udid"))

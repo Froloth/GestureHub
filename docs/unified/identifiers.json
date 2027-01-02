@@ -39,7 +39,7 @@
   "Sources/ABFixtureServer/FixturePages.swift": [
     "agent\u0040example.test"
   ],
-  "Sources/ABTUI/ReaderBuilder.swift": [
+  "Sources/ABReader/ReaderBuilder.swift": [
     "ada\u0040example.test"
   ],
   "Sources/SwiftailWireGuard/Handshake.swift": [

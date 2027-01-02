@@ -1,6 +1,7 @@
 internal import ABChromium
 public import ABCore
 public import ABProtocol
+internal import ABReader
 internal import ABSystem
 internal import Foundation
 internal import Synchronization
@@ -36,21 +37,16 @@ public actor SessionManager {
     var launching: [SessionID: Launch] = [:]
     /// Sessions whose browser is shutting down. Their name and profile are not free until that ends.
     var closing: [SessionID: Closing] = [:]
-    /// The outgoing browser of each session that `relaunch` gives a new one. Only the exit of that process is no crash.
+    /// The outgoing browser of each session being relaunched (its exit is expected).
     var relaunching: [SessionID: Int32] = [:]
-    /// Browsers that ended before their session knew them, while it started or replaced its browser.
     var endedEarly: [SessionID: Set<Int32>] = [:]
-    /// The event log of every session opened since the daemon started; see `SessionManager+Events`.
     var eventHubs: [SessionID: SessionEventHub] = [:]
     nonisolated let lastHoverEvent = Mutex<[SessionID: ContinuousClock.Instant]>([:])
-    /// Told when the browser of a session ends or is replaced. What was numbered in the old browser means nothing in
-    /// the next one.
     nonisolated let browserChanged = Mutex<BrowserChangeAction?>(nil)
-    /// The page where a button or a key of the `browser` tool is down, by session and command.
     nonisolated let pressed = Mutex<[SessionID: [String: BrowserPage]]>([:])
-    /// The control lease of every session; see `SessionManager+Control`.
+    nonisolated let readBaselines = Mutex<[SessionID: [TabID: ReadBaseline]]>([:])
+    nonisolated let feedSeenKeys = Mutex<[SessionID: [String: (url: String, keys: Set<String>)]]>([:])
     nonisolated let control = SessionControlCoordinator()
-    /// Recording and trace state of every session; see `SessionManager+Diagnostics`.
     nonisolated let diagnostics = SessionDiagnosticsCoordinator()
 
     public init(
@@ -188,7 +184,12 @@ public actor SessionManager {
                     throw ABError(.internalError, "session launch failed: \(error)")
                 }
             } else if autoOpen {
-                _ = try await open(id, profile: nil)
+                if let saved = JournalStore.read(id, paths: paths) {
+                    try Self.checkLimits(try PolicyEngine(saved.policy), session: id)
+                    _ = try await resume(id, headless: nil)
+                } else {
+                    _ = try await open(id, profile: nil)
+                }
             }
         }
         guard let entry = sessions[id] else {
@@ -296,6 +297,8 @@ public actor SessionManager {
 
     func reportBrowserChange(of id: SessionID) {
         pressed.withLock { $0[id] = nil }
+        readBaselines.withLock { $0[id] = nil }
+        feedSeenKeys.withLock { $0[id] = nil }
         browserChanged.withLock { $0 }?.run(id)
     }
 }
@@ -362,5 +365,30 @@ extension SessionManager {
         ) { browser, directory, _ async throws(ABError) in
             try await body(browser, directory)
         }
+    }
+
+    func hasJournal(_ id: SessionID) -> Bool {
+        JournalStore.read(id, paths: paths) != nil
+    }
+
+    /// Resolves a requested session/profile pair to the single serialized session ID owning that profile.
+    public func resolveSession(requested: SessionID?, profile: ProfileName?) -> SessionID {
+        guard let profile else { return requested ?? .default }
+        if let requested, requested.rawValue != profile.rawValue {
+            if let existing = sessions[requested], existing.info.profile == profile {
+                return requested
+            }
+        }
+        if let active = holder(of: profile, except: SessionID.default),
+           active.rawValue != SessionID.default.rawValue {
+            return active
+        }
+        if let defaultHolder = sessions[.default], defaultHolder.info.profile == profile {
+            return .default
+        }
+        if let journaled = JournalStore.findSession(forProfile: profile, paths: paths) {
+            return journaled.session
+        }
+        return requested ?? (try? SessionID(profile.rawValue)) ?? .default
     }
 }

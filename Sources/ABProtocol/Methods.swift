@@ -75,6 +75,21 @@ public enum RPCMethod: String, Sendable, CaseIterable {
     case pageDrag = "page.drag"
     case pageScroll = "page.scroll"
     case consoleCapture = "console.capture"
+    case pageRead = "page.read"
+    case pageMedia = "page.media"
+    case pageTranscript = "page.transcript"
+    case pageFrames = "page.frames"
+    case pageFeed = "page.feed"
+    case downloadStart = "download.start"
+    case permissionsGrant = "permissions.grant"
+    case permissionsReset = "permissions.reset"
+    case permissionsGeolocation = "permissions.geolocation"
+    case clipboardRead = "clipboard.read"
+    case clipboardWrite = "clipboard.write"
+    case historyList = "history.list"
+    case bookmarksList = "bookmarks.list"
+    case bookmarksAdd = "bookmarks.add"
+    case bookmarksRemove = "bookmarks.remove"
 }
 
 public struct HelloParams: Sendable, Equatable, Codable {

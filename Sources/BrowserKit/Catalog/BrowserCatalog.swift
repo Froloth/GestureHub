@@ -37,10 +37,9 @@ public enum BrowserCatalog {
         "Offscreen when first opened unless visible is requested. Omit to keep an existing mode. "
             + "Quit before changing mode or profile.").with { $0.command = [.option("--presentation")] }
 
-    package static let actions: [Entry] = BrowserOperation.all.flatMap { operation -> [Entry] in
-        let old = operation.legacy
-        return operation.oldOnly ? [old] : [operation.current, old]
-    }
+    package static let actions: [Entry] = BrowserOperation.all.filter { !$0.oldOnly }.map(\.current)
+        + legacyActions
+    package static let legacyActions: [Entry] = BrowserOperation.all.map(\.legacy)
 }
 
 struct BrowserOperation: Sendable {

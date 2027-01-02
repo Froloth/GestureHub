@@ -173,8 +173,7 @@ public enum TUICommandLine {
 
     /// A URL typed by a person: `http`, `https` or `about:blank`, and a bare host as `https`.
     public static func pageURL(_ text: String) -> PageURL? {
-        let candidates = text.contains("://") || text == "about:blank" ? [text] : [text, "https://" + text]
-        return candidates.lazy.compactMap { try? PageURL(parsing: $0) }.first
+        OmniboxResolver.pageURL(text)
     }
 
     /// `open <url>` goes to the address; `open <words>` searches for them, as the address bar of a web

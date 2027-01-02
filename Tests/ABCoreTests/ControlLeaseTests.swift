@@ -197,7 +197,7 @@ import Testing
         #expect(ControlReason.agentRequested("x").name == "agentRequested")
         #expect(ControlReason.gateDetected(Self.gate).name == "gateDetected")
         #expect(ControlReason.humanRequested.name == "humanRequested")
-        #expect(GateKind.allCases.map(\.rawValue) == ["captcha", "auth"])
+        #expect(GateKind.allCases.map(\.rawValue) == ["captcha", "auth", "otp", "payment"])
         #expect(SessionEventKind.controlRequested.rawValue == "control.requested")
         #expect(SessionEventKind.controlTaken.rawValue == "control.taken")
         #expect(SessionEventKind.controlReleased.rawValue == "control.released")

@@ -148,7 +148,7 @@ enum SnapshotCollector {
             guard let node = parseNode(raw) else { continue }
             let slot = nodes.count
             nodes.append(node)
-            let isTextField = node.role == "textbox" || node.role == "searchbox"
+            let isTextField = node.role == "textbox" || node.role == "searchbox" || node.role == "spinbutton"
             if !node.isIgnored, isTextField, let backendNodeID = node.backendNodeID {
                 passwordCandidates.append((slot, backendNodeID))
             }

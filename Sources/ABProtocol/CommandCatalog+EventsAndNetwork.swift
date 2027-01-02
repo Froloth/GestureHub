@@ -12,17 +12,7 @@ extension CommandCatalog {
         case .routeList: tabCommand(.routeList, "List the request interception rules of a tab.", mutating: false)
         case .routeRemove: routeRemoveDescriptor
         case .routeClear: tabCommand(.routeClear, "Remove every request interception rule of a tab.")
-        case .hello, .daemonStatus, .daemonStop, .sessionOpen, .sessionList, .sessionClose, .pageOpen, .pageSnapshot,
-            .pageClick, .pageFill, .pageType, .pagePress, .pageWait, .pageEval, .pageScreenshot, .pageGet, .pageBack,
-            .pageForward, .pageReload, .tabList, .tabNew, .tabSwitch, .tabClose, .dialogStatus, .dialogAccept,
-            .dialogDismiss, .cookieList, .cookieSet, .cookieDelete, .cookieClear, .storageList, .storageGet,
-            .storageSet, .storageDelete, .storageClear, .downloadList, .downloadWait, .pageUpload, .pagePDF,
-            .emulateViewport, .emulateUserAgent, .emulateReset, .eventsList, .eventsSubscribe,
-            .sessionResume, .sessionRelaunch, .sessionConnect,
-            .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .controlHumanInput, .pageScreencast, .networkHar, .traceStart, .traceStop, .recordStart, .recordStop,
-            .recordStatus, .pageHover, .pageSelect, .pageDrag, .pageScroll:
-            emulationAndEventsDescriptor(for: method)
+        default: emulationAndEventsDescriptor(for: method)
         }
     }
 
@@ -33,18 +23,7 @@ extension CommandCatalog {
         case .emulateReset: tabCommand(.emulateReset, "Remove the viewport and user agent overrides of a tab.")
         case .eventsList: eventsListDescriptor
         case .eventsSubscribe: eventsSubscribeDescriptor
-        case .hello, .daemonStatus, .daemonStop, .sessionOpen, .sessionList, .sessionClose, .pageOpen, .pageSnapshot,
-            .pageClick, .pageFill, .pageType, .pagePress, .pageWait, .pageEval, .pageScreenshot, .pageGet, .pageBack,
-            .pageForward, .pageReload, .tabList, .tabNew, .tabSwitch, .tabClose, .dialogStatus, .dialogAccept,
-            .dialogDismiss, .cookieList, .cookieSet, .cookieDelete, .cookieClear, .storageList, .storageGet,
-            .storageSet, .storageDelete, .storageClear, .downloadList, .downloadWait, .pageUpload, .pagePDF,
-            .networkList, .networkClear, .consoleList, .consoleClear, .consoleCapture,
-            .routeAdd, .routeList, .routeRemove, .routeClear,
-            .sessionResume, .sessionRelaunch, .sessionConnect,
-            .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .controlHumanInput, .pageScreencast, .networkHar, .traceStart, .traceStop, .recordStart, .recordStop,
-            .recordStatus, .pageHover, .pageSelect, .pageDrag, .pageScroll:
-            phase4Descriptor(for: method)
+        default: phase4Descriptor(for: method)
         }
     }
 

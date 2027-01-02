@@ -8,8 +8,7 @@ Parameters: `help {"tool":"physical"}`.
 1. `physical {"action":"list"}`. `connection_problem` says what the person must do first: connect, trust, pair. The list knows
    pairing and connection, not whether the screen is unlocked.
 2. Check `approved` for the CoreDevice UUID. Then select the device on each connection. This shows no prompt.
-   - `approved:true` and this is the intended device: `physical {"action":"allow","device":"<UUID>","approved_only":true,`
-     `"ttl_seconds":1800,"purpose":"Check the login screen"}`. Do not ask again. The same call is right in a script. It never approves a device: it fails with `not_approved`, or with
+   - `approved:true` and this is the intended device: `physical {"action":"allow","device":"<UUID>","approved_only":true,"ttl_seconds":1800,"purpose":"Check the login screen"}`. Do not ask again. The same call is right in a script. It never approves a device: it fails with `not_approved`, or with
      `approval_revoked` when somebody revoked the approval after your `list`.
    - Missing or false: ask the person which device to use. After the answer, call `physical allow` without `approved_only`. That
      approves the device for every program of this macOS account.

@@ -121,9 +121,18 @@ struct Router: Sendable {
             .emulateViewport, .emulateUserAgent, .emulateReset, .eventsList, .eventsSubscribe,
             .networkHar, .traceStart, .traceStop, .recordStart, .recordStop, .recordStatus:
             return try await routeTelemetry(method, request)
+        default:
+            return try await routeControlOrV4(method, request)
+        }
+    }
+
+    private func routeControlOrV4(_ method: RPCMethod, _ request: RPCRequest) async throws(ABError) -> Reply {
+        switch method {
         case .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
             .controlHumanInput, .pageScreencast:
             return try await routeControl(method, request)
+        default:
+            return try await routeV4(method, request)
         }
     }
 

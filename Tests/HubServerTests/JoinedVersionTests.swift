@@ -54,12 +54,12 @@ struct JoinedVersionTests {
         let catalog = joined.served.catalog
         let search = Search(catalog.entries, on: .new)
         let shared = [
-            ("browser drag and drop", "browser command"),
-            ("drag and drop on a web page", "browser command"), ("Pinch zoom", "browser touch"),
-            ("How do I mock a response?", "browser command"), ("Hover over a button", "browser command"),
-            ("Can I read localStorage?", "browserctl storage get"),
+            ("browser drag and drop", "browser drag"),
+            ("drag and drop on a web page", "browser drag"), ("Pinch zoom", "browser touch"),
+            ("How do I mock a response?", "browser route"), ("Hover over a button", "browser hover"),
+            ("Can I read localStorage?", "browser storage"),
             ("chain blocks the browser", "act"),
-            ("Read the accessibility tree of a web page", "browser page")
+            ("Read the accessibility tree of a web page", "browser read")
         ]
         for (query, name) in shared {
             guard case let .hits(hits) = search.find(query) else {
@@ -70,8 +70,8 @@ struct JoinedVersionTests {
             #expect(first.contains(name), "\(query) returned \(first)")
         }
         let questions = [
-            "Read the accessibility tree": ["inspect describe", "get_app_state", "physical xctest_describe"],
-            "How do I drag and drop?": ["gesture drag", "act", "browser command"]
+            "Read the accessibility tree": ["inspect describe", "get_app_state", "browser read"],
+            "How do I drag and drop?": ["gesture drag", "act", "browser drag"]
         ]
         for (query, expected) in questions {
             guard case let .hits(hits) = search.find(query) else {
@@ -82,11 +82,12 @@ struct JoinedVersionTests {
             let served = hits.prefix { !$0.entry.names(on: .new).isEmpty }
             #expect(hits.dropFirst(served.count).allSatisfy { $0.entry.names(on: .new).isEmpty })
         }
-        for action in ["tabs", "open", "page", "fill", "click", "screenshot"] {
+        for action in ["tabs", "open", "read", "fill", "click", "screenshot"] {
             let text = try joined.help(["query": "browser " + action])
             #expect(text.hasPrefix("browser " + action), "\(action) returned \(text.prefix(90))")
         }
-        #expect(joined.area(for: "browser", action: "command") == .browser)
+        #expect(joined.area(for: "browser", action: "read") == .browser)
+        #expect(joined.area(for: "browser", action: "command") == nil)
     }
 
     @Test func exactServedNamesWinOnEveryList() {

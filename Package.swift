@@ -347,7 +347,7 @@ let package = Package(
         ),
         .target(
             name: "HubDaemon",
-            dependencies: ["BrowserKit", "ABCore", "ABProtocol", "ABChromium", "ABDaemon", "ABSystem", "ABWebKit", "HubIPC", "HubCore", "HubCatalog"],
+            dependencies: ["BrowserKit", "ABCore", "ABProtocol", "ABReader", "ABChromium", "ABDaemon", "ABSystem", "ABWebKit", "HubIPC", "HubCore", "HubCatalog"],
             path: "Sources/HubDaemon",
             swiftSettings: strict
         ),
@@ -371,7 +371,7 @@ let package = Package(
         ),
         .testTarget(
             name: "HubDaemonTests",
-            dependencies: ["BrowserKit", "HubDaemon", "ABCore", "ABProtocol", "ABChromium", "ABDaemon", "ABSystem", "ABWebKit"],
+            dependencies: ["BrowserKit", "HubDaemon", "ABCore", "ABProtocol", "ABReader", "ABChromium", "ABDaemon", "ABSystem", "ABWebKit"],
             path: "Tests/HubDaemonTests",
             swiftSettings: strict
         ),
@@ -379,13 +379,14 @@ let package = Package(
         // The automated Chrome engine. Pure value types first, then the boundary modules.
         engineTarget("ABCore"),
         engineTarget("ABProtocol", ["ABCore"]),
-        engineTarget("ABTUI", ["ABCore", "ABProtocol", "TerminalUI"]),
+        engineTarget("ABReader", ["ABCore", "ABProtocol"]),
+        engineTarget("ABTUI", ["ABCore", "ABProtocol", "ABReader", "TerminalUI"]),
         engineTarget("ABSystem", ["ABCore"]),
         // The WebKit backend of the agent browser plan (AB-02/04): WKWebView on the daemon's main thread.
         engineTarget("ABWebKit", ["ABCore", "BrowserKit", "HubCatalog"]),
         engineTarget("ABCDP", ["ABCore", "HubIPC"]),
         engineTarget("ABChromium", ["ABCore", "ABCDP", "ABSystem", "HubIPC"]),
-        engineTarget("ABDaemon", ["ABCore", "ABProtocol", "ABSystem", "HubIPC", "ABChromium"]),
+        engineTarget("ABDaemon", ["ABCore", "ABProtocol", "ABReader", "ABSystem", "HubIPC", "ABChromium"]),
         engineTarget("ABClient", ["ABCore", "ABProtocol", "ABSystem", "HubIPC", "BrowserKit"]),
         engineTarget("ABPortal", ["ABClient", "ABCore", "ABProtocol", "ABSystem", "HubCore", "HubIPC", "HubMCP"]),
         // The automated Chrome commands at the top level of browserctl (BH-7.4b).
@@ -416,12 +417,13 @@ let package = Package(
         engineTests("ABCoreTests", ["ABCore"]),
         engineTests("ABWebKitTests", ["ABCore", "ABWebKit", "BrowserKit", "HubCatalog"]),
         engineTests("ABProtocolTests", ["ABCore", "ABProtocol"]),
+        engineTests("ABReaderTests", ["ABCore", "ABProtocol", "ABReader"]),
         engineTests("ABCDPTests", ["ABCore", "ABCDP", "ABFixtureServer"]),
         engineTests("ABPortalTests", ["ABPortal", "ABCore", "ABProtocol"]),
         engineTests("ABTUITests", ["ABCore", "ABProtocol", "ABTUI", "TerminalUI"]),
         engineTests(
             "ABDaemonTests",
-            ["ABCore", "ABCDP", "ABProtocol", "ABDaemon", "ABSystem", "HubIPC", "ABFixtureServer"]),
+            ["ABCore", "ABCDP", "ABProtocol", "ABReader", "ABDaemon", "ABSystem", "HubIPC", "ABFixtureServer"]),
         engineTests("ABChromiumTests", ["ABCore", "ABCDP", "ABChromium", "ABSystem", "ABFixtureServer"]),
         engineTests(
             "ABEndToEndTests",

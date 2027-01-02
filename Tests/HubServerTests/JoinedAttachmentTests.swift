@@ -51,14 +51,16 @@ extension MacListenerTests {
             }
         }
         defer { web.close() }
-        for number in 1...2 {
+        for _ in 1...2 {
             try #require(calls.begin(1, in: .browser) != nil)
             try #require(try web.prepare(Data("""
             {"id":1,"params":{"name":"browser","arguments":{"engine":"extension","action":"tabs"}}}
             """.utf8)) == nil)
             let frame = try #require(try peer.read(deadline: .now() + 5))
             let response = try JSONDecoder().decode(HubReply.self, from: frame).response
-            #expect(String(data: response, encoding: .utf8)?.contains("Recorded turn \(number)") == true)
+            let text = try #require(String(data: response, encoding: .utf8))
+            #expect(text.contains("isError") && text.contains("unknown key"))
         }
+        #expect(owner.withLock { $0 } == nil)
     }
 }

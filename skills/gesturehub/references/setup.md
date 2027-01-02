@@ -15,7 +15,7 @@
 
 ## Permissions of macOS
 
-Only the Mac tools and `browser` with the engine `apple_events` need them, and GestureHub asks at the first use. The person gives them to **GestureHub** in System Settings,
+Only the Mac tools need them, and GestureHub asks at the first use. The person gives them to **GestureHub** in System Settings,
 Privacy & Security, not to the terminal or the agent.
 
 | Missing | What you see | What to do |

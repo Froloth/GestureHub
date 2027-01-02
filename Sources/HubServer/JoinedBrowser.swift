@@ -231,38 +231,62 @@ final class JoinedBrowser: HubArea {
               let id = request["id"], let params = request["params"] as? [String: Any],
               let arguments = params["arguments"] as? [String: Any] else { throw ChannelError.invalidFrame }
         let result: [String: Any]
-        var command: BrowserCommand?
+        var command: BrowserV4Command?
         do {
-            if arguments["action"] as? String == "command" { command = try BrowserCommand(arguments) }
+            let parsed = try BrowserV4Command(arguments)
+            command = parsed
             if slot == nil { slot = try attach() }
             guard let slot, !cancelled else { throw BrowserError.connectionEnded }
-            let engine = arguments["engine"] as? String
-            if engine == "chromium", let error = slot.generation.host.pinError(hello.browser?.pin) { throw error }
-            if engine == "apple_events", slot.generation.host.settings.isolated,
-               let action = arguments["action"] as? String,
-               action == "click" || action == "key" || (action == "fill" && arguments["option"] == nil) {
-                throw BrowserError(.refused, "Real input requires production paths.")
-            }
-            if let command {
-                let value = try slot.generation.host.command(
-                    command.method, params: command.params, session: command.session, caller: slot.session
-                )
-                do {
-                    let note = slot.session.temporaryCommandNote(session: command.session.rawValue)
-                    result = try command.answer(value, note: note)
-                } catch {
-                    throw BrowserError(.browser, "Could not encode the command result.",
-                                       sent: command.writes ? [command.name] : [])
-                }
-            } else {
-                result = slot.session.call(arguments)
-            }
+            if let error = slot.generation.host.pinError(hello.browser?.pin) { throw error }
+            result = try executeV4(parsed, arguments: arguments, slot: slot)
         } catch {
-            let text = (error as? ABError)?.message ?? (error as? BrowserError)?.message ?? error.localizedDescription
-            let failure = error as? BrowserError ?? BrowserError(.refused, text)
-            result = command?.failure(failure) ?? BrowserSession.failure(failure, before: arguments)
+            result = formatFailure(error, command: command, arguments: arguments)
         }
         return HubReply(GestureMCPServer.encode(["jsonrpc": "2.0", "id": id, "result": result]))
+    }
+}
+
+extension JoinedBrowser {
+    private func executeV4(
+        _ parsed: BrowserV4Command, arguments: [String: Any], slot: Slot
+    ) throws -> [String: Any] {
+        if parsed.delegatesToResponseBody {
+            var delegated: [String: Any] = [
+                "engine": "chromium", "action": "response_body", "session": parsed.session.rawValue,
+                "request_id": arguments["request_id"] ?? ""
+            ]
+            if let tab = arguments["tab"] { delegated["tab"] = tab }
+            return slot.session.call(delegated)
+        }
+        guard let method = parsed.method else {
+            throw BrowserError(.invalidRequest, "Missing RPC method for action \(parsed.action).")
+        }
+        let (value, resolved) = try slot.generation.host.commandResolvingSession(
+            method, params: parsed.params, session: parsed.session,
+            options: V4CommandOptions(profile: parsed.profile, opens: parsed.opensSession),
+            caller: slot.session
+        )
+        do {
+            let note = slot.session.temporaryCommandNote(session: resolved.rawValue)
+            return try parsed.answer(value, note: note, resolvedSession: resolved)
+        } catch {
+            throw BrowserError(.browser, "Could not encode the command result.",
+                               sent: parsed.writes ? [parsed.action] : [])
+        }
+    }
+
+    private func formatFailure(
+        _ error: any Error, command: BrowserV4Command?, arguments: [String: Any]
+    ) -> [String: Any] {
+        if let abError = error as? ABError, let command {
+            return command.failure(abError)
+        }
+        if let browserError = error as? BrowserError, let command {
+            return command.failure(browserError)
+        }
+        let text = (error as? ABError)?.message ?? (error as? BrowserError)?.message ?? error.localizedDescription
+        let failure = error as? BrowserError ?? BrowserError(.refused, text)
+        return command?.failure(failure) ?? BrowserSession.failure(failure, before: arguments)
     }
 }
 

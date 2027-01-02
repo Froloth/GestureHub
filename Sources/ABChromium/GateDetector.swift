@@ -15,6 +15,16 @@ public struct GateEvidence: Sendable, Equatable {
     public var labels: [String]
     /// Short runs of body text: the text directly in the body and paragraphs that hold no form control.
     public var texts: [String]
+    /// Lowercased `autocomplete` tokens of visible enabled inputs (never values).
+    public var autocompletes: [String] = []
+    /// Structural non-value input signals such as `"otp-input"` and `"card-input"`.
+    public var inputSignals: [String] = []
+    /// Visible enabled submit button labels, used for final checkout payment boundary detection.
+    public var submitLabels: [String] = []
+    /// Heading texts (`h1`–`h3`), kept separate from button labels to avoid gating cart buttons.
+    public var headings: [String] = []
+    /// True when `gateEvidenceScript` ran and populated `headings` (even if empty).
+    public var headingsCollected: Bool = false
 
     public init(
         title: String = "",
@@ -22,7 +32,12 @@ public struct GateEvidence: Sendable, Equatable {
         frameURLs: [String] = [],
         markers: [String] = [],
         labels: [String] = [],
-        texts: [String] = []
+        texts: [String] = [],
+        autocompletes: [String] = [],
+        inputSignals: [String] = [],
+        submitLabels: [String] = [],
+        headings: [String] = [],
+        headingsCollected: Bool = false
     ) {
         self.title = title
         self.url = url
@@ -30,27 +45,30 @@ public struct GateEvidence: Sendable, Equatable {
         self.markers = markers
         self.labels = labels
         self.texts = texts
+        self.autocompletes = autocompletes
+        self.inputSignals = inputSignals
+        self.submitLabels = submitLabels
+        self.headings = headings
+        self.headingsCollected = headingsCollected
     }
 }
 
-/// Decides whether a page is a CAPTCHA, anti-bot or sign-in gate that only a person may pass.
+/// Decides whether a page is a CAPTCHA, anti-bot, sign-in, OTP, or payment gate that only a person may pass.
 ///
 /// The detector only classifies. Nothing in this project answers, clicks through, waits out or works
 /// around a gate: a detected gate pauses the agent with `human_required` so a person takes over.
 public enum GateDetector {
-    /// Hosts that serve nothing but challenges.
     private static let challengeHosts = ["challenges.cloudflare.com"]
     private static let reCaptchaHosts: Set<String> = [
         "google.com", "www.google.com", "recaptcha.net", "www.recaptcha.net"
     ]
-    /// Titles of anti-bot interstitial pages, in lower case.
     private static let interstitialTitles: Set<String> = ["just a moment...", "just a moment…"]
     private static let humanCheckPhrase = "verify you are human"
 
     /// The gate `evidence` shows, or nil for an ordinary page. Pure: no I/O and no clock.
     public static func classify(_ evidence: GateEvidence, tab: TabID? = nil) -> GateInfo? {
         if let marker = evidence.markers.first {
-            let kind: GateKind = marker.lowercased() == GateKind.auth.rawValue ? .auth : .captcha
+            let kind = GateKind(rawValue: marker.lowercased()) ?? .captcha
             return GateInfo(kind: kind, marker: "data-ab-gate", tab: tab)
         }
         if let marker = challengeMarker(evidence) ?? siteChallengeMarker(evidence) {
@@ -63,6 +81,12 @@ public enum GateDetector {
             if let marker = signInWallMarker(frame, embedded: true) {
                 return GateInfo(kind: .auth, marker: marker, tab: tab)
             }
+        }
+        if let marker = otpMarker(evidence) {
+            return GateInfo(kind: .otp, marker: marker, tab: tab)
+        }
+        if let marker = paymentMarker(evidence) {
+            return GateInfo(kind: .payment, marker: marker, tab: tab)
         }
         return nil
     }
@@ -77,6 +101,7 @@ public enum GateDetector {
             guard let rect = validRect(bounds) else { return nil }
             guard challengeFrameMarker(frame) != nil || isReCaptchaChallengeFrame(frame)
                 || siteFrameMarker(frame) != nil || signInWallMarker(frame, embedded: true) != nil
+                || paymentFrameMarker(frame) != nil
             else { return nil }
             return rect
         }
@@ -88,7 +113,6 @@ public enum GateDetector {
         return rect
     }
 
-    /// An open grid expands the region, but its frame alone does not establish a gate.
     private static func isReCaptchaChallengeFrame(_ url: String) -> Bool {
         guard let host = host(of: url), reCaptchaHosts.contains(host) else { return false }
         let lowered = url.lowercased()
@@ -124,7 +148,6 @@ public enum GateDetector {
         return challengeHosts.first { host == $0 || host.hasSuffix("." + $0) }
     }
 
-    /// A visible reCAPTCHA widget. The invisible badge that many ordinary pages load is not a gate.
     private static func isReCaptchaWidget(_ url: String) -> Bool {
         guard let host = host(of: url), reCaptchaHosts.contains(host) else { return false }
         let lowered = url.lowercased()
@@ -145,12 +168,10 @@ public enum GateDetector {
         return String(slice)
     }
 
-    /// The lower-case host of an `http` or `https` URL, without user info and port.
     static func host(of url: String) -> String? {
         location(of: url)?.host
     }
 
-    /// The lower-case host and path of an `http` or `https` URL. The path starts with `/` or is empty.
     static func location(of url: String) -> WebLocation? {
         let lowered = url.lowercased()
         let rest: Substring
@@ -176,29 +197,20 @@ public enum GateDetector {
 
 // MARK: - Gates of particular sites
 
-/// Challenges and sign-in walls of sites people use every day. Each rule names what the site itself
-/// shows; none of them is answered here.
 extension GateDetector {
-    /// The path of the page Alibaba sites (AliExpress, Taobao, Alibaba.com) send a visitor to for a slider.
     private static let alibabaPunishPath = "/_____tmd_____/punish"
     private static let alibabaHosts = [
         "aliexpress.com", "aliexpress.us", "alibaba.com", "alicdn.com", "aliyun.com", "taobao.com", "tmall.com"
     ]
     private static let alibabaWidgetWords = ["captcha", "nocaptcha", "/nc/", "punish"]
-    /// What a slider challenge asks for, in the title, a heading or a control. Lower case.
     private static let sliderPhrases = ["slide to verify", "슬라이드하여 인증"]
-    /// How Alibaba and Google word a block of automated traffic. An article that merely mentions unusual
-    /// traffic does not say whose it is.
     private static let trafficPhrase = "unusual traffic from your"
-    /// Naver's label of its CAPTCHA, without spaces.
     private static let naverCaptchaPhrase = "자동입력방지"
     private static let naverSecurityPhrase = "보안절차"
     private static let naverSignInHost = "nid.naver.com"
     private static let captchaWords = ["captcha", "캡차", "보안문자", naverCaptchaPhrase]
     private static let akamaiPhrases = ["don't have permission to access", "errors.edgesuite.net"]
 
-    /// Pages that exist only to sign in. A page that merely links to its sign-in page is not one, so only
-    /// the host and the start of the path decide; an empty path list means every page of the host.
     private static let signInWalls: [(host: String, paths: [String])] = [
         (naverSignInHost, ["/nidlogin"]),
         ("login.aliexpress.com", []),
@@ -221,9 +233,6 @@ extension GateDetector {
         return naverMarker(evidence, shown: shown, all: all) ?? akamaiMarker(evidence, texts: all)
     }
 
-    /// Naver's CAPTCHA by its label in the title, a heading or a control, or its security step when the
-    /// page also names a CAPTCHA or is Naver's own sign-in host. Body text alone never decides: an article
-    /// may explain either.
     private static func naverMarker(_ evidence: GateEvidence, shown: [String], all: [String]) -> String? {
         let compact = shown.map { $0.filter { !$0.isWhitespace } }
         if compact.contains(where: { $0.contains(naverCaptchaPhrase) }) { return "text:naver-captcha" }
@@ -237,7 +246,6 @@ extension GateDetector {
         return onSignInHost || namesCaptcha ? "text:naver-security" : nil
     }
 
-    /// The page Akamai answers with when it refuses a visitor: the title alone is too common to decide.
     private static func akamaiMarker(_ evidence: GateEvidence, texts: [String]) -> String? {
         guard trimmed(evidence.title.lowercased()) == "access denied" else { return nil }
         let refused = texts.contains { text in akamaiPhrases.contains { text.contains($0) } }
@@ -266,7 +274,6 @@ extension GateDetector {
         return location.path.contains(alibabaPunishPath) || url.lowercased().contains("punish?x5secdata")
     }
 
-    /// A frame of Alibaba's own CAPTCHA (`nc`, noCaptcha) on one of its hosts.
     private static func isAlibabaCaptchaWidget(_ url: String) -> Bool {
         guard isHost(url, in: alibabaHosts) else { return false }
         let lowered = url.lowercased()
@@ -278,8 +285,102 @@ extension GateDetector {
         return hosts.contains { host == $0 || host.hasSuffix("." + $0) }
     }
 
-    /// Lower case, with the typographic apostrophe as the plain one.
     private static func folded(_ text: String) -> String {
         text.lowercased().replacing("’", with: "'")
+    }
+}
+
+// MARK: - OTP & Payment checkout gates
+
+extension GateDetector {
+    private static let cardAutocompletes: Set<String> = [
+        "cc-number", "cc-csc", "cc-exp", "cc-exp-month", "cc-exp-year"
+    ]
+    private static let otpPhrases = [
+        "2-step verification", "two-factor authentication", "enter verification code",
+        "2단계 인증", "인증번호 입력"
+    ]
+    private static let dedicatedPaymentHosts = ["checkout.stripe.com", "pay.toss.im"]
+    private static let multiPurposePaymentHosts = [
+        "tosspayments.com", "inicis.com", "kcp.co.kr", "nicepay.co.kr",
+        "pay.naver.com", "payco.com", "pay.samsung.com", "applepay.cdn-apple.com"
+    ]
+    private static let paymentPathTokens = ["/pay", "/checkout", "/order", "/billing", "/auth"]
+    private static let checkoutPaths = ["/checkout", "/order/pay", "/payment"]
+    private static let checkoutHeadings = ["주문/결제", "주문결제", "주문서", "checkout"]
+    private static let finalSubmitPhrases = [
+        "place your order", "place order", "pay now", "complete purchase", "authorize payment",
+        "결제하기", "지금 결제", "주문 및 결제"
+    ]
+
+    static func otpMarker(_ evidence: GateEvidence) -> String? {
+        if evidence.autocompletes.contains("one-time-code") {
+            return "input:one-time-code"
+        }
+        if evidence.inputSignals.contains("otp-input") {
+            return "input:otp-field"
+        }
+        let shown = ([evidence.title] + evidence.labels).map(folded)
+        if shown.contains(where: { text in otpPhrases.contains { text.contains($0) } }) {
+            return "text:otp-verification"
+        }
+        return nil
+    }
+
+    static func paymentMarker(_ evidence: GateEvidence) -> String? {
+        if evidence.autocompletes.contains(where: cardAutocompletes.contains) {
+            return "input:cc-autocomplete"
+        }
+        if evidence.inputSignals.contains("card-input") {
+            return "input:card-field"
+        }
+        if let marker = paymentURLMarker(evidence.url, prefix: "url") {
+            return marker
+        }
+        for frame in evidence.frameURLs {
+            if let marker = paymentFrameMarker(frame) { return marker }
+        }
+        let inCheckout = isCheckoutContext(evidence)
+        let submits = evidence.submitLabels.map(folded)
+        if inCheckout, submits.contains(where: { text in finalSubmitPhrases.contains { text.contains($0) } }) {
+            return "checkout:submit-payment"
+        }
+        return nil
+    }
+
+    private static func paymentFrameMarker(_ frame: String) -> String? {
+        let lowered = frame.lowercased()
+        if lowered.contains("js.stripe.com") && lowered.contains("/elements-inner-") {
+            return "frame:stripe-card"
+        }
+        if lowered.contains("paypal.com/checkoutnow") || lowered.contains("paypal.com/smart/buttons") {
+            return "frame:paypal-checkout"
+        }
+        return paymentURLMarker(frame, prefix: "frame", requirePathForMultiPurpose: false)
+    }
+
+    private static func paymentURLMarker(
+        _ url: String, prefix: String, requirePathForMultiPurpose: Bool = true
+    ) -> String? {
+        guard let loc = location(of: url) else { return nil }
+        if let hit = dedicatedPaymentHosts.first(where: { loc.host == $0 || loc.host.hasSuffix("." + $0) }) {
+            return "\(prefix):\(hit)"
+        }
+        guard let hit = multiPurposePaymentHosts.first(where: { loc.host == $0 || loc.host.hasSuffix("." + $0) }) else {
+            return nil
+        }
+        if !requirePathForMultiPurpose || paymentPathTokens.contains(where: { loc.path.contains($0) }) {
+            return "\(prefix):\(hit)"
+        }
+        return nil
+    }
+
+    private static func isCheckoutContext(_ evidence: GateEvidence) -> Bool {
+        if let path = location(of: evidence.url)?.path, checkoutPaths.contains(where: { path.contains($0) }) {
+            return true
+        }
+        let source = evidence.headingsCollected ? evidence.headings : evidence.labels
+        let headings = ([evidence.title] + source).map(folded)
+        return headings.contains { text in checkoutHeadings.contains { text.contains($0) } }
     }
 }

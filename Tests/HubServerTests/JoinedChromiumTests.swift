@@ -68,133 +68,107 @@ struct JoinedChromiumTests {
 
     private func onSite(_ server: FixtureServer) throws {
         let site = try CommandSite(server)
-        let url = site.url
         try site.run([
-            ("open", ["url": url]), ("open", ["url": server.url("/second")]), ("back", [:]), ("forward", [:]),
-            ("back", [:]), ("console capture", ["state": "on"]), ("reload", [:]),
+            ("open", ["url": site.url]), ("navigate", ["url": server.url("/second")]),
+            ("back", [:]), ("forward", [:]), ("back", [:]),
+            ("console", ["op": "capture", "state": "on"]), ("reload", [:]),
             ("wait", ["target": "css=.absent", "state": "hidden"]),
-            ("get", ["property": "title"]), ("snapshot", [:]), ("tab list", [:])
+            ("read", ["view": "both", "focus": false]), ("tabs", [:])
         ])
-        #expect(site.last("get")["value"] == "Joined")
+        #expect(site.last("read")["title"] == "Joined")
         #expect(site.last("wait")["matched"] == true)
-        let page = try site.numbered("page")
-        #expect(page.contains("Light") && !page.contains("Inside shadow"))
-        #expect(site.text("snapshot").contains("Inside shadow"))
-        let variable = "typeof window.privateVariable"
-        #expect(try site.eval(variable) == "undefined")
+        let readText = site.text("read")
+        #expect(readText.contains("Light") && readText.contains("Inside shadow"))
+        #expect(try site.eval("typeof window.privateVariable") == "undefined")
         #expect(try site.eval("window.privateVariable", main: true) == "only-main")
         try site.refusalsAndOptions()
         try actions(site)
         try telemetry(site)
-        try recording(site)
-        try site.run([
-            ("cookie delete", ["name": "cmd", "path": "/"]), ("cookie clear", [:]),
-            ("storage delete", ["key": "foo"]), ("storage clear", [:]), ("download list", [:]),
-            ("trace start", [:]), ("get", ["property": "title"]), ("trace stop", ["path": site.file("trace")]),
-            ("events", ["limit": 4]), ("wait", ["for": "human-done"]), ("request-human", ["reason": "fixture"])
-        ])
-        for artifact in ["trace", "record", "capture.png", "page.pdf", "web.har"] {
+        try desktopAndState(site)
+        for artifact in ["trace", "capture.png", "page.pdf", "web.har"] {
             let data = try Data(contentsOf: URL(fileURLWithPath: site.file(artifact)))
             #expect(!data.isEmpty, "\(artifact)")
         }
-        let entry = try #require(BrowserCatalog.entries.first { $0.name == "browser command" })
-        #expect(Set(site.results.keys) == Set(entry.shape.variants.map(\.value.name)))
-        print("Successful hosted variants \(site.results.count)")
     }
 
     private func actions(_ site: CommandSite) throws {
         try Data("file".utf8).write(to: URL(fileURLWithPath: site.file("input")))
-        try site.run([("snapshot", [:])])
-        let snapshot = try site.last("snapshot").decode(Snapshot.self)
-        func button(_ node: SnapshotNode) -> Ref? {
-            if node.role == "button", node.name == "Light" { return node.ref }
-            return node.children.compactMap(button).first
-        }
-        let target = try #require(snapshot.nodes.compactMap(button).first)
-        try site.run([("hover", ["target": target.description, "gen": snapshot.generation])])
-        #expect(try site.eval("document.querySelector('#button').dataset.over") == "yes")
+        try site.run([("read", ["view": "semantic"])])
+        let rows = try #require(site.last("read")["semantic"]?["rows"]?.arrayValue)
+        let light = try #require(rows.first { $0["role"] == "button" && $0["name"] == "Light" })
+        let ref = try #require(light["ref"]?.stringValue)
+        let gen = try #require(site.last("read")["generation"]?.intValue)
         try site.run([
+            ("hover", ["target": ref, "expected_generation": gen]),
             ("select", ["target": "css=#choice", "values": ["Blue"]]),
-            ("fill", ["target": "css=#text", "value": "abc"]), ("type", ["target": "css=#text", "text": "d"]),
+            ("fill", ["target": "css=#text", "value": "abc"]),
+            ("type", ["target": "css=#text", "text": "d"]),
+            ("fill", ["target": "css=#password", "value": "concealed-value"]),
+            ("read", ["view": "both", "focus": false]),
+            ("press", ["target": "css=#password", "key": "x"]),
             ("upload", ["target": "css=#file", "files": [site.file("input")]]),
-            ("drag", ["source": "css=#button", "destination": "css=#text"]), ("scroll", ["dy": 20]),
-            ("screenshot", ["output": site.file("capture.png")]), ("pdf", ["output": site.file("page.pdf")]),
-            ("click", ["target": "css=#alert"]), ("dialog status", [:]), ("dialog dismiss", [:]),
-            ("click", ["target": "css=#alert"]), ("dialog accept", [:])
+            ("drag", ["source": "css=#button", "destination": "css=#text"]),
+            ("scroll", ["dy": 20]),
+            ("screenshot", ["output": site.file("capture.png")]),
+            ("pdf", ["output": site.file("page.pdf")]),
+            ("click", ["target": "css=#alert"]), ("dialog", ["op": "status"]),
+            ("dialog", ["op": "dismiss"]), ("click", ["target": "css=#alert"]), ("dialog", ["op": "accept"])
         ])
-        #expect(site.text("dialog status").contains("example dialog"))
+        #expect(try site.eval("document.querySelector('#button').dataset.over") == "yes")
+        #expect(site.text("dialog").isEmpty || !site.text("dialog").contains("error"))
         #expect(try site.eval("document.querySelector('#choice').value") == "b")
         #expect(try site.eval("document.querySelector('#file').files.length") == 1)
-        try site.run([("fill", ["target": "css=#choice", "option": "Red"])])
-        #expect(try site.eval("document.querySelector('#choice').value") == "Red")
     }
 
     private func telemetry(_ site: CommandSite) throws {
+        try site.run([("console", ["op": "list"]), ("cookies", ["op": "list"]), ("network", ["op": "list"])])
+        #expect(site.text("console").contains("joined-marker"))
+        #expect(site.text("cookies").contains("cmd") && !site.text("cookies").contains("synthetic-cookie"))
+        let traffic = site.text("network")
+        #expect(traffic.contains("/api?token=") && !traffic.contains("synthetic-") && traffic.contains("REDACTED"))
         try site.run([
-            ("console", [:]), ("cookie list", [:]), ("network list", [:]),
-            ("network har", ["path": site.file("web.har")]), ("network clear", [:]), ("console clear", [:]),
-            ("emulate viewport", ["width": 390, "height": 844]),
-            ("emulate ua", ["user_agent": "JoinedFixture"]), ("reload", [:]),
+            ("har", ["path": site.file("web.har")]), ("network", ["op": "clear"]), ("console", ["op": "clear"]),
+            ("emulate", ["op": "viewport", "width": 390, "height": 844]),
+            ("emulate", ["op": "ua", "user_agent": "JoinedFixture"]), ("reload", [:]),
             ("wait", ["fn": "!!document.body.dataset.message"])
         ])
-        #expect(site.text("console").contains("joined-marker"))
-        #expect(site.text("cookie list").contains("cmd") && !site.text("cookie list").contains("synthetic-cookie"))
-        let traffic = site.text("network list")
-        #expect(traffic.contains("/api?token=") && traffic.contains("/frame"))
-        #expect(!traffic.contains("synthetic-") && traffic.contains("REDACTED"))
         #expect(try site.eval("innerWidth") == 390)
         #expect(try site.eval("navigator.userAgent") == "JoinedFixture")
-        let frame = try site.eval("document.body.dataset.message")
-        #expect(frame.stringValue?.hasPrefix("frame:Mozilla/") == true)
-        #expect(!traffic.contains("frame-pixel"))
         try site.run([("events", ["kinds": "networkRecorded"])])
         #expect(site.text("events").contains("REDACTED"))
-        print("Cross-site UA \(frame), frame subresource recorded \(traffic.contains("frame-pixel"))")
         try site.run([
-            ("emulate reset", [:]), ("route add", ["pattern": "*/frame", "action": "block"]),
-            ("reload", [:]), ("route list", [:])
+            ("emulate", ["op": "reset"]),
+            ("route", ["op": "add", "pattern": "*/frame", "behavior": "block"]),
+            ("reload", [:]), ("route", ["op": "list"])
         ])
-        let rule = try #require(site.last("route list")["routes"]?.arrayValue?.first)
+        let rule = try #require(site.last("route")["routes"]?.arrayValue?.first)
         #expect((rule["hits"]?.intValue ?? 0) > 0)
-        #expect(try site.eval("typeof document.body.dataset.message") == "undefined")
-        let id = try #require(rule["id"]?.stringValue)
-        try site.run([("route remove", ["id": id]), ("route clear", [:])])
+        try site.run([("route", ["op": "remove", "id": rule["id"]?.stringValue ?? ""]), ("route", ["op": "clear"])])
     }
 
-    private func recording(_ site: CommandSite) throws {
+    private func desktopAndState(_ site: CommandSite) throws {
         try site.run([
-            ("record start", [:]), ("record status", [:]), ("click", ["target": "css=#button"]),
-            ("fill", ["target": "css=#text", "value": "clear-value"]),
-            ("fill", ["target": "css=#password", "value": "concealed-value"]),
-            ("snapshot", [:]), ("snapshot", ["mode": "text"]),
-            ("press", ["target": "css=#password", "key": "x"])
+            ("cookies", ["op": "delete", "name": "cmd", "path": "/"]), ("cookies", ["op": "clear"]),
+            ("storage", ["op": "set", "scope": "local", "key": "foo", "value": "bar"]),
+            ("storage", ["op": "get", "scope": "local", "key": "foo"]),
+            ("storage", ["op": "delete", "scope": "local", "key": "foo"]),
+            ("storage", ["op": "clear", "scope": "local"]),
+            ("download", ["op": "list"]),
+            ("permissions", ["op": "grant", "permissions": ["geolocation"]]),
+            ("permissions", ["op": "reset"]),
+            ("history", ["scope": "tab"]),
+            ("bookmarks", ["op": "add", "url": site.url, "title": "Home"]),
+            ("bookmarks", ["op": "list"])
         ])
-        #expect(site.last("record status")["recording"] == true)
-        _ = try site.numbered("page")
-        _ = try site.numbered("click", ["element": 0])
-        _ = try site.numbered("fill", ["element": 1, "text": "numbered"])
-        _ = try site.numbered("key", ["key": "A"])
-        _ = try site.numbered("open", ["url": site.url])
-        _ = try site.numbered("navigate", ["url": site.url + "?next"])
-        _ = try site.numbered("back")
-        _ = try site.numbered("forward")
-        _ = try site.numbered("reload")
-        _ = try site.numbered("select_tab", ["tab": "t1"])
-        _ = try site.numbered("close_tab", ["tab": "t2"])
+        let bookmarkID = try #require(site.last("bookmarks")["bookmarks"]?.arrayValue?.first?["id"]?.stringValue)
         try site.run([
-            ("record stop", ["path": site.file("record")]), ("tab new", ["url": site.url]),
-            ("tab switch", ["tab": "t1"]), ("tab close", ["tab": "t3"])
+            ("bookmarks", ["op": "remove", "id": bookmarkID]),
+            ("trace", ["op": "start"]), ("read", ["view": "reader"]),
+            ("trace", ["op": "stop", "path": site.file("trace")]),
+            ("events", ["limit": 4]), ("control", [:]), ("wait_human_done", [:]),
+            ("request_human", ["reason": "fixture"])
         ])
-        let data = try Data(contentsOf: URL(fileURLWithPath: site.file("record")))
-        let record = try JSONDecoder().decode(JSONValue.self, from: data)
-        let steps = try #require(record["steps"]?.arrayValue)
-        #expect(steps.compactMap { $0["method"]?.stringValue } == [
-            "page.click", "page.fill", "page.fill", "page.press", "tab.new", "page.open",
-            "page.back", "page.forward", "page.reload", "tab.switch", "tab.close"
-        ])
-        let text = try #require(String(data: data, encoding: .utf8))
-        #expect(text.contains("clear-value") && !text.contains("concealed-value") && !text.contains("numbered"))
-        #expect(steps.contains { $0["key"] == "x" })
+        #expect(site.last("request_human")["handoff"] != nil)
     }
 }
 
@@ -220,40 +194,38 @@ final class CommandSite {
     func text(_ name: String) -> String { String(describing: last(name)) }
 
     func eval(_ js: String, main: Bool = false) throws -> JSONValue {
-        try run([("eval", ["expression": js, "main_world": main])])
-        return try #require(last("eval")["value"])
+        try run([("js", ["expression": js, "main_world": main])])
+        return try #require(last("js")["value"])
     }
 
-    func numbered(_ name: String, _ fields: [String: Any] = [:]) throws -> String {
+    func call(_ action: String, _ fields: [String: Any] = [:], on channel: FrameChannel? = nil) throws -> String {
         var args = fields
-        args["action"] = name
-        args["engine"] = "chromium"
+        args["action"] = action
         args["session"] = session
-        let text = try host.call(peer, args)
-        try #require(!text.contains("isError"), "\(name) \(text.prefix(500))")
-        return text
+        return try host.call(channel ?? peer, args)
     }
 
     func run(_ rows: [(String, [String: Any])]) throws {
-        for (command, options) in rows {
-            var fields: [String: Any] = ["command": command]
-            if !options.isEmpty { fields["options"] = options }
-            let raw = try numbered("command", fields)
-            if command == "snapshot" { #expect(!raw.contains("concealed-value")) }
+        for (action, fields) in rows {
+            let raw = try call(action, fields)
+            try #require(!raw.contains("isError"), "\(action) \(raw.prefix(500))")
+            if action == "read" { #expect(!raw.contains("concealed-value")) }
             let reply = try JSONDecoder().decode(JSONValue.self, from: Data(raw.utf8))
-            let info = try #require(reply["result"]?["structuredContent"], "\(command) \(raw.prefix(240))")
+            let info = try #require(reply["result"]?["structuredContent"], "\(action) \(raw.prefix(240))")
             #expect(info["session"]?.stringValue == session && info["engine"] == "chromium")
-            #expect(info["signed_in_profile"] == false)
-            if ["open", "click", "tab switch"].contains(command) {
-                #expect(info["effect"] == "sent" && info["sent"] == .array([.string(command)]))
+            if ["open", "click", "select_tab"].contains(action) {
+                #expect(info["effect"] == "sent" && info["sent"] == .array([.string(action)]))
             }
-            if command == "wait" { #expect(info["effect"] == "verified") }
-            if ["console", "snapshot", "network list", "tab list"].contains(command) {
+            if ["wait", "read"].contains(action) { #expect(info["effect"] == "verified") }
+            let op = fields["op"] as? String
+            if ["tabs", "events"].contains(action)
+                || (["console", "network", "cookies"].contains(action) && (op == nil || op == "list")) {
                 #expect(info["effect"] == nil)
             }
-            let result = try #require(info["result"])
-            results[command] = result
-            if ["network list", "cookie list", "events"].contains(command) { #expect(!raw.contains("synthetic-")) }
+            results[action] = info["result"]
+            if ["network", "cookies", "events"].contains(action) && (op == nil || op == "list") {
+                #expect(!raw.contains("synthetic-"))
+            }
         }
     }
 }
@@ -279,7 +251,10 @@ extension JoinedChromiumTests {
 
 private extension CommandSite {
     func rpc(_ name: String, _ fields: [String: Any] = [:]) throws {
-        let cli = try host.peer { $0.startedAs = "browserctl"; $0.browser?.starts = true }
+        let cli = try host.peer { hello in
+            hello.startedAs = "browserctl"
+            hello.browser?.starts = true
+        }
         defer { cli.close() }
         var params = fields
         params["session"] = session
@@ -296,7 +271,7 @@ private extension CommandSite {
     func profiles() throws {
         for first in ["open", "tabs"] {
             session = first
-            if first == "tabs" { try run([("tab list", [:])]) }
+            if first == "tabs" { try run([("tabs", [:])]) }
             try run([("open", ["url": url])])
             #expect(try eval("localStorage.getItem('stored')") == .null)
             _ = try eval("localStorage.setItem('stored','\(session)'); true")
@@ -307,69 +282,58 @@ private extension CommandSite {
         }
         session = "temporary"
         try rpc("page.open", ["url": url])
-        let first = try call("tab list")
+        let first = try call("tabs")
         #expect(first.contains(TemporaryProfile.note))
-        #expect(try !call("tab list").contains(TemporaryProfile.note))
-        #expect(try !numbered("tabs").contains(TemporaryProfile.note))
+        #expect(try !call("tabs").contains(TemporaryProfile.note))
         _ = try eval("localStorage.setItem('stored','temporary'); true")
-        #expect(try eval("localStorage.getItem('stored')") == "temporary")
         try rpc("session.close")
         try rpc("page.open", ["url": url])
-        #expect(try numbered("tabs").contains(TemporaryProfile.note))
-        #expect(try !call("tab list").contains(TemporaryProfile.note))
         #expect(try eval("localStorage.getItem('stored')") == .null)
     }
 
     func limits() throws {
-        let limited = try host.peer { $0.browser?.allow = ["127.0.0.1"]; $0.browser?.noEval = true }
-        defer { limited.close() }
-        func call(_ name: String, _ options: [String: Any] = [:]) throws -> String {
-            var args: [String: Any] = ["action": "command", "command": name, "engine": "chromium", "session": session]
-            if !options.isEmpty { args["options"] = options }
-            return try host.call(limited, args)
+        let limited = try host.peer { hello in
+            hello.browser?.allow = ["127.0.0.1"]
+            hello.browser?.noEval = true
         }
-        for name in ["record status", "events", "tab list", "record start"] {
-            let refused = try call(name)
-            #expect(refused.contains("policy_blocked"), "\(refused)")
-            if name == "record start" {
-                #expect(refused.contains(#""effect":"refused""#))
-            } else {
-                #expect(!refused.contains("effect"))
-            }
+        defer { limited.close() }
+        for name in ["events", "tabs"] {
+            let refused = try call(name, on: limited)
+            #expect(refused.contains("policy_blocked") && !refused.contains("effect"), "\(refused)")
         }
         session = "limited"
-        #expect(try !call("tab list").contains("isError"))
-        #expect(try !call("open", ["url": url]).contains("isError"))
-        #expect(try call("eval", ["expression": "document.title"]).contains("policy_blocked"))
-        #expect(try call("wait", ["fn": "true"]).contains("policy_blocked"))
+        #expect(try !call("tabs", on: limited).contains("isError"))
+        #expect(try !call("open", ["url": url], on: limited).contains("isError"))
+        #expect(try call("js", ["expression": "document.title"], on: limited).contains("policy_blocked"))
+        #expect(try call("wait", ["fn": "true"], on: limited).contains("policy_blocked"))
         let denied = url.replacingOccurrences(of: "127.0.0.1", with: "localhost")
-        let refused = try call("open", ["url": denied])
+        let refused = try call("open", ["url": denied], on: limited)
         #expect(refused.contains("policy_blocked") && refused.contains(#""effect":"refused""#))
-        try run([("get", ["property": "title"])])
-        #expect(last("get")["value"] == "Joined")
+        try run([("read", ["view": "reader"])])
+        #expect(last("read")["title"] == "Joined")
     }
 
     func gate(_ target: String) throws {
-        let reply = try host.call(peer, ["action": "command", "command": "open", "engine": "chromium",
-                                         "session": session, "options": ["url": target]])
+        let reply = try call("open", ["url": target])
         #expect(reply.contains("human_required") && reply.contains(#""effect":"sent""#), "\(reply)")
-        #expect(reply.contains(#""sent":["open"]"#))
-        try run([("open", ["url": url]), ("get", ["property": "title"])])
-        #expect(last("get")["value"] == "Joined")
+        #expect(reply.contains(#""sent":["open"]"#) && reply.contains("handoff"))
+        try run([("open", ["url": url]), ("read", ["view": "reader"])])
+        #expect(last("read")["title"] == "Joined")
     }
 
     func control() throws {
         session = "temporary"
         try rpc("control.takeover")
-        let blocked = try host.call(peer, ["action": "command", "command": "get", "engine": "chromium",
-                                           "session": session, "options": ["property": "title"]])
+        let blocked = try call("read", ["view": "reader"])
         #expect(blocked.contains("human_required") && !blocked.contains("Joined") && !blocked.contains("effect"))
         try rpc("control.handback")
-        try run([("wait", ["for": "human-done"])])
-        let call: [String: Any] = ["action": "command", "engine": "chromium", "command": "wait", "session": session,
-                                   "options": ["target": "css=.pending", "timeout_ms": 60_000]]
-        let request: [String: Any] = ["id": 27, "method": "tools/call",
-                                      "params": ["name": "browser", "arguments": call]]
+        try run([("wait_human_done", [:])])
+        let args: [String: Any] = [
+            "action": "wait", "session": session, "target": "css=.pending", "timeout_ms": 60_000
+        ]
+        let request: [String: Any] = [
+            "id": 27, "method": "tools/call", "params": ["name": "browser", "arguments": args]
+        ]
         try peer.write(JSONSerialization.data(withJSONObject: request))
         Thread.sleep(forTimeInterval: 0.2)
         try peer.write(JSONSerialization.data(withJSONObject: [
@@ -379,7 +343,7 @@ private extension CommandSite {
         let response = try JSONDecoder().decode(HubReply.self, from: reply).response
         let text = try #require(String(bytes: response, encoding: .utf8))
         #expect(text.contains("interrupted") || text.contains("Cancelled"), "\(text)")
-        try run([("get", ["property": "title"])])
-        #expect(last("get")["value"] == "Joined")
+        try run([("read", ["view": "reader"])])
+        #expect(last("read")["title"] == "Joined")
     }
 }

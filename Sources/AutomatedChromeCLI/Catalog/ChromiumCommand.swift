@@ -4,9 +4,11 @@ public import HubCatalog
 import HubCLI
 
 extension BrowserCatalog {
+    public static let v4Summary = BrowserV4Catalog.summary
+
     public static let entries: [Entry] = {
         let commands = ChromeCommands.all
-        return actions + commands.map(\.entry) + [command(commands)] + shell + unavailable
+        return legacyActions + BrowserV4Catalog.actions + commands.map(\.entry) + shell + unavailable
             + gaps + personal + otherLimits
     }()
 

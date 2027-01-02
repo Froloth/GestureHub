@@ -73,7 +73,7 @@ public final class ChromiumBackendRoute: HostedEngine, Sendable {
                 .refused,
                 "A person controls session \(session); \(write ? "agent input" : "reading the page") is refused. "
                     + "Wait for the handback, then read the page again."
-                    + (BrowserContext.current.list == .new ? " " + BrowserCatalog.chromiumHandback : ""),
+                    + (BrowserContext.current.list == .new ? " Use browser wait_human_done." : ""),
                 code: "human_required")
         }
         var expected: UInt64?
@@ -138,10 +138,7 @@ public final class ChromiumBackendRoute: HostedEngine, Sendable {
             return
         }
         guard opens else { return }
-        var params: [String: JSONValue] = ["session": .string(session.rawValue)]
-        if case .named(let name) = profile ?? .sessionDefault(session.rawValue) { params["profile"] = .string(name) }
-        if let presentation { params["headless"] = .bool(presentation == .offscreen) }
-        _ = try blocking { [params] () async throws(ABError) in try await backend.command(.sessionOpen, params) }
+        try resumeOrOpen(session, profile: profile, presentation: presentation, backend: backend)
     }
 
     public func finished(action: String, args: [String: Any]) throws {
@@ -290,5 +287,27 @@ public final class ChromiumBackendRoute: HostedEngine, Sendable {
 
     public func quitText(_ args: [String: Any]) -> String {
         "Closed chromium session \"\((try? BackendArguments.session(args).rawValue) ?? SessionID.default.rawValue)\"."
+    }
+}
+
+extension ChromiumBackendRoute {
+    private func resumeOrOpen(
+        _ session: SessionID, profile: ProfileChoice?, presentation: Presentation?, backend: any AutomatedChromeBackend
+    ) throws {
+        let policy = BrowserContext.current.policy
+        if let hosted = backend as? HostedDaemon,
+           try blocking({ () async in await hosted.hasJournal(session: session, matchingPolicy: policy) }) {
+            var resumeParams: [String: JSONValue] = ["session": .string(session.rawValue)]
+            if let presentation { resumeParams["headless"] = .bool(presentation == .offscreen) }
+            if (try? blocking { [resumeParams] () async throws(ABError) in
+                try await backend.command(.sessionResume, resumeParams)
+            }) != nil {
+                return
+            }
+        }
+        var params: [String: JSONValue] = ["session": .string(session.rawValue)]
+        if case .named(let name) = profile ?? .sessionDefault(session.rawValue) { params["profile"] = .string(name) }
+        if let presentation { params["headless"] = .bool(presentation == .offscreen) }
+        _ = try blocking { [params] () async throws(ABError) in try await backend.command(.sessionOpen, params) }
     }
 }

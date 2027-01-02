@@ -9,6 +9,8 @@ public enum CommandWait {
         switch method {
         case .pageOpen, .pageBack, .pageForward, .pageReload, .tabNew, .sessionResume, .sessionRelaunch: 30_000
         case .downloadWait: 30_000
+        case .downloadStart: 60_000
+        case .pageFrames, .pageFeed: 30_000
         case .controlWaitHumanDone: 60_000
         default: 10_000
         }

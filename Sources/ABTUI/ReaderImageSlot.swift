@@ -1,13 +1,6 @@
 public import ABCore
+public import ABReader
 public import TerminalUI
-
-/// How the reader draws the images of a page: in a fixed slot with the best protocol the terminal has,
-/// in a fixed slot with half blocks only, or as one line of alt text.
-public enum ReaderImageMode: String, Sendable, Equatable, CaseIterable {
-    case auto
-    case halfBlock = "half-block"
-    case off
-}
 
 /// One picture of the page, cropped from a viewport screenshot: its pixels for half blocks and the same
 /// pixels as a Kitty image.
@@ -43,37 +36,11 @@ public enum ReaderImageLoadState: Sendable, Equatable {
     case failed(String)
 }
 
-/// The fixed height of an inline image: one header line and a stage of seven. Every state of the slot
-/// takes exactly these lines, so the text below never moves while a picture loads or fails.
-public enum ReaderImageSlot {
-    public static let reservedRows = 8
-    public static let stageRows = 7
-    /// Widest picture kept, in pixels: enough for a terminal stage, small enough to draw fast.
-    public static let maximumPixelWidth = 320
-}
-
-/// The image of one reader block: its number among the images of the page, in document order, and its
-/// alt text.
-public struct ReaderImageSlotRef: Sendable, Equatable {
-    public var index: Int
-    public var alt: String
-    public var reservedRows: Int
-
-    public init(index: Int, alt: String, reservedRows: Int = ReaderImageSlot.reservedRows) {
-        self.index = index
-        self.alt = alt
-        self.reservedRows = reservedRows
-    }
-}
-
 /// Where an `<img>` of the page is in the viewport, in CSS pixels, as an inline `page.screenshot` reports it.
 public typealias DOMImageRect = PageImageRect
 
 /// Cuts the pictures of reader images out of a viewport screenshot. Pure arithmetic on pixels.
 public enum ReaderImageCropper {
-    /// The pixels of `rect` in `screenshot`, scaled from CSS pixels by the screenshot's device pixel
-    /// ratio, clamped to the screenshot, and shrunk to `ReaderImageSlot.maximumPixelWidth`. Nil when less
-    /// than two by two pixels of the image are inside the screenshot.
     public static func crop(_ screenshot: RGBAImage, rect: DOMImageRect) -> ReaderImageAsset? {
         guard rect.viewportWidth > 0, rect.viewportHeight > 0, rect.x.isFinite, rect.y.isFinite,
               rect.width.isFinite, rect.height.isFinite
@@ -97,7 +64,6 @@ public enum ReaderImageCropper {
         return ReaderImageAsset(rgba: shrunk(cropped))
     }
 
-    /// `image` no wider than `ReaderImageSlot.maximumPixelWidth`, its shape kept.
     static func shrunk(_ image: RGBAImage) -> RGBAImage {
         let size = image.pixelSize
         guard size.width > ReaderImageSlot.maximumPixelWidth else { return image }
@@ -109,8 +75,6 @@ public enum ReaderImageCropper {
         Int(min(max(0, value), Double(limit)))
     }
 
-    /// Pairs each slot with the rect of its image: the first unused rect with the same alt text, or else
-    /// the rect with the same number. Slots without a rect are left out.
     public static func match(_ slots: [ReaderImageSlotRef], rects: [DOMImageRect]) -> [Int: DOMImageRect] {
         var used = Set<Int>()
         var matched: [Int: DOMImageRect] = [:]
@@ -124,9 +88,6 @@ public enum ReaderImageCropper {
         return matched
     }
 
-    /// The state each slot ends in after one screenshot: its picture, `outside viewport` when its image is
-    /// on the page but not in the screenshot (or there is no screenshot), or `image unavailable` when the
-    /// page has no such image.
     public static func results(
         for slots: [ReaderImageSlotRef], rects: [DOMImageRect], screenshot: RGBAImage?
     ) -> [Int: ReaderImageLoadState] {

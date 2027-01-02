@@ -42,12 +42,12 @@ extension BrowserCatalogTests {
             #expect(old.contains(detail), "\(detail)")
         }
         let script = Self.catalog.help(tool: "browser", action: "js")
-        for detail in ["Safari refuses", "Promise", "main_world"] {
+        for detail in ["main_world", "isolated"] {
             #expect(script.contains(detail), "\(detail)")
         }
-        let command = Self.catalog.help(tool: "browser", action: "command")
-        for detail in ["takeover", "handback", "cookie values", "emulate viewport", "console"] {
-            #expect(command.contains(detail), "\(detail)")
+        let read = Self.catalog.help(tool: "browser", action: "read")
+        for detail in ["Reader", "Semantic", "password"] {
+            #expect(read.contains(detail), "\(detail)")
         }
     }
 }

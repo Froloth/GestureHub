@@ -55,7 +55,7 @@ extension CombinedListTests {
         let combined = try HostedList.make(areas: Set(CombinedList.Area.allCases), appVersion: "1")
         let simulator = GestureMCPServer.tools(on: .new).dropLast()
         let mac = Catalog(MacCatalog.entries, appVersion: "1", summaries: MacCatalog.summaries)
-        let browser = Catalog(BrowserCatalog.entries, appVersion: "1", summaries: ["browser": BrowserCatalog.summary])
+        let browser = Catalog(BrowserCatalog.entries, appVersion: "1", summaries: ["browser": BrowserCatalog.v4Summary])
         let expected = Array(simulator) + mac.tools().dropLast() + browser.tools()
         #expect(names(combined.tools).count == 13)
         #expect(try JSONSerialization.data(withJSONObject: combined.tools, options: .sortedKeys)
@@ -72,10 +72,10 @@ extension CombinedListTests {
             #expect(!entry.examples.isEmpty)
         }
         let tabs = try combined.help(["tool": "browser", "action": "tabs"])
-        for engine in ["apple_events", "devtools", "extension", "chromium", "webkit"] {
-            #expect(tabs.contains(engine))
-        }
-        #expect(combined.area(for: "browser", action: "console") == nil)
+        #expect(tabs.contains("chromium"))
+        #expect(combined.area(for: "browser", action: "read") == .browser)
+        #expect(combined.area(for: "browser", action: "command") == nil)
+        #expect(combined.area(for: "browser", action: "console") == .browser)
     }
 
     @Test(arguments: 0..<8)
@@ -129,9 +129,9 @@ extension CombinedListTests {
         let fields = try #require(schema["properties"] as? [String: Schema])
         if let action = fields["action"], tool != "help" { #expect(action["enum"] is [String]) }
         if tool == "browser" {
-            let options = try #require(fields["options"]?["properties"] as? [String: Schema])
-            #expect(options["action"]?["enum"] is [String])
-            #expect(options["target"]?["type"] as? String == "string")
+            #expect(fields["options"] == nil)
+            #expect(fields["engine"] == nil)
+            #expect(fields["target"]?["type"] as? String == "string")
         }
         if tool == "tutor" {
             for step in [fields["step_patch"], fields["steps"]?["items"] as? Schema] {

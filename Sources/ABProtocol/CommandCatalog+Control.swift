@@ -9,17 +9,7 @@ extension CommandCatalog {
         case .controlHandback: controlHandbackDescriptor
         case .controlWaitHumanDone: controlWaitHumanDoneDescriptor
         case .controlHumanInput: controlHumanInputDescriptor
-        case .hello, .daemonStatus, .daemonStop, .sessionOpen, .sessionList, .sessionClose, .pageOpen, .pageSnapshot,
-            .pageClick, .pageFill, .pageType, .pagePress, .pageWait, .pageEval, .pageScreenshot, .pageGet, .pageBack,
-            .pageForward, .pageReload, .tabList, .tabNew, .tabSwitch, .tabClose, .dialogStatus, .dialogAccept,
-            .dialogDismiss, .cookieList, .cookieSet, .cookieDelete, .cookieClear, .storageList, .storageGet,
-            .storageSet, .storageDelete, .storageClear, .downloadList, .downloadWait, .pageUpload, .pagePDF,
-            .networkList, .networkClear, .consoleList, .consoleClear, .consoleCapture,
-            .routeAdd, .routeList, .routeRemove, .routeClear,
-            .emulateViewport, .emulateUserAgent, .emulateReset, .eventsList, .eventsSubscribe,
-            .sessionResume, .sessionRelaunch, .sessionConnect, .pageScreencast, .networkHar, .traceStart, .traceStop,
-            .recordStart, .recordStop, .recordStatus, .pageHover, .pageSelect, .pageDrag, .pageScroll:
-            dialogDescriptor(for: method)
+        default: dialogDescriptor(for: method)
         }
     }
 
@@ -33,7 +23,7 @@ extension CommandCatalog {
     /// Commands that act inside the page. A gate that waits for a person refuses them.
     public static let pageActingMethods: Set<RPCMethod> = [
         .pageClick, .pageFill, .pageType, .pagePress, .pageEval, .pageUpload, .pageHover, .pageSelect, .pageDrag,
-        .pageScroll
+        .pageScroll, .pageMedia, .pageFrames, .pageFeed, .clipboardWrite, .downloadStart
     ]
 
     private static let ownerParameter = CommandParameter(

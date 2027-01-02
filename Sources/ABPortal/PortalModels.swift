@@ -6,6 +6,8 @@ internal import Foundation
 package enum PortalGateLabel: Equatable, Sendable {
     case captcha
     case auth
+    case otp
+    case payment
     case cleared
     case page
 
@@ -13,6 +15,8 @@ package enum PortalGateLabel: Equatable, Sendable {
         switch progress.liveGate?.kind {
         case .captcha: self = .captcha
         case .auth: self = .auth
+        case .otp: self = .otp
+        case .payment: self = .payment
         case nil: self = progress.gateCleared ? .cleared : .page
         }
     }
@@ -21,6 +25,8 @@ package enum PortalGateLabel: Equatable, Sendable {
         switch self {
         case .captcha: "보안 확인 필요"
         case .auth: "로그인 필요"
+        case .otp: "추가 인증 필요"
+        case .payment: "결제 확인 필요"
         case .cleared: "인증 통과됨"
         case .page: "페이지 창"
         }

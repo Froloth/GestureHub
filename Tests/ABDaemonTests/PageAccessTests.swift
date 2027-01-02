@@ -14,7 +14,8 @@ import Testing
         (.cookieList, [:]), (.storageList, [:]), (.storageClear, [:]), (.storageGet, ["key": "a"]),
         (.storageSet, ["key": "a", "value": "b"]), (.storageDelete, ["key": "a"]), (.consoleList, [:]),
         (.networkList, [:]), (.networkHar, [:]), (.dialogStatus, [:]),
-        (.pageScreencast, ["action": "start"]), (.pageScreencast, ["action": "frame"])
+        (.pageScreencast, ["action": "start"]), (.pageScreencast, ["action": "frame"]),
+        (.pageRead, [:]), (.pageTranscript, [:]), (.clipboardRead, [:]), (.historyList, [:])
     ]
     private static let inputs: [Call] = [
         (.pageClick, ["target": "@e1"]), (.pageType, ["target": "@e1", "text": "a"]),
@@ -23,7 +24,9 @@ import Testing
         (.pageDrag, ["source": "@e1", "destination": "@e2"]), (.pageScroll, [:]),
         (.pageUpload, ["target": "css=#file", "files": ["/bin/sh"]]), (.pageWait, ["text": "hello"]),
         (.pageEval, ["expression": "1"]), (.dialogAccept, [:]), (.cookieDelete, ["name": "test"]),
-        (.cookieSet, ["name": "test", "value": "a"])
+        (.cookieSet, ["name": "test", "value": "a"]),
+        (.pageMedia, [:]), (.pageFrames, [:]), (.pageFeed, [:]), (.downloadStart, [:]),
+        (.clipboardWrite, ["text": "a"])
     ]
     private static let setup: [Call] = [
         (.pageScreencast, ["action": "stop"]), (.consoleCapture, ["enabled": true]),
@@ -32,7 +35,9 @@ import Testing
         (.emulateReset, [:]), (.routeAdd, ["pattern": "*", "action": "block"]), (.routeList, [:]),
         (.routeRemove, ["id": "r1"]), (.routeClear, [:]), (.cookieClear, [:]),
         (.cookieSet, ["name": "test", "value": "a", "domain": "allowed.test"]),
-        (.cookieDelete, ["name": "test", "url": "https://allowed.test/"])
+        (.cookieDelete, ["name": "test", "url": "https://allowed.test/"]),
+        (.permissionsGrant, ["permissions": ["geolocation"]]), (.permissionsReset, [:]),
+        (.permissionsGeolocation, ["clear": true])
     ]
 
     @Test func everyMethodHasAnAccessClass() {
@@ -43,7 +48,8 @@ import Testing
             .hello, .daemonStatus, .daemonStop, .sessionOpen, .sessionList, .sessionClose, .sessionResume,
             .sessionRelaunch, .sessionConnect, .downloadList, .downloadWait, .eventsList, .eventsSubscribe,
             .controlStatus, .controlRequestHuman, .controlTakeover, .controlHandback, .controlWaitHumanDone,
-            .traceStart, .traceStop, .recordStart, .recordStop, .recordStatus
+            .traceStart, .traceStop, .recordStart, .recordStop, .recordStatus,
+            .bookmarksList, .bookmarksAdd, .bookmarksRemove
         ]
         let special: [RPCMethod] = [.controlHumanInput, .dialogDismiss]
         let calls = Self.inputs + Self.reads + Self.setup

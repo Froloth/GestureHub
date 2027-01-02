@@ -31,8 +31,11 @@ enum Reference {
             let own = texts.filter { $0.entry.tool == tool && !($0.entry.tool == "browserctl" && repeated.contains($0.entry.action)) }
             var head = ["# \(tool)", catalog.summaries[tool], note].compactMap(\.self)
             if tool == "browserctl" {
-                head.append("Only what `browser command` cannot do. The other \(repeated.count) commands take the same options with "
-                    + "dashes, and `--session`: `browserctl click --help`. [All commands](commands.md)")
+                let note = repeated.isEmpty
+                    ? "All `browserctl` subcommands (`browserctl <cmd> --help`). [All commands](commands.md)"
+                    : "Only what `browser command` cannot do. The other \(repeated.count) commands take the same options with "
+                        + "dashes, and `--session`: `browserctl click --help`. [All commands](commands.md)"
+                head.append(note)
             }
             let more = tool == "gesturectl" ? shellOnly : []
             let whole = (head + own.map(\.full) + more).joined(separator: "\n\n")
@@ -73,7 +76,7 @@ enum Reference {
     private static func repeatedCommands() throws -> Set<String> {
         let entries = JoinedCatalog.catalog.entries
         guard let command = entries.first(where: { $0.name == "browser command" }) else {
-            throw Failed("The catalog has no browser command")
+            return []
         }
         let options = Dictionary(uniqueKeysWithValues: command.shape.variants.map { variant in
             (variant.value.name, Set(variant.fields.flatMap { field -> [String] in

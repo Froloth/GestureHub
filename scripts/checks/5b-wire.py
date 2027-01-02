@@ -23,6 +23,30 @@ def reply(method, p):
     page = dict(tab="t1", url=url, title="Form", generation=2, navigated=False,
                 domChanged=False, nodes=[], matched=True, value="Form", property=p.get("property", "title"),
                 bytes=3, files=["input.txt"])
+    if method == "page.read":
+        return dict(schema_version=4, session="work", tab="t1", url=url, title="Form", generation=2,
+                    lease=dict(state="agentControl"), media=[])
+    if method == "page.media":
+        return dict(tab="t1", url=url, generation=2, media=[])
+    if method == "page.transcript":
+        return dict(tab="t1", url=url, source="none", available_tracks=[], chapters=[], cues=[])
+    if method == "page.frames":
+        return dict(tab="t1", url=url, frames=[])
+    if method == "page.feed":
+        return dict(tab="t1", url=url, generation=2, items=[], scrolls_performed=0,
+                    expanded_count=0, has_more=False, cursor="c0")
+    if method == "download.start":
+        return dict(strategy="browser", url=url, path="out.txt", bytes=4, sha256="0" * 64, files=["out.txt"])
+    if method.startswith("permissions."):
+        return dict(ok=True, origin="http://127.0.0.1", permissions=p.get("permissions"), cleared=p.get("clear"))
+    if method.startswith("clipboard."):
+        return dict(tab="t1", origin="http://127.0.0.1", text="copied", written=method.endswith("write"))
+    if method == "history.list":
+        return dict(scope=p.get("scope", "tab"), entries=[])
+    if method == "bookmarks.list":
+        return dict(bookmarks=[])
+    if method.startswith("bookmarks."):
+        return dict(removed=1 if method.endswith("remove") else 0)
     if method == "page.pdf":
         return dict(tab="t1", url=url, bytes=3, path="page.pdf", base64="YWJj" if p.get("inline") else None)
     if method.startswith("page."):

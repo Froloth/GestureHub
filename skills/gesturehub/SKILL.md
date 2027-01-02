@@ -2,7 +2,7 @@
 name: gesturehub
 description: Drive Xcode simulators (iPhone, iPad, Apple Watch, Apple TV, Vision Pro, foldable iPhone Duo), allowed physical iPhone, iPad or Apple Watch, Mac desktop apps and desktop browsers through the GestureHub MCP server or the gesturectl, mac-cu and browserctl commands. Use for touch gestures, hardware buttons, screenshots, AX-tree reading and element taps, app logs, scenarios, WKWebView inspection and sensor replay; for reading and operating Mac apps (get_app_state, act) and guided walkthroughs where the person does each step (tutor); for web pages in the person's Chrome or Safari, WebKit or a separate Chromium (browser, browserctl); and for wait queues and handoffs between agent sessions. 시뮬레이터·실기기 실행과 조작, 터치·스크린샷·AX 트리·앱 테스트, 맥 앱 조작과 화면 확인, 단계별 따라하기, 웹 페이지 열기·읽기·클릭·입력, 사용 대기열과 에이전트 협조에 사용한다.
 metadata:
-  version: "3.2.1"
+  version: "4.0.0"
 ---
 
 # GestureHub
@@ -60,7 +60,7 @@ use `--force`; only the person may. When a line with `Handoff:` or `Queue:` is i
 
 ## Rules for all areas
 
-- Read text before pictures: `inspect describe`, `get_app_state`, `browser page`. Take a picture only for what the text leaves out.
+- Read text before pictures: `inspect describe`, `get_app_state`, `browser read`. Take a picture only for what the text leaves out.
 - A result says what was **sent**, seldom what the app did. Look again before you report success, and before you repeat.
 - Name elements instead of guessing places: `target` on a simulator, `element` on the Mac and in a browser.
 - Ask before selecting a real device unless `physical list` shows `approved: true` for the intended UUID.
